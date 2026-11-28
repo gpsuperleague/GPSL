@@ -27,6 +27,8 @@ DECLARE
   v_wage bigint;
   v_mgr_name text;
   v_meta jsonb;
+  v_window_start timestamptz;
+  v_window_end timestamptz;
 BEGIN
   SELECT * INTO v_listing
   FROM public."Manager_Transfer_Listings"
@@ -45,18 +47,21 @@ BEGIN
     RETURN;
   END IF;
 
+  -- This listing, this window only. A bid on an older listing for the
+  -- same manager must not win the new auction.
+  SELECT w.draft_start, w.draft_window_end
+  INTO v_window_start, v_window_end
+  FROM public.manager_draft_auction_window_bounds() w;
+
   SELECT b.bid_amount, b.bidder_club_id
   INTO v_amount, v_buyer
   FROM public."Manager_Transfer_Bids" b
   WHERE b.is_direct = true
-    AND (b.listing_id = v_listing.id OR b.manager_id = v_listing.manager_id)
+    AND b.listing_id = v_listing.id
+    AND (v_window_start IS NULL OR b.bid_time >= v_window_start)
+    AND (v_window_end IS NULL OR b.bid_time < v_window_end)
   ORDER BY b.bid_amount DESC, b.bid_time ASC
   LIMIT 1;
-
-  IF v_buyer IS NULL OR v_amount IS NULL THEN
-    v_buyer := nullif(btrim(v_listing.current_highest_bidder), '');
-    v_amount := v_listing.current_highest_bid;
-  END IF;
 
   IF v_buyer IS NULL OR v_amount IS NULL OR v_amount <= 0 THEN
     UPDATE public."Manager_Transfer_Listings"
@@ -126,6 +131,8 @@ BEGIN
     WHERE l.entry_type = 'contract_signing_offer'
       AND l.metadata->>'listing_id' = v_listing.id::text
       AND coalesce(l.metadata->>'manager_draft', '') IN ('true', 't', '1')
+      AND upper(btrim(l.club_short_name)) = upper(btrim(v_buyer))
+      AND l.amount < 0
   ) THEN
     -- Clubs may go into debt; FFP / debt penalties apply elsewhere — never block settlement.
     PERFORM public.post_club_ledger(
