@@ -296,6 +296,14 @@ async function tryDmOwners(
   }
 }
 
+function publicDirectImageUrl(
+  metadata: Record<string, unknown> | null
+): string | null {
+  const direct = String(metadata?.image_url || "").trim();
+  if (/^https?:\/\//i.test(direct)) return direct.slice(0, 2048);
+  return null;
+}
+
 function publicNatterImageUrl(
   supabaseUrl: string,
   metadata: Record<string, unknown> | null
@@ -360,12 +368,15 @@ function embedFor(row: FeedRow, supabaseUrl = "") {
   const nationPick = isNationPickEvent(row);
   const imageUrl = natter
     ? publicNatterImageUrl(supabaseUrl, row.metadata)
-    : null;
+    : publicDirectImageUrl(row.metadata);
+  const link = String(row.metadata?.link_url || "").trim();
+  const linked = /^https?:\/\//i.test(link) ? link.slice(0, 2048) : "";
 
   return {
     title: row.headline.slice(0, 256),
     description: (row.body || "").slice(0, 4000) || undefined,
     color,
+    ...(linked ? { url: linked } : {}),
     ...(imageUrl ? { image: { url: imageUrl } } : {}),
     footer: {
       text: results
@@ -2042,7 +2053,7 @@ Deno.serve(async (req) => {
             /rate limited/i.test(postMsg);
           // Discord sometimes rejects embed images (size/URL). Still post text.
           // Do not retry text-only on 429 — that burns the rate limit further.
-          if (!rateLimited && isNatterEvent(row) && embed.image) {
+          if (!rateLimited && embed.image) {
             const { image: _drop, ...textOnly } = embed;
             await postWebhook(target.url, [textOnly], {
               username: target.username,

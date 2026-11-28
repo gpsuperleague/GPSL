@@ -1867,7 +1867,7 @@ async function loadSportEdition(editionId, { markRead = false, preserveViewingEd
   return { ok: true };
 }
 
-export async function openGpslSport(supabase) {
+export async function openGpslSport(supabase, options = {}) {
   const client = supabase || sportSupabase || window.supabase;
   if (!client) {
     alert("GPSL Sport: not signed in.");
@@ -1888,7 +1888,11 @@ export async function openGpslSport(supabase) {
   // Resolve a live edition before load (never trust a stale button id like a deleted #58)
   sportEditionId = null;
   await refreshGpslSportNav(client, { preserveViewingEdition: false });
-  sportEditionId = readEditionIdFromNavButton() || pickLatestArchiveEditionId();
+  const requested = Number(options?.editionId);
+  sportEditionId =
+    Number.isFinite(requested) && requested > 0
+      ? requested
+      : readEditionIdFromNavButton() || pickLatestArchiveEditionId();
 
   if (!sportEditionId) {
     hideSportModal();
