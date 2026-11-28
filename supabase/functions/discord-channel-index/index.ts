@@ -2,10 +2,10 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 /**
- * Keeps one index in #index (or #where-to-go): every channel, grouped by category,
- * with what it is for. The admin category, its channels, and check-pins
- * reminders are left out.
- * Edits the same messages. No extra secret.
+ * Keeps two pinned indexes, and edits the same messages. No extra secret.
+ * Discord Index (#discord-index, or the old #index / #where-to-go): every channel,
+ * grouped by category. The admin category and check-pins reminders are left out.
+ * GPSL Index (#gpsl-index): this GPSL month, then the site pages owners need.
  *
  * Purpose: the channel topic if one is set, otherwise a built-in line.
  */
@@ -28,8 +28,10 @@ const PURPOSES: Record<string, string> = {
   thegreathall: "Main chat.",
   whattodo: "What to do next if you are new or stuck.",
   index: "This index. The bot keeps it up to date.",
+  discordindex: "Where each Discord channel is. The bot keeps it up to date.",
   channelindex: "This index. The bot keeps it up to date.",
   wheretogo: "This index. The bot keeps it up to date.",
+  gpslindex: "Where to click on the GPSL site. The bot keeps it up to date.",
   whatisgpsl: "What GPSL is.",
   news: "League news, posted by the bot.",
   results: "League results, posted when a score is confirmed.",
@@ -102,7 +104,7 @@ function foldStyledLetters(name: string): string {
 }
 
 function channelSlug(name: string): string {
-  return foldStyledLetters(name)
+  return foldStyledLetters(String(name || "").normalize("NFKD"))
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "");
 }
@@ -243,6 +245,335 @@ function packMessages(embeds: Record<string, unknown>[]): Record<string, unknown
   return out;
 }
 
+const SITE = "https://gpsuperleague.github.io/GPSL";
+
+const MONTH_LABELS: Record<string, string> = {
+  june: "June",
+  july: "July",
+  august: "August",
+  september: "September",
+  october: "October",
+  november: "November",
+  december: "December",
+  january: "January",
+  february: "February",
+  march: "March",
+  april: "April",
+  may: "May",
+  playoffs: "Playoffs",
+};
+
+const MONTH_ORDER = [
+  "june", "july", "august", "september", "october", "november",
+  "december", "january", "february", "march", "april", "may", "playoffs",
+];
+
+const LEAGUE_LINE: Record<string, string> = {
+  august: "League matchdays 1–3",
+  september: "League matchdays 4–7",
+  october: "League matchdays 8–11",
+  november: "League matchdays 12–15",
+  december: "League matchdays 16–19",
+  january: "League matchdays 20–23",
+  february: "League matchdays 24–27",
+  march: "League matchdays 28–31",
+  april: "League matchdays 32–35",
+  may: "League matchdays 36–38",
+  playoffs: "Playoffs — promotion, relegation, and Shield/Bowl places",
+};
+
+const CUP_LINES: Record<string, string[]> = {
+  august: ["Shield — Last 32"],
+  september: [
+    "Super8 and Spoon — Quarter-final (1st leg)",
+    "Plate — Last 16",
+    "Shield — Last 16",
+  ],
+  october: [
+    "Super8 and Spoon — Quarter-final (2nd leg)",
+    "Plate — Quarter-final",
+    "Shield — Quarter-final",
+  ],
+  november: ["Super8 and Spoon — Semi-final", "Plate — Semi-final", "Shield — Semi-final"],
+  december: ["Super8, Spoon, Plate and Shield — Finals", "League Cup — Last 64"],
+  january: ["League Cup — Last 32"],
+  february: ["League Cup — Last 16"],
+  march: ["League Cup — Quarter-final"],
+  april: ["League Cup — Semi-final"],
+  may: ["League Cup — Final"],
+};
+
+const WINDOW_OPEN = new Set(["june", "july", "august", "january"]);
+
+type CalendarMonth = {
+  gpsl_month: string;
+  unlock_at: string;
+  lock_at: string;
+  sort_order?: number;
+};
+
+function siteLink(path: string, label: string): string {
+  const href = `${SITE}/${path.replace(/^\//, "")}`;
+  return `[${label}](${href})`;
+}
+
+function monthLabel(key: string): string {
+  return MONTH_LABELS[key] || key;
+}
+
+function formatUk(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const text = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(d);
+  return `${text} UK`;
+}
+
+function findChannel(channels: DiscordChannel[], slugs: string[]): DiscordChannel | undefined {
+  const want = new Set(slugs);
+  return channels.find((c) => want.has(channelSlug(c.name || "")) && (c.type === 0 || c.type === 5));
+}
+
+async function loadCalendar(admin: ReturnType<typeof createClient>): Promise<{
+  active: CalendarMonth | null;
+  next: CalendarMonth | null;
+}> {
+  const { data: season } = await admin
+    .from("competition_seasons")
+    .select("id")
+    .eq("is_current", true)
+    .order("id", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!season?.id) return { active: null, next: null };
+
+  const { data: rows } = await admin
+    .from("competition_season_calendar")
+    .select("gpsl_month, unlock_at, lock_at, sort_order")
+    .eq("season_id", season.id)
+    .order("sort_order", { ascending: true });
+  const months = (rows || []) as CalendarMonth[];
+  const now = Date.now();
+  const active = months.find((m) => {
+    const open = new Date(m.unlock_at).getTime();
+    const lock = new Date(m.lock_at).getTime();
+    return Number.isFinite(open) && Number.isFinite(lock) && now >= open && now < lock;
+  }) || null;
+  const next = active
+    ? months.find((m) => new Date(m.unlock_at).getTime() >= new Date(active.lock_at).getTime()) || null
+    : months.find((m) => new Date(m.unlock_at).getTime() > now) || null;
+  return { active, next };
+}
+
+function thisMonthLines(active: CalendarMonth | null, next: CalendarMonth | null): string {
+  if (!active) {
+    const opens = next ? ` Next up is **${monthLabel(next.gpsl_month)}**, ${formatUk(next.unlock_at)}.` : "";
+    return `No GPSL month is open right now.${opens}`;
+  }
+  const key = String(active.gpsl_month || "").toLowerCase();
+  const label = monthLabel(key);
+  const following = next ? monthLabel(String(next.gpsl_month || "").toLowerCase()) : "";
+  const bullets: string[] = [];
+  if (LEAGUE_LINE[key]) bullets.push(LEAGUE_LINE[key]);
+  for (const cup of CUP_LINES[key] || []) bullets.push(cup);
+  if (key === "june" || key === "july") {
+    bullets.push("League matches start in August. Use this month to build the squad and agree kick-offs.");
+  }
+  bullets.push(WINDOW_OPEN.has(key) ? "Transfer window is open" : "Transfer window is closed");
+  if (key === "june" || key === "july" || key === "january") {
+    bullets.push("Manager auctions can run this month");
+  }
+  const orderIndex = MONTH_ORDER.indexOf(key);
+  const arrange = orderIndex >= 0 ? MONTH_ORDER[orderIndex + 1] : "";
+  if (arrange && arrange !== "playoffs") {
+    bullets.push(`Arrange ${monthLabel(arrange)} fixtures before ${label} locks`);
+  } else if (key === "may") {
+    bullets.push("Finish the last league games and the League Cup final before May locks");
+  } else if (key === "playoffs") {
+    bullets.push("Finish the playoff ties before Playoffs locks");
+  }
+
+  const links = [
+    siteLink("season_calendar.html", "Season calendar"),
+    siteLink(`club_fixtures.html?month=${encodeURIComponent(key)}`, `Your ${label} fixtures`),
+    siteLink(`fixtures.html?view=league&month=${encodeURIComponent(key)}`, "League fixtures"),
+  ].join(" · ");
+
+  return [
+    `**GPSL ${label}** is the open month.`,
+    `It locks **${formatUk(active.lock_at)}**. After that, a league game still unplayed can be awarded.`,
+    following ? `**${following}** opens when ${label} locks.` : "",
+    "",
+    "**This month**",
+    ...bullets.map((line) => `• ${line}`),
+    "",
+    links,
+  ].filter((line) => line !== undefined).join("\n");
+}
+
+function buildGpslEmbeds(active: CalendarMonth | null, next: CalendarMonth | null): Record<string, unknown>[] {
+  const sections: { title: string; description: string }[] = [
+    { title: "This month", description: thisMonthLines(active, next) },
+    {
+      title: "If you are stuck",
+      description: [
+        `• ${siteLink("inbox.html", "Inbox")} — reply to a kick-off, confirm a score, read a fine or a bid`,
+        `• ${siteLink("dashboard.html", "Dashboard")} — your home page`,
+        `• ${siteLink("dashboard.html#clubWire", "Club Wire")} — outbid, offers, and result alerts. It sits on the Dashboard`,
+        `• ${siteLink("learning_gpsl.html", "Learning GPSL")} — the rules in plain language`,
+        `• ${siteLink("video_tutorials.html", "Video tutorials")} — the same jobs, on video`,
+        `• ${siteLink("getting_started.html", "Getting started")} — brand new here`,
+        `• No club yet? ${siteLink("waiting_list.html", "Waiting list")} and ${siteLink("awaiting_club.html", "Owner details")}`,
+      ].join("\n"),
+    },
+    {
+      title: "Matchday essentials",
+      description: [
+        "**Before you play**",
+        "• You need an active manager. No manager, no kick-off.",
+        "• Save the Match Day squad before kick-off. 11 starters, one of them a goalkeeper, 12 subs.",
+        `• Set ${siteLink("owner_details.html", "weekly availability")} or the site cannot offer a time.`,
+        "• The home club proposes. The away club replies. Do it on the site, not only in chat.",
+        "• Both clubs check in from 10 minutes before kick-off until 10 minutes after.",
+        "• Ignoring a proposal can be a strike and a fine when the month locks.",
+        "",
+        "**Open these**",
+        `• ${siteLink("learning_gpsl.html#matchday-checklist", "Matchday checklist")} — the short list`,
+        `• ${siteLink("learning_gpsl.html#match-scheduling", "Scheduling rules")} — deadlines and strikes`,
+        `• ${siteLink("learning_gpsl.html#matchday", "Match day rules")} — squad, score, confirm`,
+        `• ${siteLink("docs/gpsl-arrange-a-match.html", "How to arrange a match")}`,
+        `• ${siteLink("docs/gpsl-month-end-unplayed.html", "Month end if you do not play")}`,
+        `• ${siteLink("club_fixtures.html", "Your fixtures")} — Schedule and Enter result are on each match`,
+        `• ${siteLink("matchday.html", "Match Day")} — enter the score and the player stats`,
+        `• ${siteLink("fixtures.html", "League fixtures")} — one division, then one club or one month`,
+        `• ${siteLink("inbox.html", "Inbox")} — confirm the other club's score`,
+      ].join("\n"),
+    },
+    {
+      title: "Transfer essentials",
+      description: [
+        "**Players**",
+        `• ${siteLink("GPDB.html", "Player database")}`,
+        `• ${siteLink("all_listings.html", "Transfer market")} — who is for sale`,
+        `• ${siteLink("transfer_center.html", "Transfer Centre")} — your bids, listings, and offers`,
+        `• ${siteLink("learning_gpsl.html#transfers", "Transfer rules")}`,
+        "",
+        "**Managers**",
+        `• ${siteLink("MGDB.html", "Manager database")}`,
+        `• ${siteLink("manager_listings.html", "Manager market")}`,
+        `• ${siteLink("manager_draftauction.html", "Manager draft")}`,
+        `• ${siteLink("learning_gpsl.html#managers", "Manager rules")}`,
+        "",
+        "**Clubs**",
+        `• ${siteLink("club_database.html", "Club database")}`,
+        `• ${siteLink("club_auction.html", "Club auction")}`,
+      ].join("\n"),
+    },
+    {
+      title: "Finances",
+      description: [
+        `• ${siteLink("finances.html", "Finances")} — cash now, and where the season is heading`,
+        `• ${siteLink("finances_incoming.html", "Incoming")} — money in`,
+        `• ${siteLink("finances_outgoing.html", "Outgoing")} — money out`,
+        `• ${siteLink("finances_ledger.html", "Ledger")} — every line`,
+        `• ${siteLink("learning_gpsl.html#finances", "Money rules")}`,
+        `• ${siteLink("central_bank.html", "Central Bank")}`,
+        `• ${siteLink("central_bank_loans.html", "Loans")}`,
+        `• ${siteLink("learning_gpsl.html#central-bank", "Bank rules")}`,
+        `• ${siteLink("learning_gpsl.html#discipline", "Fines")} — what they cost, and how to avoid them`,
+      ].join("\n"),
+    },
+    {
+      title: "Your club",
+      description: [
+        `• ${siteLink("squad.html", "Squad")} — home-grown, under-21, and the 28-player cap`,
+        `• ${siteLink("learning_gpsl.html#squad", "Squad rules")}`,
+        `• ${siteLink("owner_details.html", "Owner details")} — Discord tag, timezone, availability, holidays`,
+        `• ${siteLink("boardroom.html", "Boardroom")} — what the board expects`,
+        `• ${siteLink("stadium.html", "Stadium")}`,
+        `• ${siteLink("progress.html", "League tables")}`,
+        `• ${siteLink("cups.html", "Cups")}`,
+        `• ${siteLink("natter.html", "Natter")} — lines from the match reports`,
+        `• ${siteLink("learning_gpsl.html#medical-room", "Injuries")} — an injured player cannot start`,
+      ].join("\n"),
+    },
+  ];
+
+  return sections.map((section) => ({
+    title: section.title,
+    description: section.description.slice(0, 4000),
+    color: 0xf5b041,
+  }));
+}
+
+function embedHash(embeds: Record<string, unknown>[]): string {
+  return embeds.map((e) => `${e.title || ""}\n${e.description || ""}`).join("\n---\n");
+}
+
+async function syncChannelMessages(
+  botToken: string,
+  channel: DiscordChannel,
+  packs: Record<string, unknown>[][],
+  previousIds: string[],
+  intro: string
+): Promise<{ ids: string[]; error?: string }> {
+  const ids: string[] = [];
+  for (let i = 0; i < packs.length; i++) {
+    const payload: Record<string, unknown> = {
+      embeds: packs[i],
+      allowed_mentions: { parse: [] },
+    };
+    if (i === 0) payload.content = intro;
+    const body = JSON.stringify(payload);
+    const existing = previousIds[i];
+    if (existing) {
+      const edited = await discordFetch(botToken, `/channels/${channel.id}/messages/${existing}`, {
+        method: "PATCH",
+        body,
+      });
+      if (edited.ok) {
+        ids.push(existing);
+        continue;
+      }
+    }
+    const posted = await discordFetch(botToken, `/channels/${channel.id}/messages`, {
+      method: "POST",
+      body,
+    });
+    if (!posted.ok) {
+      const text = await posted.text();
+      const denied = posted.status === 403;
+      return {
+        ids,
+        error: denied
+          ? "The bot cannot send messages in that channel. Allow it View Channel, Send Messages, and Embed Links."
+          : `Post ${posted.status} ${text.slice(0, 180)}`,
+      };
+    }
+    const created = (await posted.json()) as { id?: string };
+    if (!created.id) return { ids, error: "Discord returned no message id" };
+    ids.push(created.id);
+    if (i === 0) {
+      await discordFetch(botToken, `/channels/${channel.id}/pins/${created.id}`, { method: "PUT" });
+    }
+    await sleep(400);
+  }
+
+  for (const stale of previousIds.slice(packs.length)) {
+    await discordFetch(botToken, `/channels/${channel.id}/messages/${stale}`, { method: "DELETE" });
+  }
+  return { ids };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -286,126 +617,141 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: `List channels ${listRes.status} ${text.slice(0, 180)}` }, 502);
     }
     const channels = (await listRes.json()) as DiscordChannel[];
-    const home =
-      channels.find((c) => channelSlug(c.name || "") === "index") ||
-      channels.find((c) => channelSlug(c.name || "") === "channelindex") ||
-      channels.find((c) => channelSlug(c.name || "") === "wheretogo");
-    if (!home) {
+    const discordHome = findChannel(channels, ["discordindex", "index", "channelindex", "wheretogo"]);
+    const gpslHome = findChannel(channels, ["gpslindex"]);
+    if (!discordHome && !gpslHome) {
       return jsonResponse({
-        error: "No channel named index. Create a text channel called index and allow the bot to send messages there.",
+        error: "No Discord Index or GPSL Index channel. Name them Discord Index and GPSL Index, and allow the bot to send messages there.",
       }, 400);
     }
-
-    const embeds = buildEmbeds(channels);
-    const packs = packMessages(embeds);
-    const hash = embeds
-      .map((e) => `${e.title || ""}\n${e.description || ""}`)
-      .join("\n---\n");
 
     const admin = createClient(supabaseUrl, serviceRoleKey);
     const { data: settings, error: settingsError } = await admin
       .from("gpsl_discord_channel_index_settings")
-      .select("message_ids, content_hash")
+      .select("message_ids, content_hash, site_message_ids, site_content_hash")
       .eq("id", 1)
       .maybeSingle();
     if (settingsError) {
       return jsonResponse(
         {
           error: settingsError.message,
-          hint: "Run supabase/sql/patches/discord_channel_index_20261110.sql",
+          hint: "Run supabase/sql/patches/discord_gpsl_index_20261128.sql",
         },
         500
       );
     }
 
-    const previousIds = Array.isArray(settings?.message_ids)
-      ? (settings.message_ids as string[])
-      : [];
-    if (settings?.content_hash && settings.content_hash === hash && previousIds.length === packs.length) {
-      return jsonResponse({
-        ok: true,
-        unchanged: true,
-        channel_id: home.id,
-        messages: previousIds.length,
-      });
-    }
+    const result: Record<string, unknown> = { ok: true };
 
-    const ids: string[] = [];
-    for (let i = 0; i < packs.length; i++) {
-      const payload: Record<string, unknown> = {
-        embeds: packs[i],
-        allowed_mentions: { parse: [] },
-      };
-      if (i === 0) payload.content = "GPSL channels. The bot updates this list.";
-      const body = JSON.stringify(payload);
-      const existing = previousIds[i];
-      let res: Response | null = null;
-      if (existing) {
-        res = await discordFetch(botToken, `/channels/${home.id}/messages/${existing}`, {
-          method: "PATCH",
-          body,
-        });
-        if (res.ok) {
-          ids.push(existing);
-          continue;
+    if (discordHome) {
+      const embeds = buildEmbeds(channels);
+      const packs = packMessages(embeds);
+      const hash = embedHash(embeds);
+      const previousIds = Array.isArray(settings?.message_ids)
+        ? (settings.message_ids as string[])
+        : [];
+      if (settings?.content_hash === hash && previousIds.length === packs.length) {
+        result.discord = {
+          unchanged: true,
+          channel_id: discordHome.id,
+          channel_name: discordHome.name,
+          messages: previousIds.length,
+        };
+      } else {
+        const posted = await syncChannelMessages(
+          botToken,
+          discordHome,
+          packs,
+          previousIds,
+          "GPSL channels. The bot updates this list."
+        );
+        if (posted.error) {
+          result.discord = {
+            error: posted.error,
+            channel_id: discordHome.id,
+            channel_name: discordHome.name,
+          };
+        } else {
+          const { error: saveError } = await admin
+            .from("gpsl_discord_channel_index_settings")
+            .update({
+              message_ids: posted.ids,
+              content_hash: hash,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", 1);
+          result.discord = saveError
+            ? { error: saveError.message, posted: posted.ids }
+            : {
+              channel_id: discordHome.id,
+              channel_name: discordHome.name,
+              messages: posted.ids,
+              sections: embeds.length,
+            };
         }
       }
-      res = await discordFetch(botToken, `/channels/${home.id}/messages`, {
-        method: "POST",
-        body,
-      });
-      if (!res.ok) {
-        const text = await res.text();
-        const denied = res.status === 403;
-        return jsonResponse(
-          {
-            error: denied
-              ? "The bot cannot send messages in that channel. Allow it View Channel, Send Messages, and Embed Links."
-              : `Post ${res.status} ${text.slice(0, 180)}`,
-            channel_id: home.id,
-            channel_name: home.name,
-          },
-          502
+    }
+
+    if (gpslHome) {
+      const calendar = await loadCalendar(admin);
+      const embeds = buildGpslEmbeds(calendar.active, calendar.next);
+      const packs = packMessages(embeds);
+      const hash = embedHash(embeds);
+      const previousIds = Array.isArray(settings?.site_message_ids)
+        ? (settings.site_message_ids as string[])
+        : [];
+      if (settings?.site_content_hash === hash && previousIds.length === packs.length) {
+        result.gpsl = {
+          unchanged: true,
+          channel_id: gpslHome.id,
+          channel_name: gpslHome.name,
+          messages: previousIds.length,
+          month: calendar.active?.gpsl_month || null,
+        };
+      } else {
+        const posted = await syncChannelMessages(
+          botToken,
+          gpslHome,
+          packs,
+          previousIds,
+          "GPSL site. Where to click. The bot updates this when the month changes."
         );
+        if (posted.error) {
+          result.gpsl = {
+            error: posted.error,
+            channel_id: gpslHome.id,
+            channel_name: gpslHome.name,
+          };
+        } else {
+          const { error: saveError } = await admin
+            .from("gpsl_discord_channel_index_settings")
+            .update({
+              site_message_ids: posted.ids,
+              site_content_hash: hash,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", 1);
+          result.gpsl = saveError
+            ? { error: saveError.message, posted: posted.ids }
+            : {
+              channel_id: gpslHome.id,
+              channel_name: gpslHome.name,
+              messages: posted.ids,
+              sections: embeds.length,
+              month: calendar.active?.gpsl_month || null,
+            };
+        }
       }
-      const created = (await res.json()) as { id?: string };
-      if (!created.id) {
-        return jsonResponse({ error: "Discord returned no message id" }, 502);
-      }
-      ids.push(created.id);
-      if (i === 0) {
-        await discordFetch(botToken, `/channels/${home.id}/pins/${created.id}`, {
-          method: "PUT",
-        });
-      }
-      await sleep(400);
+    } else {
+      result.gpsl = { error: "No channel named GPSL Index." };
     }
 
-    for (const stale of previousIds.slice(packs.length)) {
-      await discordFetch(botToken, `/channels/${home.id}/messages/${stale}`, {
-        method: "DELETE",
-      });
+    const discordError = (result.discord as { error?: string } | undefined)?.error;
+    const gpslError = (result.gpsl as { error?: string } | undefined)?.error;
+    if (discordError && gpslError) {
+      return jsonResponse(result, 502);
     }
-
-    const { error: saveError } = await admin
-      .from("gpsl_discord_channel_index_settings")
-      .update({
-        message_ids: ids,
-        content_hash: hash,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", 1);
-    if (saveError) {
-      return jsonResponse({ error: saveError.message, posted: ids }, 500);
-    }
-
-    return jsonResponse({
-      ok: true,
-      channel_id: home.id,
-      channel_name: home.name,
-      messages: ids,
-      sections: embeds.length,
-    });
+    return jsonResponse(result);
   } catch (e) {
     console.error("discord-channel-index:", e);
     return jsonResponse(
