@@ -444,6 +444,7 @@ DECLARE
   v_teams          text[];
   v_team           text;
   v_unlock_label   text;
+  v_history_id     bigint;
 BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'Not authenticated';
@@ -563,7 +564,13 @@ BEGIN
     now(),
     NULL,
     v_team
-  );
+  )
+  RETURNING id INTO v_history_id;
+
+  -- Cash is already in the balance above. The ledger line is Incoming only.
+  IF to_regprocedure('public.post_transfer_ledger_for_history(bigint, boolean)') IS NOT NULL THEN
+    PERFORM public.post_transfer_ledger_for_history(v_history_id, false);
+  END IF;
 
   RETURN jsonb_build_object(
     'ok', true,
@@ -603,6 +610,7 @@ DECLARE
   v_interest_after int;
   v_teams          text[];
   v_unlock_label   text;
+  v_history_id     bigint;
 BEGIN
   PERFORM public.ensure_foreign_buyer_club();
 
@@ -708,7 +716,12 @@ BEGIN
     NULL,
     v_team,
     'squad_overflow'
-  );
+  )
+  RETURNING id INTO v_history_id;
+
+  IF to_regprocedure('public.post_transfer_ledger_for_history(bigint, boolean)') IS NOT NULL THEN
+    PERFORM public.post_transfer_ledger_for_history(v_history_id, false);
+  END IF;
 
   RETURN jsonb_build_object(
     'ok', true,
