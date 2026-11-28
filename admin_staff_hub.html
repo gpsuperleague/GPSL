@@ -115,65 +115,33 @@
       border:1px solid #333; border-radius:6px; padding:10px; font:13px/1.45 Consolas, monospace;
     }
 .card .note { color:#999; font-size:13px; line-height:1.45; margin:0 0 12px; }
-    .wl-note-grid {
-      display:grid;
-      grid-template-columns:repeat(4, minmax(220px, 1fr));
-      gap:10px;
-      margin:0 0 14px;
-    }
-    .wl-note-tile {
-      background:#171717;
-      border:1px solid #333;
-      border-radius:8px;
-      padding:10px 12px;
-    }
-    .wl-note-tile h3 {
-      margin:0 0 6px;
-      color:#ff9900;
-      font-size:12px;
-      text-transform:uppercase;
-      letter-spacing:.04em;
-    }
-    .wl-note-tile p {
-      margin:0;
+    .wl-board-lead {
+      margin:0 0 8px;
       color:#aaa;
-      font-size:12px;
-      line-height:1.45;
-    }
-    .wl-col-key { grid-column:1 / -1; }
-    .wl-col-key dl {
-      display:grid;
-      grid-template-columns:repeat(2, minmax(240px, 1fr));
-      gap:8px 18px;
-      margin:0;
-    }
-    .wl-col-key dt {
-      color:#ff9900;
-      font-size:12px;
-      font-weight:700;
-    }
-    .wl-col-key dd {
-      margin:1px 0 0;
-      color:#aaa;
-      font-size:12px;
+      font-size:13px;
       line-height:1.4;
     }
-    .wl-col-fine {
-      margin-top:10px;
-      padding-top:8px;
-      border-top:1px solid #333;
-    }
-    .wl-col-fine p {
-      margin:0 0 6px;
-    }
-    .wl-col-fine ul {
-      margin:0;
-      padding-left:18px;
+    .wl-key {
+      margin:0 0 10px;
       color:#aaa;
       font-size:12px;
-      line-height:1.45;
     }
-    .wl-col-fine li { margin:2px 0; }
+    .wl-key summary {
+      cursor:pointer;
+      color:#ff9900;
+      font-weight:600;
+      width:max-content;
+    }
+    .wl-key ul {
+      display:grid;
+      grid-template-columns:repeat(2, minmax(240px, 1fr));
+      gap:2px 22px;
+      margin:8px 0 0;
+      padding:0;
+      list-style:none;
+    }
+    .wl-key li { line-height:1.35; }
+    .wl-key b { color:#ddd; font-weight:600; }
     button.button.secondary { background:#444; color:#ddd; }
     button.button.secondary:hover { background:#555; }
     tr.wl-priority-row { touch-action: pan-y; }
@@ -539,12 +507,8 @@
     .wl-board-toolbar select {
       padding: 7px 8px; background: #111; border: 1px solid #444; color: #ddd; border-radius: 4px;
     }
-    @media (max-width: 1100px) {
-      .wl-note-grid { grid-template-columns:repeat(2, minmax(220px, 1fr)); }
-    }
     @media (max-width: 680px) {
-      .wl-note-grid { grid-template-columns:1fr; }
-      .wl-col-key dl { grid-template-columns:1fr; }
+      .wl-key ul { grid-template-columns:1fr; }
     }
 .chk-note { font-size:13px; color:#aaa; line-height:1.5; margin-bottom:14px; max-width:1100px; }
     .chk-toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px; }
@@ -772,75 +736,22 @@
       </nav>
       <div class="card" id="season-owner-board">
         <h2>Season owner board</h2>
-        <div class="wl-note-grid">
-          <div class="wl-note-tile">
-            <h3>Sections</h3>
-            <p><b>Owners</b>, then <b>Waiting list</b> (including accounts still qualifying). <b>On break</b>, <b>Archived</b>, and <b>Visitors</b> sit below. All three boards use the same columns. A blank cell means that column does not apply.</p>
-          </div>
-          <div class="wl-note-tile">
-            <h3>Priority</h3>
-            <p><b>Supporters</b> sit at the top of each section in the same Season 1 / activity order; when support ends they drop back into that order with everyone else. Drag handles still set saved season priority underneath. <b>Restore join-date order</b> clears manual ranking.</p>
-          </div>
-          <div class="wl-note-tile">
-            <h3>Actions</h3>
-            <p>Owners: <b>Remove club → on break</b> / <b>→ Waiting</b>. Waiting: Add club / absence on-off / archive. On break: return, add club, or archive. Archived: unarchive or delete.</p>
-          </div>
-          <div class="wl-note-tile">
-            <h3>Discord Join</h3>
-            <p>Shown only for self-serve Discord joins. Other accounts show account-created as <b>· acct</b>, or <b>—</b> when unavailable.</p>
-          </div>
-          <div class="wl-note-tile wl-col-key">
-            <h3>Column key</h3>
-            <dl>
-              <div>
-                <dt>Visits</dt>
-                <dd>One count per hour, including a remembered login.</dd>
-              </div>
-              <div>
-                <dt>U prev / U cur</dt>
-                <dd>Unplayed league and cup fixtures still live in that GPSL month.</dd>
-              </div>
-              <div>
-                <dt>U missed</dt>
-                <dd>Frozen each month, and it stays after leftovers are simmed. Press <b>Record unplayed</b> before you sim.</dd>
-              </div>
-              <div>
-                <dt>H</dt>
-                <dd>Next month’s fixtures, proposed/total. Only a proposal the home club sent. League homes are proposed in the month before; after the lock, away may open one if nothing is pending, and that is not counted. Either club can open a cup once the round month opens; an away opening is not counted. Vacant clubs are left out.</dd>
-              </div>
-              <div>
-                <dt>V late</dt>
-                <dd>Discord upload after the video cutoff. That cutoff is the lock of the month the match was played in, plus 72 hours. Confirming the result later does not count.</dd>
-              </div>
-              <div>
-                <dt>V fail</dt>
-                <dd>Still missing at that same cutoff. ₿500,000.</dd>
-              </div>
-              <div>
-                <dt>R ent</dt>
-                <dd>Result not entered by that same cutoff. If the other club had already entered, it is not counted here.</dd>
-              </div>
-              <div>
-                <dt>R con</dt>
-                <dd>The other club entered on time, and this club had not confirmed by that cutoff. The extra 24 hours that closes a one-sided score is not included.</dd>
-              </div>
-              <div>
-                <dt>F tot</dt>
-                <dd>Season fines already applied.</dd>
-              </div>
-            </dl>
-            <div class="wl-col-fine">
-              <p><b>F lock</b> is what would be charged if the next month locked now. Auto fines are off, so this is only the projection.</p>
-              <ul>
-                <li>No proposal from either club: ₿500,000 on the home club. Next month’s homes, plus leftovers still unproposed.</li>
-                <li>A proposal in the last 48 hours is not an extra fee.</li>
-                <li>A reply still overdue at the lock, after the 48-hour strike: another ₿500,000 on the club who owes the reply.</li>
-                <li>A third strike on the same fixture forfeits it and adds ₿1,000,000. That extra is not in this figure.</li>
-                <li>Left out: holiday, a manual black box, and a new owner’s first partial month. A mid-month appointment stays clear until their first full GPSL month, and unplayed league fixtures stay in the catch-up window through the join month plus three more.</li>
-              </ul>
-            </div>
-          </div>
-        </div>
+        <p class="wl-board-lead">Owners, then Waiting list (includes people still qualifying). On break, Archived, and Visitors below. Same columns on each. A blank cell does not apply. Supporters stay at the top of their section. Drag sets the season order.</p>
+        <details class="wl-key">
+          <summary>Column key</summary>
+          <ul>
+            <li><b>U prev / U cur</b> Unplayed league and cup fixtures still live that month.</li>
+            <li><b>U missed</b> Frozen at month end. Record unplayed before you sim.</li>
+            <li><b>H</b> Next month, proposed/total. Home club’s proposal only.</li>
+            <li><b>V late</b> Video posted after the cutoff (month lock + 72 hours).</li>
+            <li><b>V fail</b> Video still missing at that cutoff. ₿500,000.</li>
+            <li><b>R ent</b> Result not entered by that cutoff.</li>
+            <li><b>R con</b> Result not confirmed by that cutoff.</li>
+            <li><b>F lock</b> Projected fine if the next month locked now. ₿500,000 for no proposal, and for a reply already overdue. The third-strike forfeit is not included.</li>
+            <li><b>F tot</b> Season fines already applied.</li>
+            <li><b>Discord</b> Server join date, or the account date marked · acct.</li>
+          </ul>
+        </details>
         <div id="wlActionStatus" class="status-line" style="margin:0 0 10px;"></div>
         <div class="wl-board-toolbar">
           <input type="search" id="wlBoardFilter" placeholder="Filter tag / email / club / status (all sections)…">
@@ -878,30 +789,17 @@
         <div id="wlAdminTableWrap" class="wl-board-scroll"></div>
         <div id="wlOnBreakSection" style="margin-top:28px;" hidden>
           <h3 style="margin:0 0 6px;font-size:15px;color:#e0b84a;">On break</h3>
-          <p class="note" style="margin-bottom:10px;">
-            Club removed without joining the waiting list (<code>on_break</code>).
-            Login still exists. Use <b>→ Waiting</b> to put them back on the list, or <b>Add club</b> / <b>Archive</b>.
-          </p>
+          <p class="note" style="margin-bottom:8px;">Club removed, login still exists. <b>→ Waiting</b>, <b>Add club</b>, or <b>Archive</b>.</p>
           <div id="wlOnBreakTableWrap" style="overflow-x:auto;"></div>
         </div>
         <div id="wlArchivedSection" style="margin-top:28px;" hidden>
           <h3 style="margin:0 0 6px;font-size:15px;color:#c88;">Archived owners</h3>
-          <p class="note" style="margin-bottom:10px;">
-            Soft-removed from GPSL. <b>Test / Live</b> ticks still apply (same as the board above).
-            <b>Unarchive → waiting</b> puts them back on the waiting list.
-            <b>Delete from GPSL</b> permanently removes their login (Auth + registry). Admin only.
-            Use the filter at the top of this page to search archived rows too.
-          </p>
+          <p class="note" style="margin-bottom:8px;">Removed from GPSL. <b>Unarchive → waiting</b> puts them back. <b>Delete from GPSL</b> removes the login. Admin only.</p>
           <div id="wlArchivedTableWrap" class="wl-board-scroll"></div>
         </div>
         <div id="wlVisitorsSection" style="margin-top:28px;" hidden>
           <h3 style="margin:0 0 6px;font-size:15px;color:#9ec;">Visitors</h3>
-          <p class="note" style="margin-bottom:10px;">
-            Same columns as Archived owners. Tag is their Discord name. They have no GPSL account, so club, login, and Season 1 stay empty.
-            <b>Check</b>, <b>Copy DM</b>, and the row tick work the same way, including <b>Apply to ticked</b>.
-            This is the last presence snapshot, not a live Discord pull.
-            The live list is on <a href="admin_owners_discord.html">Discord join order</a>.
-          </p>
+          <p class="note" style="margin-bottom:8px;">In Discord, no GPSL account. Tag is their Discord name. <b>Check</b> and <b>Copy DM</b> work here. Last snapshot, not a live pull. Live list: <a href="admin_owners_discord.html">Discord join order</a>.</p>
           <div id="wlVisitorsTableWrap" class="wl-board-scroll"></div>
         </div>
       </div>
@@ -1093,6 +991,6 @@
     </div>
   </div>
   <script>window.__gpslStaffHub = true;</script>
-  <script type="module" src="admin_staff_hub.js?v=20261128-board-align"></script>
+  <script type="module" src="admin_staff_hub.js?v=20261128-board-notes"></script>
 </body>
 </html>
