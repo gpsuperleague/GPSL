@@ -184,6 +184,12 @@ function isNationPickEvent(row: FeedRow): boolean {
   return channel === "nation_pick" || channel === "nation-pick";
 }
 
+function isSportEvent(row: FeedRow): boolean {
+  if (row.event_type === "sport") return true;
+  const channel = String(row.metadata?.channel || "").toLowerCase();
+  return channel === "sport" || channel === "gpsl-sport" || channel === "gpsl_sport";
+}
+
 function wantsOwnerPing(row: FeedRow): boolean {
   if (row.event_type === "owner") return true;
   if (row.metadata?.ping === true || row.metadata?.ping === "true") return true;
@@ -366,6 +372,7 @@ function embedFor(row: FeedRow, supabaseUrl = "") {
   const contracts = isContractsEvent(row);
   const jobCenter = isJobCenterEvent(row);
   const nationPick = isNationPickEvent(row);
+  const sport = isSportEvent(row);
   const imageUrl = natter
     ? publicNatterImageUrl(supabaseUrl, row.metadata)
     : publicDirectImageUrl(row.metadata);
@@ -407,7 +414,9 @@ function embedFor(row: FeedRow, supabaseUrl = "") {
                             ? "GPSL Intl Scheduled"
                             : scheduled
                               ? "GPSL Scheduled"
-                              : "GPSL News",
+                              : sport
+                                ? "GPSL Sport"
+                                : "GPSL News",
     },
     timestamp: new Date().toISOString(),
   };
@@ -549,6 +558,180 @@ async function postWebhook(
   }
 }
 
+let sportChannelId = "";
+let sportChannelList:
+  | { id: string; name: string; type: number }[]
+  | null = null;
+
+function channelSlug(name: string): string {
+  return name
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+async function listGuildChannels(
+  botToken: string,
+  guildId: string
+): Promise<{ id: string; name: string; type: number }[]> {
+  if (sportChannelList) return sportChannelList;
+  if (!botToken || !guildId) {
+    throw new Error(
+      "DISCORD_BOT_TOKEN or DISCORD_GUILD_ID missing — cannot post to the GPSL Sport channel"
+    );
+  }
+  const res = await fetch(`${DISCORD_API}/guilds/${guildId}/channels`, {
+    headers: { Authorization: `Bot ${botToken}` },
+  });
+  const text = await res.text();
+  if (!res.ok) {
+    throw new Error(
+      `Could not list Discord channels (${res.status}) ${text.slice(0, 180)}`
+    );
+  }
+  const channels = JSON.parse(text) as {
+    id?: string;
+    name?: string;
+    type?: number;
+  }[];
+  sportChannelList = channels
+    .filter((c) => c.id && c.name)
+    .map((c) => ({
+      id: String(c.id),
+      name: String(c.name),
+      type: Number(c.type || 0),
+    }));
+  return sportChannelList;
+}
+
+async function resolveGpslSportChannelId(
+  botToken: string,
+  guildId: string
+): Promise<string> {
+  if (sportChannelId) return sportChannelId;
+  const channels = await listGuildChannels(botToken, guildId);
+  const ranked = channels
+    .map((c) => ({ ...c, slug: channelSlug(c.name) }))
+    .filter(
+      (c) =>
+        c.slug === "gpsl-sport" ||
+        c.slug === "sport" ||
+        c.slug.endsWith("-sport") ||
+        (c.slug.includes("gpsl") && c.slug.includes("sport"))
+    );
+  const named =
+    ranked.find((c) => c.slug === "gpsl-sport" && (c.type === 0 || c.type === 5)) ||
+    ranked.find((c) => c.slug === "gpsl-sport") ||
+    ranked.find(
+      (c) =>
+        c.slug.includes("gpsl") &&
+        c.slug.includes("sport") &&
+        (c.type === 0 || c.type === 5)
+    ) ||
+    ranked.find((c) => c.type === 0 || c.type === 5) ||
+    ranked[0];
+  if (!named?.id) {
+    const hints = channels
+      .filter((c) => {
+        const slug = channelSlug(c.name);
+        return slug.includes("gpsl") || slug.includes("sport") || slug.includes("paper");
+      })
+      .map((c) => `${channelSlug(c.name)}:${c.type}`)
+      .join(", ");
+    const tail = channels.slice(-8).map((c) => {
+      const codes = [...c.name]
+        .slice(0, 16)
+        .map((ch) => ch.codePointAt(0)?.toString(16))
+        .join(".");
+      return `${c.type}:${codes}`;
+    });
+    throw new Error(
+      `GPSL Sport channel was not found among ${channels.length}. ${hints || "no gpsl slugs"}. Tail ${tail.join(" | ")}`.slice(0, 1700)
+    );
+  }
+  sportChannelId = named.id;
+  return named.id;
+}
+
+let sportWebhookMem = "";
+
+async function resolveSportWebhook(
+  botToken: string,
+  channelId: string
+): Promise<string> {
+  if (sportWebhookMem) return sportWebhookMem;
+  const headers = {
+    Authorization: `Bot ${botToken}`,
+    "Content-Type": "application/json",
+  };
+  const listRes = await fetch(`${DISCORD_API}/channels/${channelId}/webhooks`, {
+    headers,
+  });
+  if (listRes.ok) {
+    const hooks = (await listRes.json()) as {
+      id?: string;
+      token?: string;
+      name?: string;
+    }[];
+    const named =
+      hooks.find(
+        (h) => h.id && h.token && channelSlug(String(h.name || "")) === "gpsl-sport"
+      ) || hooks.find((h) => h.id && h.token);
+    if (named?.id && named.token) {
+      sportWebhookMem = `${DISCORD_API}/webhooks/${named.id}/${named.token}`;
+      return sportWebhookMem;
+    }
+  }
+  const createRes = await fetch(`${DISCORD_API}/channels/${channelId}/webhooks`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ name: "GPSL Sport" }),
+  });
+  if (!createRes.ok) {
+    throw new Error(
+      `The GPSL bot cannot post in the GPSL Sport channel (${createRes.status}). It needs Send Messages and Embed Links there, or a webhook.`
+    );
+  }
+  const created = (await createRes.json()) as { id?: string; token?: string };
+  if (!created.id || !created.token) {
+    throw new Error("Discord did not return a GPSL Sport webhook");
+  }
+  sportWebhookMem = `${DISCORD_API}/webhooks/${created.id}/${created.token}`;
+  return sportWebhookMem;
+}
+
+async function postBotChannel(
+  botToken: string,
+  channelId: string,
+  embeds: Record<string, unknown>[],
+  content?: string
+) {
+  const payload: Record<string, unknown> = { embeds };
+  if (content) payload.content = content.slice(0, 2000);
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const res = await fetch(`${DISCORD_API}/channels/${channelId}/messages`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bot ${botToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) return;
+    const text = await res.text();
+    if (res.status === 429) {
+      const waitSec = parseRetryAfterSec(res, text);
+      if (attempt < 5) {
+        await sleep(Math.ceil(waitSec * 1000) + 150);
+        continue;
+      }
+      throw new DiscordRateLimitError(waitSec, text.slice(0, 300));
+    }
+    throw new Error(`Discord channel ${res.status}: ${text.slice(0, 300)}`);
+  }
+}
+
 function webhookForRow(
   row: FeedRow,
   newsUrl: string,
@@ -566,6 +749,11 @@ function webhookForRow(
   nationPickUrl: string | null = null,
   friendliesTableUrl: string | null = null
 ): { url: string; username: string } {
+  if (isSportEvent(row)) {
+    throw new Error(
+      "GPSL Sport posts use the GPSL Sport channel, not #gpsl-news"
+    );
+  }
   if (isFriendliesTableEvent(row)) {
     // Own channel if DISCORD_FRIENDLIES_TABLE_WEBHOOK_URL is set, else #gpsl-news
     return { url: friendliesTableUrl || newsUrl, username: "GPSL Friendlies Table" };
@@ -2020,6 +2208,75 @@ Deno.serve(async (req) => {
           continue;
         }
 
+        if (isSportEvent(row)) {
+          const embed = embedFor(row, supabaseUrl);
+          const postSport = async (embeds: Record<string, unknown>[]) => {
+            const envHook = (
+              Deno.env.get("DISCORD_SPORT_WEBHOOK_URL") || ""
+            ).trim();
+            const knownHook = envHook || sportWebhookMem;
+            if (knownHook) {
+              await postWebhook(knownHook, embeds, {
+                username: "GPSL Sport",
+                content,
+                allowedMentions,
+              });
+              if (envHook) sportWebhookMem = envHook;
+              return;
+            }
+            const channelId = await resolveGpslSportChannelId(
+              botToken,
+              guildId
+            );
+            try {
+              await postBotChannel(botToken, channelId, embeds, content);
+            } catch (botErr) {
+              const botMsg =
+                botErr instanceof Error ? botErr.message : String(botErr);
+              if (!/403|50013|Missing Permissions/i.test(botMsg)) throw botErr;
+              const made = await resolveSportWebhook(botToken, channelId);
+              await postWebhook(made, embeds, {
+                username: "GPSL Sport",
+                content,
+                allowedMentions,
+              });
+            }
+          };
+          try {
+            await postSport([embed]);
+          } catch (postErr) {
+            const postMsg =
+              postErr instanceof Error ? postErr.message : String(postErr);
+            const rateLimited =
+              postErr instanceof DiscordRateLimitError ||
+              /\b429\b/.test(postMsg) ||
+              /rate limited/i.test(postMsg);
+            if (!rateLimited && embed.image) {
+              const { image: _drop, ...textOnly } = embed;
+              await postSport([textOnly]);
+              warnings.push(
+                `#${row.id}: sport image failed (${postMsg}) — posted text only`
+              );
+            } else {
+              throw postErr;
+            }
+          }
+          const { error: sportUpdErr } = await adminClient
+            .from("gpsl_discord_feed_queue")
+            .update({
+              status: "posted",
+              posted_at: new Date().toISOString(),
+              claimed_at: null,
+              last_error: null,
+            })
+            .eq("id", row.id);
+          if (sportUpdErr) throw new Error(sportUpdErr.message);
+          settledIds.add(row.id);
+          posted += 1;
+          await sleep(700);
+          continue;
+        }
+
         const target = webhookForRow(
           row,
           webhookUrl,
@@ -2130,7 +2387,7 @@ Deno.serve(async (req) => {
             .update({
               status: "pending",
               claimed_at: null,
-              last_error: message.slice(0, 500),
+              last_error: message.slice(0, 1800),
               attempts: Number((row as { attempts?: number }).attempts || 0) + 1,
             })
             .eq("id", row.id);
@@ -2148,7 +2405,7 @@ Deno.serve(async (req) => {
           .update({
             status: "error",
             claimed_at: null,
-            last_error: message.slice(0, 500),
+            last_error: message.slice(0, 1800),
             attempts: Number((row as { attempts?: number }).attempts || 0) + 1,
           })
           .eq("id", row.id);

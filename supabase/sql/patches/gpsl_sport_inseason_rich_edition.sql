@@ -460,7 +460,17 @@ BEGIN
         format('%s leads our %s review — plus TOTM, top scorers and match report',
           v_first_shock->>'division', v_month_label)
       );
-      v_lead := (v_pack->>'body') || E'\n\nInside: Team of the Month, division leaders, monthly golden boot charts, and our Match of the Month report.';
+      v_lead := (v_pack->>'body') || E'\n\n' || public.gpsl_sport_pick_template(
+        v_seed || ':inside',
+        ARRAY[
+          'Inside: Team of the Month, division leaders, monthly golden boot charts, and our Match of the Month report.',
+          'Also in this edition: the month''s best XI, the scoring charts, and the match we could not leave out.',
+          'Turn over for Team of the Month, who leads the golden boot, and a full match report.',
+          'The rest of the paper has the XI of the month, the tables, and the game that stole the weekend.',
+          'Further in: standings, scorers, Team of the Month, and the match we are still arguing about.',
+          'Stay with us for the best side of the month, the top scorers, and the result that would not sit quietly.'
+        ]
+      );
       v_used_packs := array_append(v_used_packs, v_pack->>'pack_id');
       v_pack_uses := v_pack_uses || jsonb_build_array(jsonb_build_object(
         'scenario', 'shock_result', 'pack_id', v_pack->>'pack_id', 'slot', 'lead'
@@ -476,15 +486,25 @@ BEGIN
       );
       v_subhead := format('%s leads our %s review — plus TOTM, top scorers and match report',
         v_first_shock->>'division', v_month_label);
-      v_lead := format(
-        E'It was the result that set the inbox alight. %s''s %s beat %s''s %s %s in %s — and GPSL Sport has plenty more from a hectic %s across the league.\n\nInside: Team of the Month, division leaders, monthly golden boot charts, and our Match of the Month report.',
-        v_first_shock->>'winner_owner',
-        v_first_shock->>'winner_name',
-        v_first_shock->>'loser_owner',
-        v_first_shock->>'loser_name',
-        v_first_shock->>'score',
-        v_first_shock->>'division',
-        v_month_label
+      v_lead := public.gpsl_sport_apply_template(
+        public.gpsl_sport_pick_template(v_seed || ':leadfb', ARRAY[
+          E'It was the result that set the inbox alight. {{WINNER_OWNER}}''s {{WINNER}} beat {{LOSER_OWNER}}''s {{LOSER}} {{SCORE}} in {{DIVISION}} — and GPSL Sport has plenty more from a hectic {{MONTH}} across the league.',
+          E'{{WINNER}} did not read the script. {{SCORE}} against {{LOSER}} in {{DIVISION}} was the line that carried {{MONTH}}, and {{WINNER_OWNER}} will not let {{LOSER_OWNER}} forget it.',
+          E'Start with the score. {{WINNER}} {{SCORE}} {{LOSER}}. {{MONTH}} had other games, but this was the one that changed the temperature in {{DIVISION}}.',
+          E'{{LOSER_OWNER}} had the stronger side on paper. {{WINNER_OWNER}} left with the result. {{SCORE}} in {{DIVISION}}, and {{MONTH}} suddenly had a lead story.',
+          E'File {{MONTH}} under unfinished business for {{LOSER}}. {{WINNER}} won {{SCORE}} in {{DIVISION}}, and the rest of the paper is what happened around that jolt.'
+        ]),
+        v_vars
+      ) || E'\n\n' || public.gpsl_sport_pick_template(
+        v_seed || ':inside',
+        ARRAY[
+          'Inside: Team of the Month, division leaders, monthly golden boot charts, and our Match of the Month report.',
+          'Also in this edition: the month''s best XI, the scoring charts, and the match we could not leave out.',
+          'Turn over for Team of the Month, who leads the golden boot, and a full match report.',
+          'The rest of the paper has the XI of the month, the tables, and the game that stole the weekend.',
+          'Further in: standings, scorers, Team of the Month, and the match we are still arguing about.',
+          'Stay with us for the best side of the month, the top scorers, and the result that would not sit quietly.'
+        ]
       );
     END IF;
   ELSIF v_match IS NOT NULL THEN
@@ -520,9 +540,15 @@ BEGIN
     ELSE
       v_headline := v_month_label || ' GPSL ROUND-UP: TABLES TAKE SHAPE';
       v_subhead := 'Team of the Month, top scorers and division leaders';
-      v_lead := format(
-        E'%s is in the books. GPSL Sport rounds up the Team of the Month, golden boot charts for SuperLeague and both Championships, and the owners leading the charge at the top of the tables.',
-        v_month_label
+      v_lead := public.gpsl_sport_apply_template(
+        public.gpsl_sport_pick_template(v_seed || ':round', ARRAY[
+          E'{{MONTH}} is in the books. GPSL Sport rounds up the Team of the Month, golden boot charts for SuperLeague and both Championships, and the owners leading the charge at the top of the tables.',
+          E'No single shock stole {{MONTH}}, so the paper follows the table. Team of the Month, the scoring charts, and the owners still setting the pace.',
+          E'{{MONTH}} was a worker''s month. The interest is in who climbed, who scored, and which XI the results actually picked.',
+          E'File {{MONTH}} as a grind with a few bright afternoons. Inside: the best side, the boot race, and the clubs still dictating the tables.',
+          E'The headline is the league itself. {{MONTH}} moved the standings, filled the scoring charts, and gave us a Team of the Month worth arguing over.'
+        ]),
+        jsonb_build_object('month', v_month_label)
       );
     END IF;
   END IF;
@@ -574,14 +600,18 @@ BEGIN
       v_stories := v_stories || jsonb_build_array(jsonb_build_object(
         'kicker', v_shock_row.shock->>'division',
         'headline', (v_shock_row.shock->>'winner_name') || ' ' || (v_shock_row.shock->>'score') || ' ' || (v_shock_row.shock->>'loser_name'),
-        'body', format(
-          E'%s''s %s stunned %s''s %s in %s — GPSL Sport has it as one of the shock results of %s.',
-          v_shock_row.shock->>'winner_owner',
-          v_shock_row.shock->>'winner_name',
-          v_shock_row.shock->>'loser_owner',
-          v_shock_row.shock->>'loser_name',
-          v_shock_row.shock->>'division',
-          v_month_label
+        'body', public.gpsl_sport_apply_template(
+          public.gpsl_sport_pick_template(
+            v_seed || ':shockfb:' || coalesce(v_shock_row.shock->>'winner_club', ''),
+            ARRAY[
+              E'{{WINNER_OWNER}}''s {{WINNER}} stunned {{LOSER_OWNER}}''s {{LOSER}} in {{DIVISION}} — GPSL Sport has it as one of the shock results of {{MONTH}}.',
+              E'{{SCORE}} and a sore morning for {{LOSER_OWNER}}. {{WINNER}} were not supposed to do that to {{LOSER}} in {{DIVISION}}.',
+              E'Put {{MONTH}}''s upset list on the desk. {{WINNER}} against {{LOSER}}, {{SCORE}}, {{DIVISION}}. That one stays near the top.',
+              E'{{LOSER}} will call it a one-off. {{WINNER_OWNER}} will call it three points. {{SCORE}} in {{DIVISION}} does not need a longer argument.',
+              E'The table had {{LOSER}} as the safe home banker. {{WINNER}} disagreed, {{SCORE}}, and {{DIVISION}} spent the rest of {{MONTH}} catching up.'
+            ]
+          ),
+          v_vars
         ),
         'club_short', v_shock_row.shock->>'winner_club',
         'story_kind', 'shock_result'
@@ -633,10 +663,22 @@ BEGIN
     'top_scorers', coalesce(v_scorers, '{}'::jsonb),
     'standings', coalesce(v_standings, '{}'::jsonb),
     'lead', jsonb_build_object(
-      'headline', 'Team of the Month & golden boot charts',
-      'body', format(
-        E'Confirmed league stats for %s. Super League and Championship Teams of the Month are picked from confirmed results when the month locks — minimum two appearances required.',
-        v_month_label
+      'headline', public.gpsl_sport_pick_template(v_seed || ':stats-h', ARRAY[
+        'Team of the Month & golden boot charts',
+        'The XI of the month, and who is scoring',
+        'Stats desk: best side, sharpest finishers',
+        'Numbers page — TOTM and the boot race',
+        'Who made the month, and who filled the net'
+      ]),
+      'body', public.gpsl_sport_apply_template(
+        public.gpsl_sport_pick_template(v_seed || ':stats', ARRAY[
+          E'Confirmed league stats for {{MONTH}}. Super League and Championship Teams of the Month are picked from confirmed results when the month locks — minimum two appearances required.',
+          E'{{MONTH}}''s confirmed results only. The Teams of the Month need two appearances, and the scoring charts are the players who actually put the ball in.',
+          E'This is the ledger for {{MONTH}}. Best XI in the Super League and the Championships, then the golden boot, built from locked results rather than reputation.',
+          E'No friendlies in this spread. {{MONTH}}''s league minutes picked the Teams of the Month, and the scorers are ranked from the same confirmed games.',
+          E'Skip the noise and read the columns. {{MONTH}}''s Team of the Month is the side the results picked, with a two-game minimum before anyone makes the XI.'
+        ]),
+        jsonb_build_object('month', v_month_label)
       )
     )
   );
@@ -647,21 +689,49 @@ BEGIN
     'fixture', v_match,
     'lead', CASE WHEN v_match IS NULL THEN NULL ELSE jsonb_build_object(
       'headline', format('%s %s-%s %s', v_match->>'home_name', v_match->>'home_goals', v_match->>'away_goals', v_match->>'away_name'),
-      'byline', 'GPSL Sport match reporter · fictional match report',
-      'body', format(
-        E'%s (%s) hosted %s (%s) in %s with both owners watching on from the virtual touchline.\n\n' ||
-        E'What followed was a %s-goal thriller that GPSL Sport selects as Match of the Month. The hosts'' goals came from %s; %s replied through %s.\n\n' ||
-        E'Full-time: %s %s-%s %s. The result sends ripples through the inbox — and the table will not look the same come next Friday.',
-        v_match->>'home_name', v_match->>'home_owner',
-        v_match->>'away_name', v_match->>'away_owner',
-        v_match->>'division',
-        (v_match->>'home_goals')::int + (v_match->>'away_goals')::int,
-        coalesce(v_match->>'scorers_home', 'their forwards'),
-        v_match->>'away_name',
-        coalesce(v_match->>'scorers_away', 'their attack'),
-        v_match->>'home_name', v_match->>'home_goals', v_match->>'away_goals', v_match->>'away_name'
+      'byline', public.gpsl_sport_pick_template(v_seed || ':motm-by', ARRAY[
+        'GPSL Sport match reporter · fictional match report',
+        'From the GPSL Sport match desk',
+        'Match report · GPSL Sport',
+        'Our pick of the month, written up'
+      ]),
+      'body', public.gpsl_sport_apply_template(
+        public.gpsl_sport_pick_template(v_seed || ':motm', ARRAY[
+          E'{{HOME}} ({{HOME_OWNER}}) hosted {{AWAY}} ({{AWAY_OWNER}}) in {{DIVISION}} with both owners watching on from the virtual touchline.\n\nWhat followed was a {{GOALS}}-goal thriller that GPSL Sport selects as Match of the Month. The hosts'' goals came from {{HOME_SCORERS}}; {{AWAY}} replied through {{AWAY_SCORERS}}.\n\nFull-time: {{HOME}} {{SCORE}}. The result sends ripples through the inbox — and the table will not look the same come next Friday.',
+          E'{{HOME}} against {{AWAY}} was the fixture we kept rewinding. {{HOME_OWNER}} and {{AWAY_OWNER}} both had a night of it in {{DIVISION}}, and it finished {{SCORE}}.\n\n{{HOME_SCORERS}} did the damage for the hosts. {{AWAY_SCORERS}} answered for the visitors. {{GOALS}} goals, and very few of them were tidy.\n\nThat is Match of the Month. The table felt it before the weekend was over.',
+          E'Some months the best game announces itself. {{HOME}} {{SCORE}} {{AWAY}} in {{DIVISION}} was that game.\n\n{{HOME_OWNER}}''s side got their goals through {{HOME_SCORERS}}. {{AWAY_OWNER}}''s reply came from {{AWAY_SCORERS}}. Neither bench could call it a quiet ninety.\n\nWe are filing it as the match of {{MONTH}}. Argue with the pick if you like. The scoreline is the evidence.',
+          E'{{DIVISION}} has had bigger names. It has not had many better hours than {{HOME}} versus {{AWAY}}.\n\nFull-time read {{SCORE}}. The hosts'' scorers: {{HOME_SCORERS}}. The visitors'': {{AWAY_SCORERS}}. {{GOALS}} goals between {{HOME_OWNER}} and {{AWAY_OWNER}}, and a Monday morning that started with this result.\n\nGPSL Sport''s Match of the Month. No debate about the entertainment.',
+          E'Call it a thriller and move on, or stay with the detail. {{HOME}} hosted {{AWAY}}, owners {{HOME_OWNER}} and {{AWAY_OWNER}} locked in, {{DIVISION}} providing the stage.\n\n{{HOME_SCORERS}} on one side, {{AWAY_SCORERS}} on the other, {{SCORE}} at the end. {{GOALS}} goals is enough of a reason to give the game the centre spread.\n\nNext Friday the table will still be carrying this one.'
+        ]),
+        jsonb_build_object(
+          'home', v_match->>'home_name',
+          'home_owner', v_match->>'home_owner',
+          'away', v_match->>'away_name',
+          'away_owner', v_match->>'away_owner',
+          'division', v_match->>'division',
+          'goals', ((v_match->>'home_goals')::int + (v_match->>'away_goals')::int)::text,
+          'home_scorers', coalesce(v_match->>'scorers_home', 'their forwards'),
+          'away_scorers', coalesce(v_match->>'scorers_away', 'their attack'),
+          'score', (v_match->>'home_goals') || '-' || (v_match->>'away_goals'),
+          'month', v_month_label
+        )
       ),
-      'pull_quote', format('"%s will be talking about this one for weeks."', v_match->>'home_owner'),
+      'pull_quote', public.gpsl_sport_apply_template(
+        public.gpsl_sport_pick_template(v_seed || ':motm-q', ARRAY[
+          '"{{OWNER}} will be talking about this one for weeks."',
+          '"That was the game of {{MONTH}}. The score says so."',
+          '"{{GOALS}} goals and nobody in {{DIVISION}} looked away."',
+          '"Put the kettle on. Then watch {{SCORE}} again."',
+          '"If you only catch one match from the month, make it this."'
+        ]),
+        jsonb_build_object(
+          'owner', v_match->>'home_owner',
+          'month', v_month_label,
+          'goals', ((v_match->>'home_goals')::int + (v_match->>'away_goals')::int)::text,
+          'division', v_match->>'division',
+          'score', (v_match->>'home_goals') || '-' || (v_match->>'away_goals')
+        )
+      ),
       'club_short', v_match->>'home_club'
     ) END
   );
@@ -690,8 +760,20 @@ BEGIN
             'headline', public.gpsl_sport_club_display_name(v_cal.buyer_club_id)
               || ' sign ' || coalesce(v_cal.player_name, 'star') || ' ('
               || public.gpsl_sport_format_fee(v_cal.fee) || ')',
-            'body', format('%s completed the headline deal of %s.',
-              public.gpsl_sport_owner_byline(v_cal.buyer_club_id), v_month_label),
+            'body', public.gpsl_sport_apply_template(
+              public.gpsl_sport_pick_template(v_seed || ':deal', ARRAY[
+                '{{OWNER}} completed the headline deal of {{MONTH}}.',
+                '{{MONTH}}''s biggest cheque had {{OWNER}}''s name on it.',
+                'The window''s loudest signing belongs to {{OWNER}}.',
+                '{{OWNER}} got the deal done. {{MONTH}} will judge whether it was worth it.',
+                'If one move defined {{MONTH}}, {{OWNER}} made sure it was this one.',
+                '{{OWNER}} paid the fee and took the headlines. The rest of {{MONTH}}''s market has to follow that.'
+              ]),
+              jsonb_build_object(
+                'owner', public.gpsl_sport_owner_byline(v_cal.buyer_club_id),
+                'month', v_month_label
+              )
+            ),
             'player_id', v_cal.player_id::text,
             'buyer_club_short', v_cal.buyer_club_id
           ),
@@ -701,8 +783,22 @@ BEGIN
         v_transfer_stories := v_transfer_stories || jsonb_build_array(jsonb_build_object(
           'headline', public.gpsl_sport_club_display_name(v_cal.buyer_club_id)
             || ' sign ' || coalesce(v_cal.player_name, 'player'),
-          'body', public.gpsl_sport_format_fee(v_cal.fee) || ' · seller '
-            || public.gpsl_sport_club_display_name(v_cal.seller_club_id),
+          'body', public.gpsl_sport_apply_template(
+            public.gpsl_sport_pick_template(
+              v_seed || ':xfer:' || v_cal.id::text,
+              ARRAY[
+                '{{FEE}} · seller {{SELLER}}',
+                '{{FEE}} to bring them in from {{SELLER}}.',
+                'Fee {{FEE}}. {{SELLER}} cashed in.',
+                '{{SELLER}} sold, the buyer paid {{FEE}}.',
+                'Across the table from {{SELLER}}, for {{FEE}}.'
+              ]
+            ),
+            jsonb_build_object(
+              'fee', public.gpsl_sport_format_fee(v_cal.fee),
+              'seller', public.gpsl_sport_club_display_name(v_cal.seller_club_id)
+            )
+          ),
           'player_id', v_cal.player_id::text,
           'club_short', v_cal.buyer_club_id
         ));

@@ -1,4 +1,4 @@
--- When a GPSL Sport month is first created, post the paper graphic to #gpsl-news.
+-- When a GPSL Sport month is first created, post the paper graphic to the GPSL Sport channel.
 -- A rebuild of the same month updates the row and does not post again.
 -- Safe to re-run. Does not announce editions that already exist.
 
@@ -11,7 +11,7 @@ AS $function$
 DECLARE
   v_label text;
   v_url text;
-  v_img text := 'https://gpsuperleague.github.io/GPSL/images/gpsl-sport-paper.png';
+  v_img text := 'https://omyyogfumrjoaweuawjn.supabase.co/storage/v1/object/public/posters/gpsl-sport-paper.png';
 BEGIN
   BEGIN
     v_label := coalesce(
@@ -28,7 +28,7 @@ BEGIN
       1118481,
       'gpsl_sport:' || NEW.season_id::text || ':' || lower(NEW.gpsl_month),
       jsonb_build_object(
-        'channel', 'news',
+        'channel', 'sport',
         'image_url', v_img,
         'link_url', v_url,
         'edition_id', NEW.id,
@@ -36,7 +36,7 @@ BEGIN
       )
     );
   EXCEPTION WHEN OTHERS THEN
-    RAISE WARNING 'gpsl sport news post failed: %', SQLERRM;
+    RAISE WARNING 'gpsl sport channel post failed: %', SQLERRM;
   END;
   RETURN NEW;
 END;
