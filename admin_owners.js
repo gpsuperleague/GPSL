@@ -1681,8 +1681,17 @@ function wlBoardTableOpen() {
 
 function wlTagLabelHtml(tag) {
   const text = String(tag || "").trim();
-  if (!text || text === "—") {
+  if (!text || text === "—" || /^discord-\d+$/i.test(text)) {
     return `<span class="muted" title="No Discord tag on the account yet">No tag yet</span>`;
+  }
+  return escapeWl(text);
+}
+
+function wlBoardEmailHtml(email) {
+  const text = String(email || "").trim();
+  const placeholder = text.match(/^discord-(\d+)@visitor\.gpsl\.invalid$/i);
+  if (placeholder) {
+    return `<span class="muted" title="Discord spectator login ${escapeWl(placeholder[1])}">Discord login</span>`;
   }
   return escapeWl(text);
 }
@@ -4511,16 +4520,20 @@ function renderWaitingListAdminRow(
       n >= 3 ? "unplayed-bad" : n > 0 ? "unplayed-warn" : "";
     return `<span class="${cls}">${n}</span>`;
   };
-  const discordJoined = act.discord_joined_at || null;
-  const discordSource = act.discord_join_source || (discordJoined ? "discord" : "account");
+  const snapshotJoined = row.qualifying?.discord_joined_at || null;
+  const discordJoined = act.discord_joined_at || snapshotJoined || null;
+  const discordSource =
+    act.discord_join_source || (act.discord_joined_at || snapshotJoined ? "discord" : "account");
   const discordDisplayAt =
     discordJoined || (discordSource === "account" ? act.account_created_at : null);
   const discordCell =
-    discordSource === "discord" && discordJoined
-      ? escapeWl(formatWlUkDate(discordJoined))
-      : discordDisplayAt
-        ? `<span class="muted" title="No Discord join on file — showing GPSL account created date">${escapeWl(formatWlUkDate(discordDisplayAt))} · acct</span>`
-        : `<span class="muted" title="No Discord join recorded (admin-added or joined before Discord gate)">—</span>`;
+    row.qualifying?.in_discord === false && !discordJoined
+      ? `<span class="muted" title="Not in the current Discord member list">Not in Discord</span>`
+      : discordSource === "discord" && discordJoined
+        ? escapeWl(formatWlUkDate(discordJoined))
+        : discordDisplayAt
+          ? `<span class="muted" title="No Discord join on file — showing GPSL account created date">${escapeWl(formatWlUkDate(discordDisplayAt))} · acct</span>`
+          : `<span class="muted" title="No Discord join recorded (admin-added or joined before Discord gate)">—</span>`;
   const lastCountry = sec.last_country_code ? String(sec.last_country_code) : "";
   const lastCountryName = formatCountryName(lastCountry);
   const lastIp = sec.last_ip_address ? String(sec.last_ip_address) : "";
@@ -4656,7 +4669,7 @@ function renderWaitingListAdminRow(
     <td class="num wl-pos">${pos ?? "—"}</td>
     ${dragCell}
         <td>${wlTagLabelHtml(row.owner_tag)}${supporterMarkHtml(!!(row.supporter_active || row.is_supporter))}${holidayMarkHtml(row.holiday)}${season1TagMarkHtml(row)}${handpickMark}${clubMoveMarkHtml(row)}</td>
-        <td>${escapeWl(email)}</td>
+        <td>${wlBoardEmailHtml(email)}</td>
     <td>${escapeWl(hasClub ? "—" : row.tier || "—")}</td>
     <td>${escapeWl(status)}</td>
     ${formatSeason1StatusCell(row)}
