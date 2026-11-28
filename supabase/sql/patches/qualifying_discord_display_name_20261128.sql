@@ -126,6 +126,12 @@ BEGIN
             SELECT 1 FROM public.gpsl_visitors vis_skip WHERE vis_skip.user_id = u.id
           )
           AND u.email::text NOT ILIKE 'discord-%@visitor.gpsl.invalid'
+          AND NOT EXISTS (
+            SELECT 1
+            FROM public.gpsl_owner_registry r_skip
+            WHERE r_skip.owner_id = u.id
+              AND r_skip.status IN ('archived', 'on_break')
+          )
       ) s
     ) x
   ), '[]'::jsonb);
