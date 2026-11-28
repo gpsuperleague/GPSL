@@ -625,6 +625,7 @@ async function loadActiveListings(shortName) {
             now.getTime() >= started.getTime() + 24 * 60 * 60 * 1000;
           const bidsCount = bidsCountMap.get(row.id) || 0;
           const noBids = bidsCount === 0 && (row.current_highest_bid == null || row.current_highest_bid === "");
+          const forced = row.perpetual_renew === true;
           const removalNote = listingRemovalNoteText({
             status: row.status,
             start_time: row.start_time,
@@ -632,7 +633,6 @@ async function loadActiveListings(shortName) {
             perpetual_renew: forced,
             hasBid: !noBids,
           });
-          const forced = row.perpetual_renew === true;
           const injury = injuryMap.get(String(row.player_id));
           const injuryMarker = formatListingInjuryMarkerHtml(injury);
           const fitnessMarker = formatListingMatchFitnessHtml(
