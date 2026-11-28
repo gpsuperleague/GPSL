@@ -1,5 +1,5 @@
 import { supabase, initGlobal } from "./global.js";
-import { loadClubsMap, fullClubName, displayClubName } from "./clubs_lookup.js";
+import { loadClubsMap, fullClubName, displayClubName, seasonSaleDisplayFee } from "./clubs_lookup.js?v=20261128-nor-price";
 import { CUP_LABELS, DIVISION_LABELS, formatMoney, GPSL_MONTH_LABELS } from "./competition.js?v=20261127-career-comps";
 import {
   pesdbPlayerUrl,
@@ -469,6 +469,8 @@ function formatTransferParties(row) {
   let buyer;
   if (note === "emergency_loan_return") {
     buyer = "Free agent";
+  } else if (note === "new_owner_release") {
+    buyer = "Central Bank refund";
   } else {
     buyer =
       displayClubName(row.buyer_club_short_name) ||
@@ -480,7 +482,7 @@ function formatTransferParties(row) {
 }
 
 function formatTransferFee(row) {
-  const fee = Number(row.fee || 0);
+  const fee = seasonSaleDisplayFee(row);
   const agent = Number(row.agent_fee || 0);
   if (fee <= 0 && agent <= 0) return "—";
   if (agent > 0) {

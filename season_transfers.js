@@ -5,9 +5,10 @@ import {
   displayClubName,
   displayTransferBuyer,
   formatSeasonSaleDestination,
+  seasonSaleDisplayFee,
   clubHistoryHref,
   isForeignBuyerClub,
-} from "./clubs_lookup.js";
+} from "./clubs_lookup.js?v=20261128-nor-price";
 import { playerNameLinkHtml } from "./player_links.js";
 
 let allRows = [];
@@ -45,6 +46,7 @@ function classifyDeal(row) {
   }
   if (listingType === "draft") return "draft";
   if (note === "squad_overflow") return "release";
+  if (note === "new_owner_release") return "new_owner";
   if (note === "contract_expiry") return "expiry";
   if (isForeignBuyerClub(row.buyer_club_id)) return "foreign";
   if (!row.seller_club_id && row.buyer_club_id && !isForeignBuyerClub(row.buyer_club_id)) {
@@ -66,6 +68,8 @@ function dealTypeLabel(kind) {
       return "Foreign sale";
     case "release":
       return "Squad release";
+    case "new_owner":
+      return "New Owner release";
     case "expiry":
       return "Contract Run Down";
     case "special":
@@ -139,7 +143,7 @@ function renderTable() {
           <td>${playerNameLinkHtml(pid, name)}</td>
           <td>${sellerCell(row)}</td>
           <td>${buyerCell(row)}</td>
-          <td>${formatMoney(row.fee)}</td>
+          <td>${formatMoney(seasonSaleDisplayFee(row))}</td>
           <td>
             <span class="type-pill ${kind}">${escapeHtml(dealTypeLabel(kind))}</span>
             ${detail ? `<br><span style="font-size:11px;color:#aaa;">${escapeHtml(detail)}</span>` : ""}

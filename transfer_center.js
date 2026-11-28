@@ -19,7 +19,8 @@ import {
   clubWithOwnerHtml,
   formatSeasonSaleDestination,
   formatSeasonSaleType,
-} from "./clubs_lookup.js";
+  seasonSaleDisplayFee,
+} from "./clubs_lookup.js?v=20261128-nor-price";
 import {
   getBidPlayerId,
   isPendingContractedDirectOffer,
@@ -1567,7 +1568,7 @@ async function loadSeasonSales(shortName) {
           <td>${playerLinkCell(row.player_id, player)}</td>
           <td>${formatSeasonSaleType(row)}</td>
           <td>${formatSeasonSaleDestination(row)}</td>
-          <td>₿ ${Number(row.fee).toLocaleString("en-GB")}</td>
+          <td>₿ ${seasonSaleDisplayFee(row).toLocaleString("en-GB")}</td>
           <td>${new Date(row.transfer_time).toLocaleString()}</td>
         </tr>
       `;

@@ -359,7 +359,29 @@ export function buyerClubLabel(shortName, foreignBuyerName) {
 /** Transfer row → buyer display (uses foreign_buyer_name when present). */
 export function displayTransferBuyer(row) {
   if (!row) return "—";
+  if (String(row.transfer_sale_note || "").trim() === "new_owner_release") {
+    return "Central Bank refund";
+  }
   return buyerClubLabel(row.buyer_club_id, row.foreign_buyer_name);
+}
+
+/** Purchase-fee refund written into the buyer-name text, because the stored fee is 0. */
+export function newOwnerReleaseRefund(row) {
+  if (String(row?.transfer_sale_note || "").trim() !== "new_owner_release") return null;
+  const stored = Number(row?.fee);
+  if (Number.isFinite(stored) && stored > 0) return stored;
+  const match = String(row?.foreign_buyer_name || "").match(/₿\s*([0-9][0-9,]*)/);
+  if (!match) return null;
+  const amount = Number(match[1].replace(/,/g, ""));
+  return Number.isFinite(amount) && amount > 0 ? amount : null;
+}
+
+/** Price to show on Season Sales. New Owner releases use the Central Bank refund. */
+export function seasonSaleDisplayFee(row) {
+  const refund = newOwnerReleaseRefund(row);
+  if (refund != null) return refund;
+  const stored = Number(row?.fee);
+  return Number.isFinite(stored) ? stored : 0;
 }
 
 /** Season Sales / signings — includes squad overflow and MV releases. */
@@ -389,6 +411,10 @@ export function formatSeasonSaleDestination(row) {
     return foreignName || "Free agent (emergency loan ended)";
   }
 
+  if (note === "new_owner_release") {
+    return "Central Bank refund";
+  }
+
   if (!row.buyer_club_id && foreignName) {
     return foreignName;
   }
@@ -402,6 +428,7 @@ export function formatSeasonSaleType(row) {
   if (note === "contract_expiry") return "Contract Run Down";
   if (note === "emergency_loan") return "Emergency loan";
   if (note === "emergency_loan_return") return "Emergency loan ended";
+  if (note === "new_owner_release") return "New Owner release";
   if (isForeignBuyerClub(row?.buyer_club_id)) return "Foreign sale";
   if (!row?.buyer_club_id) return "Released";
   return "Transfer";
