@@ -375,10 +375,6 @@ body.tc-page table.gpsl-table tr:hover td {
   margin: 10px 0 0;
 }
 
-.tc-review-facts div:nth-child(2) {
-  grid-column: span 1;
-}
-
 .tc-review-facts dt {
   margin: 0;
   font-size: 10px;
