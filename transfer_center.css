@@ -222,6 +222,10 @@ body.tc-page #draftCountdown {
   max-width: 100%;
 }
 
+#sellerReviewContainer.tc-scroll {
+  overflow: visible;
+}
+
 .tc-panel .gpsl-table {
   font-size: 12px;
   width: 100%;
@@ -304,6 +308,168 @@ body.tc-page table.gpsl-table tr:hover td {
   color: #7a7268;
   font-size: 13px;
   font-style: normal;
+}
+
+/* Seller review sits in a half-width panel. A card fits; a 7-column table does not. */
+.tc-review-kicker {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #e8c88a;
+}
+
+.tc-review-kicker + .tc-review-list + .tc-review-kicker {
+  margin-top: 16px;
+}
+
+.tc-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tc-review-card {
+  min-width: 0;
+  padding: 10px 12px 12px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid #3a3028;
+  border-radius: 8px;
+}
+
+.tc-review-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tc-review-name {
+  min-width: 0;
+  font-weight: 700;
+  color: #f3eadc;
+  overflow-wrap: anywhere;
+}
+
+.tc-review-bidder {
+  flex: 0 1 auto;
+  color: #ffb84d;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.tc-review-note,
+.tc-review-muted {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #e8a87c;
+}
+
+.tc-review-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 10px;
+  margin: 10px 0 0;
+}
+
+.tc-review-facts div:nth-child(2) {
+  grid-column: span 1;
+}
+
+.tc-review-facts dt {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #b8a890;
+}
+
+.tc-review-facts dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.tc-review-when {
+  margin-top: 10px;
+}
+
+.tc-review-when .tc-deadline-live,
+.tc-review-when .countdown-duration,
+.tc-review-when .countdown-times {
+  min-width: 0;
+  width: auto;
+}
+
+.tc-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+body.tc-page .tc-review-actions button {
+  font-family: "DM Sans", "Segoe UI", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+body.tc-page .accept-below-btn,
+body.tc-page .accept-direct-btn {
+  background: linear-gradient(180deg, #ffb84d 0%, #ff9900 100%);
+  color: #1a1208;
+  border: 1px solid #ffcc66;
+}
+
+body.tc-page .reject-below-btn,
+body.tc-page .reject-direct-btn {
+  background: transparent;
+  color: #e8c88a;
+  border: 1px solid #6a5430;
+}
+
+body.tc-page .accept-below-btn:hover,
+body.tc-page .accept-direct-btn:hover {
+  filter: brightness(1.06);
+}
+
+body.tc-page .reject-below-btn:hover,
+body.tc-page .reject-direct-btn:hover {
+  border-color: #ff9900;
+  color: #ffcc66;
+}
+
+body.tc-page .dashboard-panel-head .dashboard-pin-btn {
+  font-family: "DM Sans", "Segoe UI", sans-serif;
+  padding: 5px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 153, 0, 0.45);
+  background: linear-gradient(180deg, #3a2a18 0%, #24180e 100%);
+  color: #ffb84d;
+}
+
+body.tc-page .dashboard-panel-head .dashboard-pin-btn:hover:not(:disabled) {
+  border-color: #ff9900;
+  color: #ffcc66;
+  background: #3a2a14;
+}
+
+body.tc-page .dashboard-panel-head .dashboard-pin-btn.dashboard-pin-on {
+  border-color: rgba(255, 153, 0, 0.7);
+  background: rgba(255, 153, 0, 0.14);
+  color: #ffcc66;
 }
 
 /* Links / favs */
