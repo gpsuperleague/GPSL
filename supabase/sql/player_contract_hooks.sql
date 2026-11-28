@@ -18,7 +18,7 @@ BEGIN
       ADD COLUMN contract_seasons_remaining smallint
       CHECK (
         contract_seasons_remaining IS NULL
-        OR (contract_seasons_remaining >= 0 AND contract_seasons_remaining <= 3)
+        OR (contract_seasons_remaining >= 0 AND contract_seasons_remaining <= 4)
       );
   END IF;
 

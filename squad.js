@@ -166,7 +166,7 @@ import {
   SQUAD_TIPS,
   SQUAD_COLUMN_TIPS,
   squadContractTip,
-} from "./squad_info_tips.js?v=20261127-squad-all-comps";
+} from "./squad_info_tips.js?v=20261128-jan-plus3";
 
 window.supabase = supabase;
 

@@ -200,9 +200,21 @@ export function squadContractTip(player, clubNation, oooPlayerId = null) {
     );
   }
 
+  if (Number.isFinite(n) && n >= 4 && janDeal) {
+    return (
+      "January contract — signed in the second half.\n\n" +
+      "Add 3 seasons to the season he joined. The contract ends at GPSL January of that later season. " +
+      "Joined in January of season 1, it ends at January of season 4. Joined in January of season 2, it ends at January of season 5. " +
+      "Locked for the rest of this season and until GPSL January next season, then he can be listed or sold.\n\n" +
+      wageNote
+    );
+  }
+
   if (Number.isFinite(n) && n >= 3) {
     return (
-      "Full (or reset) 3-season contract still running.\n\n" +
+      (janDeal
+        ? "January contract still running. It ends at GPSL January, not the summer rollover.\n\n"
+        : "Summer contract — 3 seasons, ending at the summer rollover.\n\n") +
       "Half-season signing lock after joining (1st-half signing → sellable from GPSL January; 2nd-half signing → next summer), then you can list or sell (not legacy). Watch the countdown toward the final half.\n\n" +
       wageNote
     );
