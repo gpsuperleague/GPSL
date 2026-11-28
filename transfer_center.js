@@ -1175,17 +1175,8 @@ async function loadSellerReview(shortName) {
   let html = "";
 
   if (reviewListings.length) {
-    html += `<h3 style="margin:0 0 8px 0;font-size:15px;">Below reserve (${reviewListings.length})</h3>
-      <table class="gpsl-table">
-        <tr>
-          <th>Player</th>
-          <th>Reserve</th>
-          <th>Best bid</th>
-          <th>Shortfall</th>
-          <th>Bidder</th>
-          <th class="countdown-col">Accept by</th>
-          <th>Actions</th>
-        </tr>
+    html += `<h3 class="tc-review-kicker">Below reserve (${reviewListings.length})</h3>
+      <div class="tc-review-list">
         ${reviewListings
           .map((row) => {
             const player = playerFromMap(players, row.player_id);
@@ -1201,17 +1192,13 @@ async function loadSellerReview(shortName) {
 
             const forced = row.perpetual_renew === true;
             const forcedNote = forced
-              ? `<div style="font-size:11px;color:#e8a87c;">Underperformance listing — relists if rejected</div>`
+              ? `<div class="tc-review-note">Underperformance listing — relists if rejected</div>`
               : "";
 
             let actions;
             if (forced) {
               if (!row.current_highest_bidder || bid <= 0) {
-                actions = `<span style="color:#aaa;">Awaiting bids</span>`;
-              } else if (locked) {
-                actions = `<button class="accept-below-btn" data-id="${row.id}">Accept ₿${bid.toLocaleString("en-GB")}</button>`;
-              } else if (expired) {
-                actions = `<button class="accept-below-btn" data-id="${row.id}">Accept ₿${bid.toLocaleString("en-GB")}</button>`;
+                actions = `<span class="tc-review-muted">Awaiting bids</span>`;
               } else {
                 actions = `<button class="accept-below-btn" data-id="${row.id}">Accept ₿${bid.toLocaleString("en-GB")}</button>`;
               }
@@ -1221,7 +1208,7 @@ async function loadSellerReview(shortName) {
               actions = `<span class="locked-msg" title="${SAME_SEASON_TRANSFER_MESSAGE}">Signing lock</span>
                  <button class="reject-below-btn" data-id="${row.id}">Reject</button>`;
             } else if (expired) {
-              actions = `<span style="color:#aaa;">Review window ended</span>
+              actions = `<span class="tc-review-muted">Review window ended</span>
                  <button class="reject-below-btn" data-id="${row.id}">Reject</button>`;
             } else {
               actions = `<button class="accept-below-btn" data-id="${row.id}">Accept ₿${bid.toLocaleString("en-GB")}</button>
@@ -1229,31 +1216,28 @@ async function loadSellerReview(shortName) {
             }
 
             return `
-            <tr>
-              <td>${playerLinkCell(row.player_id, player, name)}${forcedNote}</td>
-              <td>${formatMoney(reserve)}</td>
-              <td>${bid > 0 ? formatMoney(bid) : "—"}</td>
-              <td>${shortfall > 0 ? formatMoney(shortfall) : "—"}</td>
-              <td>${displayClubName(row.current_highest_bidder) || "—"}</td>
-              <td class="countdown-cell">${sellerReviewDeadlineLabel(row)}</td>
-              <td>${actions}</td>
-            </tr>`;
+            <article class="tc-review-card">
+              <div class="tc-review-top">
+                <div class="tc-review-name">${playerLinkCell(row.player_id, player, name)}</div>
+                <div class="tc-review-bidder">${displayClubName(row.current_highest_bidder) || "—"}</div>
+              </div>
+              ${forcedNote}
+              <dl class="tc-review-facts">
+                <div><dt>Reserve</dt><dd>${formatMoney(reserve)}</dd></div>
+                <div><dt>Best bid</dt><dd>${bid > 0 ? formatMoney(bid) : "—"}</dd></div>
+                <div><dt>Short</dt><dd>${shortfall > 0 ? formatMoney(shortfall) : "—"}</dd></div>
+              </dl>
+              <div class="tc-review-when">${sellerReviewDeadlineLabel(row)}</div>
+              <div class="tc-review-actions">${actions}</div>
+            </article>`;
           })
           .join("")}
-      </table>`;
+      </div>`;
   }
 
   if (bids.length) {
-    html += `<h3 style="margin:${reviewListings.length ? "18px" : "0"} 0 8px 0;font-size:15px;">Direct offers (${bids.length})</h3>
-      <table class="gpsl-table">
-        <tr>
-          <th>Player</th>
-          <th>Bidder</th>
-          <th>Amount</th>
-          <th class="countdown-col">Cutoff</th>
-          <th>Time</th>
-          <th>Actions</th>
-        </tr>
+    html += `<h3 class="tc-review-kicker">Direct offers (${bids.length})</h3>
+      <div class="tc-review-list">
         ${bids
           .map((row) => {
             const pid = getBidPlayerId(row);
@@ -1273,20 +1257,24 @@ async function loadSellerReview(shortName) {
                  <button class="reject-direct-btn" data-id="${row.bid_id}">Reject</button>`;
 
             return `
-            <tr>
-              <td>${playerLinkCell(pid, player, name)}</td>
-              <td>${displayClubName(row.bidder_club_id)}</td>
-              <td>${formatMoney(row.bid_amount)}</td>
-              <td class="countdown-cell">${sellerDeadlineInnerHtml(
+            <article class="tc-review-card">
+              <div class="tc-review-top">
+                <div class="tc-review-name">${playerLinkCell(pid, player, name)}</div>
+                <div class="tc-review-bidder">${displayClubName(row.bidder_club_id)}</div>
+              </div>
+              <dl class="tc-review-facts">
+                <div><dt>Offer</dt><dd>${formatMoney(row.bid_amount)}</dd></div>
+                <div><dt>Received</dt><dd>${new Date(row.bid_time).toLocaleString()}</dd></div>
+              </dl>
+              <div class="tc-review-when">${sellerDeadlineInnerHtml(
                 null,
                 "Open until you decide"
-              )}</td>
-              <td>${new Date(row.bid_time).toLocaleString()}</td>
-              <td>${actions}</td>
-            </tr>`;
+              )}</div>
+              <div class="tc-review-actions">${actions}</div>
+            </article>`;
           })
           .join("")}
-      </table>`;
+      </div>`;
   }
 
   container.innerHTML = html;
