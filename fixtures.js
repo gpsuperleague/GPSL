@@ -13,6 +13,7 @@ import {
   DIVISION_LABELS,
   LEAGUE_DIVISIONS,
   GPSL_MONTH_LABELS,
+  GPSL_MONTH_ORDER,
   canSubmitResult,
   canSimulateMatchResult,
   needsInboxConfirm,
@@ -78,8 +79,10 @@ let holidayContext = null;
 let myClub = { short: null, name: null };
 /** @type {{ short: string, name: string, division: string }[]} */
 let seasonClubs = [];
-/** "" all, "__mine__" my club, or an opponent short name (matches against my club). */
+/** "" all matches, or a club short name in the current division. */
 let clubFilter = "";
+/** "" all months, or a GPSL month key (june … playoffs). */
+let monthFilter = "";
 let canReportMatchVideos = false;
 let videoAdmin = false;
 let currentDivision = "superleague";
@@ -542,12 +545,32 @@ function clubsInDivision(division) {
   );
 }
 
-function opponentClubs(division) {
+function clubsForFilter(division) {
   const mine = clubKey(myClub.short);
-  return clubsInDivision(division).filter((c) => clubKey(c.short) !== mine);
+  return clubsInDivision(division).slice().sort((a, b) => {
+    const aMine = clubKey(a.short) === mine;
+    const bMine = clubKey(b.short) === mine;
+    if (aMine !== bMine) return aMine ? -1 : 1;
+    return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+  });
 }
 
-function selectedOpponentName() {
+function monthKey(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+function monthsInFixtures(fixtures) {
+  const present = new Set(
+    fixtures.map((f) => monthKey(f.gpsl_month)).filter(Boolean)
+  );
+  const ordered = GPSL_MONTH_ORDER.filter((m) => present.has(m));
+  for (const m of present) {
+    if (!ordered.includes(m)) ordered.push(m);
+  }
+  return ordered;
+}
+
+function selectedClubName() {
   const club = clubsInDivision(currentDivision).find(
     (c) => clubKey(c.short) === clubKey(clubFilter)
   );
@@ -556,16 +579,13 @@ function selectedOpponentName() {
 
 function applyLeagueClubFilter(fixtures) {
   if (!clubFilter) return fixtures;
-  if (clubFilter === "__mine__") {
-    return myClub.short ? fixtures.filter((f) => fixtureInvolvesClub(f, myClub)) : fixtures;
-  }
-  const opponent = { short: clubFilter };
-  if (myClub.short) {
-    return fixtures.filter(
-      (f) => fixtureInvolvesClub(f, myClub) && fixtureInvolvesClub(f, opponent)
-    );
-  }
-  return fixtures.filter((f) => fixtureInvolvesClub(f, opponent));
+  return fixtures.filter((f) => fixtureInvolvesClub(f, { short: clubFilter }));
+}
+
+function applyLeagueMonthFilter(fixtures) {
+  if (!monthFilter) return fixtures;
+  const key = monthKey(monthFilter);
+  return fixtures.filter((f) => monthKey(f.gpsl_month) === key);
 }
 
 function renderDivisionToolbar() {
@@ -620,10 +640,13 @@ function renderDivisionToolbar() {
       currentDivision = div;
       if (
         clubFilter &&
-        clubFilter !== "__mine__" &&
-        !opponentClubs(div).some((c) => clubKey(c.short) === clubKey(clubFilter))
+        !clubsInDivision(div).some((c) => clubKey(c.short) === clubKey(clubFilter))
       ) {
         clubFilter = "";
+      }
+      const divisionRows = allFixtures.filter((f) => f.division === div);
+      if (monthFilter && !monthsInFixtures(divisionRows).includes(monthKey(monthFilter))) {
+        monthFilter = "";
       }
       renderDivisionToolbar();
       renderFixtures();
@@ -631,39 +654,70 @@ function renderDivisionToolbar() {
     bar.appendChild(btn);
   }
 
-  const label = document.createElement("label");
-  label.className = "fixture-filter";
-  label.htmlFor = "fixtureClubFilter";
-  label.textContent = "Show";
-  const sel = document.createElement("select");
-  sel.id = "fixtureClubFilter";
-  sel.title = "My club shows your matches. Another club shows when you play them.";
-  const all = document.createElement("option");
-  all.value = "";
-  all.textContent = "All matches";
-  sel.appendChild(all);
-  if (myClub.short) {
-    const mine = document.createElement("option");
-    mine.value = "__mine__";
-    mine.textContent = "My club";
-    sel.appendChild(mine);
-  }
-  for (const club of opponentClubs(currentDivision)) {
+  const divisionRows = allFixtures.filter((f) => f.division === currentDivision);
+
+  const clubLabel = document.createElement("label");
+  clubLabel.className = "fixture-filter";
+  clubLabel.htmlFor = "fixtureClubFilter";
+  clubLabel.textContent = "Club";
+  const clubSel = document.createElement("select");
+  clubSel.id = "fixtureClubFilter";
+  clubSel.title = "Show every league fixture for one club in this division.";
+  const allClubs = document.createElement("option");
+  allClubs.value = "";
+  allClubs.textContent = "All clubs";
+  clubSel.appendChild(allClubs);
+  const mine = clubKey(myClub.short);
+  for (const club of clubsForFilter(currentDivision)) {
     const opt = document.createElement("option");
     opt.value = club.short;
-    opt.textContent = `vs ${club.name}`;
-    sel.appendChild(opt);
+    opt.textContent =
+      clubKey(club.short) === mine ? `${club.name} (you)` : club.name;
+    clubSel.appendChild(opt);
   }
-  if (clubFilter && ![...sel.options].some((opt) => opt.value === clubFilter)) {
+  if (clubFilter && ![...clubSel.options].some((opt) => opt.value === clubFilter)) {
     clubFilter = "";
   }
-  sel.value = clubFilter;
-  sel.onchange = () => {
-    clubFilter = sel.value;
+  clubSel.value = clubFilter;
+  const clubRows = applyLeagueClubFilter(divisionRows);
+  clubSel.onchange = () => {
+    clubFilter = clubSel.value;
+    if (monthFilter && !monthsInFixtures(applyLeagueClubFilter(divisionRows)).includes(monthKey(monthFilter))) {
+      monthFilter = "";
+    }
+    renderDivisionToolbar();
     renderFixtures();
   };
-  label.appendChild(sel);
-  bar.appendChild(label);
+  clubLabel.appendChild(clubSel);
+  bar.appendChild(clubLabel);
+
+  const monthLabel = document.createElement("label");
+  monthLabel.className = "fixture-filter";
+  monthLabel.htmlFor = "fixtureMonthFilter";
+  monthLabel.textContent = "Month";
+  const monthSel = document.createElement("select");
+  monthSel.id = "fixtureMonthFilter";
+  monthSel.title = "Show league fixtures from one GPSL month.";
+  const allMonths = document.createElement("option");
+  allMonths.value = "";
+  allMonths.textContent = "All months";
+  monthSel.appendChild(allMonths);
+  for (const month of monthsInFixtures(clubRows)) {
+    const opt = document.createElement("option");
+    opt.value = month;
+    opt.textContent = GPSL_MONTH_LABELS[month] || month;
+    monthSel.appendChild(opt);
+  }
+  if (monthFilter && ![...monthSel.options].some((opt) => opt.value === monthKey(monthFilter))) {
+    monthFilter = "";
+  }
+  monthSel.value = monthKey(monthFilter);
+  monthSel.onchange = () => {
+    monthFilter = monthSel.value;
+    renderFixtures();
+  };
+  monthLabel.appendChild(monthSel);
+  bar.appendChild(monthLabel);
 }
 
 function renderCupFixtures() {
@@ -768,7 +822,8 @@ function renderFixtures() {
   }
 
   const divisionFixtures = allFixtures.filter((f) => f.division === currentDivision);
-  const fixtures = applyLeagueClubFilter(divisionFixtures);
+  const clubFixtures = applyLeagueClubFilter(divisionFixtures);
+  const fixtures = applyLeagueMonthFilter(clubFixtures);
 
   if (!fixtures.length) {
     if (!divisionFixtures.length) {
@@ -778,10 +833,14 @@ function renderFixtures() {
     }
     const p = document.createElement("p");
     p.className = "empty";
-    p.textContent =
-      clubFilter === "__mine__"
-        ? "No league matches for your club in this division."
-        : `No league match against ${selectedOpponentName()} in this division.`;
+    const monthName = GPSL_MONTH_LABELS[monthKey(monthFilter)] || monthFilter;
+    if (clubFilter && monthFilter) {
+      p.textContent = `No ${monthName} league matches for ${selectedClubName()} in this division.`;
+    } else if (clubFilter) {
+      p.textContent = `No league matches for ${selectedClubName()} in this division.`;
+    } else {
+      p.textContent = `No league matches in ${monthName} for this division.`;
+    }
     root.replaceChildren(p);
     return;
   }
@@ -1009,6 +1068,15 @@ document.addEventListener("DOMContentLoaded", async () => {
       '<p class="empty">No fixtures loaded. Check an active season and that admin generated fixtures (GPSL Admin → League Fixtures). If the browser console shows a database error, run <code>competition_phase3_matchday.sql</code> after phase 1.</p>';
   }
   applyLocateTarget();
+  const requestedMonth = requestedFixturesMonth();
+  if (
+    requestedMonth &&
+    monthsInFixtures(allFixtures.filter((f) => f.division === currentDivision)).includes(
+      monthKey(requestedMonth)
+    )
+  ) {
+    monthFilter = monthKey(requestedMonth);
+  }
   renderDivisionToolbar();
   renderFixtures();
 
