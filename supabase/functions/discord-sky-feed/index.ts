@@ -190,6 +190,17 @@ function isSportEvent(row: FeedRow): boolean {
   return channel === "sport" || channel === "gpsl-sport" || channel === "gpsl_sport";
 }
 
+function sportPaperBlurb(headline: string, body: string | null): string {
+  const month = String(headline || "")
+    .replace(/^GPSL Sport\s*[—–-]\s*/i, "")
+    .trim();
+  const line = String(body || "")
+    .split("\n")
+    .map((s) => s.trim())
+    .find((s) => s && !/^https?:\/\//i.test(s));
+  return (line || (month ? `The ${month} paper is out.` : "The paper is out.")).slice(0, 4000);
+}
+
 function wantsOwnerPing(row: FeedRow): boolean {
   if (row.event_type === "owner") return true;
   if (row.metadata?.ping === true || row.metadata?.ping === "true") return true;
@@ -378,10 +389,13 @@ function embedFor(row: FeedRow, supabaseUrl = "") {
     : publicDirectImageUrl(row.metadata);
   const link = String(row.metadata?.link_url || "").trim();
   const linked = /^https?:\/\//i.test(link) ? link.slice(0, 2048) : "";
+  const description = sport
+    ? sportPaperBlurb(row.headline, row.body)
+    : (row.body || "").slice(0, 4000) || undefined;
 
   return {
     title: row.headline.slice(0, 256),
-    description: (row.body || "").slice(0, 4000) || undefined,
+    description,
     color,
     ...(linked ? { url: linked } : {}),
     ...(imageUrl ? { image: { url: imageUrl } } : {}),
@@ -652,6 +666,121 @@ async function resolveGpslSportChannelId(
   }
   sportChannelId = named.id;
   return named.id;
+}
+
+async function tidyGpslSportPosts(
+  botToken: string,
+  guildId: string
+): Promise<number> {
+  const channelId = await resolveGpslSportChannelId(botToken, guildId);
+  let before = "";
+  let edited = 0;
+  for (let page = 0; page < 4; page++) {
+    const url = new URL(`${DISCORD_API}/channels/${channelId}/messages`);
+    url.searchParams.set("limit", "50");
+    if (before) url.searchParams.set("before", before);
+    const res = await fetch(url, {
+      headers: { Authorization: `Bot ${botToken}` },
+    });
+    if (!res.ok) {
+      throw new Error(`Could not read the GPSL Sport channel (${res.status})`);
+    }
+    const messages = (await res.json()) as Array<{
+      id?: string;
+      embeds?: Array<Record<string, unknown>>;
+    }>;
+    if (!messages.length) break;
+    before = String(messages[messages.length - 1]?.id || "");
+    for (const msg of messages) {
+      const embed = msg.embeds?.[0];
+      const title = String(embed?.title || "");
+      if (!msg.id || !/^GPSL Sport\b/i.test(title)) continue;
+      const description = String(embed?.description || "");
+      if (!/https?:\/\//i.test(description)) continue;
+      const image = embed?.image as { url?: string } | undefined;
+      const footer = embed?.footer as { text?: string } | undefined;
+      const payload: Record<string, unknown> = {
+        title: title.slice(0, 256),
+        description: sportPaperBlurb(title, description),
+        ...(embed?.url ? { url: String(embed.url) } : {}),
+        ...(typeof embed?.color === "number" ? { color: embed.color } : {}),
+        ...(image?.url ? { image: { url: image.url } } : {}),
+        ...(footer?.text ? { footer: { text: String(footer.text) } } : {}),
+      };
+      const edit = await fetch(
+        `${DISCORD_API}/channels/${channelId}/messages/${msg.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bot ${botToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ embeds: [payload] }),
+        }
+      );
+      if (!edit.ok) {
+        const text = await edit.text();
+        throw new Error(
+          `Could not tidy a Sport post (${edit.status}) ${text.slice(0, 160)}`
+        );
+      }
+      edited += 1;
+      await sleep(350);
+    }
+    if (messages.length < 50 || !before) break;
+  }
+  return edited;
+}
+
+async function removeGpslSportMonthPosts(
+  botToken: string,
+  guildId: string,
+  month: string
+): Promise<number> {
+  const wanted = month.trim().toLowerCase();
+  if (!wanted) throw new Error("Month is required");
+  const channelId = await resolveGpslSportChannelId(botToken, guildId);
+  let before = "";
+  let removed = 0;
+  for (let page = 0; page < 4; page++) {
+    const url = new URL(`${DISCORD_API}/channels/${channelId}/messages`);
+    url.searchParams.set("limit", "50");
+    if (before) url.searchParams.set("before", before);
+    const res = await fetch(url, {
+      headers: { Authorization: `Bot ${botToken}` },
+    });
+    if (!res.ok) {
+      throw new Error(`Could not read the GPSL Sport channel (${res.status})`);
+    }
+    const messages = (await res.json()) as Array<{
+      id?: string;
+      embeds?: Array<{ title?: string }>;
+    }>;
+    if (!messages.length) break;
+    before = String(messages[messages.length - 1]?.id || "");
+    for (const msg of messages) {
+      const title = String(msg.embeds?.[0]?.title || "");
+      const titleMonth = title
+        .replace(/^GPSL Sport\s*[—–-]\s*/i, "")
+        .trim()
+        .toLowerCase();
+      if (!msg.id || titleMonth !== wanted) continue;
+      const del = await fetch(
+        `${DISCORD_API}/channels/${channelId}/messages/${msg.id}`,
+        { method: "DELETE", headers: { Authorization: `Bot ${botToken}` } }
+      );
+      if (!del.ok && del.status !== 404) {
+        const text = await del.text();
+        throw new Error(
+          `Could not remove a Sport post (${del.status}) ${text.slice(0, 160)}`
+        );
+      }
+      removed += 1;
+      await sleep(350);
+    }
+    if (messages.length < 50 || !before) break;
+  }
+  return removed;
 }
 
 let sportWebhookMem = "";
@@ -997,6 +1126,20 @@ Deno.serve(async (req) => {
       body = await req.json();
     } catch {
       body = {};
+    }
+
+    if (body?.action === "tidy_sport_posts") {
+      const edited = await tidyGpslSportPosts(botToken, guildId);
+      return jsonResponse({ ok: true, edited });
+    }
+
+    if (body?.action === "remove_sport_month") {
+      const removed = await removeGpslSportMonthPosts(
+        botToken,
+        guildId,
+        String(body?.month || "")
+      );
+      return jsonResponse({ ok: true, removed });
     }
 
     // Destructive: clear Discord channel messages (admin JWT only — not cron key)

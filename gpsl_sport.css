@@ -359,6 +359,7 @@ body.gpsl-sport-open {
   margin: 0 0 10px;
   font-weight: 900;
   letter-spacing: -0.01em;
+  text-transform: uppercase;
 }
 
 .gpsl-sport-byline {
@@ -534,6 +535,7 @@ body.gpsl-sport-open {
   font-weight: 700;
   line-height: 1.25;
   color: #111;
+  text-transform: uppercase;
 }
 
 .gpsl-sport-rail-teaser-snippet {
@@ -641,6 +643,7 @@ body.gpsl-sport-open {
   line-height: 1.2;
   margin: 0 0 5px;
   font-weight: 800;
+  text-transform: uppercase;
 }
 
 .gpsl-sport-story-compact h3 {

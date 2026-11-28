@@ -28,6 +28,12 @@ DECLARE
   v_pending int;
   v_req_id bigint;
 BEGIN
+  BEGIN
+    PERFORM public.gpsl_sport_enqueue_locked_editions();
+  EXCEPTION WHEN OTHERS THEN
+    NULL;
+  END;
+
   SELECT s.edge_function_url, s.invoke_key, s.auto_flush_enabled
   INTO v_url, v_key, v_enabled
   FROM public.gpsl_discord_feed_settings s

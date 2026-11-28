@@ -811,10 +811,10 @@ BEGIN
 
   RETURN jsonb_build_object(
     'story_type', v_story_type,
-    'front_page', v_front,
-    'back_page', v_back,
-    'stats_page', v_stats_page,
-    'match_page', v_match_page
+    'front_page', public.gpsl_sport_upper_headlines(v_front),
+    'back_page', public.gpsl_sport_upper_headlines(v_back),
+    'stats_page', public.gpsl_sport_upper_headlines(v_stats_page),
+    'match_page', public.gpsl_sport_upper_headlines(v_match_page)
   );
 END;
 $function$;

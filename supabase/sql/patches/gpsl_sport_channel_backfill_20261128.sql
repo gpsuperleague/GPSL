@@ -30,7 +30,7 @@ BEGIN
     PERFORM public.gpsl_discord_feed_enqueue(
       'sport',
       'GPSL Sport — ' || v_label,
-      'The ' || v_label || ' paper is out.' || E'\n' || v_url,
+      'The ' || v_label || ' paper is out.',
       1118481,
       'gpsl_sport:' || r.season_id::text || ':' || lower(r.gpsl_month),
       jsonb_build_object(

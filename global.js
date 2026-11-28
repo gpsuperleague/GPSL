@@ -1624,9 +1624,9 @@ function ensureNavStyles() {
     sport.id = "gpsl-sport-styles";
     sport.rel = "stylesheet";
     try {
-      sport.href = new URL(`gpsl_sport.css?v=${GLOBAL_JS_VERSION}`, import.meta.url).href;
+      sport.href = new URL(`gpsl_sport.css?v=20261128-headline-case`, import.meta.url).href;
     } catch {
-      sport.href = `gpsl_sport.css?v=${GLOBAL_JS_VERSION}`;
+      sport.href = `gpsl_sport.css?v=20261128-headline-case`;
     }
     document.head.appendChild(sport);
   }
