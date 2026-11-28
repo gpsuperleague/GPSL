@@ -232,6 +232,10 @@
     }
     .wl-board-scroll.wl-panning { cursor: grabbing; user-select: none; }
     .wl-board-table { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; table-layout: auto; }
+    .wl-board-main td.wl-s2,
+    .wl-board-main td.wl-col-actions,
+    .wl-board-main td.wl-col-join,
+    .wl-board-main tr.wl-section td { overflow: visible; }
     .wl-board-table th,
     .wl-board-table td {
       border-bottom: 1px solid #333;
@@ -771,7 +775,7 @@
         <div class="wl-note-grid">
           <div class="wl-note-tile">
             <h3>Sections</h3>
-            <p><b>Qualifying</b> (friendlies toward a club) sits above <b>Owners</b> → <b>Waiting list</b> → <b>Archived</b>, with <b>On break</b> shown separately below. <b>Visitors</b> at the bottom are in Discord and have no GPSL account.</p>
+            <p><b>Owners</b>, then <b>Waiting list</b> (including accounts still qualifying). <b>On break</b>, <b>Archived</b>, and <b>Visitors</b> sit below. All three boards use the same columns. A blank cell means that column does not apply.</p>
           </div>
           <div class="wl-note-tile">
             <h3>Priority</h3>
@@ -1089,6 +1093,6 @@
     </div>
   </div>
   <script>window.__gpslStaffHub = true;</script>
-  <script type="module" src="admin_staff_hub.js?v=20261128-visitor-board"></script>
+  <script type="module" src="admin_staff_hub.js?v=20261128-board-align"></script>
 </body>
 </html>

@@ -1513,7 +1513,7 @@ async function fetchOwnerTimezoneMap() {
   return map;
 }
 
-let wlActivityMonthLabels = { previous: "Prev month", current: "Current month" };
+let wlActivityMonthLabels = { previous: "Prev month", current: "Current month", next: "Next month" };
 
 async function fetchOwnerActivityById() {
   const [
@@ -1535,7 +1535,7 @@ async function fetchOwnerActivityById() {
   let currentLabel = "Current month";
   let nextMonthLabel = null;
   if (error) {
-    wlActivityMonthLabels = { previous: previousLabel, current: currentLabel };
+    wlActivityMonthLabels = { previous: previousLabel, current: currentLabel, next: nextMonthLabel || "Next month" };
     return {
       byId,
       securityById,
@@ -1583,7 +1583,11 @@ async function fetchOwnerActivityById() {
       });
     }
   }
-  wlActivityMonthLabels = { previous: previousLabel, current: currentLabel };
+  wlActivityMonthLabels = {
+    previous: previousLabel,
+    current: currentLabel,
+    next: nextMonthLabel || "Next month",
+  };
   return {
     byId,
     securityById,
@@ -1659,6 +1663,81 @@ const WL_MAIN_FILTERS = [
   "discord", "offset", "values", "ip", "shared",
   "skip",
 ];
+
+/** Same widths on the owner board, archived, and visitors, so the columns line up. */
+const WL_BOARD_COL_WIDTHS = [
+  72, 44, 36, 168, 210, 84, 156, 104, 124, 72, 148, 52, 168, 88, 72, 88, 80,
+  136, 72, 62, 62, 62, 70, 70, 76, 68, 60, 60, 60, 60, 72, 72, 112, 68, 96, 124, 84, 168,
+];
+
+function wlMainColgroupHtml() {
+  return `<colgroup>${WL_BOARD_COL_WIDTHS.map((w) => `<col style="width:${w}px">`).join("")}</colgroup>`;
+}
+
+function wlBoardTableOpen() {
+  const width = WL_BOARD_COL_WIDTHS.reduce((sum, n) => sum + n, 0);
+  return `<table class="admin-table wl-board-table wl-board-main" style="width:${width}px;table-layout:fixed">`;
+}
+
+function wlTagLabelHtml(tag) {
+  const text = String(tag || "").trim();
+  if (!text || text === "—") {
+    return `<span class="muted" title="No Discord tag on the account yet">No tag yet</span>`;
+  }
+  return escapeWl(text);
+}
+
+function wlMainBoardHeadHtml({
+  prevLabel = "Prev month",
+  curLabel = "Current month",
+  nextLabel = "Next month",
+  fineLockLabel = "month lock",
+  auctionHead = "Auction",
+  liveHead = "Live",
+  paidYear = "",
+} = {}) {
+  return (
+    wlGroupHeaderHtml(WL_MAIN_GROUPS) +
+    `<tr>` +
+    `<th class="wl-col-owner num">Overall</th>` +
+    `<th class="num">#</th>` +
+    `<th style="width:2em"></th>` +
+    `<th>Tag</th><th>Email</th><th>Tier</th><th>Status</th>` +
+    `<th class="wl-col-join" title="Join order. Click a cell to set or clear the number. Accepted and the other marks stay on the cell." style="text-align:center;line-height:1.25">Join order</th>` +
+    `<th class="wl-col-qualifying" title="Qualifying stage. Film review stays on the Qualifying videos page.">Stage</th>` +
+    `<th class="num" title="Friendlies logged, out of five">Friendlies</th>` +
+    `<th title="What is still outstanding on the qualifying path">Where</th>` +
+    `<th class="wl-col-qualifying" title="Tick to skip qualifying when they take a club or move from one club to another." style="text-align:center">Skip</th>` +
+    `<th class="wl-col-season2" title="Discord check for Season 2. Copy DM fills their tag and a reply deadline one week from when the message is marked sent. You send the DM yourself.">Check</th>` +
+    `<th class="wl-col-season" title="Invite to / remove from club draft auction" style="text-align:center;line-height:1.25">${auctionHead}</th>` +
+    `<th title="Confirmed for live season" style="text-align:center;line-height:1.25">${liveHead}</th>` +
+    `<th title="Ko-fi Supporter (manual). Unset keeps perks until month end." style="text-align:center;line-height:1.25">Supporter</th>` +
+    `<th title="Supporter months paid in ${escapeWl(paidYear)} — click a cell to tick months" style="text-align:center;line-height:1.25">Paid<br><span style="color:#888;font-weight:normal">${escapeWl(paidYear)}</span></th>` +
+    `<th class="wl-col-activity wl-col-login">Last login</th>` +
+    `<th class="num wl-num-login">Since</th>` +
+    `<th class="num wl-num-login" title="Total GPSL site logins (all time)">Logins</th>` +
+    `<th class="num wl-num-login" title="${escapeWl(prevLabel)} logins">${escapeWl(prevLabel)}</th>` +
+    `<th class="num wl-num-login" title="${escapeWl(curLabel)} logins">${escapeWl(curLabel)}</th>` +
+    `<th class="num wl-num-unplayed" title="Live unplayed fixtures in ${escapeWl(prevLabel)} (league + cups)">U ${escapeWl(prevLabel)}</th>` +
+    `<th class="num wl-num-unplayed" title="Live unplayed fixtures in ${escapeWl(curLabel)} (league + cups)">U ${escapeWl(curLabel)}</th>` +
+    `<th class="num wl-num-unplayed" title="Home club’s kick-off proposals for ${escapeWl(nextLabel)}, proposed/total, league and cup.">H ${escapeWl(nextLabel)}</th>` +
+    `<th class="num wl-num-unplayed" title="Running total of unplayed fixtures frozen at month end.">U missed</th>` +
+    `<th class="num wl-num-unplayed" title="Discord upload after the video cutoff: lock of the month the match was played in, plus 72 hours.">V late</th>` +
+    `<th class="num wl-num-unplayed" title="Match video still missing at that same cutoff (₿500,000)">V fail</th>` +
+    `<th class="num wl-num-unplayed" title="Result not entered by that same cutoff. If the other club had already entered, this is not counted.">R ent</th>` +
+    `<th class="num wl-num-unplayed" title="Other club entered on time, and this club had not confirmed by that same cutoff.">R con</th>` +
+    `<th class="num wl-num-fine" title="Projected strikes if ${escapeWl(fineLockLabel)} locks as things stand.">F lock</th>` +
+    `<th class="num wl-num-fine" title="Season fine total applied this competition season (not waived)">F tot</th>` +
+    `<th title="Discord server join date when known. Otherwise account created (muted).">Discord</th>` +
+    `<th title="Offset vs British time.">UK +/-</th>` +
+    `<th title="Latest login country (admin only).">Country</th>` +
+    `<th title="Latest captured login IP address (admin only).">IP</th>` +
+    `<th title="Recent shared-IP review signal (admin only).">Shared IP</th>` +
+    `<th class="wl-col-actions">Actions</th>` +
+    `</tr>` +
+    wlColFilterRow(WL_MAIN_FILTERS)
+  );
+}
 
 /** Archived board, 32 columns. No Paid column, and no next-month H column. */
 const WL_ARCHIVED_GROUPS = [
@@ -3001,6 +3080,8 @@ async function loadWaitingListAdmin() {
     tableWrap.innerHTML = `<p class="note" style="color:#f88">❌ ${boardRes.error.message} — run waiting_list_priority_board_20260829.sql</p>`;
     restoreWlBoardScroll(tableWrap, scrollPos);
     await loadArchivedOwnersSection();
+    await loadDiscordVisitorsSection();
+    wireWlBoardScrollSync();
     return;
   }
 
@@ -3136,12 +3217,15 @@ async function loadWaitingListAdmin() {
           has_club: false,
           invited_auction: false,
           qualifying: q,
+          qualifying_only: true,
         })
       ).map(applyWaiver)
   );
   const rows = [...priority, ...invited];
   const ownerRows = priority.filter((r) => r.has_club).sort(compareRowsBySeason1ThenActivity);
-  const waitingRows = priority.filter((r) => !r.has_club).sort(compareRowsBySeason1ThenActivity);
+  const waitingRows = [...priority.filter((r) => !r.has_club), ...qualOnly].sort(
+    compareRowsBySeason1ThenActivity
+  );
   invited.sort(compareRowsBySeason1ThenActivity);
   const waitingCombined = [...invited, ...waitingRows].map((row, index) => ({
     ...row,
@@ -3178,72 +3262,19 @@ async function loadWaitingListAdmin() {
   let overallIndex = 0;
 
   let html =
-    `<table class="admin-table wl-board-table wl-board-main">` +
+    wlBoardTableOpen() +
+    wlMainColgroupHtml() +
     `<thead>` +
-    wlGroupHeaderHtml(WL_MAIN_GROUPS) +
-    `<tr>` +
-    `<th class="wl-col-owner num">Overall</th>` +
-    `<th class="num">#</th>` +
-    `<th style="width:2em"></th>` +
-    `<th>Tag</th><th>Email</th><th>Tier</th><th>Status</th>` +
-    `<th class="wl-col-join" title="Join order. Click a cell to set or clear the number. Accepted and the other marks stay on the cell." style="text-align:center;line-height:1.25">Join order</th>` +
-    `<th class="wl-col-qualifying" title="Qualifying stage. Film review stays on the Qualifying videos page.">Stage</th>` +
-    `<th class="num" title="Friendlies logged, out of five">Friendlies</th>` +
-    `<th title="What is still outstanding on the qualifying path">Where</th>` +
-    `<th class="wl-col-qualifying" title="Tick to skip qualifying when they take a club or move from one club to another." style="text-align:center">Skip</th>` +
-    `<th class="wl-col-season2" title="Discord check for Season 2. Copy DM fills their tag and a reply deadline one week from when the message is marked sent. You send the DM yourself.">Check</th>` +
-    `<th class="wl-col-season" title="Invite to / remove from club draft auction" style="text-align:center;line-height:1.25">Auction<br><span id="wlAuctionTotal" style="color:#ff9900">${auctionTotal}</span><span style="color:#888;font-weight:normal"> invited</span></th>` +
-    `<th title="Confirmed for live season" style="text-align:center;line-height:1.25">Live<br><span id="wlLiveTotal" style="color:#ff9900">${liveTotal}</span><span style="color:#888;font-weight:normal"> / ${rows.length}</span></th>` +
-    `<th title="Ko-fi Supporter (manual). Unset keeps perks until month end." style="text-align:center;line-height:1.25">Supporter</th>` +
-    `<th title="Supporter months paid in ${supporterPayData.year} — click a cell to tick months" style="text-align:center;line-height:1.25">Paid<br><span style="color:#888;font-weight:normal">${supporterPayData.year}</span></th>` +
-    `<th class="wl-col-activity wl-col-login">Last login</th>` +
-    `<th class="num wl-num-login">Since</th>` +
-    `<th class="num wl-num-login" title="Total GPSL site logins (all time)">Logins</th>` +
-    `<th class="num wl-num-login" title="${escapeWl(prevLabel)} logins">${escapeWl(prevLabel)}</th>` +
-    `<th class="num wl-num-login" title="${escapeWl(curLabel)} logins">${escapeWl(curLabel)}</th>` +
-    `<th class="num wl-num-unplayed" title="Live unplayed fixtures in ${escapeWl(prevLabel)} (league + cups)">U ${escapeWl(prevLabel)}</th>` +
-    `<th class="num wl-num-unplayed" title="Live unplayed fixtures in ${escapeWl(curLabel)} (league + cups)">U ${escapeWl(curLabel)}</th>` +
-    `<th class="num wl-num-unplayed" title="Home club’s kick-off proposals for ${escapeWl(nextMonthLabel)}, proposed/total, league and cup. Counts a proposal from the home club. League: home proposes in the month before; after that lock, away can open if nothing is pending. Cups: either club can propose once the round month opens. Vacant fixtures are left out.">H ${escapeWl(nextMonthLabel)}</th>` +
-    `<th class="num wl-num-unplayed" title="Running total of unplayed fixtures frozen at month end / Record unplayed (survives catch-up sims). Includes live current month until that month is snapshotted.">U missed</th>` +
-    `<th class="num wl-num-unplayed" title="Discord upload after the video cutoff: lock of the month the match was played in, plus 72 hours. Confirming the result later does not count.">V late</th>` +
-    `<th class="num wl-num-unplayed" title="Match video still missing at that same cutoff (₿500,000)">V fail</th>` +
-    `<th class="num wl-num-unplayed" title="Result not entered by that same cutoff. If the other club had already entered, this is not counted.">R ent</th>` +
-    `<th class="num wl-num-unplayed" title="Other club entered on time, and this club had not confirmed by that same cutoff. The extra 24 hours that closes a one-sided score is not included.">R con</th>` +
-    `<th class="num wl-num-fine" title="Projected strikes if ${escapeWl(fineLockLabel)} locks as things stand. ₿500,000 on home for each league or cup fixture still with no proposal from either club (next month, plus leftovers). A proposal in the last 48 hours is not an extra fee. A reply already overdue that takes another strike at the lock is ₿500,000 on the club who owes it. Holiday, a manual black box, and a new owner’s first partial month are left out. The ₿1,000,000 third-strike forfeit is not included.">F lock</th>` +
-    `<th class="num wl-num-fine" title="Season fine total applied this competition season (not waived)">F tot</th>` +
-    `<th title="Discord server join date when known (self-serve Discord join). Otherwise account created (muted).">Discord</th>` +
-    `<th title="Offset vs British time: saved timezone, else login timezone, else estimated from country (~).">UK +/-</th>` +
-    `<th title="Latest login country (admin only).">Country</th>` +
-    `<th title="Latest captured login IP address (admin only).">IP</th>` +
-    `<th title="Recent shared-IP review signal (admin only).">Shared IP</th>` +
-    `<th class="wl-col-actions">Actions</th>` +
-    `</tr>` +
-    wlColFilterRow(WL_MAIN_FILTERS) +
+    wlMainBoardHeadHtml({
+      prevLabel,
+      curLabel,
+      nextLabel: nextMonthLabel,
+      fineLockLabel,
+      auctionHead: `Auction<br><span id="wlAuctionTotal" style="color:#ff9900">${auctionTotal}</span><span style="color:#888;font-weight:normal"> invited</span>`,
+      liveHead: `Live<br><span id="wlLiveTotal" style="color:#ff9900">${liveTotal}</span><span style="color:#888;font-weight:normal"> / ${rows.length}</span>`,
+      paidYear: supporterPayData.year,
+    }) +
     `</thead><tbody id="wlPriorityTbody">`;
-
-  const qualNote = qualRes?.error
-    ? escapeWl(qualRes.error.message)
-    : `New accounts working toward a club. Friendlies are out of five. Film review is on <a href="admin_qualifying.html">Qualifying videos</a>. Tick Skip and they can take a club without that.`;
-  html += sectionRow(`Qualifying (${qualOnly.length}). ${qualNote}`);
-  if (qualRes?.error) {
-    html += noteRow("Qualifying progress did not load.");
-  } else if (!qualOnly.length) {
-    html += noteRow(
-      qualList.length
-        ? "Everyone qualifying is already on an owner or waiting-list row. Stage, Friendlies, and Where are on that row."
-        : "Nobody is qualifying for a club."
-    );
-  } else {
-    for (let i = 0; i < qualOnly.length; i += 1) {
-      overallIndex += 1;
-      html += renderWaitingListAdminRow(qualOnly[i], {
-        invited: false,
-        section: "qualifying",
-        sectionIndex: i + 1,
-        overallIndex,
-      });
-    }
-  }
 
   html += sectionRow(
     `Owners (${ownerCount}). Current club owners. Drag sets season priority with the waiting list.${escapeWl(activityHint)}${escapeWl(snapNote)}${escapeWl(homePropHint)}${escapeWl(fineHint)}${escapeWl(season2Hint)}`
@@ -3266,8 +3297,12 @@ async function loadWaitingListAdmin() {
   html += sectionRow(
     `Waiting list (${waitingCount}` +
       (auctionTotal ? `, ${auctionTotal} invited to auction` : "") +
-      `). Reset owners stay at the top. Actions: Add club, absence, or Remove.`
+      `${qualOnly.length ? `, ${qualOnly.length} still qualifying` : ""}` +
+      `). Qualifying accounts are in this list. Stage, Friendlies, and Where show how far they are. Film review is on <a href="admin_qualifying.html">Qualifying videos</a>. Reset owners stay at the top.`
   );
+  if (qualRes?.error) {
+    html += noteRow(`Qualifying progress did not load. ${escapeWl(qualRes.error.message)}`);
+  }
   if (!waitingCombined.length) {
     html += noteRow("No one on the waiting list.");
   } else {
@@ -3276,7 +3311,7 @@ async function loadWaitingListAdmin() {
       const row = waitingCombined[i];
       html += renderWaitingListAdminRow(row, {
         invited: !!row.invited_auction,
-        section: "waiting",
+        section: row.qualifying_only ? "qualifying" : "waiting",
         sectionIndex: i + 1,
         overallIndex,
       });
@@ -3363,7 +3398,29 @@ async function loadWaitingListAdmin() {
   renderOnBreakSection(Array.isArray(data?.on_break) ? data.on_break : []);
   await loadArchivedOwnersSection();
   await loadDiscordVisitorsSection();
+  wireWlBoardScrollSync();
   restoreWlBoardScroll(tableWrap, scrollPos);
+}
+
+function wireWlBoardScrollSync() {
+  const wraps = ["wlAdminTableWrap", "wlArchivedTableWrap", "wlVisitorsTableWrap"]
+    .map((id) => document.getElementById(id))
+    .filter((el) => el && el.querySelector("table"));
+  if (wraps.length < 2 || wraps[0].dataset.scrollSync === "1") return;
+  wraps.forEach((wrap) => {
+    wrap.dataset.scrollSync = "1";
+  });
+  let lock = false;
+  for (const wrap of wraps) {
+    wrap.addEventListener("scroll", () => {
+      if (lock) return;
+      lock = true;
+      for (const other of wraps) {
+        if (other !== wrap) other.scrollLeft = wrap.scrollLeft;
+      }
+      lock = false;
+    });
+  }
 }
 
 function bindWlRowActionSelects(root) {
@@ -3871,43 +3928,15 @@ async function loadArchivedOwnersSection() {
   };
 
     let html =
-    `<table class="admin-table wl-board-table wl-archived-table">` +
+    wlBoardTableOpen() +
+    wlMainColgroupHtml() +
     `<thead>` +
-    wlGroupHeaderHtml(WL_ARCHIVED_GROUPS) +
-    `<tr>` +
-    `<th class="wl-col-owner num">Overall</th>` +
-    `<th class="num">#</th>` +
-    `<th style="width:2em"></th>` +
-    `<th>Tag</th><th>Email</th>` +
-    `<th title="Last club before archive">Last club</th>` +
-    `<th title="When they were archived (UK)">Archived (UK)</th>` +
-    `<th class="wl-col-join" title="Join order. The number and Accepted stay on the cell." style="text-align:center;line-height:1.25">Join order</th>` +
-    `<th class="wl-col-season2" title="Discord check for Season 2. Same as the owner rows. Copy DM fills their tag and a reply deadline one week from when the message is marked sent.">Check</th>` +
-    `<th class="wl-col-season" style="text-align:center;line-height:1.25">Auction</th>` +
-    `<th title="Confirmed for live season" style="text-align:center">Live</th>` +
-    `<th title="Ko-fi Supporter" style="text-align:center">Supporter</th>` +
-    `<th class="wl-col-activity wl-col-login">Last login</th>` +
-    `<th class="num wl-num-login">Since</th>` +
-    `<th class="num wl-num-login" title="Total GPSL site logins (all time)">Logins</th>` +
-    `<th class="num wl-num-login" title="${escapeWl(prevLabel)} logins">${escapeWl(prevLabel)}</th>` +
-    `<th class="num wl-num-login" title="${escapeWl(curLabel)} logins">${escapeWl(curLabel)}</th>` +
-    `<th class="num wl-num-unplayed" title="Live unplayed fixtures in ${escapeWl(prevLabel)}">U ${escapeWl(prevLabel)}</th>` +
-    `<th class="num wl-num-unplayed" title="Live unplayed fixtures in ${escapeWl(curLabel)}">U ${escapeWl(curLabel)}</th>` +
-    `<th class="num wl-num-unplayed" title="Missed running total">U missed</th>` +
-    `<th class="num wl-num-unplayed" title="Discord upload after the video cutoff: lock of the month the match was played in, plus 72 hours. Confirming the result later does not count.">V late</th>` +
-    `<th class="num wl-num-unplayed" title="Match video still missing at that same cutoff (₿500,000)">V fail</th>` +
-    `<th class="num wl-num-unplayed" title="Result not entered by that same cutoff. If the other club had already entered, this is not counted.">R ent</th>` +
-    `<th class="num wl-num-unplayed" title="Other club entered on time, and this club had not confirmed by that same cutoff. The extra 24 hours that closes a one-sided score is not included.">R con</th>` +
-    `<th class="num wl-num-fine" title="Projected strikes if the next month locks: ₿500,000 per fixture with no proposal from either club, plus another ₿500,000 for a reply already overdue. No late-arrangement fee. The ₿1,000,000 third-strike forfeit is not included.">F lock</th>` +
-    `<th class="num wl-num-fine" title="Season fine total">F tot</th>` +
-    `<th title="Discord server join date when known">Discord</th>` +
-    `<th title="Offset vs British time">UK +/-</th>` +
-    `<th title="Latest login country (admin only)">Country</th>` +
-    `<th title="Latest captured login IP (admin only)">IP</th>` +
-    `<th title="Recent shared-IP review signal (admin only)">Shared IP</th>` +
-    `<th class="wl-col-actions">Actions</th>` +
-    `</tr>` +
-    wlColFilterRow(WL_ARCHIVED_FILTERS) +
+    wlMainBoardHeadHtml({
+      prevLabel,
+      curLabel,
+      nextLabel: activityRes.nextMonthLabel || "Next month",
+      paidYear: supporterPayData.year,
+    }) +
     `</thead><tbody>`;
 
   let overallCounter =
@@ -4024,15 +4053,17 @@ async function loadArchivedOwnersSection() {
       <td class="wl-col-owner num"><input type="checkbox" class="wl-row-pick" data-id="${escapeWl(row.owner_id)}" title="Tick to change Season 1 or the Season 2 check with other rows" aria-label="Select row">${overallCounter}</td>
       <td class="num">${i + 1}</td>
       <td class="wl-col-owner"></td>
-      <td>${escapeWl(tag)}${supporterMarkHtml(!!(row.supporter_active || row.is_supporter))}${season1TagMarkHtml(row)}</td>
+      <td>${wlTagLabelHtml(tag)}${supporterMarkHtml(!!(row.supporter_active || row.is_supporter))}${season1TagMarkHtml(row)}</td>
         <td>${escapeWl(email)}</td>
-      <td>${lastClubDisplay}</td>
-      <td title="${escapeWl(archivedTitle)}">${escapeWl(archivedAt || "—")}${
-        row.status_note
-          ? `<div class="muted" style="font-size:11px;margin-top:2px">${escapeWl(row.status_note)}</div>`
-          : ""
-      }</td>
+      <td><span class="muted">—</span></td>
+      <td title="${escapeWl(archivedTitle)}">Archived${
+        lastClubDisplay !== "—" ? ` · ${lastClubDisplay}` : ""
+      }<div class="muted" style="font-size:11px;margin-top:2px">${escapeWl(archivedAt || "—")}${
+        row.status_note ? ` · ${escapeWl(row.status_note)}` : ""
+      }</div></td>
       ${formatSeason1StatusCell(row)}
+      ${qualifyingCellsHtml(null)}
+      <td class="wl-col-qualifying" style="text-align:center"><span class="muted">—</span></td>
       ${season2CheckCell(row)}
       <td class="wl-col-season" style="text-align:center;color:#555">—</td>
       <td style="text-align:center">
@@ -4044,6 +4075,7 @@ async function loadArchivedOwnersSection() {
           title="${row.supporter_grace_until && !row.is_supporter ? `Grace until ${escapeWl(row.supporter_grace_until)}` : "Ko-fi Supporter"}"
           ${row.is_supporter ? "checked" : ""}>
       </td>
+      <td style="text-align:center"><span class="muted">—</span></td>
       <td class="wl-col-activity">${escapeWl(formatWlUkDateTime(lastAt))}</td>
       <td class="num wl-num-login ${sinceClass}">${escapeWl(since.text)}</td>
       <td class="num wl-num-login">${totalN}</td>
@@ -4051,6 +4083,7 @@ async function loadArchivedOwnersSection() {
       <td class="num wl-num-login">${curN}</td>
       <td class="num wl-num-unplayed">${formatUnplayed(unplayedPrev)}</td>
       <td class="num wl-num-unplayed">${formatUnplayed(unplayedCur)}</td>
+      <td class="num wl-num-unplayed"><span class="muted" title="No current club">—</span></td>
       <td class="num wl-num-unplayed">${formatUnplayed(unplayedMissed)}</td>
       <td class="num wl-num-unplayed">${formatUnplayed(videoLate)}</td>
       <td class="num wl-num-unplayed">${formatUnplayed(videoFail)}</td>
@@ -4154,44 +4187,17 @@ async function loadDiscordVisitorsSection() {
   const prevLabel = wlActivityMonthLabels.previous || "Prev month";
   const curLabel = wlActivityMonthLabels.current || "Current month";
   const dash = `<span class="muted">—</span>`;
+  const dashTd = `<td style="text-align:center">${dash}</td>`;
   let html =
-    `<table class="admin-table wl-board-table wl-archived-table">` +
+    wlBoardTableOpen() +
+    wlMainColgroupHtml() +
     `<thead>` +
-    wlGroupHeaderHtml(WL_ARCHIVED_GROUPS) +
-    `<tr>` +
-    `<th class="wl-col-owner num">Overall</th>` +
-    `<th class="num">#</th>` +
-    `<th style="width:2em"></th>` +
-    `<th>Tag</th><th>Email</th>` +
-    `<th title="No GPSL club">Last club</th>` +
-    `<th title="Not a GPSL account">Archived (UK)</th>` +
-    `<th class="wl-col-join" title="No Season 1 queue. They have no GPSL account." style="text-align:center;line-height:1.25">Join order</th>` +
-    `<th class="wl-col-season2" title="Discord check for Season 2. Same as archived owners. Copy DM uses their Discord name and a reply deadline one week from when the message is marked sent.">Check</th>` +
-    `<th class="wl-col-season" style="text-align:center;line-height:1.25">Auction</th>` +
-    `<th title="No GPSL account" style="text-align:center">Live</th>` +
-    `<th title="No GPSL account" style="text-align:center">Supporter</th>` +
-    `<th class="wl-col-activity wl-col-login">Last login</th>` +
-    `<th class="num wl-num-login">Since</th>` +
-    `<th class="num wl-num-login" title="Total GPSL site logins (all time)">Logins</th>` +
-    `<th class="num wl-num-login" title="${escapeWl(prevLabel)} logins">${escapeWl(prevLabel)}</th>` +
-    `<th class="num wl-num-login" title="${escapeWl(curLabel)} logins">${escapeWl(curLabel)}</th>` +
-    `<th class="num wl-num-unplayed" title="No GPSL club">U ${escapeWl(prevLabel)}</th>` +
-    `<th class="num wl-num-unplayed" title="No GPSL club">U ${escapeWl(curLabel)}</th>` +
-    `<th class="num wl-num-unplayed" title="No GPSL club">U missed</th>` +
-    `<th class="num wl-num-unplayed" title="No GPSL club">V late</th>` +
-    `<th class="num wl-num-unplayed" title="No GPSL club">V fail</th>` +
-    `<th class="num wl-num-unplayed" title="No GPSL club">R ent</th>` +
-    `<th class="num wl-num-unplayed" title="No GPSL club">R con</th>` +
-    `<th class="num wl-num-fine" title="No GPSL club">F lock</th>` +
-    `<th class="num wl-num-fine" title="No GPSL club">F tot</th>` +
-    `<th title="Discord server join date">Discord</th>` +
-    `<th title="No GPSL login">UK +/-</th>` +
-    `<th title="No GPSL login">Country</th>` +
-    `<th title="No GPSL login">IP</th>` +
-    `<th title="No GPSL login">Shared IP</th>` +
-    `<th class="wl-col-actions">Actions</th>` +
-    `</tr>` +
-    wlColFilterRow(WL_ARCHIVED_FILTERS) +
+    wlMainBoardHeadHtml({
+      prevLabel,
+      curLabel,
+      nextLabel: wlActivityMonthLabels.next || "Next month",
+      paidYear: supporterPayData.year,
+    }) +
     `</thead><tbody>`;
 
   let overallCounter = document.querySelectorAll(
@@ -4227,20 +4233,24 @@ async function loadDiscordVisitorsSection() {
       <td class="wl-col-owner num"><input type="checkbox" class="wl-row-pick" data-discord="${escapeWl(discordId)}" title="Tick to change the Season 2 check with other rows" aria-label="Select row">${overallCounter}</td>
       <td class="num">${i + 1}</td>
       <td class="wl-col-owner"></td>
-      <td>${escapeWl(name)}<div class="muted" style="font-size:11px;margin-top:2px">${escapeWl(role)} · <code>${escapeWl(discordId)}</code></div></td>
+      <td>${wlTagLabelHtml(name)}<div class="muted" style="font-size:11px;margin-top:2px"><code>${escapeWl(discordId)}</code></div></td>
       <td><span class="muted" title="No GPSL account">—</span></td>
-      <td>${dash}</td>
-      <td>${dash}</td>
+      ${dashTd}
+      <td>${escapeWl(role)}</td>
       <td class="wl-col-join" style="text-align:center">${dash}</td>
+      ${qualifyingCellsHtml(null)}
+      <td class="wl-col-qualifying" style="text-align:center">${dash}</td>
       ${season2CheckCell(checkRow)}
       <td class="wl-col-season" style="text-align:center;color:#555">—</td>
       <td style="text-align:center"><input type="checkbox" disabled title="No GPSL account"></td>
       <td style="text-align:center"><input type="checkbox" disabled title="No GPSL account"></td>
+      ${dashTd}
       <td class="wl-col-activity">${dash}</td>
       <td class="num wl-num-login never">—</td>
       <td class="num wl-num-login">0</td>
       <td class="num wl-num-login">0</td>
       <td class="num wl-num-login">0</td>
+      <td class="num wl-num-unplayed">${dash}</td>
       <td class="num wl-num-unplayed">${dash}</td>
       <td class="num wl-num-unplayed">${dash}</td>
       <td class="num wl-num-unplayed">${dash}</td>
@@ -4645,7 +4655,7 @@ function renderWaitingListAdminRow(
     <td class="wl-col-owner num"><input type="checkbox" class="wl-row-pick" data-id="${escapeWl(row.owner_id || "")}" title="Tick to change Season 1 or the Season 2 check with other rows" aria-label="Select row">${overallIndex ?? "—"}</td>
     <td class="num wl-pos">${pos ?? "—"}</td>
     ${dragCell}
-        <td>${escapeWl(row.owner_tag)}${supporterMarkHtml(!!(row.supporter_active || row.is_supporter))}${holidayMarkHtml(row.holiday)}${season1TagMarkHtml(row)}${handpickMark}${clubMoveMarkHtml(row)}</td>
+        <td>${wlTagLabelHtml(row.owner_tag)}${supporterMarkHtml(!!(row.supporter_active || row.is_supporter))}${holidayMarkHtml(row.holiday)}${season1TagMarkHtml(row)}${handpickMark}${clubMoveMarkHtml(row)}</td>
         <td>${escapeWl(email)}</td>
     <td>${escapeWl(hasClub ? "—" : row.tier || "—")}</td>
     <td>${escapeWl(status)}</td>
