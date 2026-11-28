@@ -3379,7 +3379,7 @@ async function unlistPlayerFromTransferMarket(playerId) {
   if (!pendingWindow) {
     const { data: bids, error: bidErr } = await supabase
       .from("Player_Transfer_Bids")
-      .select("id, status")
+      .select("status")
       .eq("listing_id", listing.id);
     if (bidErr) {
       alert(bidErr.message || "Could not check bids on this listing.");
