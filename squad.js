@@ -44,7 +44,9 @@ import {
   loadTransferStatusState,
   resolvePlayerTransferStatus,
   formatSquadStatusHtml,
-} from "./player_transfer_status.js?v=20261014-ff-wage";
+  listingRemovalOpensAt,
+  listingRemovalNoteText,
+} from "./player_transfer_status.js?v=20261128-listing-remove";
 import {
   loadActiveSuspensions,
   suspensionsByPlayerId,
@@ -316,6 +318,8 @@ let listingAsPreview = false;
 // ⭐ NEW: Transfer window state
 let transferWindowOpen = true;
 let transferStatusState = null;
+/** Open listings for this club, keyed by Konami id. Used for the 24-hour remove rule. */
+let squadOpenListingsByPlayer = new Map();
 /** @type {Map<string, any[]>} */
 let squadSuspensionsByPlayer = new Map();
 /** @type {Map<string, any[]>} */
@@ -841,6 +845,73 @@ function squadRewardActionOptionsHtml(player) {
   return opts.join("\n");
 }
 
+function listingHasBid(row) {
+  if (!row) return false;
+  if (row.hasBid) return true;
+  return row.current_highest_bid != null && row.current_highest_bid !== "";
+}
+
+function squadListingRow(playerId) {
+  return squadOpenListingsByPlayer.get(String(playerId ?? "").trim()) || null;
+}
+
+function squadListingCanRemoveNow(row, now = new Date()) {
+  if (!row || row.perpetual_renew === true) return false;
+  if (String(row.status || "") !== "Active") return false;
+  if (listingHasBid(row)) return false;
+  const opens = listingRemovalOpensAt(row.start_time, row.created_at);
+  return !!opens && now.getTime() >= opens.getTime();
+}
+
+function squadListingRemovalNoteHtml(playerId) {
+  const text = listingRemovalNoteText(squadListingRow(playerId));
+  if (!text) return "";
+  return `<span class="squad-status-sub squad-listing-remove">${text}</span>`;
+}
+
+async function loadSquadOpenListings() {
+  squadOpenListingsByPlayer = new Map();
+  if (!currentUserShort) return;
+  const { data, error } = await supabase
+    .from("Player_Transfer_Listings")
+    .select(
+      "id, player_id, status, start_time, created_at, current_highest_bid, perpetual_renew, listing_type"
+    )
+    .eq("seller_club_id", currentUserShort)
+    .in("status", ["Active", "Pending Window"]);
+  if (error) {
+    console.warn("squad listings:", error);
+    return;
+  }
+  const rows = (data || []).filter(
+    (row) => String(row.listing_type || "").toLowerCase() !== "draft"
+  );
+  const ids = rows.map((row) => row.id).filter((id) => id != null);
+  const bidIds = new Set();
+  if (ids.length) {
+    const { data: bids, error: bidErr } = await supabase
+      .from("Player_Transfer_Bids")
+      .select("listing_id, status")
+      .in("listing_id", ids);
+    if (bidErr) console.warn("squad listing bids:", bidErr);
+    for (const bid of bids || []) {
+      const st = String(bid.status || "active").toLowerCase();
+      if (st === "rejected" || st === "cancelled") continue;
+      bidIds.add(bid.listing_id);
+    }
+  }
+  for (const row of rows) {
+    const pid = String(row.player_id ?? "").trim();
+    if (!pid) continue;
+    squadOpenListingsByPlayer.set(pid, {
+      ...row,
+      hasBid:
+        bidIds.has(row.id) ||
+        (row.current_highest_bid != null && row.current_highest_bid !== ""),
+    });
+  }
+}
+
 function playerOpenListingKind(playerId) {
   const pid = String(playerId ?? "").trim();
   if (!pid || !transferStatusState) return null;
@@ -914,9 +985,13 @@ function squadActionOptionsHtml(player) {
             ${squadInfoOptionHtml("Listed — awaiting transfer window")}`;
   }
   if (listingKind === "active") {
+    const removeOpt = squadListingCanRemoveNow(squadListingRow(pid))
+      ? `<option value="unlist">Remove from listing</option>`
+      : "";
     return `
             ${rewardOpts}
             ${saleOpts}
+            ${removeOpt}
             ${squadInfoOptionHtml("Listed on transfer market")}`;
   }
   if (listingKind === "review") {
@@ -1703,6 +1778,7 @@ async function loadSquad() {
           }),
     ]);
   transferStatusState = state;
+  await loadSquadOpenListings();
   squadSaleMarksByPlayer = saleMarks?.byPlayer || new Map();
   squadScoutingInterestByPlayer = scoutInterest?.byPlayer || new Map();
   if (staffPreview) renderNewOwnerReleaseBadge();
@@ -2326,7 +2402,7 @@ function renderSquad(players, transferState, statsByPlayer = new Map(), designat
               label: "—",
               pillClass: "status-not-listed",
             };
-      const status = `${injuryHtml}${suspHtml}${cardsHtml}${formatSquadStatusHtml(statusRow)}`;
+      const status = `${injuryHtml}${suspHtml}${cardsHtml}${formatSquadStatusHtml(statusRow)}${squadListingRemovalNoteHtml(pid)}`;
 
       const tr = document.createElement("tr");
       tr.dataset.konamiId = p.Konami_ID;
@@ -2470,7 +2546,7 @@ function measureSquadTableCellWidth(cell) {
 /** Minimum px widths — Action must never collapse to 0 under table-layout:fixed. */
 const SQUAD_COL_MIN_WIDTHS = {
   "squad-col-action": 136,
-  "squad-col-status": 140,
+  "squad-col-status": 176,
   "squad-col-fitness": 118,
   "squad-col-contract": 72,
   "squad-col-player": 120,
@@ -2648,7 +2724,7 @@ function patchSquadEnrichment(transferState, statsByPlayer) {
             contractEndWindow: row.dataset.contractEndWindow || null,
             contractJoinSecondHalf: row.dataset.contractJoinSecondHalf === "1",
           });
-      status.innerHTML = `${injuryHtml}${suspHtml}${cardsHtml}${formatSquadStatusHtml(statusRow)}`;
+      status.innerHTML = `${injuryHtml}${suspHtml}${cardsHtml}${formatSquadStatusHtml(statusRow)}${squadListingRemovalNoteHtml(id)}`;
       row.classList.toggle("squad-row-suspended", suspRows.length > 0);
       const injuredOut = injuryRows.some(
         (i) => (Number(i.matches_out_remaining) || 0) > 0 || i.phase === "out"
@@ -3267,22 +3343,28 @@ async function unlistPlayerFromTransferMarket(playerId) {
 
   const { data: listings, error: loadErr } = await supabase
     .from("Player_Transfer_Listings")
-    .select("id, status, perpetual_renew, new_owner_slot, player_id")
+    .select(
+      "id, status, perpetual_renew, new_owner_slot, player_id, start_time, created_at, current_highest_bid, listing_type"
+    )
     .eq("player_id", pid)
     .eq("seller_club_id", currentUserShort)
-    .eq("status", "Pending Window")
-    .neq("listing_type", "draft")
-    .order("created_at", { ascending: false })
-    .limit(1);
+    .in("status", ["Pending Window", "Active"])
+    .order("created_at", { ascending: false });
 
   if (loadErr) {
     console.error("unlist load:", loadErr);
     alert("Could not load listing.");
     return;
   }
-  const listing = listings?.[0];
+  const open = (listings || []).filter(
+    (row) => String(row.listing_type || "").toLowerCase() !== "draft"
+  );
+  const listing =
+    open.find((row) => row.status === "Pending Window") ||
+    open.find((row) => row.status === "Active") ||
+    null;
   if (!listing) {
-    alert("No retractable listing found for this player (awaiting-window only).");
+    alert("No listing to remove for this player.");
     await loadSquad();
     return;
   }
@@ -3293,12 +3375,48 @@ async function unlistPlayerFromTransferMarket(playerId) {
     return;
   }
 
+  const pendingWindow = listing.status === "Pending Window";
+  if (!pendingWindow) {
+    const { data: bids, error: bidErr } = await supabase
+      .from("Player_Transfer_Bids")
+      .select("id, status")
+      .eq("listing_id", listing.id);
+    if (bidErr) {
+      alert(bidErr.message || "Could not check bids on this listing.");
+      return;
+    }
+    const hasBid =
+      (bids || []).some((bid) => {
+        const st = String(bid.status || "active").toLowerCase();
+        return st !== "rejected" && st !== "cancelled";
+      }) ||
+      (listing.current_highest_bid != null && listing.current_highest_bid !== "");
+    if (hasBid) {
+      alert("This listing has a bid, so it cannot be removed.");
+      return;
+    }
+    const opens = listingRemovalOpensAt(listing.start_time, listing.created_at);
+    if (!opens || Date.now() < opens.getTime()) {
+      alert(
+        listingRemovalNoteText({
+          status: "Active",
+          start_time: listing.start_time,
+          created_at: listing.created_at,
+          hasBid: false,
+        }) || "This listing can be removed 24 hours after it opened, if nobody has bid."
+      );
+      return;
+    }
+  }
+
   const confirmed = window.confirm(
-    "Remove this player from the transfer list?\n\n" +
-      "The auction has not started yet, so this is free to retract." +
-      (listing.new_owner_slot
-        ? "\nYour New Owner first-season slot will be returned."
-        : "")
+    pendingWindow
+      ? "Remove this player from the transfer list?\n\n" +
+          "The auction has not started yet, so this is free to retract." +
+          (listing.new_owner_slot
+            ? "\nYour New Owner first-season slot will be returned."
+            : "")
+      : "Remove this player from the transfer list?\n\nIt has been listed for 24 hours and nobody has bid."
   );
   if (!confirmed) return;
 
@@ -3306,7 +3424,7 @@ async function unlistPlayerFromTransferMarket(playerId) {
     .from("Player_Transfer_Listings")
     .update({ status: "Closed", transfer_completed: false })
     .eq("id", listing.id)
-    .eq("status", "Pending Window")
+    .eq("status", listing.status)
     .select("id");
 
   if (error) {

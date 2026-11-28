@@ -406,6 +406,50 @@ export function resolvePlayerTransferStatus({
   };
 }
 
+const LISTING_REMOVE_AFTER_MS = 24 * 60 * 60 * 1000;
+
+/** When a no-bid listing can be taken down: 24 hours after it opened. */
+export function listingRemovalOpensAt(startIso, createdIso) {
+  const opened = new Date(startIso || createdIso || "");
+  if (Number.isNaN(opened.getTime())) return null;
+  return new Date(opened.getTime() + LISTING_REMOVE_AFTER_MS);
+}
+
+/** Clock time in the viewer's zone and in UK, for the same instant. */
+export function formatLocalAndUkTime(date) {
+  if (!date || Number.isNaN(date.getTime())) return null;
+  const opts = {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  };
+  return {
+    local: date.toLocaleString("en-GB", opts),
+    uk: date.toLocaleString("en-GB", { ...opts, timeZone: "Europe/London" }),
+  };
+}
+
+/**
+ * Seller-facing line for an active listing.
+ * Empty for underperformance listings, which cannot be removed.
+ */
+export function listingRemovalNoteText(row, now = new Date()) {
+  if (!row || row.perpetual_renew === true) return "";
+  const status = String(row.status || "");
+  if (status === "Pending Window") return "";
+  if (status && status !== "Active") return "";
+  if (row.hasBid) return "A bid is in, so this listing cannot be removed.";
+  const opens = listingRemovalOpensAt(row.start_time, row.created_at);
+  const clocks = formatLocalAndUkTime(opens);
+  if (!clocks) return "";
+  if (now.getTime() >= opens.getTime()) {
+    return `Can be removed now. That opened at ${clocks.local} your time · ${clocks.uk} UK.`;
+  }
+  return `Can be removed from ${clocks.local} your time · ${clocks.uk} UK, if there are still no bids.`;
+}
+
 /** Squad status column pill. */
 export function formatSquadStatusHtml(status) {
   const pillClass = status.pillClass || PILL_CLASS[TRANSFER_STATUS.NOT_LISTED];

@@ -1359,8 +1359,14 @@ body.squad-page .squad-status-stack {
   align-items: center;
   gap: 6px;
   width: 100%;
-  max-width: 124px;
+  max-width: 176px;
   margin: 0 auto;
+}
+
+body.squad-page .squad-listing-remove {
+  display: block;
+  line-height: 1.35;
+  text-align: center;
 }
 
 body.squad-page select.squad-designation-select {

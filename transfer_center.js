@@ -8,6 +8,7 @@
 
 import { supabase } from "./supabase_client.js";
 import { formatMoney } from "./competition.js";
+import { listingRemovalNoteText } from "./player_transfer_status.js?v=20261128-listing-remove";
 import { initGlobal, computeStandardListingEndTime, loadGlobalSettings } from "./global.js";
 import { initGpslInfoTips } from "./gpsl_info_tips.js";
 import { getUKNow, isDraftAuctionEnded } from "./draft_engine.js";
@@ -624,6 +625,13 @@ async function loadActiveListings(shortName) {
             now.getTime() >= started.getTime() + 24 * 60 * 60 * 1000;
           const bidsCount = bidsCountMap.get(row.id) || 0;
           const noBids = bidsCount === 0 && (row.current_highest_bid == null || row.current_highest_bid === "");
+          const removalNote = listingRemovalNoteText({
+            status: row.status,
+            start_time: row.start_time,
+            created_at: row.created_at,
+            perpetual_renew: forced,
+            hasBid: !noBids,
+          });
           const forced = row.perpetual_renew === true;
           const injury = injuryMap.get(String(row.player_id));
           const injuryMarker = formatListingInjuryMarkerHtml(injury);
@@ -680,6 +688,10 @@ async function loadActiveListings(shortName) {
                   : endTime
                     ? endTime.toLocaleString()
                     : "-"
+              }${
+                removalNote
+                  ? `<div style="font-size:11px;color:#c8b878;margin-top:4px;line-height:1.35;">${removalNote}</div>`
+                  : ""
               }</td>
               <td>${actionsHtml}</td>
             </tr>
