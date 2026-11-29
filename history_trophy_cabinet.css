@@ -334,7 +334,8 @@
   pointer-events: auto;
 }
 
-.trophy-cabinet.can-arrange .trophy-on-shelf { pointer-events: none; }
+.trophy-cabinet.can-arrange .trophy-on-shelf { pointer-events: auto; cursor: grab; }
+.trophy-cabinet.can-arrange .trophy-png { pointer-events: auto; }
 
 .trophy-cabinet.can-arrange .trophy-slot.has-trophy { cursor: grab; }
 
@@ -382,45 +383,49 @@ a.trophy-on-shelf.trophy-link:focus-visible {
 .trophy-size-bowl .trophy-png { width: 125px; height: 166px; }
 
 .trophy-depth {
-  display: none;
-}
-
-.trophy-cabinet.can-arrange .trophy-depth {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  z-index: 4;
+  left: 50%;
+  top: 46%;
+  z-index: 5;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 2px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.12s ease;
+}
+
+.trophy-cabinet.can-arrange .trophy-slot.has-trophy:hover .trophy-depth,
+.trophy-cabinet.can-arrange .trophy-slot.has-trophy:focus-within .trophy-depth {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .trophy-depth-btn {
-  width: 16px;
-  height: 16px;
+  width: 48px;
+  height: 30px;
   padding: 0;
-  border: 1px solid rgba(42, 40, 38, 0.4);
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.82);
-  color: #2a2826;
+  border: 0;
+  background: transparent;
+  color: #f4f6f8;
   cursor: pointer;
   line-height: 0;
+  filter:
+    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.85))
+    drop-shadow(0 3px 0 #1c2026)
+    drop-shadow(0 7px 6px rgba(0, 0, 0, 0.45));
 }
 
 .trophy-depth-btn svg {
-  width: 14px;
-  height: 14px;
+  width: 48px;
+  height: 28px;
   display: block;
 }
 
 .trophy-depth-btn.is-on {
-  background: #ff9900;
-  border-color: #c46a00;
-  color: #1a1208;
-}
-
-.shelf-ledge-cell:has(.trophy-depth) .shelf-ledge-label {
-  padding-right: 18px;
+  color: #ffb000;
 }
 
 .trophy-png--blank {

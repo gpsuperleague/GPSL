@@ -258,7 +258,7 @@ function trophySizeClass(honour) {
   return "trophy-size-bowl";
 }
 
-function renderTrophyFigure(honour, canArrange) {
+function renderTrophyFigure(honour, canArrange, depthControls) {
   const seasonLabel = cabinetSeasonText(honour.season_label);
   const name = honourName(honour);
   const href = trophyHonourHref(honour);
@@ -276,7 +276,7 @@ function renderTrophyFigure(honour, canArrange) {
   if (!canArrange && href) {
     return `<a ${attrs} href="${esc(href)}">${body}</a>`;
   }
-  return `<figure ${attrs}>${body}</figure>`;
+  return `<figure ${attrs}>${body}${depthControls || ""}</figure>`;
 }
 
 function renderLedgeLabel(honour) {
@@ -296,29 +296,29 @@ function slotIsFront(slot, honour, depth) {
 }
 
 function depthButtons(isFront) {
-  const backIcon = `<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="8" height="8" fill="currentColor" opacity="0.45"/><rect x="6" y="6" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`;
-  const frontIcon = `<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="6" y="6" width="8" height="8" fill="currentColor"/></svg>`;
+  const forwardIcon = `<svg viewBox="0 0 48 28" aria-hidden="true"><path d="M6 22 L24 6 L42 22" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const backIcon = `<svg viewBox="0 0 48 28" aria-hidden="true"><path d="M6 6 L24 22 L42 6" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   return `
     <span class="trophy-depth">
+      <button type="button" class="trophy-depth-btn${isFront ? " is-on" : ""}" data-depth="front" aria-label="Bring in front of the trophies beside it">${forwardIcon}</button>
       <button type="button" class="trophy-depth-btn${isFront ? "" : " is-on"}" data-depth="back" aria-label="Send behind the trophies beside it">${backIcon}</button>
-      <button type="button" class="trophy-depth-btn${isFront ? " is-on" : ""}" data-depth="front" aria-label="Bring in front of the trophies beside it">${frontIcon}</button>
     </span>`;
 }
 
 function renderSlot(shelf, slot, honour, canArrange, depth) {
   const front = slotIsFront(slot, honour, depth);
   const layer = front ? "is-front" : "is-back";
+  const controls = honour && canArrange ? depthButtons(front) : "";
   const figure = honour
-    ? renderTrophyFigure(honour, canArrange)
+    ? renderTrophyFigure(honour, canArrange, controls)
     : `<span class="trophy-slot-pad" aria-hidden="true"></span>`;
   const drag = honour && canArrange
     ? ` draggable="true" data-honour-key="${esc(honourKey(honour))}"`
     : "";
-  const controls = honour && canArrange ? depthButtons(front) : "";
   return `
     <div class="trophy-slot ${layer}${honour ? " has-trophy" : " is-empty"}" data-shelf="${shelf}" data-slot="${slot}"${drag}>
       <div class="trophy-slot-stand">${figure}</div>
-      <div class="shelf-ledge-cell">${controls}${renderLedgeLabel(honour)}</div>
+      <div class="shelf-ledge-cell">${renderLedgeLabel(honour)}</div>
     </div>`;
 }
 
