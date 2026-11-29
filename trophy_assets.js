@@ -2,9 +2,9 @@
 
 export const TROPHY_IMAGES = {
   superleague: "images/trophies/superleague.png?v=20261129-superleague",
-  championship: "images/trophies/championship.png",
-  championship_a: "images/trophies/championship.png",
-  championship_b: "images/trophies/championship.png",
+  championship: "images/trophies/championship.png?v=20261129-championship",
+  championship_a: "images/trophies/championship.png?v=20261129-championship",
+  championship_b: "images/trophies/championship.png?v=20261129-championship",
   super8: "images/trophies/super8.png?v=20261129-super8-base",
   plate: "images/trophies/plate.png?v=20261129-plate",
   shield: "images/trophies/shield.png?v=20261129-shield",
