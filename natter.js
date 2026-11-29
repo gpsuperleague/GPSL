@@ -743,7 +743,10 @@ function renderFeed(posts) {
         .filter(Boolean)
         .join(" · ");
       const adminBtn = isAdmin
-        ? `<button type="button" class="natter-admin-delete" data-admin-delete="${Number(p.id)}" title="Delete post (admin)">Delete</button>`
+        ? `<span class="natter-admin-actions">
+            <button type="button" class="natter-admin-edit" data-admin-edit="${Number(p.id)}" title="Edit post (admin)">Edit</button>
+            <button type="button" class="natter-admin-delete" data-admin-delete="${Number(p.id)}" title="Delete post (admin)">Delete</button>
+          </span>`
         : "";
       return `
         <article class="natter-card" data-post-id="${Number(p.id)}">
@@ -764,6 +767,61 @@ function renderFeed(posts) {
         </article>`;
     })
     .join("");
+}
+
+const ADMIN_EDIT_MAX = 1500;
+
+function beginAdminEdit(postId) {
+  const post = feedPosts.find((p) => Number(p.id) === Number(postId));
+  const card = document.querySelector(`.natter-card[data-post-id="${Number(postId)}"]`);
+  const body = card?.querySelector(".natter-card-body");
+  if (!post || !body || body.querySelector("[data-admin-editor]")) return;
+  body.innerHTML = `
+    <textarea class="natter-admin-editor" data-admin-editor="${Number(postId)}" maxlength="${ADMIN_EDIT_MAX}">${escapeHtml(post.body)}</textarea>
+    <div class="natter-admin-edit-actions">
+      <button type="button" class="natter-admin-edit" data-admin-save="${Number(postId)}">Save</button>
+      <button type="button" class="natter-admin-delete" data-admin-cancel="${Number(postId)}">Cancel</button>
+    </div>`;
+  body.querySelector("textarea")?.focus();
+}
+
+async function saveAdminEdit(postId) {
+  const card = document.querySelector(`.natter-card[data-post-id="${Number(postId)}"]`);
+  const editor = card?.querySelector("[data-admin-editor]");
+  const text = String(editor?.value || "").trim();
+  if (!text) {
+    setComposeHint("Write something before saving.", true);
+    return;
+  }
+  if (text.length > ADMIN_EDIT_MAX) {
+    setComposeHint(`Too long — max ${ADMIN_EDIT_MAX} characters.`, true);
+    return;
+  }
+  const saveBtn = card?.querySelector("[data-admin-save]");
+  if (saveBtn) saveBtn.disabled = true;
+  const { data, error } = await supabase.rpc("natter_admin_update_post", {
+    p_post_id: Number(postId),
+    p_body: text,
+  });
+  if (saveBtn) saveBtn.disabled = false;
+  if (error) {
+    setComposeHint(error.message || "Could not save.", true);
+    return;
+  }
+  if (!data?.ok) {
+    const reasons = {
+      admin_only: "Admin only.",
+      empty: "Write something before saving.",
+      too_long: `Too long — max ${Number(data?.max_chars) || ADMIN_EDIT_MAX} characters.`,
+      not_found: "That post is gone.",
+    };
+    setComposeHint(reasons[data?.reason] || "Could not save.", true);
+    return;
+  }
+  const row = feedPosts.find((p) => Number(p.id) === Number(postId));
+  if (row) row.body = data.body || text;
+  renderFeed(feedPosts);
+  setComposeHint("Post updated.", false);
 }
 
 async function adminDeletePost(postId) {
@@ -1338,6 +1396,27 @@ function wireCompose() {
     if (del) {
       e.stopPropagation();
       void adminDeletePost(Number(del.getAttribute("data-admin-delete")));
+      return;
+    }
+
+    const edit = e.target.closest?.("[data-admin-edit]");
+    if (edit) {
+      e.stopPropagation();
+      beginAdminEdit(Number(edit.getAttribute("data-admin-edit")));
+      return;
+    }
+
+    const save = e.target.closest?.("[data-admin-save]");
+    if (save) {
+      e.stopPropagation();
+      void saveAdminEdit(Number(save.getAttribute("data-admin-save")));
+      return;
+    }
+
+    const cancel = e.target.closest?.("[data-admin-cancel]");
+    if (cancel) {
+      e.stopPropagation();
+      renderFeed(feedPosts);
       return;
     }
 

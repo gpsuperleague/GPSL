@@ -594,16 +594,57 @@ body {
   font-size: 12px;
 }
 
-.natter-admin-delete {
+.natter-admin-actions {
   margin-left: auto;
+  display: inline-flex;
+  gap: 6px;
+}
+
+.natter-admin-edit,
+.natter-admin-delete {
   padding: 2px 8px;
   font-size: 11px;
   font-weight: 700;
-  border: 1px solid #a33;
   border-radius: 4px;
+  cursor: pointer;
+}
+
+.natter-admin-edit {
+  border: 1px solid #3d6b52;
+  background: #143024;
+  color: #d7ffe9;
+}
+
+.natter-admin-edit:hover {
+  background: #1c4030;
+}
+
+.natter-admin-delete {
+  border: 1px solid #a33;
   background: #3a1515;
   color: #fcc;
-  cursor: pointer;
+}
+
+.natter-admin-editor {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 140px;
+  margin: 6px 0;
+  padding: 8px;
+  border: 1px solid var(--natter-line);
+  border-radius: 10px;
+  background: #0d0d0d;
+  color: var(--natter-ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.natter-admin-edit-actions {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
 }
 
 .natter-admin-delete:hover {
