@@ -762,21 +762,28 @@ AS $function$
 DECLARE
   v_season_id bigint;
   v_buyer text := nullif(btrim(NEW.buyer_club_id), '');
+  v_seller text := nullif(btrim(NEW.seller_club_id), '');
 BEGIN
-  IF v_buyer IS NULL OR v_buyer = 'FOREIGN' THEN
-    RETURN NEW;
-  END IF;
-
   SELECT id INTO v_season_id
   FROM public.competition_seasons
   WHERE is_current = true
   ORDER BY id DESC
   LIMIT 1;
 
-  IF v_season_id IS NOT NULL THEN
-    PERFORM public.competition_try_award_challenges(v_season_id, v_buyer);
+  IF v_season_id IS NULL THEN
+    RETURN NEW;
   END IF;
 
+  -- Foreign sale: the seller is the club who completed the deal.
+  -- Returning here used to skip Export Business entirely.
+  IF v_buyer IS NULL OR upper(v_buyer) = 'FOREIGN' THEN
+    IF v_seller IS NOT NULL AND upper(v_seller) <> 'FOREIGN' THEN
+      PERFORM public.competition_try_award_challenges(v_season_id, v_seller);
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  PERFORM public.competition_try_award_challenges(v_season_id, v_buyer);
   RETURN NEW;
 END;
 $function$;
