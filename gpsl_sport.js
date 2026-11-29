@@ -11,6 +11,7 @@ import { renderFormationPitchHtml } from "./pitch_display.js?v=20261127-totm-row
 import { DEFAULT_FORMATION_ID } from "./matchday_formations.js";
 import { renderNationFlag } from "./international_flags.js";
 import { APP_VERSION } from "./app_version.js";
+import { formatNatterBody, natterPlainLead } from "./natter_format.js";
 
 let sportEditionId = null;
 let sportActivePage = "front";
@@ -971,7 +972,9 @@ function renderStoryCard(story, { compact = false } = {}) {
           ${story.kicker ? `<div class="gpsl-sport-kicker">${escapeHtml(story.kicker)}</div>` : ""}
           <h3>${escapeHtml(story.headline)}</h3>
           ${story.byline ? renderByline(story.byline) : ""}
-          <div class="gpsl-sport-body">${formatParagraphs(story.body)}</div>
+          <div class="gpsl-sport-body">${
+            isClubNews ? formatNatterBody(story.body, { breaks: true }) : formatParagraphs(story.body)
+          }</div>
           ${attached}
           ${story.pull_quote ? renderPullQuote(story.pull_quote) : ""}
         </div>
@@ -1144,10 +1147,10 @@ function renderRailTeaser({ page, label, story }) {
     : badge
       ? imgTag(badge, "gpsl-sport-rail-thumb-badge", "")
       : "";
-  const snippet = String(story.body || "")
-    .split(/\n/)[0]
-    .trim()
-    .slice(0, 90);
+  const leadLine = String(story.body || "").split(/\n/)[0].trim();
+  const snippet = (
+    story.story_kind === "club_news" ? natterPlainLead(leadLine) : leadLine
+  ).slice(0, 90);
 
   return `
     <a href="#" class="gpsl-sport-rail-teaser" data-sport-page="${escapeAttr(page)}" role="button">

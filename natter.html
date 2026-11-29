@@ -7,7 +7,7 @@
   <title>Natter — GPSL</title>
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
-  <link rel="stylesheet" href="natter.css">
+  <link rel="stylesheet" href="natter.css?v=20261129-natter-format">
 </head>
 <body>
   <div id="nav"></div>
@@ -34,6 +34,21 @@
         <div>
           <div class="natter-compose-club" id="composeClub">Your club</div>
           <div class="natter-compose-meta" id="composeMeta">This GPSL month</div>
+        </div>
+      </div>
+      <div class="natter-insert-wrap">
+        <div class="natter-format-bar" role="toolbar" aria-label="Formatting">
+          <button type="button" class="natter-format-btn" data-fmt="bold" title="Bold"><b>B</b></button>
+          <button type="button" class="natter-format-btn" data-fmt="italic" title="Italic"><i>I</i></button>
+          <button type="button" class="natter-format-btn" data-fmt="underline" title="Underline"><u>U</u></button>
+          <button type="button" class="natter-format-btn" data-fmt="header" title="Header">H</button>
+          <button type="button" class="natter-format-btn" id="natterEmojiBtn" aria-expanded="false" title="Emoji">Emoji</button>
+          <button type="button" class="natter-format-btn" id="natterBadgeBtn" aria-expanded="false" title="Club badges">Badges</button>
+        </div>
+        <div id="natterEmojiPanel" class="natter-insert-panel" hidden></div>
+        <div id="natterBadgePanel" class="natter-insert-panel" hidden>
+          <input type="search" id="natterBadgeFilter" class="natter-badge-filter" placeholder="Find a club" autocomplete="off">
+          <div id="natterBadgeGrid" class="natter-badge-grid"></div>
         </div>
       </div>
       <textarea
@@ -105,6 +120,6 @@
       <p class="natter-empty">Loading Natter…</p>
     </main>
   </div>
-  <script type="module" src="natter.js?v=20261121-admin-1500"></script>
+  <script type="module" src="natter.js?v=20261129-natter-format"></script>
 </body>
 </html>

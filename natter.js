@@ -1,4 +1,5 @@
 import { supabase, initGlobal, getAuthUserFast, refreshNatterNavBadge, isGpslAdminUser } from "./global.js";
+import { formatNatterBody } from "./natter_format.js";
 
 const MAX_CHARS = 1000;
 const ADMIN_CLUB_CHARS = 1500;
@@ -756,7 +757,7 @@ function renderFeed(posts) {
               <span class="natter-card-meta">${escapeHtml(meta)}</span>
               ${adminBtn}
             </div>
-            <div class="natter-card-body">${escapeHtml(p.body)}</div>
+            <div class="natter-card-body">${formatNatterBody(p.body)}</div>
             ${img}
             ${renderReactionBar(p)}
           </div>
@@ -1061,6 +1062,155 @@ function wireCropUi() {
   });
 }
 
+let insertRange = { start: 0, end: 0 };
+let badgeClubs = null;
+
+function rememberSelection() {
+  const input = document.getElementById("natterBody");
+  if (!input) return;
+  insertRange = {
+    start: input.selectionStart ?? input.value.length,
+    end: input.selectionEnd ?? input.value.length,
+  };
+}
+
+function insertAtRemembered(text) {
+  const input = document.getElementById("natterBody");
+  if (!input || !text) return;
+  const limit = composeCharLimit();
+  const value = input.value;
+  const start = Math.min(insertRange.start, value.length);
+  const end = Math.min(Math.max(insertRange.end, start), value.length);
+  const next = value.slice(0, start) + text + value.slice(end);
+  if (next.length > limit) {
+    setComposeHint(`Too long — max ${limit} characters.`, true);
+    return;
+  }
+  input.value = next;
+  const cursor = start + text.length;
+  insertRange = { start: cursor, end: cursor };
+  input.focus();
+  input.setSelectionRange(cursor, cursor);
+  updateCharCount();
+}
+
+function wrapSelection(before, after) {
+  closeInsertPanels();
+  const input = document.getElementById("natterBody");
+  if (!input) return;
+  const start = input.selectionStart ?? 0;
+  const end = input.selectionEnd ?? 0;
+  const value = input.value;
+  const selected = value.slice(start, end);
+  const insert = before + selected + after;
+  const next = value.slice(0, start) + insert + value.slice(end);
+  const limit = composeCharLimit();
+  if (next.length > limit) {
+    setComposeHint(`Too long — max ${limit} characters.`, true);
+    return;
+  }
+  input.value = next;
+  const cursor = selected ? start + insert.length : start + before.length;
+  input.focus();
+  input.setSelectionRange(cursor, selected ? cursor : cursor);
+  if (!selected) input.setSelectionRange(start + before.length, start + before.length);
+  updateCharCount();
+}
+
+function applyHeader() {
+  closeInsertPanels();
+  const input = document.getElementById("natterBody");
+  if (!input) return;
+  const start = input.selectionStart ?? 0;
+  const end = input.selectionEnd ?? 0;
+  const value = input.value;
+  const selected = value.slice(start, end);
+  const source = selected || "Header";
+  const prefixed = source
+    .split("\n")
+    .map((line) => (line.startsWith("# ") ? line : `# ${line}`))
+    .join("\n");
+  const next = value.slice(0, start) + prefixed + value.slice(end);
+  const limit = composeCharLimit();
+  if (next.length > limit) {
+    setComposeHint(`Too long — max ${limit} characters.`, true);
+    return;
+  }
+  input.value = next;
+  const selStart = selected ? start : start + 2;
+  const selEnd = selected ? start + prefixed.length : start + prefixed.length;
+  input.focus();
+  input.setSelectionRange(selStart, selEnd);
+  updateCharCount();
+}
+
+function closeInsertPanels() {
+  const emoji = document.getElementById("natterEmojiPanel");
+  const badges = document.getElementById("natterBadgePanel");
+  if (emoji) emoji.hidden = true;
+  if (badges) badges.hidden = true;
+  document.getElementById("natterEmojiBtn")?.setAttribute("aria-expanded", "false");
+  document.getElementById("natterBadgeBtn")?.setAttribute("aria-expanded", "false");
+  document.getElementById("natterEmojiBtn")?.classList.remove("is-open");
+  document.getElementById("natterBadgeBtn")?.classList.remove("is-open");
+}
+
+function fillEmojiPanel() {
+  const panel = document.getElementById("natterEmojiPanel");
+  if (!panel || panel.childElementCount) return;
+  panel.innerHTML = REACTION_EMOJIS.map((emoji) => {
+    const custom = CUSTOM_REACTIONS[emoji];
+    const wide = !custom && ([...emoji].length > 2 || emoji.length > 4);
+    return (
+      `<button type="button" class="natter-insert-pick${wide ? " natter-insert-pick--wide" : ""}" ` +
+      `data-insert-emoji="${escapeHtml(emoji)}" title="${escapeHtml(reactionLabel(emoji))}">` +
+      renderReactionGlyph(emoji, { size: "pick" }) +
+      `</button>`
+    );
+  }).join("");
+}
+
+function badgeToken(short) {
+  return `:badge:${short}:`;
+}
+
+function renderBadgeGrid(filter) {
+  const grid = document.getElementById("natterBadgeGrid");
+  if (!grid) return;
+  const q = String(filter || "").trim().toLowerCase();
+  const rows = (badgeClubs || []).filter((c) => {
+    if (!q) return true;
+    return c.short.toLowerCase().includes(q) || c.name.toLowerCase().includes(q);
+  });
+  grid.innerHTML = rows
+    .map(
+      (c) =>
+        `<button type="button" class="natter-insert-pick" data-insert-badge="${escapeHtml(c.short)}" title="${escapeHtml(c.name)}">` +
+        `<img src="images/club_badges/${escapeHtml(c.short)}.png" alt="" width="22" height="22" loading="lazy">` +
+        `</button>`
+    )
+    .join("");
+}
+
+async function ensureBadgeClubs() {
+  if (badgeClubs) return;
+  const { data, error } = await supabase
+    .from("Clubs")
+    .select("ShortName, Club")
+    .order("Club");
+  if (error) {
+    setComposeHint(error.message || "Could not load club badges.", true);
+    badgeClubs = [];
+    return;
+  }
+  badgeClubs = (data || [])
+    .map((row) => ({
+      short: String(row.ShortName || "").trim(),
+      name: String(row.Club || row.ShortName || "").trim(),
+    }))
+    .filter((c) => /^[A-Za-z0-9]{2,5}$/.test(c.short) && c.short.toUpperCase() !== "FOREIGN");
+}
+
 function wireCompose() {
   const input = document.getElementById("natterBody");
   const file = document.getElementById("natterImage");
@@ -1078,6 +1228,66 @@ function wireCompose() {
     document.getElementById("natterImage")?.click();
   });
   postBtn?.addEventListener("click", () => void submitPost());
+
+  document.querySelectorAll("[data-fmt]").forEach((btn) => {
+    btn.addEventListener("mousedown", (e) => e.preventDefault());
+    btn.addEventListener("click", () => {
+      const kind = btn.getAttribute("data-fmt");
+      if (kind === "bold") wrapSelection("**", "**");
+      else if (kind === "italic") wrapSelection("*", "*");
+      else if (kind === "underline") wrapSelection("__", "__");
+      else if (kind === "header") applyHeader();
+    });
+  });
+
+  const emojiBtn = document.getElementById("natterEmojiBtn");
+  const badgeBtn = document.getElementById("natterBadgeBtn");
+  emojiBtn?.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    rememberSelection();
+  });
+  badgeBtn?.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    rememberSelection();
+  });
+  emojiBtn?.addEventListener("click", () => {
+    fillEmojiPanel();
+    const panel = document.getElementById("natterEmojiPanel");
+    const open = panel?.hidden !== false;
+    closeInsertPanels();
+    if (open && panel) {
+      panel.hidden = false;
+      emojiBtn.setAttribute("aria-expanded", "true");
+      emojiBtn.classList.add("is-open");
+    }
+  });
+  badgeBtn?.addEventListener("click", () => {
+    const panel = document.getElementById("natterBadgePanel");
+    const open = panel?.hidden !== false;
+    closeInsertPanels();
+    if (!open || !panel) return;
+    panel.hidden = false;
+    badgeBtn.setAttribute("aria-expanded", "true");
+    badgeBtn.classList.add("is-open");
+    void ensureBadgeClubs().then(() => {
+      renderBadgeGrid(document.getElementById("natterBadgeFilter")?.value || "");
+    });
+  });
+  document.getElementById("natterEmojiPanel")?.addEventListener("click", (e) => {
+    const btn = e.target.closest?.("[data-insert-emoji]");
+    if (!btn) return;
+    const emoji = btn.getAttribute("data-insert-emoji") || "";
+    const custom = CUSTOM_REACTIONS[emoji];
+    insertAtRemembered(custom ? `:${emoji}:` : emoji);
+  });
+  document.getElementById("natterBadgePanel")?.addEventListener("click", (e) => {
+    const btn = e.target.closest?.("[data-insert-badge]");
+    if (!btn) return;
+    insertAtRemembered(badgeToken(btn.getAttribute("data-insert-badge") || ""));
+  });
+  document.getElementById("natterBadgeFilter")?.addEventListener("input", (e) => {
+    renderBadgeGrid(e.target.value);
+  });
 
   feed?.addEventListener("click", (e) => {
     const del = e.target.closest?.("[data-admin-delete]");
@@ -1119,6 +1329,7 @@ function wireCompose() {
   });
 
   document.addEventListener("click", (e) => {
+    if (!e.target.closest?.(".natter-insert-wrap")) closeInsertPanels();
     if (e.target.closest?.(".natter-react-wrap")) return;
     document.querySelectorAll(".natter-react-panel").forEach((p) => {
       p.hidden = true;

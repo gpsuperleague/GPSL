@@ -150,6 +150,100 @@ body {
   color: var(--natter-muted);
 }
 
+.natter-format-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 8px;
+}
+
+.natter-format-btn {
+  min-width: 34px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--natter-line);
+  border-radius: 8px;
+  background: var(--natter-panel-2);
+  color: var(--natter-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.natter-format-btn:hover,
+.natter-format-btn.is-open {
+  border-color: var(--natter-accent);
+}
+
+.natter-insert-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 200px;
+  overflow: auto;
+  padding: 8px;
+  margin-bottom: 8px;
+  border: 1px solid var(--natter-line);
+  border-radius: 12px;
+  background: #0d0d0d;
+}
+
+.natter-insert-pick {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.natter-insert-pick:hover {
+  border-color: var(--natter-line);
+  background: var(--natter-panel-2);
+}
+
+.natter-insert-pick--wide {
+  width: auto;
+  min-width: 36px;
+  padding: 0 6px;
+  font-size: 16px;
+}
+
+.natter-badge-filter {
+  flex: 1 0 100%;
+  box-sizing: border-box;
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--natter-line);
+  border-radius: 8px;
+  background: var(--natter-panel);
+  color: var(--natter-ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.natter-badge-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.natter-insert-pick img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  vertical-align: middle;
+}
+
+.natter-card-body .natter-h {
+  white-space: normal;
+}
+
 .natter-textarea {
   width: 100%;
   box-sizing: border-box;
