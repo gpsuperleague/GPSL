@@ -528,14 +528,15 @@ function wireDashboardThemePanel(clubShort) {
     }
     const btn = document.getElementById("themeSaveBtn");
     themeDraft = readThemeDraftFromForm();
-    themeDraft.enabled = true;
     writeThemeDraftToForm(themeDraft);
     if (btn) btn.disabled = true;
     setThemeStatus("Saving…");
     try {
       await saveClubDashboardTheme(supabase, themeDraft);
       setThemeStatus(
-        `Club colours saved and applied (${themeScopeLabel(themeDraft.theme_scope)}).`,
+        themeDraft.enabled
+          ? `Club colours saved and applied (${themeScopeLabel(themeDraft.theme_scope)}).`
+          : "Saved. Club colours are off — the live site stays GPSL orange.",
         "ok"
       );
     } catch (err) {
