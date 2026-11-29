@@ -279,7 +279,7 @@ export const OWNERS_BANK_TIPS = {
 
 export const HISTORY_TIPS = {
   page:
-    "Club archives: past owners, trophy cabinet, league positions, club records, and Ballon d’Or winners. Updates when seasons are archived.",
+    "Club archives: past owners, trophy cabinet, league positions, club records, and Ballon d’Or winners. The owner line includes this season’s league games while they have held the club. The rest updates when a season is archived.",
   owners:
     "Managers who ran this club — seasons in charge, league record, and trophies while they were owner. Click a name for their owner profile.",
   trophies:
