@@ -1,10 +1,10 @@
-/** Trophy cabinet — three shelves, ten places each, overflow in the store room. */
+/** Trophy cabinet — three shelves, eleven places each, overflow in the store room. */
 
 import { TROPHY_IMAGES } from "./trophy_assets.js?v=20261129-shield";
 import { formatSeasonStripLabel } from "./season_transfer_schedule.js";
 
 export const CABINET_SHELF_COUNT = 3;
-export const CABINET_SLOTS_PER_SHELF = 10;
+export const CABINET_SLOTS_PER_SHELF = 11;
 
 const HONOURS_NAMES = {
   superleague: "Super League",
@@ -518,7 +518,7 @@ export const TROPHY_CABINET_PREVIEW_SCENARIOS = [
   {
     id: "overflow",
     title: "More wins than places — the store room",
-    blurb: "Thirty trophies fit on the three shelves. The next one waits behind the store-room door until the owner brings it out.",
+    blurb: "Thirty-three trophies fit on the three shelves. The next one waits behind the store-room door until the owner brings it out.",
     honours: [
       ...["league_cup", "super8", "plate", "shield"].flatMap((cup) =>
         [1, 2, 3, 4, 5, 6, 7].map((season) => ({
@@ -530,6 +530,9 @@ export const TROPHY_CABINET_PREVIEW_SCENARIOS = [
       { honour_type: "cup_winner", cup_code: "bowl", season_label: "1" },
       { honour_type: "cup_winner", cup_code: "bowl", season_label: "2" },
       { honour_type: "cup_winner", cup_code: "bowl", season_label: "3" },
+      { honour_type: "cup_winner", cup_code: "bowl", season_label: "4" },
+      { honour_type: "cup_winner", cup_code: "bowl", season_label: "5" },
+      { honour_type: "cup_winner", cup_code: "bowl", season_label: "6" },
     ],
   },
 ];
