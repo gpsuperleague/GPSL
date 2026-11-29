@@ -50,6 +50,10 @@ verify_jwt = false
 [functions.discord-channel-index]
 verify_jwt = false
 
+# Auth checked inside (feed invoke key / service_role).
+[functions.discord-planned-events]
+verify_jwt = false
+
 # Discord interactions (ed25519 signature) + feed invoke key for DM flush.
 [functions.discord-translate]
 verify_jwt = false

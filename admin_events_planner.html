@@ -69,6 +69,7 @@
     .ep-status-pending { color: #ffcc66; }
     .ep-status-armed { color: #8d8; }
     .ep-status-failed { color: #f88; }
+    .ep-discord { font-size: 11px; white-space: normal; max-width: 220px; }
     .ep-past td { opacity: 0.55; }
     .ep-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .ep-actions button { padding: 4px 8px; font-size: 11px; }
@@ -89,6 +90,8 @@
           and closes at a secret time the next evening (18:50–18:59:58 for a 19:00 start).
           Challenge windows and deadlines come from <a href="admin_challenges.html">Challenge Admin</a> automatically;
           special auctions from the Special Auction page.
+          A visible event that has not ended is also put on Discord’s Events list, with a link back to the site.
+          Hiding or deleting it removes that Discord event. The GPSL bot needs Create Events and Manage Events.
         </p>
         <input type="hidden" id="epId">
         <div class="ep-fields">
@@ -160,6 +163,6 @@
       </div>
     </div>
   </div>
-  <script type="module" src="admin_events_planner.js?v=20261103-limited-draft"></script>
+  <script type="module" src="admin_events_planner.js?v=20261129-discord-events"></script>
 </body>
 </html>

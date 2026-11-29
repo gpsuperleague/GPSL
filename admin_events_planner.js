@@ -135,6 +135,22 @@ function statusCell(ev) {
   return `<span class="ep-status">${escapeHtml(ev.auto_status)}</span>`;
 }
 
+function discordCell(ev) {
+  const status = ev.discord_sync_status;
+  if (!status) return `<span class="ep-status">—</span>`;
+  if (status === "synced" && ev.discord_event_id) {
+    return `<span class="ep-status ep-status-armed">On Discord</span>`;
+  }
+  if (status === "error") {
+    const msg = ev.discord_sync_error ? ` — ${ev.discord_sync_error}` : "";
+    return `<span class="ep-discord ep-status ep-status-failed">Error${escapeHtml(msg)}</span>`;
+  }
+  if (status === "pending" || status === "syncing") {
+    return `<span class="ep-status ep-status-pending">Queued</span>`;
+  }
+  return `<span class="ep-status">—</span>`;
+}
+
 function renderList() {
   const showPast = document.getElementById("epShowPast").checked;
   const now = Date.now();
@@ -149,7 +165,7 @@ function renderList() {
   }
   list.innerHTML = `
     <table class="ep-table">
-      <thead><tr><th>When (UK)</th><th>Type</th><th>Event</th><th>Auto-start</th><th></th></tr></thead>
+      <thead><tr><th>When (UK)</th><th>Type</th><th>Event</th><th>Auto-start</th><th>Discord</th><th></th></tr></thead>
       <tbody>
         ${rows
           .map((ev) => {
@@ -163,6 +179,7 @@ function renderList() {
                 ev.detail ? `<br><span class="ep-hidden-tag">${escapeHtml(ev.detail)}</span>` : ""
               }</td>
               <td>${statusCell(ev)}</td>
+              <td>${discordCell(ev)}</td>
               <td><div class="ep-actions">
                 <button type="button" class="button" data-ep-edit="${ev.id}">Edit</button>
                 ${canArm ? `<button type="button" class="button" data-ep-arm="${ev.id}" style="background:#664422;">Switch on now</button>` : ""}
@@ -194,7 +211,11 @@ async function loadEvents() {
     .select("*")
     .order("starts_at", { ascending: true });
   if (error) {
-    setStatus("epStatus", `❌ ${error.message} — run patches/gpsl_events_planner_20260929.sql`, false);
+    setStatus(
+      "epStatus",
+      `❌ ${error.message} — run patches/gpsl_events_planner_20260929.sql and patches/discord_planned_events_20261129.sql`,
+      false
+    );
     events = [];
   } else {
     events = data || [];
