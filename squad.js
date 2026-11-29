@@ -80,7 +80,7 @@ import {
   signingSellLockBadgeHtml,
   nextTransferWindowPhase,
   playerPreviewListable,
-} from "./player_contracts.js?v=20261109-list-preview";
+} from "./player_contracts.js?v=20261129-jan-3-seasons";
 import { loadCalendarStatus } from "./competition_calendar.js";
 import { formatWage, oooRenewUpliftPct } from "./wages.js";
 import {

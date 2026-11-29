@@ -75,7 +75,7 @@ export const GPDB_TIPS = {
   contractedTeam:
     "Current club (or FREE AGENT). Contracted players need a direct offer; free agents use the draft when open.",
   seasonsRemaining:
-    "Seasons left on the contract. Final year (1): sellable until GPSL January, then the final half-season locks sales and contested players open on Expiring Contracts. January signings show ½ seasons and end at GPSL January.",
+    "Seasons left on the contract. Every deal is 3 seasons. A new January signing shows 3 seasons and ends at GPSL January; later years show the half-seasons still left (2½, then 1½). Final year (1): sellable until GPSL January, then the final half-season locks sales and contested players open on Expiring Contracts.",
   quickBid:
     "Raises your offer by one standard increment toward / above the minimum. Use ± buttons for fine control.",
   maxBid:

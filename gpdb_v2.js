@@ -48,7 +48,7 @@ import {
 import { isPesdbLegacyCard } from "./player_contracts.js?v=20261014-ff-wage";
 import { installRangeSteppers } from "./range_filter_steppers.js?v=20260819-contract-steppers";
 import { initGpslInfoTips, tipAttrs } from "./gpsl_info_tips.js";
-import { GPDB_TIPS } from "./owner_page_tips.js?v=20261014-half-windows";
+import { GPDB_TIPS } from "./owner_page_tips.js?v=20261129-jan-3-seasons";
 import {
   loadActiveSuspensions,
   suspensionsByPlayerId,
@@ -71,7 +71,7 @@ import {
   isContractFinalHalf,
   playerSellLockReason,
   sellLockMessage,
-} from "./player_contracts.js?v=20261014-ff-wage";
+} from "./player_contracts.js?v=20261129-jan-3-seasons";
 import {
   confirmSquadRulesBeforeBid,
   squadRulesBidWarningLines,

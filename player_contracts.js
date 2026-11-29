@@ -87,6 +87,9 @@ export function contractYearsLabel(seasonsRemaining, endWindow = "summer") {
   if (n <= 0) return "Expired";
   if (String(endWindow).toLowerCase() === "january") {
     if (n === 1) return "Final half (ends Jan)";
+    // Stored 4 is a new 3-season January deal (one tick per summer, ends the
+    // following January). Printing (4 − 1)½ reads as 3½, past the 3-season maximum.
+    if (n >= 4) return "3 Seasons";
     return `${n - 1}½ Seasons`;
   }
   if (n === 1) return "Final year";
