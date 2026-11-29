@@ -53,7 +53,7 @@ import {
   matchVideoTicksHtml,
   MATCH_VIDEO_TICK_CSS,
   wireMatchVideoReportButtons,
-} from "./match_videos_ui.js?v=20261118-watch-no-after";
+} from "./match_videos_ui.js?v=20261129-report-week";
 import { loadHolidayPlayContext } from "./owner_holidays.js";
 
 function cupFromUrl() {

@@ -3,10 +3,51 @@
  */
 import { ownerTagForClub } from "./clubs_lookup.js";
 
+/** Reports close this long after the video was posted. */
+const REPORT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Discord snowflake → UTC ISO. Same instant as discord_snowflake_timestamptz.
+ * @param {string|null|undefined} id
+ * @returns {string|null}
+ */
+function discordSnowflakePostedAt(id) {
+  const s = String(id || "").trim();
+  if (!/^[0-9]{15,22}$/.test(s)) return null;
+  try {
+    const ms = Number((BigInt(s) >> 22n) + 1420070400000n);
+    if (!Number.isFinite(ms)) return null;
+    return new Date(ms).toISOString();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Post time for a video row: Discord message time, otherwise created_at.
+ * @param {string|null|undefined} discordMessageId
+ * @param {string|null|undefined} createdAt
+ * @returns {string|null}
+ */
+function videoPostedAt(discordMessageId, createdAt) {
+  return discordSnowflakePostedAt(discordMessageId) || createdAt || null;
+}
+
+/**
+ * @param {string|null|undefined} postedAt
+ * @param {number} [now]
+ */
+function reportWindowClosed(postedAt, now = Date.now()) {
+  if (!postedAt) return false;
+  const t = new Date(postedAt).getTime();
+  if (!Number.isFinite(t)) return false;
+  return now >= t + REPORT_WINDOW_MS;
+}
+
 /**
  * @param {import("@supabase/supabase-js").SupabaseClient} supabase
  * @param {Array<number|string>} fixtureIds
- * @returns {Promise<Map<string, { home_url?: string|null, away_url?: string|null }>>}
+ * @returns {Promise<Map<string, { home_url?: string|null, away_url?: string|null, home_posted_at?: string|null, away_posted_at?: string|null }>>}
  */
 export async function loadFixtureMatchVideos(supabase, fixtureIds) {
   const map = new Map();
@@ -15,7 +56,7 @@ export async function loadFixtureMatchVideos(supabase, fixtureIds) {
 
   const { data, error } = await supabase
     .from("fixture_match_videos")
-    .select("fixture_id, side, video_url")
+    .select("fixture_id, side, video_url, discord_message_id, created_at")
     .in("fixture_id", ids);
 
   if (error) {
@@ -29,9 +70,18 @@ export async function loadFixtureMatchVideos(supabase, fixtureIds) {
       away_url: null,
       home_pending: false,
       away_pending: false,
+      home_posted_at: null,
+      away_posted_at: null,
     };
-    if (row.side === "home") cur.home_url = row.video_url;
-    if (row.side === "away") cur.away_url = row.video_url;
+    const postedAt = videoPostedAt(row.discord_message_id, row.created_at);
+    if (row.side === "home") {
+      cur.home_url = row.video_url;
+      cur.home_posted_at = postedAt;
+    }
+    if (row.side === "away") {
+      cur.away_url = row.video_url;
+      cur.away_posted_at = postedAt;
+    }
     map.set(key, cur);
   }
 
@@ -53,14 +103,19 @@ export async function loadFixtureMatchVideos(supabase, fixtureIds) {
           away_url: null,
           home_pending: false,
           away_pending: false,
+          home_posted_at: null,
+          away_posted_at: null,
         };
+        const postedAt = videoPostedAt(row.discord_message_id, row.created_at);
         if (row.side === "home" && !cur.home_url) {
           cur.home_url = row.video_url || "#";
           cur.home_pending = true;
+          cur.home_posted_at = postedAt;
         }
         if (row.side === "away" && !cur.away_url) {
           cur.away_url = row.video_url || "#";
           cur.away_pending = true;
+          cur.away_posted_at = postedAt;
         }
         map.set(key, cur);
       }
@@ -239,18 +294,23 @@ function watchChecklistHtml(fixtureId, side) {
 }
 
 function reportBtnHtml(fixtureId, side, mode, isOwn = false) {
-  // mode: 'active' | 'no-video' | 'own' | 'locked' | 'clear'
+  // mode: 'active' | 'no-video' | 'own' | 'locked' | 'closed' | 'clear'
   if (!mode) return "";
   let cls = "mv-report";
   let title = `Report breaches in this ${side} video`;
   let hasVideoAttr = "1";
   let ownAttr = isOwn ? "1" : "0";
   let lockedAttr = "0";
+  let closedAttr = "0";
   let clearedAttr = "0";
   if (mode === "no-video") {
     cls = "mv-report mv-report-muted";
     title = `${side} has no video yet — upload required before reporting`;
     hasVideoAttr = "0";
+  } else if (mode === "closed") {
+    cls = "mv-report mv-report-locked";
+    title = "Report window closed — 7 days after this video was posted";
+    closedAttr = "1";
   } else if (mode === "own") {
     cls = "mv-report mv-report-own";
     title = "Your club — you cannot report your own video";
@@ -268,14 +328,15 @@ function reportBtnHtml(fixtureId, side, mode, isOwn = false) {
     `<button type="button" class="${cls}" data-mv-report="1" ` +
     `data-fixture-id="${escapeAttr(fixtureId)}" data-side="${escapeAttr(side)}" ` +
     `data-has-video="${hasVideoAttr}" data-own="${ownAttr}" data-locked="${lockedAttr}" ` +
-    `data-cleared="${clearedAttr}" ` +
+    `data-closed="${closedAttr}" data-cleared="${clearedAttr}" ` +
     `title="${escapeAttr(title)}" aria-label="${escapeAttr(title)}">R</button>`
   );
 }
 
-function sideReportMode(url, isOwn, alreadyReported, adminCleared) {
+function sideReportMode(url, isOwn, alreadyReported, adminCleared, windowClosed) {
   if (alreadyReported) return "locked";
   if (!url) return "no-video";
+  if (windowClosed) return "closed";
   if (isOwn && !adminCleared) return "own";
   if (adminCleared) return "clear";
   return "active";
@@ -404,7 +465,13 @@ export function matchVideoTicksHtml(videos, opts = {}) {
     ? reportBtnHtml(
         fixtureId,
         "home",
-        sideReportMode(v.home_url, homeOwn, isReported("home"), isCleared("home")),
+        sideReportMode(
+          v.home_url,
+          homeOwn,
+          isReported("home"),
+          isCleared("home"),
+          reportWindowClosed(v.home_posted_at)
+        ),
         homeOwn
       )
     : "";
@@ -412,7 +479,13 @@ export function matchVideoTicksHtml(videos, opts = {}) {
     ? reportBtnHtml(
         fixtureId,
         "away",
-        sideReportMode(v.away_url, awayOwn, isReported("away"), isCleared("away")),
+        sideReportMode(
+          v.away_url,
+          awayOwn,
+          isReported("away"),
+          isCleared("away"),
+          reportWindowClosed(v.away_posted_at)
+        ),
         awayOwn
       )
     : "";
@@ -611,9 +684,16 @@ export function wireMatchVideoReportButtons(supabase, root, opts) {
     const hasVideo = btn.getAttribute("data-has-video") !== "0";
     const isOwn = btn.getAttribute("data-own") === "1";
     const isLocked = btn.getAttribute("data-locked") === "1";
+    const isClosed = btn.getAttribute("data-closed") === "1";
     const fixture = opts.resolveFixture?.(fixtureId);
     if (!fixtureId || !side) return;
 
+    if (isClosed) {
+      alert(
+        "This video was posted more than 7 days ago.\n\nThe report window is closed."
+      );
+      return;
+    }
     if (isOwn && opts.isAdmin !== true) {
       alert("You cannot report your own club’s match video.");
       return;

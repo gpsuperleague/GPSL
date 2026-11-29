@@ -84,7 +84,8 @@ export const SECTION_DISCIPLINE = {
       type: "p",
       html: `Console checklist is on <a href="matchday.html">Match Day</a> and
         <a href="#matchday">Match day &amp; results</a>. Opponents report breaches with the Fixtures
-        <b>R</b> button. If upheld, admin applies the matching tariff (typical amounts below).`,
+        <b>R</b> button. A side can be reported for 7 days after that video is posted.
+        If upheld, admin applies the matching tariff (typical amounts below).`,
     },
     {
       type: "ul",

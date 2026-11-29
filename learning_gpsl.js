@@ -5,7 +5,7 @@ import { initGlobal, supabase } from "./global.js";
 import {
   LEARNING_GPSL_META_HTML,
   LEARNING_GPSL_SECTIONS,
-} from "./learning_gpsl_content.js?v=20261118-med-january";
+} from "./learning_gpsl_content.js?v=20261129-report-week";
 
 function escapeAttr(text) {
   return String(text ?? "")
