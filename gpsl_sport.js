@@ -22,7 +22,7 @@ const TROPHY_IMAGES = {
   superleague: "images/trophies/superleague.png?v=20261129-superleague",
   super8: "images/trophies/super8.png?v=20261129-super8-base",
   plate: "images/trophies/plate.png?v=20261122-plate-fit",
-  shield: "images/trophies/shield.png",
+  shield: "images/trophies/shield.png?v=20261129-shield",
   bowl: "images/trophies/bowl.png",
   league_cup: "images/trophies/league_cup.png?v=20261129-league-cup",
 };
