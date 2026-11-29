@@ -19,7 +19,7 @@ let sportArchive = [];
 let sportRefreshError = null;
 
 const TROPHY_IMAGES = {
-  superleague: "images/trophies/superleague.png",
+  superleague: "images/trophies/superleague.png?v=20261129-superleague",
   super8: "images/trophies/super8.png?v=20261129-super8",
   plate: "images/trophies/plate.png?v=20261122-plate-fit",
   shield: "images/trophies/shield.png",

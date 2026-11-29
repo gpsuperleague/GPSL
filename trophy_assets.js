@@ -1,7 +1,7 @@
 /** Trophy PNG paths and competition page theme tokens. */
 
 export const TROPHY_IMAGES = {
-  superleague: "images/trophies/superleague.png",
+  superleague: "images/trophies/superleague.png?v=20261129-superleague",
   championship: "images/trophies/championship.png",
   championship_a: "images/trophies/championship.png",
   championship_b: "images/trophies/championship.png",
