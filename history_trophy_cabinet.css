@@ -283,6 +283,7 @@
 }
 
 .shelf-ledge-cell {
+  position: relative;
   height: 40px;
   display: flex;
   align-items: center;
@@ -379,6 +380,48 @@ a.trophy-on-shelf.trophy-link:focus-visible {
 .trophy-size-plate .trophy-png { width: 195px; height: 260px; }
 .trophy-size-league-cup .trophy-png { width: 247px; height: 333px; }
 .trophy-size-bowl .trophy-png { width: 125px; height: 166px; }
+
+.trophy-depth {
+  display: none;
+}
+
+.trophy-cabinet.can-arrange .trophy-depth {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.trophy-depth-btn {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid rgba(42, 40, 38, 0.4);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.82);
+  color: #2a2826;
+  cursor: pointer;
+  line-height: 0;
+}
+
+.trophy-depth-btn svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.trophy-depth-btn.is-on {
+  background: #ff9900;
+  border-color: #c46a00;
+  color: #1a1208;
+}
+
+.shelf-ledge-cell:has(.trophy-depth) .shelf-ledge-label {
+  padding-right: 18px;
+}
 
 .trophy-png--blank {
   display: block;

@@ -105,8 +105,10 @@ export function arrangeCabinet(honours, places) {
     Array(CABINET_SLOTS_PER_SHELF).fill(null)
   );
   const stored = [];
+  const depth = new Map();
 
   for (const [key, place] of explicit) {
+    if (place.in_front === true || place.in_front === false) depth.set(key, place.in_front);
     const honour = byKey.get(key);
     const onShelf =
       !place.stored &&
@@ -145,10 +147,16 @@ export function arrangeCabinet(honours, places) {
   }
 
   stored.sort(compareHonours);
-  return { shelves, stored };
+  return { shelves, stored, depth };
 }
 
-export function placesFromLayout(shelves, stored) {
+function depthValue(depth, honour) {
+  if (!honour || !depth) return null;
+  const value = depth.get(honourKey(honour));
+  return value === true || value === false ? value : null;
+}
+
+export function placesFromLayout(shelves, stored, depth) {
   const places = [];
   shelves.forEach((row, shelf) => {
     row.forEach((honour, slot) => {
@@ -158,6 +166,7 @@ export function placesFromLayout(shelves, stored) {
         shelf,
         slot,
         stored: false,
+        in_front: depthValue(depth, honour),
       });
     });
   });
@@ -167,9 +176,20 @@ export function placesFromLayout(shelves, stored) {
       shelf: null,
       slot: null,
       stored: true,
+      in_front: depthValue(depth, honour),
     });
   }
   return places;
+}
+
+export function setHonourDepth(honours, places, key, inFront) {
+  const layout = arrangeCabinet(honours, places);
+  const known =
+    layout.shelves.some((row) => row.some((honour) => honour && honourKey(honour) === key)) ||
+    layout.stored.some((honour) => honourKey(honour) === key);
+  if (!known) return placesFromLayout(layout.shelves, layout.stored, layout.depth);
+  layout.depth.set(key, inFront === true);
+  return placesFromLayout(layout.shelves, layout.stored, layout.depth);
 }
 
 export function relocateHonour(honours, places, key, dest) {
@@ -196,11 +216,11 @@ export function relocateHonour(honours, places, key, dest) {
       from = { stored: true };
     }
   }
-  if (!honour) return placesFromLayout(shelves, stored);
+  if (!honour) return placesFromLayout(shelves, stored, layout.depth);
 
   if (dest?.stored) {
     stored.push(honour);
-    return placesFromLayout(shelves, stored);
+    return placesFromLayout(shelves, stored, layout.depth);
   }
 
   const shelf = Number(dest?.shelf);
@@ -215,7 +235,7 @@ export function relocateHonour(honours, places, key, dest) {
   ) {
     if (from?.stored) stored.push(honour);
     else if (from) shelves[from.shelf][from.slot] = honour;
-    return placesFromLayout(shelves, stored);
+    return placesFromLayout(shelves, stored, layout.depth);
   }
 
   const other = shelves[shelf][slot];
@@ -224,7 +244,7 @@ export function relocateHonour(honours, places, key, dest) {
     if (from?.stored) stored.push(other);
     else if (from) shelves[from.shelf][from.slot] = other;
   }
-  return placesFromLayout(shelves, stored);
+  return placesFromLayout(shelves, stored, layout.depth);
 }
 
 function trophySizeClass(honour) {
@@ -268,18 +288,37 @@ function renderLedgeLabel(honour) {
     </span>`;
 }
 
-function renderSlot(shelf, slot, honour, canArrange) {
-  const depth = slot % 2 === 0 ? "is-front" : "is-back";
+function slotIsFront(slot, honour, depth) {
+  const chosen = depthValue(depth, honour);
+  if (chosen === true) return true;
+  if (chosen === false) return false;
+  return slot % 2 === 0;
+}
+
+function depthButtons(isFront) {
+  const backIcon = `<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="8" height="8" fill="currentColor" opacity="0.45"/><rect x="6" y="6" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`;
+  const frontIcon = `<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="6" y="6" width="8" height="8" fill="currentColor"/></svg>`;
+  return `
+    <span class="trophy-depth">
+      <button type="button" class="trophy-depth-btn${isFront ? "" : " is-on"}" data-depth="back" aria-label="Send behind the trophies beside it">${backIcon}</button>
+      <button type="button" class="trophy-depth-btn${isFront ? " is-on" : ""}" data-depth="front" aria-label="Bring in front of the trophies beside it">${frontIcon}</button>
+    </span>`;
+}
+
+function renderSlot(shelf, slot, honour, canArrange, depth) {
+  const front = slotIsFront(slot, honour, depth);
+  const layer = front ? "is-front" : "is-back";
   const figure = honour
     ? renderTrophyFigure(honour, canArrange)
     : `<span class="trophy-slot-pad" aria-hidden="true"></span>`;
   const drag = honour && canArrange
     ? ` draggable="true" data-honour-key="${esc(honourKey(honour))}"`
     : "";
+  const controls = honour && canArrange ? depthButtons(front) : "";
   return `
-    <div class="trophy-slot ${depth}${honour ? " has-trophy" : " is-empty"}" data-shelf="${shelf}" data-slot="${slot}"${drag}>
+    <div class="trophy-slot ${layer}${honour ? " has-trophy" : " is-empty"}" data-shelf="${shelf}" data-slot="${slot}"${drag}>
       <div class="trophy-slot-stand">${figure}</div>
-      <div class="shelf-ledge-cell">${renderLedgeLabel(honour)}</div>
+      <div class="shelf-ledge-cell">${controls}${renderLedgeLabel(honour)}</div>
     </div>`;
 }
 
@@ -309,7 +348,9 @@ export function renderTrophyCabinet(honours, options = {}) {
   const status = options.status || "";
   const shelves = layout.shelves
     .map((row, shelf) => {
-      const slots = row.map((honour, slot) => renderSlot(shelf, slot, honour, canArrange)).join("");
+      const slots = row
+        .map((honour, slot) => renderSlot(shelf, slot, honour, canArrange, layout.depth))
+        .join("");
       return `
         <section class="cabinet-shelf cabinet-shelf-${shelf}" aria-label="Shelf ${shelf + 1}">
           <div class="shelf-slots">${slots}</div>
@@ -383,6 +424,10 @@ export function bindTrophyCabinet(root, options = {}) {
   let draggedKey = "";
 
   root.addEventListener("dragstart", (event) => {
+    if (event.target.closest?.(".trophy-depth-btn")) {
+      event.preventDefault();
+      return;
+    }
     const item = event.target.closest?.("[data-honour-key]");
     if (!item || !root.contains(item)) return;
     draggedKey = item.getAttribute("data-honour-key") || "";
@@ -401,6 +446,14 @@ export function bindTrophyCabinet(root, options = {}) {
   });
 
   root.addEventListener("click", (event) => {
+    const depthBtn = event.target.closest?.(".trophy-depth-btn");
+    if (depthBtn && root.contains(depthBtn)) {
+      event.preventDefault();
+      event.stopPropagation();
+      const key = depthBtn.closest("[data-honour-key]")?.getAttribute("data-honour-key");
+      if (key) onCommit(setHonourDepth(honours, places, key, depthBtn.dataset.depth === "front"));
+      return;
+    }
     if (root.dataset.suppressClick === "1") {
       event.preventDefault();
       event.stopPropagation();
