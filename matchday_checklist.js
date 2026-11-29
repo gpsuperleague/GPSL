@@ -809,6 +809,20 @@ function setCollapsed(v) {
   }
 }
 
+/** Dashboard checklist only. Other pages keep matchday order. */
+function byAgreedKickoff(a, b) {
+  const ta = a?.agreed_kickoff_at ? new Date(a.agreed_kickoff_at).getTime() : NaN;
+  const tb = b?.agreed_kickoff_at ? new Date(b.agreed_kickoff_at).getTime() : NaN;
+  const aOk = Number.isFinite(ta);
+  const bOk = Number.isFinite(tb);
+  if (aOk && bOk && ta !== tb) return ta - tb;
+  if (aOk !== bOk) return aOk ? -1 : 1;
+  const ma = Number(a?.matchday) || 0;
+  const mb = Number(b?.matchday) || 0;
+  if (ma !== mb) return ma - mb;
+  return (Number(a?.fixture_id) || 0) - (Number(b?.fixture_id) || 0);
+}
+
 function render() {
   const section = document.getElementById("matchdayChecklist");
   if (!section) return;
@@ -838,8 +852,8 @@ function render() {
 
   const arrangeNeeds = arrange.filter(arrangeNeedsYou).length;
   const needs = (Number(data?.needs_you) || 0) + arrangeNeeds;
-  const open = fixtures.filter((f) => !f.all_done);
-  const done = fixtures.filter((f) => f.all_done);
+  const open = fixtures.filter((f) => !f.all_done).slice().sort(byAgreedKickoff);
+  const done = fixtures.filter((f) => f.all_done).slice().sort(byAgreedKickoff);
   const month = data?.gpsl_month ? data.gpsl_month[0].toUpperCase() + data.gpsl_month.slice(1) : "";
   const lock = data?.month_lock_at
     ? `<span class="mc-lock" title="${escapeHtml(clockTitle(data.month_lock_at))}">Month locks ${escapeHtml(relTime(data.month_lock_at))}</span>`
