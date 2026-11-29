@@ -1,6 +1,6 @@
 /** Trophy cabinet — three shelves, eleven places each, overflow in the store room. */
 
-import { TROPHY_IMAGES } from "./trophy_assets.js?v=20261129-plate";
+import { TROPHY_IMAGES } from "./trophy_assets.js?v=20261129-bowl";
 import { formatSeasonStripLabel } from "./season_transfer_schedule.js";
 
 export const CABINET_SHELF_COUNT = 3;
@@ -423,6 +423,59 @@ export function bindTrophyCabinet(root, options = {}) {
 
   let draggedKey = "";
 
+  const placeDepthAtPointer = (slot, clientX, clientY) => {
+    const host = slot.querySelector(".trophy-on-shelf");
+    const depth = slot.querySelector(".trophy-depth");
+    if (!host || !depth) return;
+    const rect = host.getBoundingClientRect();
+    depth.style.left = `${clientX - rect.left}px`;
+    depth.style.top = `${clientY - rect.top}px`;
+    depth.classList.add("is-placed");
+  };
+
+  let depthCommitted = false;
+  const commitDepth = (btn) => {
+    if (!btn || depthCommitted) return;
+    const key = btn.closest("[data-honour-key]")?.getAttribute("data-honour-key");
+    if (!key) return;
+    depthCommitted = true;
+    onCommit(setHonourDepth(honours, places, key, btn.dataset.depth === "front"));
+  };
+
+  root.addEventListener("pointerover", (event) => {
+    const slot = event.target.closest?.(".trophy-slot.has-trophy");
+    if (!slot || !root.contains(slot)) return;
+    if (event.relatedTarget?.closest?.(".trophy-slot") === slot) return;
+    placeDepthAtPointer(slot, event.clientX, event.clientY);
+  });
+
+  root.addEventListener("pointerout", (event) => {
+    const slot = event.target.closest?.(".trophy-slot.has-trophy");
+    if (!slot || !root.contains(slot)) return;
+    if (event.relatedTarget?.closest?.(".trophy-slot") === slot) return;
+    slot.querySelector(".trophy-depth")?.classList.remove("is-placed");
+  });
+
+  root.addEventListener("pointerdown", (event) => {
+    const btn = event.target.closest?.(".trophy-depth-btn");
+    if (!btn || !root.contains(btn)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const slot = btn.closest(".trophy-slot");
+    if (slot) slot.draggable = false;
+  });
+
+  root.addEventListener("pointerup", (event) => {
+    const btn = event.target.closest?.(".trophy-depth-btn");
+    root.querySelectorAll(".trophy-slot.has-trophy").forEach((slot) => {
+      if (slot.hasAttribute("data-honour-key")) slot.draggable = true;
+    });
+    if (!btn || !root.contains(btn)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    commitDepth(btn);
+  });
+
   root.addEventListener("dragstart", (event) => {
     if (event.target.closest?.(".trophy-depth-btn")) {
       event.preventDefault();
@@ -450,8 +503,8 @@ export function bindTrophyCabinet(root, options = {}) {
     if (depthBtn && root.contains(depthBtn)) {
       event.preventDefault();
       event.stopPropagation();
-      const key = depthBtn.closest("[data-honour-key]")?.getAttribute("data-honour-key");
-      if (key) onCommit(setHonourDepth(honours, places, key, depthBtn.dataset.depth === "front"));
+      if (!depthCommitted) commitDepth(depthBtn);
+      depthCommitted = false;
       return;
     }
     if (root.dataset.suppressClick === "1") {

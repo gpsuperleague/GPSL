@@ -8,8 +8,8 @@ export const TROPHY_IMAGES = {
   super8: "images/trophies/super8.png?v=20261129-super8-base",
   plate: "images/trophies/plate.png?v=20261129-plate",
   shield: "images/trophies/shield.png?v=20261129-shield",
-  bowl: "images/trophies/bowl.png",
-  spoon: "images/trophies/bowl.png",
+  bowl: "images/trophies/bowl.png?v=20261129-bowl",
+  spoon: "images/trophies/bowl.png?v=20261129-bowl",
   league_cup: "images/trophies/league_cup.png?v=20261129-league-cup",
   world_cup: "images/trophies/world_cup.png",
 };

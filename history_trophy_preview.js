@@ -3,7 +3,7 @@ import {
   renderTrophyCabinet,
   bindTrophyCabinet,
   TROPHY_CABINET_PREVIEW_SCENARIOS,
-} from "./history_trophies.js?v=20261129-depth-hover";
+} from "./history_trophies.js?v=20261129-bowl";
 
 function esc(text) {
   return String(text ?? "")

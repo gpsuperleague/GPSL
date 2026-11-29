@@ -1712,7 +1712,7 @@ const NAV_MENU_ICON_FILES = {
   },
   plate: { src: "images/trophies/plate.png?v=20261129-plate", title: "Plate", trophy: true },
   shield: { src: "images/trophies/shield.png?v=20261129-shield", title: "Shield", trophy: true },
-  bowl: { src: "images/trophies/bowl.png", title: "Bowl", trophy: true },
+  bowl: { src: "images/trophies/bowl.png?v=20261129-bowl", title: "Bowl", trophy: true },
 };
 
 function navInlineIconHtml(title, svgInner) {
