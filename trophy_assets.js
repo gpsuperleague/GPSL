@@ -6,7 +6,7 @@ export const TROPHY_IMAGES = {
   championship_a: "images/trophies/championship.png",
   championship_b: "images/trophies/championship.png",
   super8: "images/trophies/super8.png?v=20261129-super8-base",
-  plate: "images/trophies/plate.png?v=20261122-plate-fit",
+  plate: "images/trophies/plate.png?v=20261129-plate",
   shield: "images/trophies/shield.png?v=20261129-shield",
   bowl: "images/trophies/bowl.png",
   spoon: "images/trophies/bowl.png",

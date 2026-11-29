@@ -3,7 +3,7 @@ import {
   renderTrophyCabinet,
   bindTrophyCabinet,
   TROPHY_CABINET_PREVIEW_SCENARIOS,
-} from "./history_trophies.js?v=20261129-cabinet-11";
+} from "./history_trophies.js?v=20261129-plate";
 
 function esc(text) {
   return String(text ?? "")
