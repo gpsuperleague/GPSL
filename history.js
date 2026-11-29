@@ -10,7 +10,7 @@ import {
   resolveClubShortName,
 } from "./clubs_lookup.js";
 import { DIVISION_LABELS } from "./competition.js";
-import { renderTrophyCabinet, bindTrophyCabinet } from "./history_trophies.js?v=20261129-championship-prev";
+import { renderTrophyCabinet, bindTrophyCabinet } from "./history_trophies.js?v=20261129-championship2";
 import { playerNameLinkHtml } from "./player_links.js";
 import { formatSeasonStripLabel } from "./season_transfer_schedule.js";
 import {
