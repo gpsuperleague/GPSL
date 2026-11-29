@@ -7,7 +7,7 @@
   <title>Natter — GPSL</title>
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
-  <link rel="stylesheet" href="natter.css?v=20261129-natter-panels">
+  <link rel="stylesheet" href="natter.css?v=20261129-bullets">
 </head>
 <body>
   <div id="nav"></div>
@@ -42,6 +42,7 @@
           <button type="button" class="natter-format-btn" data-fmt="italic" title="Italic"><i>I</i></button>
           <button type="button" class="natter-format-btn" data-fmt="underline" title="Underline"><u>U</u></button>
           <button type="button" class="natter-format-btn" data-fmt="header" title="Header">H</button>
+          <button type="button" class="natter-format-btn" data-fmt="bullet" title="Bullet list">•</button>
           <button type="button" class="natter-format-btn" id="natterEmojiBtn" aria-expanded="false" title="Emoji">Emoji</button>
           <button type="button" class="natter-format-btn" id="natterBadgeBtn" aria-expanded="false" title="Club badges">Badges</button>
         </div>
@@ -55,7 +56,7 @@
         id="natterBody"
         class="natter-textarea"
         maxlength="1000"
-        rows="4"
+        rows="8"
         placeholder="What’s happening at your club this GPSL month?"
       ></textarea>
       <div class="natter-compose-tools">
@@ -120,6 +121,6 @@
       <p class="natter-empty">Loading Natter…</p>
     </main>
   </div>
-  <script type="module" src="natter.js?v=20261129-natter-panels"></script>
+  <script type="module" src="natter.js?v=20261129-bullets"></script>
 </body>
 </html>

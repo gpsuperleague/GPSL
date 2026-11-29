@@ -253,15 +253,20 @@ body {
   vertical-align: middle;
 }
 
-.natter-card-body .natter-h {
+.natter-card-body .natter-h,
+.natter-card-body .natter-bullets {
   white-space: normal;
+}
+
+.natter-bullets li {
+  margin: 0.15em 0;
 }
 
 .natter-textarea {
   width: 100%;
   box-sizing: border-box;
   resize: vertical;
-  min-height: 110px;
+  min-height: 220px;
   border: none;
   outline: none;
   background: transparent;

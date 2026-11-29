@@ -1,6 +1,6 @@
 /**
  * Natter post markup. Stored as plain text, rendered after HTML-escaping.
- * **bold**  *italic*  __underline__  # Header
+ * **bold**  *italic*  __underline__  # Header  - bullet
  * :gpsl:empty-pockets:  :badge:ARS:
  */
 
@@ -48,25 +48,50 @@ function formatInline(escapedLine) {
   return s;
 }
 
+function bulletListHtml(items) {
+  const lis = items.map((text) => `<li>${formatInline(text)}</li>`).join("");
+  return (
+    `<ul class="natter-bullets" style="margin:0.35em 0 0.35em 1.15em;padding:0">` +
+    `${lis}</ul>`
+  );
+}
+
 /** Safe HTML for a Natter body. breaks=true turns newlines into <br> (GPSL Sport). */
 export function formatNatterBody(raw, { breaks = false } = {}) {
-  const lines = escapeHtml(raw).split("\n").map((line) => {
+  const out = [];
+  let bullets = [];
+  const flush = () => {
+    if (!bullets.length) return;
+    out.push(bulletListHtml(bullets));
+    bullets = [];
+  };
+  for (const line of escapeHtml(raw).split("\n")) {
+    const bullet = line.match(/^- (.+)$/);
+    if (bullet) {
+      bullets.push(bullet[1]);
+      continue;
+    }
+    flush();
     const header = line.match(/^# (.+)$/);
     const inner = formatInline(header ? header[1] : line);
-    if (!header) return inner;
-    return (
-      `<div class="natter-h" style="font-size:1.2em;font-weight:800;line-height:1.25;margin:0.35em 0 0.15em">` +
-      `${inner}</div>`
+    out.push(
+      header
+        ? `<div class="natter-h" style="font-size:1.2em;font-weight:800;line-height:1.25;margin:0.35em 0 0.15em">${inner}</div>`
+        : inner
     );
-  });
-  if (!breaks) return lines.join("\n");
-  return lines.join("<br>");
+  }
+  flush();
+  if (!breaks) return out.join("\n");
+  return out
+    .map((part) => (part.startsWith("<ul") || part.startsWith("<div class=\"natter-h\"") ? part : part || "<br>"))
+    .join("<br>");
 }
 
 /** First-line preview with the markup markers removed. */
 export function natterPlainLead(raw) {
   return String(raw || "")
     .replace(/^# /, "")
+    .replace(/^- /, "")
     .replace(/\*\*([^*]+)\*\*/g, "$1")
     .replace(/__([^_]+)__/g, "$1")
     .replace(/\*([^*]+)\*/g, "$1")

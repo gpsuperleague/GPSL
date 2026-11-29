@@ -1,5 +1,5 @@
 import { supabase, initGlobal, getAuthUserFast, refreshNatterNavBadge, isGpslAdminUser } from "./global.js";
-import { formatNatterBody } from "./natter_format.js";
+import { formatNatterBody } from "./natter_format.js?v=20261129-bullets";
 
 const MAX_CHARS = 1000;
 const ADMIN_CLUB_CHARS = 1500;
@@ -1117,6 +1117,33 @@ function wrapSelection(before, after) {
   updateCharCount();
 }
 
+function applyBullets() {
+  closeInsertPanels();
+  const input = document.getElementById("natterBody");
+  if (!input) return;
+  const start = input.selectionStart ?? 0;
+  const end = input.selectionEnd ?? 0;
+  const value = input.value;
+  const selected = value.slice(start, end);
+  const source = selected || "Point";
+  const prefixed = source
+    .split("\n")
+    .map((line) => (line.startsWith("- ") ? line : `- ${line}`))
+    .join("\n");
+  const next = value.slice(0, start) + prefixed + value.slice(end);
+  const limit = composeCharLimit();
+  if (next.length > limit) {
+    setComposeHint(`Too long — max ${limit} characters.`, true);
+    return;
+  }
+  input.value = next;
+  const selStart = selected ? start : start + 2;
+  const selEnd = start + prefixed.length;
+  input.focus();
+  input.setSelectionRange(selStart, selEnd);
+  updateCharCount();
+}
+
 function applyHeader() {
   closeInsertPanels();
   const input = document.getElementById("natterBody");
@@ -1243,6 +1270,7 @@ function wireCompose() {
       else if (kind === "italic") wrapSelection("*", "*");
       else if (kind === "underline") wrapSelection("__", "__");
       else if (kind === "header") applyHeader();
+      else if (kind === "bullet") applyBullets();
     });
   });
 

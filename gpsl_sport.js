@@ -11,7 +11,7 @@ import { renderFormationPitchHtml } from "./pitch_display.js?v=20261127-totm-row
 import { DEFAULT_FORMATION_ID } from "./matchday_formations.js";
 import { renderNationFlag } from "./international_flags.js";
 import { APP_VERSION } from "./app_version.js";
-import { formatNatterBody, natterPlainLead } from "./natter_format.js";
+import { formatNatterBody, natterPlainLead } from "./natter_format.js?v=20261129-bullets";
 
 let sportEditionId = null;
 let sportActivePage = "front";
