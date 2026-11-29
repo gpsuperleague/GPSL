@@ -29,7 +29,7 @@ import {
   isGpslMonthCurrentlyPlayable,
 } from "./competition_calendar.js";
 import { formatMatchConditions } from "./competition_conditions.js";
-import { applyCupPageTheme, renderCupHero } from "./trophy_assets.js?v=20261129-superleague";
+import { applyCupPageTheme, renderCupHero } from "./trophy_assets.js?v=20261129-league-cup";
 import { loadTvFixtureIds, tvFixtureBadgeHtml } from "./tv_fixtures.js";
 import {
   scheduleActionLabel,
