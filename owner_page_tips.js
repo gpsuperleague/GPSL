@@ -31,7 +31,7 @@ export const TRANSFER_CENTER_TIPS = {
   activeBids:
     "Open transfer-list auctions where you are currently the high bidder. Outbid rivals before the listing ends.",
   awaitingSeller:
-    "Not on the open market anymore — ended below reserve, direct GPDB offers, or seller review. Below-reserve rows show an accept/reject cutoff with a countdown.",
+    "Not on the open market anymore — ended below reserve, or a direct offer waiting on the seller. Both count down 24 hours to accept or reject. The same clock is on Seller Review.",
   seasonSignings:
     "Players you signed this GPSL season. Half-season signing lock: 1st-half signing → sellable from GPSL January; 2nd-half signing → next summer (Transfer Market + foreign listing).",
   activeListings:
@@ -39,7 +39,7 @@ export const TRANSFER_CENTER_TIPS = {
   closedListings:
     "Finished listings (sold, expired, withdrawn). Clear hides them from this view only.",
   sellerReview:
-    "Decisions waiting on you: accept/reject below-reserve bids before the cutoff, or respond to direct GPDB offers.",
+    "Decisions waiting on you. Below-reserve bids and direct offers each give you 24 hours to accept or reject. The buyer sees the same countdown under Awaiting seller.",
   seasonSales: "Players you sold this GPSL season (fees already settled or recorded).",
 };
 

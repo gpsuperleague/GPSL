@@ -180,13 +180,17 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  max-height: 200px;
+  max-height: 220px;
   overflow: auto;
   padding: 8px;
   margin-bottom: 8px;
   border: 1px solid var(--natter-line);
   border-radius: 12px;
   background: #0d0d0d;
+}
+
+.natter-insert-panel[hidden] {
+  display: none !important;
 }
 
 .natter-insert-pick {
@@ -229,8 +233,17 @@ body {
 
 .natter-badge-grid {
   display: flex;
+  flex: 1 0 100%;
   flex-wrap: wrap;
   gap: 4px;
+  align-content: flex-start;
+}
+
+.natter-badge-empty {
+  flex: 1 0 100%;
+  color: var(--natter-muted);
+  font-size: 12px;
+  padding: 4px 2px 0;
 }
 
 .natter-insert-pick img {

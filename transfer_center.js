@@ -86,6 +86,21 @@ function escapeTc(s) {
     .replace(/"/g, "&quot;");
 }
 
+const DIRECT_OFFER_REVIEW_MS = 24 * 60 * 60 * 1000;
+
+/** Direct offer: seller has 24 hours from the bid to accept or reject. */
+function directOfferReviewDeadlineIso(row) {
+  const t = row?.bid_time ? new Date(row.bid_time) : null;
+  if (!t || Number.isNaN(t.getTime())) return null;
+  return new Date(t.getTime() + DIRECT_OFFER_REVIEW_MS).toISOString();
+}
+
+function isDirectOfferReviewExpired(row) {
+  const iso = directOfferReviewDeadlineIso(row);
+  if (!iso) return false;
+  return new Date(iso).getTime() <= Date.now();
+}
+
 /** Live countdown + cutoff wall times for seller review windows. */
 function sellerDeadlineInnerHtml(iso, emptyLabel = "No timed cutoff") {
   if (!iso) {
@@ -895,7 +910,7 @@ async function renderBuyerBidTable(bids, listingMap, emptyText, options = {}) {
             player = playerFromMap(directPlayers, playerId);
             sellerShort = String(row.seller_club_id || "").trim();
             typeLabel = "Direct offer — awaiting seller";
-            deadlineIso = null;
+            deadlineIso = directOfferReviewDeadlineIso(row);
           }
 
           const sellerCell = showSeller
@@ -913,9 +928,7 @@ async function renderBuyerBidTable(bids, listingMap, emptyText, options = {}) {
           const cutoffCell = showSeller
             ? `<td class="countdown-cell">${sellerDeadlineInnerHtml(
                 deadlineIso,
-                row.listing_id == null
-                  ? "Open until seller decides"
-                  : "24h from auction end"
+                "24h from the offer"
               )}</td>`
             : "";
 
@@ -972,6 +985,11 @@ async function acceptDirectBid(bid, shortName) {
   if (!playerId) {
     console.error("Cannot accept direct bid without player_id", bid);
     alert("This offer is missing a player id. Reject it and ask the buyer to submit again.");
+    return;
+  }
+
+  if (isDirectOfferReviewExpired(bid)) {
+    alert("This offer's 24 hour review window has ended. Reject it to clear it.");
     return;
   }
 
@@ -1250,10 +1268,14 @@ async function loadSellerReview(shortName) {
               player,
               window.__gpslCurrentSeasonLabel
             );
+            const offerExpired = isDirectOfferReviewExpired(row);
             const actions = locked
               ? `<span class="locked-msg" title="${SAME_SEASON_TRANSFER_MESSAGE}">Signing lock</span>
                  <button class="reject-direct-btn" data-id="${row.bid_id}">Reject</button>`
-              : `<button class="accept-direct-btn" data-id="${row.bid_id}">Accept</button>
+              : offerExpired
+                ? `<span class="tc-review-muted">Review window ended</span>
+                 <button class="reject-direct-btn" data-id="${row.bid_id}">Reject</button>`
+                : `<button class="accept-direct-btn" data-id="${row.bid_id}">Accept</button>
                  <button class="reject-direct-btn" data-id="${row.bid_id}">Reject</button>`;
 
             return `
@@ -1267,8 +1289,8 @@ async function loadSellerReview(shortName) {
                 <div><dt>Received</dt><dd>${new Date(row.bid_time).toLocaleString()}</dd></div>
               </dl>
               <div class="tc-review-when">${sellerDeadlineInnerHtml(
-                null,
-                "Open until you decide"
+                directOfferReviewDeadlineIso(row),
+                "24h from the offer"
               )}</div>
               <div class="tc-review-actions">${actions}</div>
             </article>`;

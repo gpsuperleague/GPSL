@@ -1180,16 +1180,22 @@ function renderBadgeGrid(filter) {
   const q = String(filter || "").trim().toLowerCase();
   const rows = (badgeClubs || []).filter((c) => {
     if (!q) return true;
-    return c.short.toLowerCase().includes(q) || c.name.toLowerCase().includes(q);
+    return (
+      c.short.toLowerCase().includes(q) ||
+      c.name.toLowerCase().includes(q)
+    );
   });
-  grid.innerHTML = rows
+  const buttons = rows
     .map(
       (c) =>
-        `<button type="button" class="natter-insert-pick" data-insert-badge="${escapeHtml(c.short)}" title="${escapeHtml(c.name)}">` +
-        `<img src="images/club_badges/${escapeHtml(c.short)}.png" alt="" width="22" height="22" loading="lazy">` +
+        `<button type="button" class="natter-insert-pick" data-insert-badge="${escapeHtml(c.short)}" title="${escapeHtml(c.name)} (${escapeHtml(c.short)})">` +
+        `<img src="images/club_badges/${escapeHtml(c.short)}.png" alt="${escapeHtml(c.short)}" width="22" height="22" loading="lazy">` +
         `</button>`
     )
     .join("");
+  grid.innerHTML = buttons
+    ? buttons
+    : `<p class="natter-badge-empty">${q ? "No club matches" : "No badges loaded"}</p>`;
 }
 
 async function ensureBadgeClubs() {
@@ -1251,26 +1257,28 @@ function wireCompose() {
     rememberSelection();
   });
   emojiBtn?.addEventListener("click", () => {
+    const wasOpen = emojiBtn.classList.contains("is-open");
+    closeInsertPanels();
+    if (wasOpen) return;
     fillEmojiPanel();
     const panel = document.getElementById("natterEmojiPanel");
-    const open = panel?.hidden !== false;
-    closeInsertPanels();
-    if (open && panel) {
-      panel.hidden = false;
-      emojiBtn.setAttribute("aria-expanded", "true");
-      emojiBtn.classList.add("is-open");
-    }
+    if (!panel) return;
+    panel.hidden = false;
+    emojiBtn.setAttribute("aria-expanded", "true");
+    emojiBtn.classList.add("is-open");
   });
   badgeBtn?.addEventListener("click", () => {
-    const panel = document.getElementById("natterBadgePanel");
-    const open = panel?.hidden !== false;
+    const wasOpen = badgeBtn.classList.contains("is-open");
     closeInsertPanels();
-    if (!open || !panel) return;
+    if (wasOpen) return;
+    const panel = document.getElementById("natterBadgePanel");
+    if (!panel) return;
     panel.hidden = false;
     badgeBtn.setAttribute("aria-expanded", "true");
     badgeBtn.classList.add("is-open");
     void ensureBadgeClubs().then(() => {
       renderBadgeGrid(document.getElementById("natterBadgeFilter")?.value || "");
+      document.getElementById("natterBadgeFilter")?.focus();
     });
   });
   document.getElementById("natterEmojiPanel")?.addEventListener("click", (e) => {
@@ -1285,9 +1293,17 @@ function wireCompose() {
     if (!btn) return;
     insertAtRemembered(badgeToken(btn.getAttribute("data-insert-badge") || ""));
   });
-  document.getElementById("natterBadgeFilter")?.addEventListener("input", (e) => {
-    renderBadgeGrid(e.target.value);
+  const badgeFilter = document.getElementById("natterBadgeFilter");
+  badgeFilter?.addEventListener("input", () => {
+    const q = badgeFilter.value;
+    if (!badgeClubs) {
+      void ensureBadgeClubs().then(() => renderBadgeGrid(q));
+      return;
+    }
+    renderBadgeGrid(q);
   });
+  badgeFilter?.addEventListener("keydown", (e) => e.stopPropagation());
+  badgeFilter?.addEventListener("click", (e) => e.stopPropagation());
 
   feed?.addEventListener("click", (e) => {
     const del = e.target.closest?.("[data-admin-delete]");
