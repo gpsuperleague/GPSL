@@ -166,10 +166,69 @@ async function discordCall(
   return { ok: res.ok, status: res.status, body, raw };
 }
 
+function coverHash(body: Record<string, unknown> | null): string {
+  return typeof body?.image === "string" ? body.image : "";
+}
+
 function discordError(result: { status: number; body: Record<string, unknown> | null; raw: string }): string {
   const message = typeof result.body?.message === "string" ? result.body.message : result.raw;
   const code = result.body?.code != null ? ` (${result.body.code})` : "";
   return clip(`Discord ${result.status}${code}: ${message || "request failed"}`, 400);
+}
+
+/** Patch the event, and if Discord drops the cover, replace the event so the image is set on create. */
+async function publishDiscordEvent(
+  token: string,
+  guildId: string,
+  existingId: string,
+  fields: Record<string, unknown>,
+  startIso: string,
+  image: string | null
+): Promise<{ id: string; error: string | null }> {
+  const payload = (start: string | null) => {
+    const body: Record<string, unknown> = { ...fields };
+    if (start) body.scheduled_start_time = start;
+    if (image) body.image = image;
+    return body;
+  };
+
+  let id = existingId;
+  if (id) {
+    const futureStart = new Date(startIso).getTime() > Date.now() + 5000 ? startIso : null;
+    const patched = await discordCall(
+      token,
+      `/guilds/${guildId}/scheduled-events/${id}`,
+      { method: "PATCH", body: JSON.stringify(payload(futureStart)) }
+    );
+    if (patched.status === 404) id = "";
+    else if (!patched.ok) return { id: "", error: discordError(patched) };
+    else if (image && !coverHash(patched.body)) {
+      const got = await discordCall(token, `/guilds/${guildId}/scheduled-events/${id}`, { method: "GET" });
+      if (!coverHash(got.body)) {
+        await removeDiscordEvent(token, guildId, id);
+        id = "";
+      } else {
+        return { id, error: null };
+      }
+    } else {
+      return { id, error: null };
+    }
+  }
+
+  let start = startIso;
+  if (new Date(start).getTime() < Date.now() + 5000) {
+    start = new Date(Date.now() + 60_000).toISOString();
+  }
+  const created = await discordCall(token, `/guilds/${guildId}/scheduled-events`, {
+    method: "POST",
+    body: JSON.stringify({ ...payload(start), privacy_level: 2, entity_type: 3 }),
+  });
+  const createdId = typeof created.body?.id === "string" ? created.body.id : "";
+  if (!created.ok || !createdId) return { id: "", error: discordError(created) };
+  if (image && !coverHash(created.body)) {
+    return { id: createdId, error: "Discord accepted the event but did not store the cover" };
+  }
+  return { id: createdId, error: null };
 }
 
 async function removeDiscordEvent(
@@ -205,6 +264,28 @@ Deno.serve(async (req) => {
   }
   if (!botToken || !guildId) {
     return jsonResponse({ error: "DISCORD_BOT_TOKEN or DISCORD_GUILD_ID missing" }, 500);
+  }
+
+  let incoming: Record<string, unknown> = {};
+  if (req.method === "POST") {
+    try {
+      incoming = (await req.json()) as Record<string, unknown>;
+    } catch {
+      incoming = {};
+    }
+  }
+  if (typeof incoming.inspect === "string" && incoming.inspect) {
+    const got = await discordCall(
+      botToken,
+      `/guilds/${guildId}/scheduled-events/${incoming.inspect}`,
+      { method: "GET" }
+    );
+    return jsonResponse({
+      ok: got.ok,
+      status: got.status,
+      name: got.body?.name ?? null,
+      image: got.body?.image ?? null,
+    });
   }
 
   const db: SupabaseClient = createClient(supabaseUrl, serviceRoleKey, {
@@ -365,66 +446,34 @@ async function syncOne(
     return "synced";
   }
 
-  const image = await coverImage(imageKey);
-  const schedule: Record<string, unknown> = {
-    name,
-    scheduled_end_time: end.toISOString(),
-    description,
-    entity_metadata: { location },
-  };
-  if (!alreadyLive) schedule.scheduled_start_time = start.toISOString();
-  if (image) schedule.image = image;
-
-  let discordId = eventId;
-  if (discordId) {
-    const patched = await discordCall(
-      token,
-      `/guilds/${guildId}/scheduled-events/${discordId}`,
-      { method: "PATCH", body: JSON.stringify(schedule) }
-    );
-    if (patched.status === 404) discordId = "";
-    else if (!patched.ok) {
-      const wrote = await mark(db, current.id, {
-        discord_sync_status: "error",
-        discord_sync_error: discordError(patched),
-      });
-      return wrote ? "error" : "skipped";
-    }
+  const image = coverImage(imageKey);
+  const published = await publishDiscordEvent(
+    token,
+    guildId,
+    eventId,
+    {
+      name,
+      scheduled_end_time: end.toISOString(),
+      description,
+      entity_metadata: { location },
+    },
+    start.toISOString(),
+    image
+  );
+  if (published.error || !published.id) {
+    const wrote = await mark(db, current.id, {
+      discord_event_id: published.id || eventId || null,
+      discord_sync_status: "error",
+      discord_sync_error: published.error || "Discord did not return an event id",
+    });
+    return wrote ? "error" : "skipped";
   }
+  const discordId = published.id;
 
-  if (!discordId) {
-    const created = await discordCall(
-      token,
-      `/guilds/${guildId}/scheduled-events`,
-      {
-        method: "POST",
-        body: JSON.stringify({
-          ...schedule,
-          scheduled_start_time: start.toISOString(),
-          privacy_level: 2,
-          entity_type: 3,
-        }),
-      }
-    );
-    const createdId = typeof created.body?.id === "string" ? created.body.id : "";
-    if (!created.ok || !createdId) {
-      const wrote = await mark(db, current.id, {
-        discord_sync_status: "error",
-        discord_sync_error: discordError(created),
-      });
-      return wrote ? "error" : "skipped";
-    }
-    discordId = createdId;
-
-    const still = await db
-      .from("gpsl_planned_events")
-      .select("id")
-      .eq("id", current.id)
-      .maybeSingle();
-    if (!still.data) {
-      await removeDiscordEvent(token, guildId, discordId);
-      return "skipped";
-    }
+  const still = await db.from("gpsl_planned_events").select("id").eq("id", current.id).maybeSingle();
+  if (!still.data) {
+    await removeDiscordEvent(token, guildId, discordId);
+    return "skipped";
   }
 
   const wrote = await mark(db, current.id, {
@@ -525,57 +574,29 @@ async function syncCalendar(
     return "synced";
   }
 
-  const image = await coverImage(imageKey);
-  const schedule: Record<string, unknown> = {
-    name,
-    scheduled_end_time: endAt.toISOString(),
-    description,
-    entity_metadata: { location },
-  };
-  if (!alreadyLive) schedule.scheduled_start_time = start.toISOString();
-  if (image) schedule.image = image;
-
-  let discordId = eventId;
-  if (discordId) {
-    const patched = await discordCall(
-      token,
-      `/guilds/${guildId}/scheduled-events/${discordId}`,
-      { method: "PATCH", body: JSON.stringify(schedule) }
-    );
-    if (patched.status === 404) discordId = "";
-    else if (!patched.ok) {
-      const wrote = await markCalendar(db, current.id, {
-        discord_sync_status: "error",
-        discord_sync_error: discordError(patched),
-      });
-      return wrote ? "error" : "skipped";
-    }
+  const image = coverImage(imageKey);
+  const published = await publishDiscordEvent(
+    token,
+    guildId,
+    eventId,
+    {
+      name,
+      scheduled_end_time: endAt.toISOString(),
+      description,
+      entity_metadata: { location },
+    },
+    start.toISOString(),
+    image
+  );
+  if (published.error || !published.id) {
+    const wrote = await markCalendar(db, current.id, {
+      discord_event_id: published.id || eventId || null,
+      discord_sync_status: "error",
+      discord_sync_error: published.error || "Discord did not return an event id",
+    });
+    return wrote ? "error" : "skipped";
   }
-
-  if (!discordId) {
-    const created = await discordCall(
-      token,
-      `/guilds/${guildId}/scheduled-events`,
-      {
-        method: "POST",
-        body: JSON.stringify({
-          ...schedule,
-          scheduled_start_time: start.toISOString(),
-          privacy_level: 2,
-          entity_type: 3,
-        }),
-      }
-    );
-    const createdId = typeof created.body?.id === "string" ? created.body.id : "";
-    if (!created.ok || !createdId) {
-      const wrote = await markCalendar(db, current.id, {
-        discord_sync_status: "error",
-        discord_sync_error: discordError(created),
-      });
-      return wrote ? "error" : "skipped";
-    }
-    discordId = createdId;
-  }
+  const discordId = published.id;
 
   const wrote = await markCalendar(db, current.id, {
     discord_event_id: discordId,
