@@ -329,7 +329,7 @@ Deno.serve(async (req) => {
       if (outcome === "synced") synced += 1;
       else if (outcome === "skipped") skipped += 1;
       else failed += 1;
-      await new Promise((resolve) => setTimeout(resolve, 1200));
+      await new Promise((resolve) => setTimeout(resolve, 2200));
     }
 
     const calendarClaim = await db.rpc("gpsl_discord_calendar_claim");
@@ -341,7 +341,7 @@ Deno.serve(async (req) => {
         if (outcome === "synced") synced += 1;
         else if (outcome === "skipped") skipped += 1;
         else failed += 1;
-        await new Promise((resolve) => setTimeout(resolve, 1200));
+        await new Promise((resolve) => setTimeout(resolve, 2200));
       }
     } else {
       failed += 1;
