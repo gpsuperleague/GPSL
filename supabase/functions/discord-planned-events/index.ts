@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { COVERS } from "./covers.ts";
 
 /**
  * Turns admin events-planner rows into Discord scheduled events.
@@ -45,11 +46,24 @@ type PlannedRow = {
   link_href: string | null;
   visible: boolean;
   discord_event_id: string | null;
+  discord_content_hash: string | null;
 };
 
 type CancelRow = {
   id: number;
   discord_event_id: string;
+};
+
+type CalendarRow = {
+  id: number;
+  title: string;
+  detail: string | null;
+  image_key: string;
+  starts_at: string;
+  ends_at: string;
+  link_href: string | null;
+  discord_event_id: string | null;
+  discord_content_hash: string | null;
 };
 
 function jsonResponse(body: Record<string, unknown>, status = 200) {
@@ -96,6 +110,26 @@ function windowFor(row: PlannedRow): { start: Date; end: Date } | null {
     return { start, end: new Date(start.getTime() + 60_000) };
   }
   return { start, end };
+}
+
+function imageKeyForKind(kind: string): string {
+  const known = new Set([
+    "player_draft",
+    "limited_draft",
+    "manager_draft",
+    "club_auction",
+    "challenge",
+    "announcement",
+    "deadline",
+    "other",
+  ]);
+  return known.has(kind) ? `kind_${kind}` : "kind_other";
+}
+
+function coverImage(imageKey: string): string | null {
+  const key = imageKey.replace(/[^a-z0-9_]/gi, "");
+  if (!key) return null;
+  return COVERS[key] || null;
 }
 
 async function contentHash(parts: string[]): Promise<string> {
@@ -189,6 +223,7 @@ Deno.serve(async (req) => {
     let cancelled = 0;
     let skipped = 0;
     let failed = 0;
+    let calendar = 0;
 
     for (const cancel of cancels) {
       const err = await removeDiscordEvent(token, guildId, cancel.discord_event_id);
@@ -212,9 +247,33 @@ Deno.serve(async (req) => {
       if (outcome === "synced") synced += 1;
       else if (outcome === "skipped") skipped += 1;
       else failed += 1;
+      await new Promise((resolve) => setTimeout(resolve, 1200));
     }
 
-    return jsonResponse({ ok: true, synced, cancelled, skipped, failed, claimed: events.length + cancels.length });
+    const calendarClaim = await db.rpc("gpsl_discord_calendar_claim");
+    if (!calendarClaim.error) {
+      const calendarRows = ((calendarClaim.data || {}) as { events?: CalendarRow[] }).events || [];
+      calendar = calendarRows.length;
+      for (const row of calendarRows) {
+        const outcome = await syncCalendar(db, botToken, guildId, row);
+        if (outcome === "synced") synced += 1;
+        else if (outcome === "skipped") skipped += 1;
+        else failed += 1;
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+      }
+    } else {
+      failed += 1;
+    }
+
+    return jsonResponse({
+      ok: true,
+      synced,
+      cancelled,
+      skipped,
+      failed,
+      calendar,
+      claimed: events.length + cancels.length + calendar,
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     return jsonResponse({ error: message }, 500);
@@ -229,7 +288,7 @@ async function syncOne(
 ): Promise<"synced" | "skipped" | "error"> {
   const fresh = await db
     .from("gpsl_planned_events")
-    .select("id, title, detail, kind, starts_at, ends_at, link_href, visible, discord_event_id")
+    .select("id, title, detail, kind, starts_at, ends_at, link_href, visible, discord_event_id, discord_content_hash")
     .eq("id", row.id)
     .maybeSingle();
 
@@ -267,9 +326,10 @@ async function syncOne(
     return "skipped";
   }
 
-  let start = span.start;
   const end = span.end;
-  if (start.getTime() < Date.now() + 5000) {
+  const alreadyLive = Boolean(eventId) && span.start.getTime() <= Date.now();
+  let start = span.start;
+  if (!alreadyLive && start.getTime() < Date.now() + 5000) {
     start = new Date(Date.now() + 60_000);
     if (start.getTime() >= end.getTime()) {
       await mark(db, current.id, {
@@ -284,21 +344,35 @@ async function syncOne(
   const name = clip(current.title || "GPSL event", 100) || "GPSL event";
   const description = clip(current.detail || "On the GPSL site.", 1000);
   const location = locationFor(current.link_href, current.kind);
+  const imageKey = imageKeyForKind(current.kind);
   const hash = await contentHash([
     name,
     description,
-    start.toISOString(),
+    span.start.toISOString(),
     end.toISOString(),
     location,
+    imageKey,
   ]);
 
-  const schedule = {
+  if (eventId && current.discord_content_hash === hash) {
+    await mark(db, current.id, {
+      discord_event_id: eventId,
+      discord_sync_status: "synced",
+      discord_sync_error: null,
+      discord_content_hash: hash,
+    });
+    return "synced";
+  }
+
+  const image = await coverImage(imageKey);
+  const schedule: Record<string, unknown> = {
     name,
-    scheduled_start_time: start.toISOString(),
     scheduled_end_time: end.toISOString(),
     description,
     entity_metadata: { location },
   };
+  if (!alreadyLive) schedule.scheduled_start_time = start.toISOString();
+  if (image) schedule.image = image;
 
   let discordId = eventId;
   if (discordId) {
@@ -323,7 +397,12 @@ async function syncOne(
       `/guilds/${guildId}/scheduled-events`,
       {
         method: "POST",
-        body: JSON.stringify({ ...schedule, privacy_level: 2, entity_type: 3 }),
+        body: JSON.stringify({
+          ...schedule,
+          scheduled_start_time: start.toISOString(),
+          privacy_level: 2,
+          entity_type: 3,
+        }),
       }
     );
     const createdId = typeof created.body?.id === "string" ? created.body.id : "";
@@ -361,6 +440,164 @@ async function syncOne(
     return "skipped";
   }
   return "synced";
+}
+
+async function syncCalendar(
+  db: SupabaseClient,
+  token: string,
+  guildId: string,
+  row: CalendarRow
+): Promise<"synced" | "skipped" | "error"> {
+  const fresh = await db
+    .from("gpsl_discord_calendar_segments")
+    .select("id, title, detail, image_key, starts_at, ends_at, link_href, discord_event_id, discord_content_hash")
+    .eq("id", row.id)
+    .maybeSingle();
+
+  if (fresh.error) {
+    await markCalendar(db, row.id, {
+      discord_sync_status: "error",
+      discord_sync_error: clip(fresh.error.message, 400),
+    });
+    return "error";
+  }
+  if (!fresh.data) return "skipped";
+
+  const current = fresh.data as CalendarRow;
+  const startAt = new Date(current.starts_at);
+  const endAt = new Date(current.ends_at);
+  const eventId = (current.discord_event_id || "").trim();
+  if (Number.isNaN(startAt.getTime()) || Number.isNaN(endAt.getTime()) || endAt.getTime() <= Date.now()) {
+    if (eventId) {
+      const err = await removeDiscordEvent(token, guildId, eventId);
+      if (err) {
+        const wrote = await markCalendar(db, current.id, {
+          discord_sync_status: "error",
+          discord_sync_error: err,
+        });
+        return wrote ? "error" : "skipped";
+      }
+    }
+    await markCalendar(db, current.id, {
+      discord_event_id: null,
+      discord_sync_status: "skipped",
+      discord_sync_error: null,
+      discord_content_hash: null,
+    });
+    return "skipped";
+  }
+
+  const alreadyLive = Boolean(eventId) && startAt.getTime() <= Date.now();
+  let start = startAt;
+  if (!alreadyLive && start.getTime() < Date.now() + 5000) {
+    start = new Date(Date.now() + 60_000);
+    if (start.getTime() >= endAt.getTime()) {
+      await markCalendar(db, current.id, {
+        discord_event_id: eventId || null,
+        discord_sync_status: "skipped",
+        discord_sync_error: null,
+      });
+      return "skipped";
+    }
+  }
+
+  const name = clip(current.title || "GPSL event", 100) || "GPSL event";
+  const description = clip(current.detail || "On the GPSL site.", 1000);
+  const location = locationFor(current.link_href, "other");
+  const imageKey = current.image_key || "kind_other";
+  const hash = await contentHash([
+    name,
+    description,
+    startAt.toISOString(),
+    endAt.toISOString(),
+    location,
+    imageKey,
+  ]);
+
+  if (eventId && current.discord_content_hash === hash) {
+    await markCalendar(db, current.id, {
+      discord_event_id: eventId,
+      discord_sync_status: "synced",
+      discord_sync_error: null,
+      discord_content_hash: hash,
+    });
+    return "synced";
+  }
+
+  const image = await coverImage(imageKey);
+  const schedule: Record<string, unknown> = {
+    name,
+    scheduled_end_time: endAt.toISOString(),
+    description,
+    entity_metadata: { location },
+  };
+  if (!alreadyLive) schedule.scheduled_start_time = start.toISOString();
+  if (image) schedule.image = image;
+
+  let discordId = eventId;
+  if (discordId) {
+    const patched = await discordCall(
+      token,
+      `/guilds/${guildId}/scheduled-events/${discordId}`,
+      { method: "PATCH", body: JSON.stringify(schedule) }
+    );
+    if (patched.status === 404) discordId = "";
+    else if (!patched.ok) {
+      const wrote = await markCalendar(db, current.id, {
+        discord_sync_status: "error",
+        discord_sync_error: discordError(patched),
+      });
+      return wrote ? "error" : "skipped";
+    }
+  }
+
+  if (!discordId) {
+    const created = await discordCall(
+      token,
+      `/guilds/${guildId}/scheduled-events`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          ...schedule,
+          scheduled_start_time: start.toISOString(),
+          privacy_level: 2,
+          entity_type: 3,
+        }),
+      }
+    );
+    const createdId = typeof created.body?.id === "string" ? created.body.id : "";
+    if (!created.ok || !createdId) {
+      const wrote = await markCalendar(db, current.id, {
+        discord_sync_status: "error",
+        discord_sync_error: discordError(created),
+      });
+      return wrote ? "error" : "skipped";
+    }
+    discordId = createdId;
+  }
+
+  const wrote = await markCalendar(db, current.id, {
+    discord_event_id: discordId,
+    discord_sync_status: "synced",
+    discord_sync_error: null,
+    discord_content_hash: hash,
+  });
+  return wrote ? "synced" : "skipped";
+}
+
+async function markCalendar(
+  db: SupabaseClient,
+  id: number,
+  patch: Record<string, string | null>
+): Promise<boolean> {
+  const { data, error } = await db
+    .from("gpsl_discord_calendar_segments")
+    .update(patch)
+    .eq("id", id)
+    .eq("discord_sync_status", "syncing")
+    .select("id");
+  if (error) throw new Error(error.message);
+  return (data || []).length > 0;
 }
 
 /** Writes only while this flush still owns the row, so a newer edit stays pending. */
