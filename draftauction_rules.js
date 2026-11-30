@@ -6,12 +6,13 @@ import { renderRulesPanel } from "./gpsl_rules_cards.js?v=20260812-draft-detail"
 export function getDraftAuctionRules() {
   return {
     title: "How player draft works",
-    lead: "Live threads below. Open free agents from <a href=\"GPDB.html\">GPDB</a>; join or raise bids here.",
+    lead: "The threads below are only players someone has already opened. They are not the full auction. Any free agent can be bid on from <a href=\"GPDB.html\">GPDB</a> — a <b>Draft Offer</b> there starts a new thread here. Join or raise bids on threads that are already open.",
     cards: [
       {
         heading: "1 · Credits",
         items: [
-          "First <b>Draft Offer</b> on a free agent in <a href=\"GPDB.html\">GPDB</a> earns <b>2 credits</b>.",
+          "Any free agent in <a href=\"GPDB.html\">GPDB</a> can be opened. You are not limited to the names already listed on this page.",
+          "The first <b>Draft Offer</b> on that free agent earns <b>2 credits</b>.",
           "Credits fund joining other threads — you need them to bid.",
         ],
       },
