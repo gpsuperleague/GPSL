@@ -118,6 +118,21 @@
     .sc-month--passed .sc-month-body {
       background:#f3f7f3;
     }
+    .sc-month--break .sc-month-banner {
+      background:#1b3a4b;
+      color:#f4e7b0;
+    }
+    .sc-month--break .sc-month-banner h2,
+    .sc-month--break .sc-now-badge {
+      color:#f4e7b0;
+    }
+    .sc-month--break .sc-now-badge {
+      background:rgba(0,0,0,.28);
+    }
+    .sc-month--break.sc-month--current .sc-now-badge {
+      background:#f4e7b0;
+      color:#1b3a4b;
+    }
 
     /* GPSL-themed month header colours */
     .sc-month[data-month="pre_season"] .sc-month-banner { background:#d4c4a8; }
@@ -435,6 +450,6 @@
     <p class="sc-hint">Tip: your club fixtures appear as highlighted bullets when you own a club.</p>
     <div id="seasonCalendarRoot"></div>
   </div>
-  <script type="module" src="season_calendar.js?v=20261103-limited-draft"></script>
+  <script type="module" src="season_calendar.js?v=20261130-seasonal-break"></script>
 </body>
 </html>

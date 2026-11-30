@@ -740,12 +740,19 @@ async function loadLiveOverlays(status) {
     club_auction: settings.club_auction_enabled ? clubStart : null,
   };
   const nowMs = Date.now();
+  const seasonBreaks = await loadSeasonBreaks();
+  byMonth.__break = [];
   for (const ev of plannedRows || []) {
     const shown = liveStarts[ev.kind];
     if (shown && new Date(shown).getTime() === new Date(ev.starts_at).getTime()) continue;
+    const overlay = plannedEventOverlay(ev, nowMs);
+    if (breakCovering(ev.starts_at, seasonBreaks)) {
+      byMonth.__break.push(overlay);
+      continue;
+    }
     const mk = overlayMonthKey(ev.starts_at, status);
     if (!mk || !byMonth[mk]) continue;
-    byMonth[mk].push(plannedEventOverlay(ev, nowMs));
+    byMonth[mk].push(overlay);
   }
 
   for (const { month, ev } of challengeRows || []) {
@@ -861,6 +868,7 @@ async function loadLiveOverlays(status) {
 
   return {
     byMonth,
+    seasonBreaks,
     transferLiveOpen: settings.transfer_window_open === true,
     leaguePhase: settings.league_phase || null,
     myNation,
@@ -1166,6 +1174,73 @@ function renderBullet(ev, monthKey, ctx, idx) {
   );
 }
 
+async function loadSeasonBreaks() {
+  const { data, error } = await supabase
+    .from("competition_calendar_breaks")
+    .select("id, starts_at, ends_at, weeks, play_gpsl_month")
+    .order("starts_at", { ascending: true });
+  if (error) return [];
+  return data || [];
+}
+
+function breakCovering(iso, breaks) {
+  if (!iso) return null;
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return null;
+  return (
+    (breaks || []).find((b) => {
+      const start = new Date(b.starts_at).getTime();
+      const end = new Date(b.ends_at).getTime();
+      return t >= start && t < end;
+    }) || null
+  );
+}
+
+function renderBreakCard(br, ctx) {
+  const playKey = String(br.play_gpsl_month || "").toLowerCase();
+  const playLabel = MONTH_LABELS[playKey] || "the next month";
+  const weeks = Number(br.weeks) === 1 ? "One week" : "Two weeks";
+  const now = Date.now();
+  const startMs = new Date(br.starts_at).getTime();
+  const endMs = new Date(br.ends_at).getTime();
+  const live = now >= startMs && now < endMs;
+  const passed = now >= endMs;
+  const during = (ctx.live?.byMonth?.__break || []).filter((ev) => {
+    const t = new Date(ev.at || 0).getTime();
+    return t >= startMs && t < endMs;
+  });
+  const events = [
+    {
+      kind: "phase",
+      short: "Seasonal break",
+      detail:
+        `${weeks} off the GPSL clock, ${formatUkDateTime(br.starts_at)} UK until ${formatUkDateTime(br.ends_at)} UK. ` +
+        `Matches can still be arranged and played. ${playLabel} opens when the break ends. ` +
+        `Holidays booked across these days are cancelled and the days go back.`,
+      links: [
+        { href: "fixtures.html", label: "Fixtures" },
+        { href: "club_fixtures.html", label: "My club fixtures", secondary: true },
+      ],
+    },
+    ...during,
+  ];
+  const bullets = `<ul class="sc-bullets">${events
+    .map((ev, i) => renderBullet(ev, "seasonal-break", ctx, i))
+    .join("")}</ul>`;
+  const badge = live ? "Now" : passed ? "Done" : "Pause";
+  return (
+    `<article class="sc-month sc-month--break${live ? " sc-month--current" : ""}${
+      passed ? " sc-month--passed" : ""
+    }" id="month-seasonal-break-${escapeHtml(String(br.id || playKey))}" data-month="seasonal-break">` +
+    `<header class="sc-month-banner">` +
+    `<h2>Seasonal break</h2>` +
+    `<span class="sc-now-badge">${badge}</span>` +
+    `</header>` +
+    `<div class="sc-month-body">${bullets}</div>` +
+    `</article>`
+  );
+}
+
 function renderMonthCard(monthKey, ctx) {
   const label = MONTH_LABELS[monthKey] || monthKey;
   const isPreSeasonCard = monthKey === "pre_season";
@@ -1375,7 +1450,12 @@ async function renderPage(user) {
   root.innerHTML =
     renderUpcomingStrip(live) +
     `<div class="sc-grid">` +
-    SEASON_MONTH_ORDER.map((mk) => renderMonthCard(mk, ctx)).join("") +
+    SEASON_MONTH_ORDER.map((mk) => {
+      const ahead = (live.seasonBreaks || []).filter(
+        (b) => String(b.play_gpsl_month || "").toLowerCase() === mk
+      );
+      return ahead.map((b) => renderBreakCard(b, ctx)).join("") + renderMonthCard(mk, ctx);
+    }).join("") +
     `</div>` +
     `<p class="sc-footnote">` +
     `Click a bullet for details and links. League matchdays: Aug 1–3, then four per month Sep–Apr, May 36–38. ` +

@@ -1538,16 +1538,30 @@ async function refreshCompCalendarAdmin() {
 
 async function loadCalendarTableForSeason(seasonId) {
   const tbody = document.getElementById("compCalendarBody");
-  const { data: months } = await supabase
-    .from("competition_season_calendar_public")
-    .select("*")
-    .eq("season_id", seasonId)
-    .order("sort_order", { ascending: true });
+  const [{ data: months }, { data: breaks }] = await Promise.all([
+    supabase
+      .from("competition_season_calendar_public")
+      .select("*")
+      .eq("season_id", seasonId)
+      .order("sort_order", { ascending: true }),
+    supabase
+      .from("competition_calendar_breaks")
+      .select("starts_at, ends_at, weeks, play_gpsl_month")
+      .eq("season_id", seasonId)
+      .order("starts_at", { ascending: true }),
+  ]);
 
   if (!months?.length) {
     tbody.innerHTML = `<tr><td colspan="4" style="padding:8px;color:#888;">Not configured</td></tr>`;
     fillBreakStartOptions([]);
     return;
+  }
+
+  const breaksByPlay = new Map();
+  for (const br of breaks || []) {
+    const key = String(br.play_gpsl_month || "").toLowerCase();
+    if (!breaksByPlay.has(key)) breaksByPlay.set(key, []);
+    breaksByPlay.get(key).push(br);
   }
 
   tbody.innerHTML = months
@@ -1557,7 +1571,17 @@ async function loadCalendarTableForSeason(seasonId) {
       let st = "upcoming";
       if (m.is_active) st = "LIVE";
       else if (m.is_locked) st = "locked";
-      return `<tr>
+      const pause = (breaksByPlay.get(key) || [])
+        .map(
+          (br) => `<tr>
+            <td style="padding:8px;border:1px solid #333;">Seasonal break</td>
+            <td style="padding:8px;border:1px solid #333;">${formatUkDateTime(br.starts_at)}</td>
+            <td style="padding:8px;border:1px solid #333;">${formatUkDateTime(br.ends_at)}</td>
+            <td style="padding:8px;border:1px solid #333;">pause</td>
+          </tr>`
+        )
+        .join("");
+      return `${pause}<tr>
             <td style="padding:8px;border:1px solid #333;">${m.gpsl_month_label}${pre}</td>
             <td style="padding:8px;border:1px solid #333;">${formatUkDateTime(m.unlock_at)}</td>
             <td style="padding:8px;border:1px solid #333;">${formatUkDateTime(m.lock_at)}</td>
