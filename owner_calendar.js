@@ -118,6 +118,10 @@ let resultDeadlines = [];
 const RESULT_RECOVER_HOURS = 24;
 /** @type {object[]} */
 let ownerHolidays = [];
+/** @type {object[]} */
+let seasonBreaks = [];
+/** @type {Set<string>} owner-local ymd values covered by a seasonal break */
+let breakYmds = new Set();
 /** @type {Set<string>} owner-local ymd values covered by a holiday */
 let holidayYmds = new Set();
 let selectedYmd = null;
@@ -381,6 +385,7 @@ function eventKindLabel(kind) {
   if (kind === "video") return "VIDEO";
   if (kind === "video_ext") return "VIDEO +24h";
   if (kind === "holiday") return "HOLIDAY";
+  if (kind === "break") return "BREAK";
   return String(kind || "EVENT").toUpperCase();
 }
 
@@ -445,6 +450,14 @@ function rebuildHolidayYmds() {
     for (const day of holidayYmdList(h, ownerTz || UK)) set.add(day);
   }
   holidayYmds = set;
+}
+
+function rebuildBreakYmds() {
+  const set = new Set();
+  for (const br of seasonBreaks || []) {
+    for (const day of holidayYmdList(br, ownerTz || UK)) set.add(day);
+  }
+  breakYmds = set;
 }
 
 function pushVideoCutoffEvent(push, c, kind) {
@@ -865,6 +878,35 @@ function buildEventsByDay() {
     }
   }
 
+  for (const br of seasonBreaks) {
+    if (!br?.starts_at || !br?.ends_at) continue;
+    const days = holidayYmdList(br, ownerTz);
+    if (!days.length) continue;
+    const playKey = String(br.play_gpsl_month || "").toLowerCase();
+    const play = GPSL_MONTH_LABELS[playKey] || "the next month";
+    const weeks = Number(br.weeks) === 1 ? "One week" : "Two weeks";
+    const range = `${formatUkDateTime(br.starts_at)} UK until ${formatUkDateTime(br.ends_at)} UK`;
+    const span = withCal(
+      {
+        key: `break:${br.id}`,
+        kind: "break",
+        sort: new Date(br.starts_at).getTime() - 1,
+        title: "Seasonal break",
+        detail: `${weeks} off the GPSL clock, ${range}. Matches can still be arranged and played. ${play} opens when the break ends.`,
+        href: "season_calendar.html",
+        hrefLabel: "Season Calendar →",
+        chip: "Seasonal break",
+        chipTitle: `Seasonal break ${range}`,
+      },
+      br.starts_at,
+      {
+        endAt: br.ends_at,
+        uid: `gpsl-season-break-${br.id}@gpsl`,
+      }
+    );
+    for (const day of days) push(day, span);
+  }
+
   if (marketSettings?.transfer_window_open) {
     const today = todayYmd(ownerTz);
     push(today, {
@@ -1038,7 +1080,15 @@ function buildEventsByDay() {
   for (const [, list] of map) {
     list.sort((a, b) => {
       const pri = (k) =>
-        k === "video_ext" ? 0 : k === "video" ? 1 : k === "deadline" ? 2 : 3;
+        k === "break"
+          ? -1
+          : k === "video_ext"
+            ? 0
+            : k === "video"
+              ? 1
+              : k === "deadline"
+                ? 2
+                : 3;
       const d = pri(a.kind) - pri(b.kind);
       if (d) return d;
       return a.sort - b.sort;
@@ -1237,6 +1287,7 @@ function renderGrid() {
       const dow = isoDowForYmd(c.ymd, ownerTz);
       const hasAvail = availDows.has(dow);
       const hasHoliday = holidayYmds.has(c.ymd);
+      const hasBreak = breakYmds.has(c.ymd);
       const expanded = c.ymd === selectedYmd;
       const chipEvents = events.filter((ev) => !ev.hideChip || expanded);
       const shown = expanded ? chipEvents : chipEvents.slice(0, 2);
@@ -1266,6 +1317,7 @@ function renderGrid() {
         expanded && chipEvents.length > 2 ? "is-expanded" : "",
         hasAvail ? "has-avail" : "",
         hasHoliday ? "has-holiday" : "",
+        hasBreak ? "has-break" : "",
       ]
         .filter(Boolean)
         .join(" ");
@@ -2071,6 +2123,18 @@ async function loadResultDeadlines() {
   return out;
 }
 
+async function loadSeasonBreaks() {
+  const { data, error } = await supabase
+    .from("competition_calendar_breaks")
+    .select("id, starts_at, ends_at, weeks, play_gpsl_month")
+    .order("starts_at", { ascending: true });
+  if (error) {
+    console.warn("competition_calendar_breaks:", error);
+    return [];
+  }
+  return data || [];
+}
+
 async function loadPlannedAuctionEvents() {
   const { data, error } = await supabase
     .from("gpsl_planned_events")
@@ -2164,7 +2228,7 @@ async function boot() {
 
   try {
     await loadClubsMap();
-    const [avail, months, fix, pending, cuts, auctions, planned, settings] =
+    const [avail, months, fix, pending, cuts, auctions, planned, settings, breaks] =
       await Promise.all([
         loadAvailabilityContext().catch((e) => {
           console.warn(e);
@@ -2186,6 +2250,10 @@ async function boot() {
           console.warn(e);
           return null;
         }),
+        loadSeasonBreaks().catch((e) => {
+          console.warn(e);
+          return [];
+        }),
       ]);
 
     ownerTz = avail?.timezone || UK;
@@ -2197,6 +2265,7 @@ async function boot() {
     specialAuctions = auctions || [];
     plannedEvents = planned || [];
     marketSettings = settings;
+    seasonBreaks = breaks || [];
     videoDeadlines = await loadVideoDeadlines().catch((e) => {
       console.warn(e);
       return [];
@@ -2214,6 +2283,7 @@ async function boot() {
       ownerHolidays = [];
     }
     rebuildHolidayYmds();
+    rebuildBreakYmds();
 
     selectedYmd = todayYmd(ownerTz);
     const [y, m] = selectedYmd.split("-").map(Number);
