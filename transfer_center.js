@@ -666,8 +666,12 @@ async function loadActiveListings(shortName) {
             : "";
 
           let actionsHtml = "";
+          const reserveCutUsed = row.reserve_lowered_at != null;
           const forcedNote = forced
             ? `<div style="font-size:11px;color:#e8a87c;margin-top:2px;">Underperformance — auto-relists at MV</div>`
+            : "";
+          const reserveCutNote = reserveCutUsed
+            ? `<div style="font-size:11px;color:#c8b878;margin-top:2px;">Reserve lowered once</div>`
             : "";
           const pendingNote = pendingWindow
             ? `<div style="font-size:11px;color:#e8a87c;margin-top:2px;">Awaiting transfer window — clock starts when it opens</div>`
@@ -692,11 +696,21 @@ async function loadActiveListings(shortName) {
             `;
           }
 
+          if (!forced && !reserveCutUsed) {
+            const safeName = String(name)
+              .replace(/&/g, "&amp;")
+              .replace(/"/g, "&quot;")
+              .replace(/</g, "&lt;");
+            actionsHtml += `
+              <button class="lower-reserve-btn" data-id="${row.id}" data-name="${safeName}" data-reserve="${Number(row.reserve_price) || 0}">Lower reserve</button>
+            `;
+          }
+
           return `
             <tr${rowClass}>
               <td>${playerLinkCell(row.player_id, player, name)}${scoutingInterestBadgesHtml(
                 tcScoutingInterestByPlayer.get(String(row.player_id)) || []
-              )}${injuryMarker}${fitnessMarker}${forcedNote}${pendingNote}</td>
+              )}${injuryMarker}${fitnessMarker}${forcedNote}${reserveCutNote}${pendingNote}</td>
               <td>₿ ${reserve}</td>
               <td>${
                 pendingWindow
@@ -728,6 +742,63 @@ async function loadActiveListings(shortName) {
       expireListing(btn.dataset.id, btn.dataset.playerId, shortName);
     });
   });
+
+  container.querySelectorAll(".lower-reserve-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      lowerListingReserve(
+        btn.dataset.id,
+        btn.dataset.name,
+        btn.dataset.reserve,
+        shortName
+      );
+    });
+  });
+}
+
+function parseReserveInput(raw) {
+  const digits = String(raw || "").replace(/[^\d]/g, "");
+  if (!digits) return 0;
+  return Number(digits);
+}
+
+async function lowerListingReserve(listingId, playerName, currentReserve, shortName) {
+  const current = Number(currentReserve) || 0;
+  const raw = window.prompt(
+    `Lower the reserve for ${playerName || "this player"}.\n` +
+      `Current reserve: ₿ ${current.toLocaleString("en-GB")}\n\n` +
+      "Enter a lower reserve. You can only do this once, and you cannot raise it later."
+  );
+  if (raw == null) return;
+  const next = parseReserveInput(raw);
+  if (!next || next <= 0) {
+    alert("Enter a whole reserve above zero.");
+    return;
+  }
+  if (next >= current) {
+    alert("The new reserve has to be below the current reserve.");
+    return;
+  }
+  const confirmed = window.confirm(
+    `Lower the reserve from ₿ ${current.toLocaleString("en-GB")} to ₿ ${next.toLocaleString("en-GB")}?\n\n` +
+      "The auction still runs until it expires. If the leading bid meets the new reserve, the sale completes then."
+  );
+  if (!confirmed) return;
+
+  const { data, error } = await supabase.rpc("club_lower_listing_reserve", {
+    p_listing_id: Number(listingId),
+    p_reserve: next,
+  });
+  if (error) {
+    alert(error.message || "Could not lower the reserve.");
+    return;
+  }
+  const meets = data?.meets_reserve === true;
+  alert(
+    meets
+      ? `Reserve is now ₿ ${next.toLocaleString("en-GB")}. The current bid meets it, so the sale completes when the listing expires.`
+      : `Reserve is now ₿ ${next.toLocaleString("en-GB")}. A bid has to reach it by the time the listing expires.`
+  );
+  loadActiveListings(shortName);
 }
 
 async function extendListing(listingId, shortName) {

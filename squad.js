@@ -855,6 +855,12 @@ function squadListingRow(playerId) {
   return squadOpenListingsByPlayer.get(String(playerId ?? "").trim()) || null;
 }
 
+function squadLowerReserveOptionHtml(playerId) {
+  const row = squadListingRow(playerId);
+  if (!row || row.perpetual_renew === true || row.reserve_lowered_at) return "";
+  return `<option value="lower_reserve">Lower reserve (once)</option>`;
+}
+
 function squadListingCanRemoveNow(row, now = new Date()) {
   if (!row || row.perpetual_renew === true) return false;
   if (String(row.status || "") !== "Active") return false;
@@ -875,7 +881,7 @@ async function loadSquadOpenListings() {
   const { data, error } = await supabase
     .from("Player_Transfer_Listings")
     .select(
-      "id, player_id, status, start_time, created_at, current_highest_bid, perpetual_renew, listing_type"
+      "id, player_id, status, start_time, created_at, current_highest_bid, perpetual_renew, listing_type, reserve_price, reserve_lowered_at"
     )
     .eq("seller_club_id", currentUserShort)
     .in("status", ["Active", "Pending Window"]);
@@ -982,6 +988,7 @@ function squadActionOptionsHtml(player) {
             ${rewardOpts}
             ${saleOpts}
             <option value="unlist">Remove from transfer list</option>
+            ${squadLowerReserveOptionHtml(pid)}
             ${squadInfoOptionHtml("Listed — awaiting transfer window")}`;
   }
   if (listingKind === "active") {
@@ -992,6 +999,7 @@ function squadActionOptionsHtml(player) {
             ${rewardOpts}
             ${saleOpts}
             ${removeOpt}
+            ${squadLowerReserveOptionHtml(pid)}
             ${squadInfoOptionHtml("Listed on transfer market")}`;
   }
   if (listingKind === "review") {
@@ -2990,6 +2998,12 @@ async function handlePlayerAction(playerId, action, selectEl) {
       return;
     }
 
+    if (action === "lower_reserve") {
+      resetActionSelect(selectEl);
+      await lowerPlayerListingReserve(playerId);
+      return;
+    }
+
     const foreignIdx = parseForeignSaleAction(action);
     if (action === "foreign" || foreignIdx != null) {
       resetActionSelect(selectEl);
@@ -3444,6 +3458,66 @@ async function unlistPlayerFromTransferMarket(playerId) {
   applyNewOwnerReleaseOptionState();
   await refreshNavClubListingState(currentUserShort);
   refreshNavListingIndicators();
+  await loadSquad();
+}
+
+async function lowerPlayerListingReserve(playerId) {
+  const pid = String(playerId ?? "").trim();
+  const listing = squadListingRow(pid);
+  if (!listing) {
+    alert("No open listing for this player.");
+    await loadSquad();
+    return;
+  }
+  if (listing.perpetual_renew) {
+    alert("This listing is a forced transfer. The reserve cannot be changed.");
+    return;
+  }
+  if (listing.reserve_lowered_at) {
+    alert("The reserve has already been lowered once.");
+    return;
+  }
+  const current = Number(listing.reserve_price) || 0;
+  const { data: player } = await supabase
+    .from("Players")
+    .select("Name")
+    .eq("Konami_ID", pid)
+    .maybeSingle();
+  const name = player?.Name || "this player";
+  const raw = window.prompt(
+    `Lower the reserve for ${name}.\n` +
+      `Current reserve: ${formatMoney(current)}\n\n` +
+      "Enter a lower reserve. You can only do this once, and you cannot raise it later."
+  );
+  if (raw == null) return;
+  const next = Number(String(raw).replace(/[^\d]/g, "")) || 0;
+  if (next <= 0) {
+    alert("Enter a whole reserve above zero.");
+    return;
+  }
+  if (next >= current) {
+    alert("The new reserve has to be below the current reserve.");
+    return;
+  }
+  const confirmed = window.confirm(
+    `Lower the reserve from ${formatMoney(current)} to ${formatMoney(next)}?\n\n` +
+      "The auction still runs until it expires. If the leading bid meets the new reserve, the sale completes then."
+  );
+  if (!confirmed) return;
+
+  const { data, error } = await supabase.rpc("club_lower_listing_reserve", {
+    p_listing_id: listing.id,
+    p_reserve: next,
+  });
+  if (error) {
+    alert(error.message || "Could not lower the reserve.");
+    return;
+  }
+  alert(
+    data?.meets_reserve === true
+      ? `Reserve is now ${formatMoney(next)}. The current bid meets it, so the sale completes when the listing expires.`
+      : `Reserve is now ${formatMoney(next)}. A bid has to reach it by the time the listing expires.`
+  );
   await loadSquad();
 }
 
