@@ -208,6 +208,20 @@ function fillRepaySelect(loans) {
       .join("");
 }
 
+function loanRepayErrorText(message) {
+  const msg = String(message || "");
+  if (/statement timeout|canceling statement/i.test(msg)) {
+    return "The bank is still posting another repayment. Try again in a moment.";
+  }
+  if (/no active loan/i.test(msg)) {
+    return "That loan is already cleared.";
+  }
+  if (/insufficient balance/i.test(msg)) {
+    return "The club balance does not cover that repayment.";
+  }
+  return msg || "Repayment failed.";
+}
+
 function showCounterMsg(id, text, ok) {
   const m = document.getElementById(id);
   if (!m) return;
