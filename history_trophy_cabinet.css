@@ -335,7 +335,20 @@
 }
 
 .trophy-cabinet.can-arrange .trophy-on-shelf { pointer-events: auto; cursor: grab; }
-.trophy-cabinet.can-arrange .trophy-png { pointer-events: auto; }
+.trophy-cabinet.can-arrange .trophy-png { pointer-events: none; }
+
+/* Grab the column under the pointer, including the cup above the slot.
+   A front trophy's art hangs over the neighbour, so the picture itself must not take the hit. */
+.trophy-cabinet.can-arrange .trophy-slot.has-trophy .trophy-slot-stand::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 390px;
+  z-index: 1;
+  pointer-events: auto;
+}
 
 .trophy-cabinet.can-arrange .trophy-slot.has-trophy { cursor: grab; }
 

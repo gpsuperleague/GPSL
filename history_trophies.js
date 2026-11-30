@@ -444,6 +444,17 @@ export function bindTrophyCabinet(root, options = {}) {
     depth.classList.add("is-placed");
   };
 
+  const slotColumnAtPoint = (x, y) => {
+    for (const slot of root.querySelectorAll(".trophy-slot.has-trophy")) {
+      const rect = slot.getBoundingClientRect();
+      const img = slot.querySelector(".trophy-png");
+      const imgRect = img?.getBoundingClientRect();
+      const top = imgRect ? Math.min(imgRect.top, rect.top) : rect.top;
+      if (x >= rect.left && x < rect.right && y >= top && y < rect.bottom) return slot;
+    }
+    return null;
+  };
+
   const zoneAtPoint = (x, y) => {
     const door = root.querySelector(".trophy-store-door");
     if (door) {
@@ -520,6 +531,14 @@ export function bindTrophyCabinet(root, options = {}) {
     }
     const item = event.target.closest?.("[data-honour-key]");
     if (!item || !root.contains(item)) return;
+    const ownerSlot = item.closest(".trophy-slot");
+    if (ownerSlot) {
+      const column = slotColumnAtPoint(event.clientX, event.clientY);
+      if (column && column !== ownerSlot) {
+        event.preventDefault();
+        return;
+      }
+    }
     draggedKey = item.getAttribute("data-honour-key") || "";
     event.dataTransfer?.setData("text/plain", draggedKey);
     if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
