@@ -399,11 +399,11 @@ function wireEarlyButtons(supabase, onSuccess) {
       btn.disabled = true;
       showCounterMsg("loanRepayMsg", "Processing early repayment…", true);
       const res = await repayClubLoan(supabase, amount, loanId);
-      if (res.error) {
-        showCounterMsg("loanRepayMsg", res.error, false);
-        btn.disabled = false;
-        return;
-      }
+    if (res.error) {
+      showCounterMsg("loanRepayMsg", loanRepayErrorText(res.error), false);
+      btn.disabled = false;
+      return;
+    }
       showCounterMsg(
         "loanRepayMsg",
         `Early repayment received — ${formatMoney(
@@ -565,7 +565,7 @@ export function initBankCounter(supabase, bank, loans, onSuccess) {
     const res = await repayClubLoan(supabase, amt, loanId);
     if (repayBtn) repayBtn.disabled = false;
     if (res.error) {
-      showCounterMsg("loanRepayMsg", res.error, false);
+      showCounterMsg("loanRepayMsg", loanRepayErrorText(res.error), false);
       return;
     }
     showCounterMsg(
@@ -595,7 +595,7 @@ export function initBankCounter(supabase, bank, loans, onSuccess) {
     const res = await repayClubLoan(supabase, outstanding);
     if (btn) btn.disabled = false;
     if (res.error) {
-      showCounterMsg("loanRepayMsg", res.error, false);
+      showCounterMsg("loanRepayMsg", loanRepayErrorText(res.error), false);
       return;
     }
     showCounterMsg(

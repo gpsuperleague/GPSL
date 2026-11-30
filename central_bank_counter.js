@@ -15,15 +15,7 @@ import { initGpslInfoTips } from "./gpsl_info_tips.js";
 // Month lock is primary; visit catch-up settles installment_no <= expected only.
 const AUTO_COLLECT_DUE_LOANS_ON_VISIT = true;
 
-async function refreshCounter(shortName) {
-  if (shortName && AUTO_COLLECT_DUE_LOANS_ON_VISIT) {
-    try {
-      await processMyDueLoanInstallments(supabase);
-    } catch (e) {
-      console.warn("processMyDueLoanInstallments:", e);
-    }
-  }
-
+async function refreshCounter(shortName, sweep = true) {
   const [bank, myLoans] = await Promise.all([
     loadGpslBankPublic(supabase),
     loadClubLoans(supabase),
@@ -31,6 +23,13 @@ async function refreshCounter(shortName) {
 
   renderHeroStats(bank);
   initBankCounter(supabase, bank, myLoans, () => refreshCounter(shortName));
+
+  if (!sweep || !shortName || !AUTO_COLLECT_DUE_LOANS_ON_VISIT) return;
+
+  const swept = await processMyDueLoanInstallments(supabase);
+  if (Number(swept?.processed || 0) > 0) {
+    await refreshCounter(shortName, false);
+  }
 }
 
 function setupCounterForClub(fullName, shortName) {

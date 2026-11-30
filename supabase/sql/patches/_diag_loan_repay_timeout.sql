@@ -1,5 +1,4 @@
-SELECT c.conname, pg_get_constraintdef(c.oid) AS def
-FROM pg_constraint c
-JOIN pg_class t ON t.oid = c.conrelid
-WHERE t.relname = 'club_loan_installments'
-  AND c.contype = 'c';
+SELECT i.status, count(*) AS n
+FROM public.club_loan_installments i
+WHERE i.loan_id = 17
+GROUP BY i.status;
