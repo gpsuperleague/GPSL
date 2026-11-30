@@ -28,7 +28,7 @@ import {
   LEAGUE_DIVISIONS,
   deferredResultNote,
   leagueBadgeHtml,
-} from "./competition.js?v=20261123-play-coverage";
+} from "./competition.js?v=20261130-break-play";
 import {
   loadCalendarStatus,
   calendarStatusBanner,

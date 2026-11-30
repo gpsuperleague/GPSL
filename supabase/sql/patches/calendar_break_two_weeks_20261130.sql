@@ -56,6 +56,8 @@ DECLARE
   v_settings int := 0;
   v_videos int := 0;
   v_kickoffs int := 0;
+  v_play text;
+  v_holidays jsonb := '{}'::jsonb;
 BEGIN
   IF NOT public.is_gpsl_admin() THEN
     RAISE EXCEPTION 'Admin only';
@@ -84,6 +86,22 @@ BEGIN
   END IF;
 
   v_shift := v_weeks * interval '7 days';
+
+  SELECT c.gpsl_month
+  INTO v_play
+  FROM public.competition_season_calendar c
+  WHERE c.season_id = p_season_id
+    AND c.unlock_at = v_anchor;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.competition_calendar_breaks b
+    WHERE b.season_id = p_season_id
+      AND b.starts_at < v_anchor + v_shift
+      AND b.ends_at > v_anchor
+  ) THEN
+    RAISE EXCEPTION 'A break already covers that period';
+  END IF;
 
   WITH moved AS (
     UPDATE public.competition_season_calendar m
@@ -203,6 +221,15 @@ BEGIN
     AND s.agreed_kickoff_at >= v_anchor
     AND s.agreed_kickoff_at < v_anchor + v_shift;
 
+  INSERT INTO public.competition_calendar_breaks (
+    season_id, starts_at, ends_at, weeks, play_gpsl_month
+  )
+  VALUES (p_season_id, v_anchor, v_anchor + v_shift, v_weeks, v_play);
+
+  v_holidays := public.competition_cancel_holidays_in_window(
+    p_season_id, v_anchor, v_anchor + v_shift
+  );
+
   RETURN jsonb_build_object(
     'ok', true,
     'weeks', v_weeks,
@@ -215,7 +242,9 @@ BEGIN
     'auctions_shifted', v_auctions,
     'auction_clocks_shifted', v_settings,
     'video_deadlines_shifted', v_videos,
-    'kickoffs_inside_pause', v_kickoffs
+    'kickoffs_inside_pause', v_kickoffs,
+    'play_gpsl_month', v_play,
+    'holidays', v_holidays
   );
 END;
 $function$;

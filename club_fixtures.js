@@ -18,7 +18,7 @@ import {
   fixtureInvolvesClub,
   leagueBadgeHtml,
   isFixtureMonthPlayable,
-} from "./competition.js?v=20261123-live-table";
+} from "./competition.js?v=20261130-break-play";
 import {
   formatWeatherChipHtml,
   formatPitchChipHtml,

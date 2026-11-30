@@ -223,8 +223,7 @@ export function fixtureCountsInTables(fixture, calendarStatus = null) {
 
   const active = calendarStatus?.active_gpsl_month;
   if (!active) {
-    // No active month yet — treat as not counting until a month unlocks
-    return false;
+    return fixtureOpenDuringBreak(fixture, calendarStatus);
   }
 
   const fSort = gpslMonthSortIndex(fixture.gpsl_month);
@@ -1180,6 +1179,18 @@ export async function rejectFixtureResult(supabase, submissionId, reason = null)
  * @param {{ calendar_configured?: boolean, active_gpsl_month?: string|null }|null} [calendarStatus]
  * @param {{ holidays?: object[], calendarMonths?: object[] }|null} [holidayContext]
  */
+function fixtureOpenDuringBreak(fixture, calendarStatus) {
+  const play = calendarStatus?.break_play_month;
+  if (!play || !calendarStatus?.break_starts_at || !calendarStatus?.break_ends_at) return false;
+  const now = Date.now();
+  const start = new Date(calendarStatus.break_starts_at).getTime();
+  const end = new Date(calendarStatus.break_ends_at).getTime();
+  if (!(start <= now && now < end)) return false;
+  const fSort = gpslMonthSortIndex(fixture?.gpsl_month);
+  const pSort = gpslMonthSortIndex(play);
+  return fSort != null && pSort != null && fSort <= pSort;
+}
+
 export function isFixtureMonthPlayable(
   fixture,
   clubIdentity,
@@ -1188,6 +1199,7 @@ export function isFixtureMonthPlayable(
 ) {
   if (!fixture) return false;
   if (!calendarStatus?.calendar_configured) return true;
+  if (fixtureOpenDuringBreak(fixture, calendarStatus)) return true;
 
   const active = calendarStatus.active_gpsl_month;
   const inActiveMonth =
@@ -1256,7 +1268,7 @@ export function isFixtureResultMonthOpen(
   if (!calendarStatus?.calendar_configured) return true;
 
   const active = calendarStatus.active_gpsl_month;
-  if (!active) return false;
+  if (!active) return fixtureOpenDuringBreak(fixture, calendarStatus);
 
   const fixMonth = String(fixture.gpsl_month || "").toLowerCase();
   const activeMonth = String(active).toLowerCase();

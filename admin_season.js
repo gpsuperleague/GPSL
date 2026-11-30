@@ -1710,8 +1710,9 @@ async function insertCompCalendarBreak() {
       `Insert a ${weeks}-week break from ${formatUkDateTime(startIso)} UK?\n\n` +
         `${names} move forward ${weeks} week${weeks === 1 ? "" : "s"}.\n` +
         `Play resumes ${formatUkDateTime(resumes)} UK, when ${first.gpsl_month_label || first.gpsl_month} opens.\n\n` +
+        `Matches can still be arranged and played through the pause.\n` +
         `Reply deadlines, auction clocks and planned events on or after that Thursday move by the same ${weeks} week${weeks === 1 ? "" : "s"}. The break does not use up those clocks, and it does not add an extra wage or fine bill.\n` +
-        `Agreed kickoff times and holiday bookings stay on the dates already set.\n` +
+        `Holidays booked on those dates are cancelled and the days go back on the allowance. Agreed kickoff times stay put.\n` +
         `End Month → Open next during the pause cancels the break.`
     )
   ) {

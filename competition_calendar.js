@@ -3,7 +3,7 @@
  * (Aug–May league/cup programme, then Playoffs week).
  */
 
-import { GPSL_MONTH_LABELS } from "./competition.js";
+import { GPSL_MONTH_LABELS, gpslMonthSortIndex } from "./competition.js";
 
 const UK_TZ = "Europe/London";
 
@@ -33,6 +33,24 @@ export async function loadCalendarStatus(supabase) {
     console.error("loadCalendarStatus:", error);
     return null;
   }
+  if (!data?.season_id) return data;
+
+  const nowIso = new Date().toISOString();
+  const { data: breakRow, error: breakError } = await supabase
+    .from("competition_calendar_breaks")
+    .select("starts_at, ends_at, play_gpsl_month, weeks")
+    .eq("season_id", data.season_id)
+    .lte("starts_at", nowIso)
+    .gt("ends_at", nowIso)
+    .order("starts_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (!breakError && breakRow) {
+    data.break_starts_at = breakRow.starts_at;
+    data.break_ends_at = breakRow.ends_at;
+    data.break_play_month = breakRow.play_gpsl_month;
+    data.break_weeks = breakRow.weeks;
+  }
   return data;
 }
 
@@ -53,6 +71,16 @@ export async function loadSeasonCalendarMonths(supabase) {
 /** @param {{ calendar_configured?: boolean, active_gpsl_month?: string|null }} status */
 export function isGpslMonthCurrentlyPlayable(fixtureMonth, status) {
   if (!status?.calendar_configured) return true;
+  if (status.break_play_month && status.break_starts_at && status.break_ends_at) {
+    const now = Date.now();
+    const start = new Date(status.break_starts_at).getTime();
+    const end = new Date(status.break_ends_at).getTime();
+    const fSort = gpslMonthSortIndex(fixtureMonth);
+    const pSort = gpslMonthSortIndex(status.break_play_month);
+    if (start <= now && now < end && fSort != null && pSort != null && fSort <= pSort) {
+      return true;
+    }
+  }
   if (!status.active_gpsl_month) return false;
   return (
     String(fixtureMonth || "").toLowerCase() ===
@@ -177,6 +205,13 @@ export function calendarStatusBanner(status) {
   if (phase === "between_months") {
     const next =
       GPSL_MONTH_LABELS[status.next_gpsl_month] || status.next_gpsl_month;
+    if (status.break_ends_at) {
+      const play =
+        GPSL_MONTH_LABELS[status.break_play_month] ||
+        status.break_play_month ||
+        next;
+      return `Season break until ${formatUkDateTime(status.break_ends_at)} UK. Matches can still be arranged and played. ${play} opens then.`;
+    }
     return `Between GPSL months — next (${next}) unlocks ${formatUkDateTime(status.next_unlock_at)} UK.`;
   }
   return "Calendar status unknown.";

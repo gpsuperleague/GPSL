@@ -21,7 +21,7 @@ import {
   leagueBadgeHtml,
   divisionLabelWithBadgeHtml,
   isFixtureMonthPlayable,
-} from "./competition.js?v=20261123-live-table";
+} from "./competition.js?v=20261130-break-play";
 import {
   loadCalendarStatus,
   loadSeasonCalendarMonths,
@@ -779,7 +779,7 @@ function scrollToActiveMonthFixtures() {
   const activeMonth =
     requested ||
     (calendarStatus?.calendar_configured
-      ? calendarStatus?.active_gpsl_month
+      ? calendarStatus?.active_gpsl_month || calendarStatus?.break_play_month
       : null);
   if (!activeMonth) return;
 
