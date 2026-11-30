@@ -422,15 +422,46 @@ export function bindTrophyCabinet(root, options = {}) {
   if (!canArrange || typeof onCommit !== "function") return;
 
   let draggedKey = "";
+  let dropZone = null;
+  let depthHideTimer = 0;
 
-  const placeDepthAtPointer = (slot, clientX, clientY) => {
-    const host = slot.querySelector(".trophy-on-shelf");
+  const placeDepth = (slot) => {
     const depth = slot.querySelector(".trophy-depth");
-    if (!host || !depth) return;
-    const rect = host.getBoundingClientRect();
-    depth.style.left = `${clientX - rect.left}px`;
-    depth.style.top = `${clientY - rect.top}px`;
+    const stand = slot.querySelector(".trophy-slot-stand");
+    if (!depth || !stand || root.classList.contains("is-rearranging")) return;
+    root.querySelectorAll(".trophy-depth.is-placed").forEach((node) => {
+      if (node !== depth) node.classList.remove("is-placed");
+    });
+    const img = slot.querySelector(".trophy-png");
+    const standRect = stand.getBoundingClientRect();
+    const imgRect = img?.getBoundingClientRect();
+    const x = standRect.left + standRect.width / 2;
+    const y = imgRect
+      ? Math.min(Math.max(imgRect.top + 36, standRect.top + 28), standRect.bottom - 8)
+      : standRect.top + standRect.height * 0.45;
+    depth.style.left = `${x}px`;
+    depth.style.top = `${y}px`;
     depth.classList.add("is-placed");
+  };
+
+  const zoneAtPoint = (x, y) => {
+    const door = root.querySelector(".trophy-store-door");
+    if (door) {
+      const rect = door.getBoundingClientRect();
+      if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) return door;
+    }
+    for (const slot of root.querySelectorAll(".trophy-slot")) {
+      const rect = slot.getBoundingClientRect();
+      if (x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom) return slot;
+    }
+    return null;
+  };
+
+  const setDropZone = (zone) => {
+    if (dropZone === zone) return;
+    dropZone?.classList.remove("is-drop");
+    dropZone = zone || null;
+    dropZone?.classList.add("is-drop");
   };
 
   let depthCommitted = false;
@@ -445,15 +476,20 @@ export function bindTrophyCabinet(root, options = {}) {
   root.addEventListener("pointerover", (event) => {
     const slot = event.target.closest?.(".trophy-slot.has-trophy");
     if (!slot || !root.contains(slot)) return;
+    window.clearTimeout(depthHideTimer);
     if (event.relatedTarget?.closest?.(".trophy-slot") === slot) return;
-    placeDepthAtPointer(slot, event.clientX, event.clientY);
+    placeDepth(slot);
   });
 
   root.addEventListener("pointerout", (event) => {
     const slot = event.target.closest?.(".trophy-slot.has-trophy");
     if (!slot || !root.contains(slot)) return;
-    if (event.relatedTarget?.closest?.(".trophy-slot") === slot) return;
-    slot.querySelector(".trophy-depth")?.classList.remove("is-placed");
+    const next = event.relatedTarget;
+    if (next?.closest?.(".trophy-slot") === slot || next?.closest?.(".trophy-depth")) return;
+    window.clearTimeout(depthHideTimer);
+    depthHideTimer = window.setTimeout(() => {
+      slot.querySelector(".trophy-depth")?.classList.remove("is-placed");
+    }, 350);
   });
 
   root.addEventListener("pointerdown", (event) => {
@@ -463,6 +499,7 @@ export function bindTrophyCabinet(root, options = {}) {
     event.stopPropagation();
     const slot = btn.closest(".trophy-slot");
     if (slot) slot.draggable = false;
+    commitDepth(btn);
   });
 
   root.addEventListener("pointerup", (event) => {
@@ -487,11 +524,14 @@ export function bindTrophyCabinet(root, options = {}) {
     event.dataTransfer?.setData("text/plain", draggedKey);
     if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
     item.classList.add("is-dragging");
+    root.classList.add("is-rearranging");
+    root.querySelectorAll(".trophy-depth.is-placed").forEach((node) => node.classList.remove("is-placed"));
   });
 
   root.addEventListener("dragend", (event) => {
     event.target.closest?.("[data-honour-key]")?.classList.remove("is-dragging");
-    root.querySelectorAll(".is-drop").forEach((node) => node.classList.remove("is-drop"));
+    root.classList.remove("is-rearranging");
+    setDropZone(null);
     root.dataset.suppressClick = "1";
     window.setTimeout(() => {
       root.dataset.suppressClick = "";
@@ -514,19 +554,18 @@ export function bindTrophyCabinet(root, options = {}) {
   });
 
   root.addEventListener("dragover", (event) => {
-    const zone = event.target.closest?.(".trophy-slot, .trophy-store-door");
-    if (!zone || !root.contains(zone)) return;
+    const zone = zoneAtPoint(event.clientX, event.clientY);
+    if (!zone) return;
     event.preventDefault();
     if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-    root.querySelectorAll(".is-drop").forEach((node) => node.classList.remove("is-drop"));
-    zone.classList.add("is-drop");
+    setDropZone(zone);
   });
 
   root.addEventListener("drop", (event) => {
-    const zone = event.target.closest?.(".trophy-slot, .trophy-store-door");
+    const zone = zoneAtPoint(event.clientX, event.clientY) || dropZone;
     if (!zone || !root.contains(zone)) return;
     event.preventDefault();
-    zone.classList.remove("is-drop");
+    setDropZone(null);
     const key = event.dataTransfer?.getData("text/plain") || draggedKey;
     if (!key) return;
     const dest = zone.classList.contains("trophy-store-door")

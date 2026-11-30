@@ -382,6 +382,11 @@ a.trophy-on-shelf.trophy-link:focus-visible {
 .trophy-size-league-cup .trophy-png { width: 247px; height: 333px; }
 .trophy-size-bowl .trophy-png { width: 125px; height: 166px; }
 
+.trophy-cabinet.is-rearranging .trophy-png,
+.trophy-cabinet.is-rearranging .trophy-depth {
+  pointer-events: none;
+}
+
 .trophy-depth {
   position: absolute;
   left: 0;
@@ -390,36 +395,40 @@ a.trophy-on-shelf.trophy-link:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0;
+  gap: 2px;
   opacity: 0;
   pointer-events: none;
   transform: translate(-50%, -50%);
 }
 
 .trophy-depth.is-placed {
+  position: fixed;
+  z-index: 80;
   opacity: 1;
   pointer-events: auto;
+  padding: 3px;
+  border-radius: 8px;
+  background: rgba(12, 14, 16, 0.78);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
 .trophy-depth-btn {
-  width: 24px;
-  height: 15px;
+  width: 40px;
+  height: 28px;
   padding: 0;
   border: 0;
+  border-radius: 5px;
   background: transparent;
   color: #f4f6f8;
   cursor: pointer;
   line-height: 0;
-  filter:
-    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.85))
-    drop-shadow(0 2px 0 #1c2026)
-    drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45));
 }
 
 .trophy-depth-btn svg {
-  width: 24px;
-  height: 14px;
+  width: 34px;
+  height: 20px;
   display: block;
+  margin: 0 auto;
 }
 
 .trophy-depth-btn.is-on {
