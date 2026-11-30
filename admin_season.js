@@ -1546,6 +1546,7 @@ async function loadCalendarTableForSeason(seasonId) {
 
   if (!months?.length) {
     tbody.innerHTML = `<tr><td colspan="4" style="padding:8px;color:#888;">Not configured</td></tr>`;
+    fillBreakStartOptions([]);
     return;
   }
 
@@ -1564,6 +1565,31 @@ async function loadCalendarTableForSeason(seasonId) {
           </tr>`;
     })
     .join("");
+  fillBreakStartOptions(months);
+}
+
+function fillBreakStartOptions(months) {
+  const sel = document.getElementById("compCalendarBreakStart");
+  if (!sel) return;
+  const prev = sel.value;
+  const now = Date.now();
+  const future = (months || []).filter((m) => new Date(m.unlock_at).getTime() > now);
+  sel.innerHTML = "";
+  if (!future.length) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "No Thursday left";
+    sel.appendChild(opt);
+    return;
+  }
+  for (const month of future) {
+    const opt = document.createElement("option");
+    opt.value = month.unlock_at;
+    const label = month.gpsl_month_label || month.gpsl_month;
+    opt.textContent = `${formatUkDateTime(month.unlock_at)} — before ${label}`;
+    sel.appendChild(opt);
+  }
+  if ([...sel.options].some((opt) => opt.value === prev)) sel.value = prev;
 }
 
 async function setCompCalendar() {
@@ -1647,52 +1673,46 @@ async function setCompCalendar() {
 async function insertCompCalendarBreak() {
   const seasonId = Number(document.getElementById("compCalendarSeason").value);
   const weeks = Number(document.getElementById("compCalendarBreakWeeks")?.value);
+  const startIso = document.getElementById("compCalendarBreakStart")?.value || "";
   if (!seasonId) return;
   if (weeks !== 1 && weeks !== 2) {
     setStatus("compCalendarStatus", "Break must be 1 or 2 weeks.", false);
     return;
   }
+  if (!startIso) {
+    setStatus("compCalendarStatus", "Choose the Thursday the break starts on.", false);
+    return;
+  }
 
   const { data: months, error: loadError } = await supabase
-    .from("competition_season_calendar")
-    .select("gpsl_month, unlock_at, lock_at, sort_order")
+    .from("competition_season_calendar_public")
+    .select("gpsl_month, gpsl_month_label, unlock_at, lock_at, sort_order")
     .eq("season_id", seasonId)
     .order("sort_order", { ascending: true });
   if (loadError) {
     setStatus("compCalendarStatus", "❌ " + loadError.message, false);
     return;
   }
-  const now = Date.now();
-  const live = (months || []).find((m) => {
-    const unlock = new Date(m.unlock_at).getTime();
-    const lock = new Date(m.lock_at).getTime();
-    return unlock <= now && now < lock;
-  });
-  const future = (months || []).filter((m) => new Date(m.unlock_at).getTime() > now);
-  if (!future.length) {
-    setStatus("compCalendarStatus", "No month left to move. The season is already in its last week.", false);
+
+  const startMs = new Date(startIso).getTime();
+  const moving = (months || []).filter(
+    (month) => new Date(month.unlock_at).getTime() >= startMs - 120000
+  );
+  if (!moving.length) {
+    setStatus("compCalendarStatus", "That Thursday is not a remaining month start.", false);
     return;
   }
-
-  const first = future[0];
-  const movedUnlock = new Date(new Date(first.unlock_at).getTime() + weeks * 7 * 24 * 60 * 60 * 1000);
-  const labelOf = (month, fallback) => {
-    const key = String(month?.gpsl_month || "");
-    return key ? key.charAt(0).toUpperCase() + key.slice(1) : fallback;
-  };
-  const liveLabel = labelOf(live, "The live month");
-  const nextLabel = labelOf(first, "The next month");
-  const pauseFrom = live ? formatUkDateTime(live.lock_at) : formatUkDateTime(first.unlock_at);
+  const first = moving[0];
+  const names = moving.map((month) => month.gpsl_month_label || month.gpsl_month).join(", ");
+  const resumes = new Date(startMs + weeks * 7 * 24 * 60 * 60 * 1000);
   if (
     !confirm(
-      `Insert a ${weeks}-week break?\n\n` +
-        `${liveLabel} stays as it is` +
-        (live ? ` and locks ${formatUkDateTime(live.lock_at)} UK` : "") +
-        `.\n` +
-        `${nextLabel} moves from ${formatUkDateTime(first.unlock_at)} UK to ${formatUkDateTime(movedUnlock)} UK.\n` +
-        `No matches from ${pauseFrom} UK until ${nextLabel} opens.\n\n` +
-        `The transfer window switch is not changed.\n` +
-        `End Month → Open next during the pause would cancel the break.`
+      `Insert a ${weeks}-week break from ${formatUkDateTime(startIso)} UK?\n\n` +
+        `${names} move forward ${weeks} week${weeks === 1 ? "" : "s"}.\n` +
+        `Play resumes ${formatUkDateTime(resumes)} UK, when ${first.gpsl_month_label || first.gpsl_month} opens.\n\n` +
+        `Reply deadlines, auction clocks and planned events on or after that Thursday move by the same ${weeks} week${weeks === 1 ? "" : "s"}. The break does not use up those clocks, and it does not add an extra wage or fine bill.\n` +
+        `Agreed kickoff times and holiday bookings stay on the dates already set.\n` +
+        `End Month → Open next during the pause cancels the break.`
     )
   ) {
     return;
@@ -1702,12 +1722,21 @@ async function insertCompCalendarBreak() {
   const { data, error } = await supabase.rpc("competition_admin_insert_calendar_break", {
     p_season_id: seasonId,
     p_weeks: weeks,
+    p_start: startIso,
   });
   if (error) {
     setStatus("compCalendarStatus", "❌ " + error.message, false);
     return;
   }
-  setStatus("compCalendarStatus", `✅ Break applied — ${data ?? 0} row(s) shifted.`);
+  const kickoffs = Number(data?.kickoffs_inside_pause) || 0;
+  setStatus(
+    "compCalendarStatus",
+    `Break set from ${formatUkDateTime(data?.break_starts || startIso)} UK. ` +
+      `${(data?.months || []).length} month(s) moved. Play resumes ${formatUkDateTime(data?.play_resumes)} UK.` +
+      (kickoffs
+        ? ` ${kickoffs} agreed kickoff${kickoffs === 1 ? "" : "s"} sit inside the pause and were left on their original time.`
+        : "")
+  );
   await loadCalendarTableForSeason(seasonId);
 }
 
