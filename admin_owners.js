@@ -2977,7 +2977,16 @@ function clubMoveMarkHtml(row) {
 
 function qualifyingSkipCell(row) {
   const waived = !!row?.qualifying_waived;
-  return `<td class="wl-col-qualifying" style="text-align:center"><input type="checkbox" class="wl-qual-waive" data-id="${escapeWl(row?.owner_id || "")}" title="Skip qualifying. They can take a club, and move from one club to another, without the friendlies and the video." ${waived ? "checked" : ""}></td>`;
+  const q = row?.qualifying;
+  const through =
+    q?.video_status === "approved" ||
+    q?.stage === "waiting_list" ||
+    q?.stage === "handpick";
+  const canTrack = q && row?.owner_id && !row?.club_short_name && !through;
+  const track = canTrack
+    ? `<div><button type="button" class="button secondary wl-qual-fast" data-id="${escapeWl(row.owner_id)}" data-tag="${escapeWl(row.owner_tag || "")}" title="Mark five friendlies played and the video approved. Mid-season they can handpick. Between seasons they join the club auction." style="margin-top:4px;padding:2px 6px;font-size:11px">Fast track</button></div>`
+    : "";
+  return `<td class="wl-col-qualifying" style="text-align:center"><input type="checkbox" class="wl-qual-waive" data-id="${escapeWl(row?.owner_id || "")}" title="Skip qualifying. They can take a club, and move from one club to another, without the friendlies and the video." ${waived ? "checked" : ""}>${track}</td>`;
 }
 
 const SEASON2_CHECK_OPTIONS = [
@@ -3367,6 +3376,13 @@ async function loadWaitingListAdmin() {
     cb.addEventListener("change", () =>
       setOwnerQualifyingWaiver(cb.dataset.id, cb.checked, cb)
     );
+  });
+  tableWrap.querySelectorAll(".wl-qual-fast").forEach((btn) => {
+    btn.addEventListener("pointerdown", (e) => e.stopPropagation());
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      fastTrackQualifying(btn);
+    });
   });
   tableWrap.querySelectorAll(".wl-s2-status").forEach((sel) => {
     sel.addEventListener("pointerdown", (e) => e.stopPropagation());
@@ -5444,6 +5460,28 @@ async function copySeason2CheckMessage(buttonEl) {
     copied
   );
   if (markedSent) await loadWaitingListAdmin();
+}
+
+async function fastTrackQualifying(buttonEl) {
+  const ownerId = buttonEl?.dataset?.id || "";
+  const tag = buttonEl?.dataset?.tag || "this member";
+  if (!ownerId) return;
+  const ok = confirm(
+    `Fast track ${tag}?\n\nThis marks five friendlies as played and the video as submitted and approved.\n\nMid-season they can choose an empty club and handpick. Between seasons they join the club auction list.`
+  );
+  if (!ok) return;
+  buttonEl.disabled = true;
+  const { data, error } = await supabase.rpc("admin_qualifying_fast_track", {
+    p_owner_id: ownerId,
+  });
+  buttonEl.disabled = false;
+  if (error) {
+    setWlActionStatus("❌ " + error.message, false);
+    return;
+  }
+  const door = data?.door === "club_auction" ? "the club auction list" : "handpick";
+  setWlActionStatus(`✅ ${tag} is fast tracked. Five friendlies and an approved video. Next step is ${door}.`, true);
+  await loadWaitingListAdmin();
 }
 
 async function setOwnerQualifyingWaiver(ownerId, waived, checkboxEl) {
