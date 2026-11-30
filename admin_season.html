@@ -57,7 +57,12 @@
             <p class="note" id="compCalendarPreview" style="margin-top:8px;"></p>
             <div class="row">
               <button id="compCalendarSetBtn" class="button" style="background:#336699;">Set / replace calendar</button>
-              <button id="compCalendarBreakBtn" class="button" style="background:#555;">Insert 1-week break</button>
+              <label for="compCalendarBreakWeeks" style="align-self:center;">Break</label>
+              <select id="compCalendarBreakWeeks" style="max-width:140px;">
+                <option value="1">1 week</option>
+                <option value="2" selected>2 weeks</option>
+              </select>
+              <button id="compCalendarBreakBtn" class="button" style="background:#555;">Insert break</button>
               <button id="compCalendarClearBtn" class="button" style="background:#990000;">Clear calendar</button>
               <button id="compInboxMonthBtn" class="button" style="background:#446633;" title="Notify owners of this month's fixtures">Send month preview inbox</button>
             </div>
@@ -237,6 +242,6 @@
       </div>
     </div>
   </div>
-  <script type="module" src="admin_season.js?v=20261008-live-divisions"></script>
+  <script type="module" src="admin_season.js?v=20261130-break"></script>
 </body>
 </html>

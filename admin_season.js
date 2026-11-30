@@ -1646,13 +1646,62 @@ async function setCompCalendar() {
 
 async function insertCompCalendarBreak() {
   const seasonId = Number(document.getElementById("compCalendarSeason").value);
+  const weeks = Number(document.getElementById("compCalendarBreakWeeks")?.value);
   if (!seasonId) return;
-  if (!confirm("Insert 1-week break? Future months shift forward by 7 days.")) return;
+  if (weeks !== 1 && weeks !== 2) {
+    setStatus("compCalendarStatus", "Break must be 1 or 2 weeks.", false);
+    return;
+  }
+
+  const { data: months, error: loadError } = await supabase
+    .from("competition_season_calendar")
+    .select("gpsl_month, unlock_at, lock_at, sort_order")
+    .eq("season_id", seasonId)
+    .order("sort_order", { ascending: true });
+  if (loadError) {
+    setStatus("compCalendarStatus", "❌ " + loadError.message, false);
+    return;
+  }
+  const now = Date.now();
+  const live = (months || []).find((m) => {
+    const unlock = new Date(m.unlock_at).getTime();
+    const lock = new Date(m.lock_at).getTime();
+    return unlock <= now && now < lock;
+  });
+  const future = (months || []).filter((m) => new Date(m.unlock_at).getTime() > now);
+  if (!future.length) {
+    setStatus("compCalendarStatus", "No month left to move. The season is already in its last week.", false);
+    return;
+  }
+
+  const first = future[0];
+  const movedUnlock = new Date(new Date(first.unlock_at).getTime() + weeks * 7 * 24 * 60 * 60 * 1000);
+  const labelOf = (month, fallback) => {
+    const key = String(month?.gpsl_month || "");
+    return key ? key.charAt(0).toUpperCase() + key.slice(1) : fallback;
+  };
+  const liveLabel = labelOf(live, "The live month");
+  const nextLabel = labelOf(first, "The next month");
+  const pauseFrom = live ? formatUkDateTime(live.lock_at) : formatUkDateTime(first.unlock_at);
+  if (
+    !confirm(
+      `Insert a ${weeks}-week break?\n\n` +
+        `${liveLabel} stays as it is` +
+        (live ? ` and locks ${formatUkDateTime(live.lock_at)} UK` : "") +
+        `.\n` +
+        `${nextLabel} moves from ${formatUkDateTime(first.unlock_at)} UK to ${formatUkDateTime(movedUnlock)} UK.\n` +
+        `No matches from ${pauseFrom} UK until ${nextLabel} opens.\n\n` +
+        `The transfer window switch is not changed.\n` +
+        `End Month → Open next during the pause would cancel the break.`
+    )
+  ) {
+    return;
+  }
 
   setStatus("compCalendarStatus", "Inserting break…");
   const { data, error } = await supabase.rpc("competition_admin_insert_calendar_break", {
     p_season_id: seasonId,
-    p_weeks: 1,
+    p_weeks: weeks,
   });
   if (error) {
     setStatus("compCalendarStatus", "❌ " + error.message, false);
