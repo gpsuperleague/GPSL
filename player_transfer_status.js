@@ -19,7 +19,7 @@ import {
   isPesdbLegacyCard,
   playerBlockedFromTransferMarket,
   playerSellLockReason,
-} from "./player_contracts.js?v=20261014-ff-wage";
+} from "./player_contracts.js?v=20261130-half-label";
 import { playerSignedCurrentSeason } from "./player_season_transfer.js";
 import { loadCalendarStatus } from "./competition_calendar.js";
 import {

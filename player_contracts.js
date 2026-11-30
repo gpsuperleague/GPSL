@@ -87,12 +87,19 @@ export function contractYearsLabel(seasonsRemaining, endWindow = "summer") {
   if (n <= 0) return "Expired";
   if (String(endWindow).toLowerCase() === "january") {
     if (n === 1) return "Final half (ends Jan)";
-    // Stored 4 is a new 3-season January deal (one tick per summer, ends the
-    // following January). Printing (4 − 1)½ reads as 3½, past the 3-season maximum.
+    // Stored 4 is a new January signing. That January is the start of the
+    // deal, so the card stays at 3 until the next summer tick. Never print 3½.
     if (n >= 4) return "3 Seasons";
     return `${n - 1}½ Seasons`;
   }
-  if (n === 1) return "Final year";
+  // Summer deals tick the stored count once, at the summer rollover.
+  // From GPSL January the card shows the half already used.
+  const phase = phaseState();
+  if (phase.loaded && phase.secondHalf) {
+    if (n === 1) return "Final half";
+    return `${n - 1}½ Seasons`;
+  }
+  if (n === 1) return "1 Season";
   return `${n} Seasons`;
 }
 

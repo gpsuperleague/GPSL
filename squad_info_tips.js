@@ -4,10 +4,11 @@
 
 import {
   contractEndWindow,
+  getContractPhase,
   isContractFinalHalf,
   isContractFinalYear,
   isPesdbLegacyCard,
-} from "./player_contracts.js?v=20261014-ff-wage";
+} from "./player_contracts.js?v=20261130-half-label";
 import {
   isExpiryAuctionExempt,
   isOooOWageUpliftRenew,
@@ -190,12 +191,15 @@ export function squadContractTip(player, clubNation, oooPlayerId = null) {
   }
 
   if (Number.isFinite(n) && n === 2) {
+    const halfShown = getContractPhase().loaded && getContractPhase().secondHalf;
     return (
       (janDeal
         ? "January contract — about 1½ seasons left.\n\n" +
           "Sellable until the summer rollover. After that the final half (to GPSL January) locks sales and wage bids open.\n\n"
-        : "Two seasons remaining on this 3-season contract.\n\n" +
-          "Next season is the final year: still sellable until GPSL January, then the final half locks sales and wage bids open.\n\n") +
+        : halfShown
+          ? "1½ seasons left on the card. Next summer it shows 1, still sellable until GPSL January. That January is the final half: sales lock and wage bids open.\n\n"
+          : "Two seasons remaining on this 3-season contract.\n\n" +
+            "From GPSL January the card shows 1½. Next summer is the final year: still sellable until GPSL January, then the final half locks sales and wage bids open.\n\n") +
       wageNote
     );
   }
@@ -211,10 +215,13 @@ export function squadContractTip(player, clubNation, oooPlayerId = null) {
   }
 
   if (Number.isFinite(n) && n >= 3) {
+    const halfShown = getContractPhase().loaded && getContractPhase().secondHalf;
     return (
       (janDeal
         ? "January contract still running. It ends at GPSL January, not the summer rollover.\n\n"
-        : "Summer contract — 3 seasons, ending at the summer rollover.\n\n") +
+        : halfShown
+          ? "Summer contract — the card shows 2½ from GPSL January. It still ends at the summer rollover. Next summer the card shows 2.\n\n"
+          : "Summer contract — 3 seasons, ending at the summer rollover. From GPSL January the card shows 2½.\n\n") +
       "Half-season signing lock after joining (1st-half signing → sellable from GPSL January; 2nd-half signing → next summer), then you can list or sell (not legacy). Watch the countdown toward the final half.\n\n" +
       wageNote
     );

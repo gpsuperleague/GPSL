@@ -67,7 +67,7 @@ import {
   playerBlockedFromTransferMarket,
   SAME_SEASON_TRANSFER_MESSAGE,
   FINAL_YEAR_TRANSFER_MESSAGE,
-} from "./player_season_transfer.js?v=20261014-ff-wage";
+} from "./player_season_transfer.js?v=20261130-half-label";
 import {
   formatSquadContractCell,
   squadContractActionOptionsHtml,
@@ -80,7 +80,7 @@ import {
   signingSellLockBadgeHtml,
   nextTransferWindowPhase,
   playerPreviewListable,
-} from "./player_contracts.js?v=20261129-jan-3-seasons";
+} from "./player_contracts.js?v=20261130-half-label";
 import { loadCalendarStatus } from "./competition_calendar.js";
 import { formatWage, oooRenewUpliftPct } from "./wages.js";
 import {
@@ -166,7 +166,7 @@ import {
   SQUAD_TIPS,
   SQUAD_COLUMN_TIPS,
   squadContractTip,
-} from "./squad_info_tips.js?v=20261128-jan-plus3";
+} from "./squad_info_tips.js?v=20261130-half-label";
 
 window.supabase = supabase;
 

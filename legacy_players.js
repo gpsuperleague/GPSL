@@ -1,6 +1,6 @@
 import { initGlobal, supabase } from "./global.js";
 import { loadClubsMap, displayClubName } from "./clubs_lookup.js";
-import { contractYearsLabel } from "./player_contracts.js";
+import { contractYearsLabel } from "./player_contracts.js?v=20261130-half-label";
 import {
   playerThumbLinkHtml,
   playerNameLinkHtml,

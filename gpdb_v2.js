@@ -45,7 +45,7 @@ import {
   buildGpdbContractedBidCellHtml,
   formatForeignContractGpdbHtml,
 } from "./player_transfer_status.js?v=20261127-jan-window";
-import { isPesdbLegacyCard } from "./player_contracts.js?v=20261014-ff-wage";
+import { isPesdbLegacyCard } from "./player_contracts.js?v=20261130-half-label";
 import { installRangeSteppers } from "./range_filter_steppers.js?v=20260819-contract-steppers";
 import { initGpslInfoTips, tipAttrs } from "./gpsl_info_tips.js";
 import { GPDB_TIPS } from "./owner_page_tips.js?v=20261129-jan-3-seasons";
@@ -64,14 +64,15 @@ import {
   playerBlockedFromTransferMarket,
   SAME_SEASON_TRANSFER_MESSAGE,
   FINAL_YEAR_TRANSFER_MESSAGE,
-} from "./player_season_transfer.js?v=20261014-ff-wage";
+} from "./player_season_transfer.js?v=20261130-half-label";
 import {
   contractYearsLabel,
   isContractFinalYear,
   isContractFinalHalf,
+  loadContractPhase,
   playerSellLockReason,
   sellLockMessage,
-} from "./player_contracts.js?v=20261129-jan-3-seasons";
+} from "./player_contracts.js?v=20261130-half-label";
 import {
   confirmSquadRulesBeforeBid,
   squadRulesBidWarningLines,
@@ -1735,9 +1736,13 @@ document.addEventListener("DOMContentLoaded", () => {
       return `<span class="gpdb-status-fa">Free agent</span>`;
     }
     if (isContractFinalYear(player)) {
+      const years = contractYearsLabel(
+        player?.contract_seasons_remaining,
+        player?.contract_end_window
+      );
       return isContractFinalHalf(player)
-        ? `<span class="gpdb-status-final" title="Final half of contract — not sellable; wage bids on Expiring Contracts (standard players)">Final half</span>`
-        : `<span class="gpdb-status-final" title="Final contract year — still sellable until GPSL January, then wage bids open">Final year</span>`;
+        ? `<span class="gpdb-status-final" title="Final half of contract — not sellable; wage bids on Expiring Contracts (standard players)">${years}</span>`
+        : `<span class="gpdb-status-final" title="1 season left — still sellable until GPSL January, then wage bids open">${years}</span>`;
     }
     const years = contractYearsLabel(
       player?.contract_seasons_remaining,
@@ -4135,6 +4140,7 @@ document.addEventListener("DOMContentLoaded", () => {
     await loadDraftCreditsForOwner();
     await loadFreePickStatus();
     await refreshNationalSquadState();
+    await loadContractPhase(supabase);
     loadPage(1);
   }
 
