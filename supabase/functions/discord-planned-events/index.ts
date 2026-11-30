@@ -112,7 +112,8 @@ function windowFor(row: PlannedRow): { start: Date; end: Date } | null {
   return { start, end };
 }
 
-function imageKeyForKind(kind: string): string {
+function imageKeyForKind(kind: string, title = ""): string {
+  if (kind === "limited_draft" && /january/i.test(title)) return "kind_limited_draft_january";
   const known = new Set([
     "player_draft",
     "limited_draft",
@@ -344,7 +345,7 @@ async function syncOne(
   const name = clip(current.title || "GPSL event", 100) || "GPSL event";
   const description = clip(current.detail || "On the GPSL site.", 1000);
   const location = locationFor(current.link_href, current.kind);
-  const imageKey = imageKeyForKind(current.kind);
+  const imageKey = imageKeyForKind(current.kind, current.title || "");
   const hash = await contentHash([
     name,
     description,
