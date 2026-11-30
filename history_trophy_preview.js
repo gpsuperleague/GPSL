@@ -3,7 +3,7 @@ import {
   renderTrophyCabinet,
   bindTrophyCabinet,
   TROPHY_CABINET_PREVIEW_SCENARIOS,
-} from "./history_trophies.js?v=20261129-championship2";
+} from "./history_trophies.js?v=20261130-championship3";
 
 function esc(text) {
   return String(text ?? "")

@@ -81,7 +81,7 @@ let gpslSportModulePromise = null;
 
 function getGpslSportModule() {
   if (!gpslSportModulePromise) {
-    gpslSportModulePromise = import(`./gpsl_sport.js?v=${GLOBAL_JS_VERSION}-natter-format`);
+    gpslSportModulePromise = import(`./gpsl_sport.js?v=${GLOBAL_JS_VERSION}-championship3`);
   }
   return gpslSportModulePromise;
 }
@@ -188,7 +188,7 @@ function renderNavGpslSportButton() {
   const v = GLOBAL_JS_VERSION;
   return (
     `<button type="button" id="gpslSportNavBtn" class="nav-shortcut nav-gpsl-sport" hidden ` +
-    `onclick="(async(e)=>{e.preventDefault();e.stopPropagation();try{if(window.__openGpslSport){await window.__openGpslSport(e);return}const m=await import('./gpsl_sport.js?v=${v}-natter-format');await m.openGpslSport(window.supabase)}catch(err){console.error(err);alert('GPSL Sport failed to open. Hard-refresh (Ctrl+F5).')}})(event)" ` +
+    `onclick="(async(e)=>{e.preventDefault();e.stopPropagation();try{if(window.__openGpslSport){await window.__openGpslSport(e);return}const m=await import('./gpsl_sport.js?v=${v}-championship3');await m.openGpslSport(window.supabase)}catch(err){console.error(err);alert('GPSL Sport failed to open. Hard-refresh (Ctrl+F5).')}})(event)" ` +
     `title="GPSL Sport" aria-label="GPSL Sport newspaper">` +
     `<span class="nav-gpsl-sport-icon" aria-hidden="true">📰</span>` +
     `<span class="nav-gpsl-sport-label">GPSL Sport</span>` +
