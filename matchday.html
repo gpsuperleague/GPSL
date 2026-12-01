@@ -344,7 +344,27 @@
     .md-rules-fold-body .rules-card { padding: 8px 10px; }
     .md-rules-fold-body .rules-card h3 { margin-bottom: 4px; }
     .md-rules-fold-body .rules-card li { margin-bottom: 3px; font-size: 12px; }
+    html.md-open-submit .squad-panel-wrap { display: none; }
+    html.md-open-submit .submit-panel-wrap { display: block; }
+    html.md-open-submit .matchday-tabs button[data-tab="squad"] {
+      background: #222;
+      border-color: #444;
+      color: #ddd;
+    }
+    html.md-open-submit .matchday-tabs button[data-tab="submit"] {
+      background: #333;
+      border-color: var(--gpsl-accent, #ff9900);
+      color: var(--gpsl-accent, #ff9900);
+    }
   </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      var squad = p.get("select_squad") === "1" || p.get("fix_checkin_squad") === "1";
+      var result = !squad && (p.get("fixture") || p.get("confirm"));
+      if (result) document.documentElement.classList.add("md-open-submit");
+    })();
+  </script>
 </head>
 <body>
   <div id="nav"></div>
@@ -386,7 +406,13 @@
     <div class="panel submit-panel-wrap hidden" id="submitPanel">
       <h2 class="gpsl-has-tip" data-gpsl-tip="Pick a scheduled or awaiting-confirm fixture. Enter score (cup may need ET / pens). Required: exactly 11 Started, 0–5 Subbed on, goals and assists for those who played (G total ≤ team score; shortfall = opponent OGs). Rating and POTM optional — Started/Subbed defaults to 3.0 (0–10 in 0.5 steps)." tabindex="0">Submit result</h2>
       <div id="matchdayConsoleMount"></div>
-      <div class="info-box" id="matchdayConsoleRules" style="margin:0 0 14px;max-width:none;padding:12px 14px;" aria-label="Match console rules"></div>
+      <details class="md-rules-fold">
+        <summary>
+          <span class="md-rules-fold-title">Display checks</span>
+          <span class="md-rules-fold-hint">10-minute match, injuries off, 5 subs. Cups change extra time and penalties.</span>
+        </summary>
+        <div id="matchdayConsoleRules" class="md-rules-fold-body" aria-label="Match console rules"></div>
+      </details>
       <p class="meta" style="margin-top:0;">
         Pick a fixture: <b>CONFIRM RESULT</b> = opponent already submitted (enter your stats, then confirm).
         <b>edit stats (one-time)</b> = result already confirmed — amend your stats only, not a confirm step.
@@ -547,6 +573,6 @@
       <div id="submitStatus"></div>
     </div>
   </div>
-  <script type="module" src="matchday.js?v=20261201-rules-fold"></script>
+  <script type="module" src="matchday.js?v=20261201-result-fold"></script>
 </body>
 </html>

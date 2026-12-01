@@ -2060,10 +2060,10 @@ async function renderNextFixtureSquadCheck() {
 
 function initSquadPanel() {
   renderMatchdaySquadRules();
-  renderRulesPanel(
-    document.getElementById("matchdayConsoleRules"),
-    getMatchdayConsoleRulesCards()
-  );
+  const consoleRules = getMatchdayConsoleRulesCards();
+  renderRulesPanel(document.getElementById("matchdayConsoleRules"), {
+    cards: consoleRules.cards,
+  });
   refreshMatchdayConsoleMount();
   const root = document.getElementById("matchdaySquadRoot");
   if (!root) return;
@@ -2113,6 +2113,7 @@ function refreshMatchdayConsoleMount() {
 }
 
 function setMatchdayTab(tab) {
+  document.documentElement.classList.remove("md-open-submit");
   const squadPanel = document.getElementById("squadPanel");
   const submitPanel = document.getElementById("submitPanel");
   document.querySelectorAll(".matchday-tabs button").forEach((btn) => {
