@@ -1853,7 +1853,18 @@ function syncStatsSquadToSelectedFixture() {
   applyMatchdaySquadFilter();
 }
 
+function fixtureIsCatchUp(fixture) {
+  return fixture?.is_catch_up === true;
+}
+
 function applyMatchdaySquadFilter() {
+  const fixture = statsEditMode?.fixture || selectedFixture();
+  // Catch-up is played now, with the squad they have now. January signings
+  // were not at the club in the original month, and sold players are gone.
+  if (fixtureIsCatchUp(fixture)) {
+    squadPlayers = [...allSquadPlayers];
+    return;
+  }
   const ids = getSquadPlayerIds(matchdaySquadRows);
   if (!ids?.size) {
     squadPlayers = [...allSquadPlayers];
@@ -2900,6 +2911,12 @@ function updateSquadTargetChrome() {
   if (!id) {
     hint.textContent =
       "This lineup is used for every match that does not have its own saved lineup. Pick a match to plan around who is injured or suspended for that fixture.";
+    return;
+  }
+  const targetFx = upcomingFixtures.find((f) => String(f.id) === String(id));
+  if (fixtureIsCatchUp(targetFx)) {
+    hint.textContent =
+      "Catch-up. The players you have now can play this, including anyone signed in January. Save for this match. Players who have already left do not count.";
     return;
   }
   if (hasOverride) {
