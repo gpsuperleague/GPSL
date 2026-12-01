@@ -20,9 +20,9 @@ let sportArchive = [];
 let sportRefreshError = null;
 
 const TROPHY_IMAGES = {
-  championship: "images/trophies/championship.png?v=20261130-championship3",
-  championship_a: "images/trophies/championship.png?v=20261130-championship3",
-  championship_b: "images/trophies/championship.png?v=20261130-championship3",
+  championship: "images/trophies/championship.png?v=20261201-championship4",
+  championship_a: "images/trophies/championship.png?v=20261201-championship4",
+  championship_b: "images/trophies/championship.png?v=20261201-championship4",
   superleague: "images/trophies/superleague.png?v=20261129-superleague",
   super8: "images/trophies/super8.png?v=20261129-super8-base",
   plate: "images/trophies/plate.png?v=20261129-plate",

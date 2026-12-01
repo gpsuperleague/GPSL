@@ -1,6 +1,6 @@
 /** Trophy cabinet — three shelves, eleven places each, overflow in the store room. */
 
-import { TROPHY_IMAGES } from "./trophy_assets.js?v=20261130-championship3";
+import { TROPHY_IMAGES } from "./trophy_assets.js?v=20261201-championship4";
 import { formatSeasonStripLabel } from "./season_transfer_schedule.js";
 
 export const CABINET_SHELF_COUNT = 3;
