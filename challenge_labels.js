@@ -119,7 +119,7 @@ export function challengeStatDescription(statType, targetValue, statParam = null
     case "player_hattrick_matchday": {
       const md = String(statParam ?? "").replace(/[^0-9]/g, "") || "1";
       const when = md === "1" ? "on opening day (matchday 1)" : `on matchday ${md}`;
-      return `One of your players to score a hat-trick ${when}`;
+      return `One of your players to score a hat-trick ${when}. If that opponent has no owner, it moves to your next league matchday, and keeps moving while the opponent is vacant`;
     }
     case "transfer_sign_nation": {
       const nation = String(statParam || "").trim().toUpperCase() || "the chosen nation";
