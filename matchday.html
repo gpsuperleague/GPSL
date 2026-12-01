@@ -299,6 +299,51 @@
     .squad-target-bar label { font-weight:600; }
     .squad-target-bar select { min-width:min(100%, 560px); flex:1; background:#1a1a1a; color:#eee; border:1px solid #555; border-radius:4px; padding:7px 8px; }
     #squadTargetHint { flex-basis:100%; margin:0; color:#bbb; font-size:13px; line-height:1.4; }
+    .md-rules-fold {
+      margin: 0 0 12px;
+      border: 1px solid #333;
+      border-radius: 6px;
+      background: #141414;
+    }
+    .md-rules-fold > summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px 12px;
+      padding: 8px 12px 8px 28px;
+      cursor: pointer;
+      list-style: none;
+      position: relative;
+    }
+    .md-rules-fold > summary::-webkit-details-marker { display: none; }
+    .md-rules-fold > summary::before {
+      content: "";
+      position: absolute;
+      left: 12px;
+      top: 13px;
+      border: 5px solid transparent;
+      border-left-color: #ffcc66;
+    }
+    .md-rules-fold[open] > summary::before {
+      top: 16px;
+      left: 10px;
+      border-left-color: transparent;
+      border-top-color: #ffcc66;
+    }
+    .md-rules-fold-title {
+      color: #ffcc66;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .md-rules-fold-hint {
+      color: #999;
+      font-size: 12px;
+      font-weight: 400;
+    }
+    .md-rules-fold-body { padding: 0 10px 10px; }
+    .md-rules-fold-body .rules-card { padding: 8px 10px; }
+    .md-rules-fold-body .rules-card h3 { margin-bottom: 4px; }
+    .md-rules-fold-body .rules-card li { margin-bottom: 3px; font-size: 12px; }
   </style>
 </head>
 <body>
@@ -327,33 +372,13 @@
         <button type="button" class="button secondary" id="squadUseDefaultBtn" hidden>Use default for this match</button>
         <p id="squadTargetHint">This lineup is used for every match that does not have its own saved lineup.</p>
       </div>
-      <div class="info-box" id="matchdaySquadRules" style="margin:0 0 14px;max-width:none;padding:12px 14px;" aria-label="Matchday squad help">
-        <div class="rules-grid">
-          <section class="rules-card">
-            <h3>Build the 23</h3>
-            <ul>
-              <li>Drag player cards onto the pitch (<b>11 starters</b>) and bench (<b>12 subs</b>).</li>
-              <li>Players must be from your <b>club squad</b>. The default 23 is used unless you save a lineup for one match.</li>
-            </ul>
-          </section>
-          <section class="rules-card">
-            <h3>Squad selection</h3>
-            <ul>
-              <li><b>No injured</b> or <b>suspended</b> players.</li>
-              <li>At least <b>1 GK in the starting XI</b>.</li>
-            </ul>
-          </section>
-          <section class="rules-card">
-            <h3>Formations</h3>
-            <ul>
-              <li>Dropdown presets only — <b>Apply Formation</b>. No free marker drag.</li>
-              <li>Role changes only where allowed. Mirror LB↔RB, LWF↔RWF, LMF↔RMF.</li>
-              <li>No CF/CF/SS, CF/SS/SS, or SS/SS/SS (CF + SS ≤ 2).</li>
-              <li>No more than <b>2 DMFs</b> and <b>2 AMFs</b> on the pitch.</li>
-            </ul>
-          </section>
-        </div>
-      </div>
+      <details class="md-rules-fold" id="matchdaySquadRules">
+        <summary>
+          <span class="md-rules-fold-title">Squad rules</span>
+          <span class="md-rules-fold-hint">11 starters, 12 subs. One lineup until you change it. Checked at check-in.</span>
+        </summary>
+        <div id="matchdaySquadRulesBody" class="md-rules-fold-body"></div>
+      </details>
       <div id="matchdaySquadRoot"></div>
       <div id="squadPanelStatus" class="stats-hint" style="margin-top:10px;"></div>
     </div>
@@ -522,6 +547,6 @@
       <div id="submitStatus"></div>
     </div>
   </div>
-  <script type="module" src="matchday.js?v=20261201-catchup-squad"></script>
+  <script type="module" src="matchday.js?v=20261201-rules-fold"></script>
 </body>
 </html>

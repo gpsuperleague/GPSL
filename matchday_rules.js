@@ -60,6 +60,7 @@ export function getMatchdaySquadRules() {
 export function renderMatchdaySquadRules(rootEl) {
   const root =
     rootEl ||
+    document.getElementById("matchdaySquadRulesBody") ||
     document.getElementById("matchdaySquadRules");
   renderRulesPanel(root, getMatchdaySquadRules());
 }
