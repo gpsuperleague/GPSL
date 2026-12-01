@@ -27,7 +27,7 @@ import {
   fixtureStadiumLabelStackedHtml,
 } from "./competition_conditions.js?v=20261029-cond-icons";
 import { matchdaySeasonDecorHtml } from "./matchday_season_decor.js?v=20261030-intl";
-import { attachFixtureChallengeHints } from "./fixture_challenge_hints.js?v=20261201-challenge-hover";
+import { attachFixtureChallengeHints } from "./fixture_challenge_hints.js?v=20261201-challenge-empty";
 import {
   loadCalendarStatus,
   loadSeasonCalendarMonths,

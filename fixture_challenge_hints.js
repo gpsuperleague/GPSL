@@ -19,19 +19,16 @@ export async function attachFixtureChallengeHints(root) {
     return;
   }
 
+  const none = "No available challenges against this fixture";
   const byId = new Map();
   for (const row of Array.isArray(data) ? data : []) {
     const lines = Array.isArray(row.lines) ? row.lines.filter(Boolean) : [];
-    if (lines.length) byId.set(String(row.fixture_id), lines.join("\n"));
+    byId.set(String(row.fixture_id), lines.length ? lines.join("\n") : none);
   }
 
   for (const host of hosts) {
-    const tip = byId.get(String(host.dataset.fixtureId));
+    const tip = byId.get(String(host.dataset.fixtureId)) || none;
     let badge = host.querySelector(":scope > .fixture-challenge-hint");
-    if (!tip) {
-      badge?.remove();
-      continue;
-    }
     if (!badge) {
       badge = document.createElement("span");
       badge.className = "fixture-challenge-hint gpsl-has-tip";

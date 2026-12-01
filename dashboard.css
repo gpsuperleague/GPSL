@@ -52,30 +52,54 @@ a.high-bid-link:hover {
   text-decoration: underline;
 }
 /* Plain text links in copy (skip buttons / nav chrome that set their own color) */
-p a:link,
-p a:visited,
-li a:link,
-li a:visited,
-td a:link,
-td a:visited,
-th a:link,
-th a:visited,
-.meta a:link,
-.meta a:visited,
-.info-box a:link,
-.info-box a:visited,
-.rules-notice-body a:link,
-.rules-notice-body a:visited {
+p a:link:not(.btn-result):not(.btn-link):not(.button),
+p a:visited:not(.btn-result):not(.btn-link):not(.button),
+li a:link:not(.btn-result):not(.btn-link):not(.button),
+li a:visited:not(.btn-result):not(.btn-link):not(.button),
+td a:link:not(.btn-result):not(.btn-link):not(.button),
+td a:visited:not(.btn-result):not(.btn-link):not(.button),
+th a:link:not(.btn-result):not(.btn-link):not(.button),
+th a:visited:not(.btn-result):not(.btn-link):not(.button),
+.meta a:link:not(.btn-result):not(.btn-link):not(.button),
+.meta a:visited:not(.btn-result):not(.btn-link):not(.button),
+.info-box a:link:not(.btn-result):not(.btn-link):not(.button),
+.info-box a:visited:not(.btn-result):not(.btn-link):not(.button),
+.rules-notice-body a:link:not(.btn-result):not(.btn-link):not(.button),
+.rules-notice-body a:visited:not(.btn-result):not(.btn-link):not(.button) {
   color: var(--gpsl-accent, #ff9900);
 }
-p a:hover,
-li a:hover,
-td a:hover,
-th a:hover,
-.meta a:hover,
-.info-box a:hover,
-.rules-notice-body a:hover {
+p a:hover:not(.btn-result):not(.btn-link):not(.button),
+li a:hover:not(.btn-result):not(.btn-link):not(.button),
+td a:hover:not(.btn-result):not(.btn-link):not(.button),
+th a:hover:not(.btn-result):not(.btn-link):not(.button),
+.meta a:hover:not(.btn-result):not(.btn-link):not(.button),
+.info-box a:hover:not(.btn-result):not(.btn-link):not(.button),
+.rules-notice-body a:hover:not(.btn-result):not(.btn-link):not(.button) {
   color: var(--gpsl-accent-hover, #ffcc66);
+}
+a.btn-result:link,
+a.btn-result:visited,
+a.btn-result:hover,
+a.btn-result:active {
+  color: #111;
+  text-decoration: none;
+}
+a.btn-result.secondary:link,
+a.btn-result.secondary:visited,
+a.btn-result.secondary:hover,
+a.btn-result.secondary:active,
+a.btn-link.secondary:link,
+a.btn-link.secondary:visited,
+a.btn-link.secondary:hover,
+a.btn-link.secondary:active {
+  color: #eee;
+}
+a.btn-link:link,
+a.btn-link:visited,
+a.btn-link:hover,
+a.btn-link:active {
+  color: #111;
+  text-decoration: none;
 }
 
 /*

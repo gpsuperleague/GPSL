@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Club Fixtures — GPSL</title>
-  <link rel="stylesheet" href="dashboard.css?v=20261020-absent-away">
+  <link rel="stylesheet" href="dashboard.css?v=20261201-kickoff-label">
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
   <link rel="stylesheet" href="gpsl_info_tips.css?v=20260915-myclub-tips">
   <link rel="stylesheet" href="match_report.css?v=20260918-match-centre">
@@ -189,7 +189,15 @@
       background:var(--gpsl-accent, #ff9900); color:#111; border-radius:4px; font-weight:bold;
       text-decoration:none;
     }
+    a.btn-link:link,
+    a.btn-link:visited,
+    a.btn-link:hover,
+    a.btn-link:active { color:#111; text-decoration:none; }
     .btn-link.secondary { background:#444; color:#eee; }
+    a.btn-link.secondary:link,
+    a.btn-link.secondary:visited,
+    a.btn-link.secondary:hover,
+    a.btn-link.secondary:active { color:#eee; }
     .cal-toolbar { margin:0 0 14px; }
     .fixture-actions .cal-ics-btn,
     .fixture-actions .btn-link { margin:2px 4px 2px 0; }
@@ -226,6 +234,6 @@
     <div class="toolbar" id="clubFixtureFilters"></div>
     <div id="clubFixturesRoot"><p class="empty">Loading…</p></div>
   </div>
-  <script type="module" src="club_fixtures.js?v=20261201-challenge-hover"></script>
+  <script type="module" src="club_fixtures.js?v=20261201-challenge-empty"></script>
 </body>
 </html>
