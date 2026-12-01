@@ -7,8 +7,16 @@ import { supabase } from "./supabase_client.js";
 
 export async function attachFixtureChallengeHints(root) {
   if (!root) return;
+  const playedIds = new Set(
+    [...root.querySelectorAll("[data-fixture-played]")].map((el) => String(el.dataset.fixtureId))
+  );
   const hosts = [...root.querySelectorAll("[data-fixture-id]")];
-  const ids = [...new Set(hosts.map((el) => Number(el.dataset.fixtureId)).filter((id) => id > 0))];
+  for (const host of hosts) {
+    if (!playedIds.has(String(host.dataset.fixtureId))) continue;
+    host.querySelector(":scope > .fixture-challenge-hint")?.remove();
+  }
+  const liveHosts = hosts.filter((el) => !playedIds.has(String(el.dataset.fixtureId)));
+  const ids = [...new Set(liveHosts.map((el) => Number(el.dataset.fixtureId)).filter((id) => id > 0))];
   if (!ids.length) return;
 
   const { data, error } = await supabase.rpc("competition_fixture_challenge_hints", {
@@ -26,7 +34,7 @@ export async function attachFixtureChallengeHints(root) {
     byId.set(String(row.fixture_id), lines.length ? lines.join("\n") : none);
   }
 
-  for (const host of hosts) {
+  for (const host of liveHosts) {
     const tip = byId.get(String(host.dataset.fixtureId)) || none;
     let badge = host.querySelector(":scope > .fixture-challenge-hint");
     if (!badge) {

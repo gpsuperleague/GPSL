@@ -35,7 +35,7 @@ import {
 } from "./competition_conditions.js?v=20261029-cond-icons";
 import { matchdaySeasonDecorHtml } from "./matchday_season_decor.js?v=20261030-intl";
 import { loadHolidayPlayContext } from "./owner_holidays.js";
-import { attachFixtureChallengeHints } from "./fixture_challenge_hints.js?v=20261201-challenge-empty";
+import { attachFixtureChallengeHints } from "./fixture_challenge_hints.js?v=20261201-challenge-played";
 import {
   scheduleActionLabel,
   formatKickoff,
@@ -443,7 +443,7 @@ function fixtureRowHtml(fixture) {
       : "";
   return `
     <td>${clubWithOwnerHtml(fixture.home_club_name, fixture.home_club_short_name, "block")}${matchCentreButtonHtml(fixture)}</td>
-    <td class="score"><span data-fixture-id="${fixture.id}"></span>${tvFixtureBadgeHtml(fixture.id)}${formatFixtureScore(fixture, myClub)}${matchVideoTicksHtml(matchVideoMap.get(String(fixture.id)), {
+    <td class="score"><span data-fixture-id="${fixture.id}"${fixture.status === "played" ? " data-fixture-played" : ""}></span>${tvFixtureBadgeHtml(fixture.id)}${formatFixtureScore(fixture, myClub)}${matchVideoTicksHtml(matchVideoMap.get(String(fixture.id)), {
       fixtureId: fixture.id,
       fixture,
       myClubShort: myClub.short,
