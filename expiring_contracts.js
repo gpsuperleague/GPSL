@@ -1,4 +1,10 @@
-import { initGlobal, supabase } from "./global.js";
+import {
+  initGlobal,
+  supabase,
+  loadGlobalSettings,
+  TRANSFER_LISTING_CUTOFF_MESSAGE,
+  transferNewListingCutoffActive,
+} from "./global.js?v=20261202-listing-cutoff";
 import { initGpslInfoTips } from "./gpsl_info_tips.js";
 import { loadClubsMap, displayClubName } from "./clubs_lookup.js";
 import {
@@ -1008,6 +1014,12 @@ async function submitTransferOffer() {
     return;
   }
 
+  const settings = await loadGlobalSettings();
+  if (transferNewListingCutoffActive(new Date(), settings?.transferWindowOpen === true)) {
+    if (errEl) errEl.textContent = TRANSFER_LISTING_CUTOFF_MESSAGE;
+    return;
+  }
+
   const sellerShort = String(transferTarget.holding_club || "").trim();
   const konamiId = String(transferTarget.player_id).trim();
   const { error } = await supabase.from("Player_Transfer_Bids").insert({
@@ -1027,9 +1039,11 @@ async function submitTransferOffer() {
     if (errEl) {
       errEl.textContent = msg.includes("already under review")
         ? "An offer is already under review for this player."
-        : msg.includes("transfer window") || msg.includes("Transfer window")
-          ? "Transfer window is closed."
-          : msg || "Failed to submit offer.";
+          : msg.includes("7pm Wednesday")
+            ? msg
+            : msg.includes("transfer window") || msg.includes("Transfer window")
+              ? "Transfer window is closed."
+              : msg || "Failed to submit offer.";
     }
     console.error(error);
     return;

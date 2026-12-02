@@ -3,11 +3,13 @@
 import { fullClubName } from "./clubs_lookup.js";
 import {
   computeStandardListingEndTime,
+  TRANSFER_LISTING_CUTOFF_MESSAGE,
+  transferNewListingCutoffActive,
   initGlobal,
   refreshNavClubListingState,
   refreshNavListingIndicators,
   supabase,
-} from "./global.js?v=20261111-discipline";
+} from "./global.js?v=20261202-listing-cutoff";
 import {
   loadPlayerSeasonStatsForSquad,
   statsMapByPlayerId,
@@ -3557,6 +3559,10 @@ async function listPlayerNewOwner(playerId) {
     alert("No first-season slots remaining (maximum 3 release or transfer list actions).");
     return;
   }
+  if (transferNewListingCutoffActive(new Date(), transferWindowOpen)) {
+    alert(TRANSFER_LISTING_CUTOFF_MESSAGE);
+    return;
+  }
   const blockedReason = newOwnerListBlockedReason(player);
   if (blockedReason) {
     alert(
@@ -3952,6 +3958,15 @@ async function validateAndCreateListing() {
     return;
   }
 
+  if (
+    !asPreview &&
+    transferNewListingCutoffActive(new Date(), transferWindowOpen)
+  ) {
+    document.getElementById("reserveError").textContent =
+      TRANSFER_LISTING_CUTOFF_MESSAGE;
+    return;
+  }
+
   const playerId = String(selectedPlayerForListing.Konami_ID);
   const deferUntilWindow = asPreview || !transferWindowOpen;
   const now = new Date().toISOString();
@@ -4012,7 +4027,9 @@ async function validateAndCreateListing() {
             msg.includes("one-season lock") ||
             msg.includes("half-season signing lock")
           ? msg
-          : "Failed to create listing. Please try again.";
+          : msg.includes("7pm Wednesday")
+            ? msg
+            : "Failed to create listing. Please try again.";
     return;
   }
 

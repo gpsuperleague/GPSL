@@ -833,6 +833,26 @@ export function computeStandardListingEndTime(fromInstant = new Date()) {
   return minEndInstant.getTime() > next19Uk.getTime() ? minEndInstant : next19Uk;
 }
 
+/**
+ * This January window only. From 19:00 UK on Wed 2 Dec 2026 until the
+ * window is closed (safety end 19:00 UK Wed 10 Dec). New transfer-market
+ * listings and direct bids are refused. Rooms already running stay up.
+ */
+const TRANSFER_LISTING_CUTOFF_FROM = ukLocalToInstant(2026, 11, 2, 19, 0, 0);
+const TRANSFER_LISTING_CUTOFF_UNTIL = ukLocalToInstant(2026, 11, 10, 19, 0, 0);
+
+export const TRANSFER_LISTING_CUTOFF_MESSAGE =
+  "New transfer listings and direct bids closed at 7pm Wednesday. Auctions already on the market still finish at 7pm Thursday.";
+
+export function transferNewListingCutoffActive(now = new Date(), windowOpen = true) {
+  if (windowOpen === false) return false;
+  const t = now instanceof Date ? now.getTime() : new Date(now).getTime();
+  return (
+    t >= TRANSFER_LISTING_CUTOFF_FROM.getTime() &&
+    t < TRANSFER_LISTING_CUTOFF_UNTIL.getTime()
+  );
+}
+
 // ------------------------------------------------------------
 // PHASE ENGINE — THE HEART OF THE SYSTEM
 // ------------------------------------------------------------

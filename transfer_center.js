@@ -9,7 +9,13 @@
 import { supabase } from "./supabase_client.js";
 import { formatMoney } from "./competition.js";
 import { listingRemovalNoteText } from "./player_transfer_status.js?v=20261128-listing-remove";
-import { initGlobal, computeStandardListingEndTime, loadGlobalSettings } from "./global.js";
+import {
+  initGlobal,
+  computeStandardListingEndTime,
+  loadGlobalSettings,
+  TRANSFER_LISTING_CUTOFF_MESSAGE,
+  transferNewListingCutoffActive,
+} from "./global.js?v=20261202-listing-cutoff";
 import { initGpslInfoTips } from "./gpsl_info_tips.js";
 import { getUKNow, isDraftAuctionEnded } from "./draft_engine.js";
 import {
@@ -802,6 +808,12 @@ async function lowerListingReserve(listingId, playerName, currentReserve, shortN
 }
 
 async function extendListing(listingId, shortName) {
+  const settings = await loadGlobalSettings();
+  if (transferNewListingCutoffActive(new Date(), settings?.transferWindowOpen === true)) {
+    alert(TRANSFER_LISTING_CUTOFF_MESSAGE);
+    return;
+  }
+
   const newEnd = computeStandardListingEndTime();
 
   const newEndIso = newEnd.toISOString();
@@ -1701,6 +1713,12 @@ function setupListPlayerModal(shortName) {
     }
 
     const settings = await loadGlobalSettings();
+    if (transferNewListingCutoffActive(new Date(), settings?.transferWindowOpen === true)) {
+      document.getElementById("reserveError").textContent =
+        TRANSFER_LISTING_CUTOFF_MESSAGE;
+      return;
+    }
+
     const deferUntilWindow = settings?.transferWindowOpen !== true;
     const now = new Date();
     const endTime = deferUntilWindow ? null : computeStandardListingEndTime();

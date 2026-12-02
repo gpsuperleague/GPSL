@@ -9,7 +9,9 @@ import {
   getUKWallClockParts,
   ukLocalToInstant,
   isValidDate,
-} from "./global.js";
+  TRANSFER_LISTING_CUTOFF_MESSAGE,
+  transferNewListingCutoffActive,
+} from "./global.js?v=20261202-listing-cutoff";
 
 import { formatMoney } from "./competition.js";
 import { loadWagePercentages, wageFromMarketValue } from "./wages.js";
@@ -3134,6 +3136,14 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    if (
+      sellerClub &&
+      transferNewListingCutoffActive(new Date(), GLOBAL_SETTINGS.transferWindowOpen)
+    ) {
+      errorBox.textContent = TRANSFER_LISTING_CUTOFF_MESSAGE;
+      return;
+    }
+
     if (sellerClub && playerBlockedFromTransferMarket(
       CURRENT_OFFER_PLAYER,
       TRANSFER_STATUS_STATE?.currentSeasonLabel
@@ -3214,7 +3224,9 @@ document.addEventListener("DOMContentLoaded", () => {
         ? SAME_SEASON_TRANSFER_MESSAGE
         : msg.includes("already under review")
           ? "An offer is already under review for this player."
-          : "Failed to submit offer.";
+          : msg.includes("7pm Wednesday")
+            ? msg
+            : "Failed to submit offer.";
       console.error(error);
       return;
     }
