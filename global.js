@@ -1438,7 +1438,7 @@ async function getOwnerClubShort(userFromCaller = null) {
 
 /** Single shared Club Wire module instance (nav badge + dashboard card share one poll). */
 export function loadClubWire() {
-  return import("./club_wire.js?v=20261114-result-video");
+  return import("./club_wire.js?v=20261202-direct-offer");
 }
 
 /** Update nav inbox badge after mark-read (no full nav rebuild). */

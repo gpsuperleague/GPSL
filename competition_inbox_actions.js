@@ -11,6 +11,7 @@ export const INBOX_ACTION_DEFAULTS = {
   transfer_signed: { label: "Squad", href: "squad.html" },
   transfer_sold: { label: "Finances", href: "finances.html" },
   transfer_upcoming: { label: "Transfer Centre", href: "transfer_center.html" },
+  direct_offer_received: { label: "Review offer", href: "transfer_center.html#seller-review" },
   draft_scheduled: { label: "Draft auction", href: "draftauction.html" },
   fine_applied: { label: "Finances", href: "finances.html" },
   admin_cash_injection: { label: "Finances", href: "finances.html" },

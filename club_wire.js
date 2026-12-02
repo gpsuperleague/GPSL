@@ -281,6 +281,8 @@ function itemText(it) {
   switch (it.kind) {
     case "outbid":
       return `${who} — ${by} now leads${amt ? ` at ${amt}` : ""}`;
+    case "offer_received":
+      return `${by || "A club"} offered ${amt || "a fee"} for ${who} — 24h to accept or reject`;
     case "offer_accepted":
       return `${by} accepted your ${amt} offer for ${who} — it's now a 24h listing`;
     case "offer_rejected":
@@ -320,9 +322,9 @@ function actionHtml(it) {
   if (!it.href) return "";
   let label = "View →";
   if (it.kind === "outbid") label = "Rebid →";
-  else if (it.kind === "review_needed") label = "Review →";
+  else if (it.kind === "review_needed" || it.kind === "offer_received") label = "Review →";
   const cls =
-    it.kind === "outbid" || it.kind === "review_needed"
+    it.kind === "outbid" || it.kind === "review_needed" || it.kind === "offer_received"
       ? "cw-go"
       : "cw-go cw-go--plain";
   return `<a class="${cls}" href="${esc(it.href)}">${label}</a>`;
