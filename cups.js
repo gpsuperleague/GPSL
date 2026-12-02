@@ -15,6 +15,8 @@ import {
   cupRoundTieCount,
   cupTwoLegAggregate,
   isTwoLegCupQuarterFinal,
+  cupPendingWinner,
+  cupResultPending,
   formatCupScoreLines,
   formatCupMatchFinance,
   formatMoney,
@@ -22,7 +24,7 @@ import {
   canSubmitResult,
   needsInboxConfirm,
   deferredResultNote,
-} from "./competition.js";
+} from "./competition.js?v=20261202-cup-entered";
 import {
   loadCalendarStatus,
   loadSeasonCalendarMonths,
@@ -420,7 +422,8 @@ function renderLegPane(leg, extras, opts) {
   const home = leg.home_club_name || leg.home_club_short_name || "TBD";
   const away = leg.away_club_name || leg.away_club_short_name || "TBD";
   const played = leg.fixture_status === "played";
-  const scoreLines = played ? formatCupScoreLines(leg, extras) : null;
+  const pending = cupResultPending(leg, extras);
+  const scoreLines = played || pending ? formatCupScoreLines(leg, extras) : null;
   const finance = played ? formatCupMatchFinance(leg, extras) : [];
   const conditions =
     leg.fixture_id && (leg.weather || leg.pitch_condition || leg.kit_season)
@@ -441,7 +444,7 @@ function renderLegPane(leg, extras, opts) {
   }
 
   return `
-    <div class="leg-pane ${isMyMatch(leg) ? "my-club" : ""} ${played ? "played" : ""}">
+    <div class="leg-pane ${isMyMatch(leg) ? "my-club" : ""} ${played ? "played" : ""} ${pending ? "played" : ""}">
       <div class="leg-label">${escapeHtml(opts.legLabel)}</div>
       <div class="leg-teams">${cupSideHtml(home, leg.home_club_short_name)}<span class="vs">vs</span>${cupSideHtml(away, leg.away_club_short_name)}${f ? matchCentreButtonHtml(f) : ""}</div>
       ${renderVenueHtml(leg)}
@@ -519,11 +522,14 @@ function renderMatchCard(m, extras, roundNo) {
   const homeShort = m.home_club_short_name || null;
   const awayShort = r1Bye ? null : m.away_club_short_name || null;
   const played = m.fixture_status === "played";
-  const scoreLines = played ? formatCupScoreLines(m, extras) : null;
+  const pending = cupResultPending(m, extras);
+  const scoreLines = played || pending ? formatCupScoreLines(m, extras) : null;
   const finance = played ? formatCupMatchFinance(m, extras) : [];
 
   let status = m.preview ? "Sample tie" : "Awaiting draw / teams";
   if (played) status = "Played";
+  else if (pending) status = "Result in — opponent can reject";
+  else if (m.home_provisional || m.away_provisional) status = "Through — opponent can still reject";
   else if (m.fixture_id) status = "Scheduled";
   else if (r1Bye || (m.winner_club_name && !m.fixture_id && roundNo === 1))
     status = "Bye to next round";
@@ -550,7 +556,7 @@ function renderMatchCard(m, extras, roundNo) {
   }
 
   return `
-    <div class="bracket-match ${isMyMatch(m) ? "my-club" : ""} ${played ? "played" : ""}">
+    <div class="bracket-match ${isMyMatch(m) ? "my-club" : ""} ${played || pending ? "played" : ""}">
       <div class="match-status">M${m.match_no} · ${escapeHtml(status)}</div>
       <div class="match-teams">${cupSideHtml(homeName, homeShort)}<span class="vs">vs</span>${cupSideHtml(awayName, awayShort)}${f ? matchCentreButtonHtml(f) : ""}</div>
       ${renderVenueHtml(m)}
@@ -867,6 +873,35 @@ function wireCupPreviewButtons() {
   });
 }
 
+function paintProvisionalCupPlaces(nodes, extras) {
+  const byId = new Map(nodes.filter((n) => n.id != null).map((n) => [n.id, n]));
+  for (const n of nodes) {
+    if (!n.child_node_id || !n.child_slot) continue;
+    const twoLeg = isTwoLegCupQuarterFinal(n.cup_code, n.round_no);
+    const isLeg1 = twoLeg && !n.leg1_node_id && Number(n.cup_leg || 1) !== 2;
+    if (isLeg1) continue;
+
+    let winner = null;
+    if (n.leg1_node_id || Number(n.cup_leg || 1) === 2) {
+      const agg = cupTwoLegAggregate(byId.get(n.leg1_node_id), n, extras);
+      if (agg?.complete && agg.winnerKey && !n.winner_club_short_name) {
+        winner = { key: agg.winnerKey, name: agg.winnerName };
+      }
+    } else {
+      winner = cupPendingWinner(n, extras);
+    }
+    if (!winner?.key) continue;
+
+    const child = byId.get(n.child_node_id);
+    if (!child) continue;
+    const slot = n.child_slot === "away" ? "away" : "home";
+    if (child[`${slot}_club_short_name`]) continue;
+    child[`${slot}_club_short_name`] = winner.key;
+    child[`${slot}_club_name`] = winner.name || winner.key;
+    child[`${slot}_provisional`] = true;
+  }
+}
+
 function renderBracket(nodes, extras) {
   const root = document.getElementById("bracketRoot");
   lastBracketNodes = nodes || [];
@@ -895,7 +930,9 @@ function renderBracket(nodes, extras) {
     return;
   }
 
-  const rounds = filterCupRounds(preprocessCupBracketRounds(source, currentCup));
+  const painted = source.map((n) => ({ ...n }));
+  if (!showingPreview) paintProvisionalCupPlaces(painted, extras);
+  const rounds = filterCupRounds(preprocessCupBracketRounds(painted, currentCup));
   if (!rounds.length) {
     root.innerHTML = '<p class="empty">No ties match this round and club.</p>';
     return;

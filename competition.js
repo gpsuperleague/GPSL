@@ -630,16 +630,54 @@ export function groupCupBracketTies(matches, cupCode, roundNo) {
   });
 }
 
+function pendingCupFix(node, extras) {
+  if (!node || node.fixture_status === "played") return null;
+  const fix = extras?.fixturesById?.get(Number(node.fixture_id));
+  if (!fix || String(fix.submission_status || "").toLowerCase() !== "pending") return null;
+  if (fix.proposed_home_goals == null || fix.proposed_away_goals == null) return null;
+  return fix;
+}
+
+/** One club has entered a cup score. It shows on the bracket until the opponent rejects it. */
+export function cupResultPending(node, extras) {
+  return Boolean(pendingCupFix(node, extras));
+}
+
+/** Winner of one entered cup score, before the opponent confirms. Null when the tie is still level and no shootout winner was named. */
+export function cupPendingWinner(node, extras) {
+  const fix = pendingCupFix(node, extras);
+  if (!fix || node?.winner_club_short_name) return null;
+  const home = Number(fix.proposed_et_home_goals ?? fix.proposed_home_goals);
+  const away = Number(fix.proposed_et_away_goals ?? fix.proposed_away_goals);
+  if (!Number.isFinite(home) || !Number.isFinite(away)) return null;
+  let key = null;
+  if (home > away) key = node.home_club_short_name;
+  else if (away > home) key = node.away_club_short_name;
+  else key = fix.proposed_pen_winner_club || null;
+  if (!key) return null;
+  const name =
+    normalizeClubKey(key) === normalizeClubKey(node.home_club_short_name)
+      ? node.home_club_name
+      : node.away_club_name;
+  return { key, name: name || key };
+}
+
 function cupLegGoals(node, extras) {
-  if (!node || node.fixture_status !== "played") return null;
+  if (!node) return null;
   const fid = Number(node.fixture_id);
   if (!fid) return null;
+  const pending = pendingCupFix(node, extras);
+  if (node.fixture_status !== "played" && !pending) return null;
   const sub = extras?.submissionsByFixture?.get(fid);
   const fix = extras?.fixturesById?.get(fid);
-  const home = sub?.home_goals ?? node.home_goals ?? fix?.home_goals;
-  const away = sub?.away_goals ?? node.away_goals ?? fix?.away_goals;
-  if (home == null || away == null) return null;
-  return { home: Number(home), away: Number(away) };
+  const home = pending
+    ? Number(pending.proposed_et_home_goals ?? pending.proposed_home_goals)
+    : Number(sub?.home_goals ?? node.home_goals ?? fix?.home_goals);
+  const away = pending
+    ? Number(pending.proposed_et_away_goals ?? pending.proposed_away_goals)
+    : Number(sub?.away_goals ?? node.away_goals ?? fix?.away_goals);
+  if (!Number.isFinite(home) || !Number.isFinite(away)) return null;
+  return { home, away };
 }
 
 /** Aggregate score for a two-legged tie (leg1 home club = tie "home"). */
@@ -663,6 +701,15 @@ export function cupTwoLegAggregate(leg1, leg2, extras) {
     } else if (awayAgg > homeAgg) {
       winnerKey = tieAway;
       winnerName = leg1.away_club_name || tieAway;
+    } else {
+      const pen = pendingCupFix(leg2, extras)?.proposed_pen_winner_club;
+      if (pen) {
+        winnerKey = pen;
+        winnerName =
+          normalizeClubKey(pen) === normalizeClubKey(tieHome)
+            ? leg1.home_club_name || tieHome
+            : leg1.away_club_name || tieAway;
+      }
     }
   } else if (leg2?.winner_club_name) {
     winnerName = leg2.winner_club_name;
@@ -769,16 +816,20 @@ export async function loadCupMatchExtras(supabase, fixtureIds) {
 
 export function formatCupScoreLines(match, extras) {
   const fid = Number(match.fixture_id);
-  if (!fid || match.fixture_status !== "played") return null;
+  const pending = pendingCupFix(match, extras);
+  if (!fid || (match.fixture_status !== "played" && !pending)) return null;
 
   const sub = extras?.submissionsByFixture?.get(fid);
   const fix = extras?.fixturesById?.get(fid);
-  const penClub =
-    sub?.pen_winner_club_short_name || fix?.cup_pen_winner_club_short_name || null;
+  const penClub = pending
+    ? pending.proposed_pen_winner_club
+    : sub?.pen_winner_club_short_name || fix?.cup_pen_winner_club_short_name || null;
 
-  const home90 = sub?.home_goals ?? match.home_goals;
-  const away90 = sub?.away_goals ?? match.away_goals;
-  const hasEt = sub?.et_home_goals != null && sub?.et_away_goals != null;
+  const home90 = pending ? pending.proposed_home_goals : sub?.home_goals ?? match.home_goals;
+  const away90 = pending ? pending.proposed_away_goals : sub?.away_goals ?? match.away_goals;
+  const etHome = pending ? pending.proposed_et_home_goals : sub?.et_home_goals;
+  const etAway = pending ? pending.proposed_et_away_goals : sub?.et_away_goals;
+  const hasEt = etHome != null && etAway != null;
 
   const lines = [];
   if (home90 != null && away90 != null) {
@@ -787,7 +838,7 @@ export function formatCupScoreLines(match, extras) {
   if (hasEt) {
     lines.push({
       label: "After ET",
-      text: `${sub.et_home_goals}–${sub.et_away_goals}`,
+      text: `${etHome}–${etAway}`,
     });
   }
   if (penClub) {
@@ -801,10 +852,15 @@ export function formatCupScoreLines(match, extras) {
   } else if (match.winner_club_name && !hasEt) {
     lines.push({ label: "Winner", text: match.winner_club_name });
   } else if (match.winner_club_name && hasEt) {
-    const etH = Number(sub.et_home_goals);
-    const etA = Number(sub.et_away_goals);
+    const etH = Number(etHome);
+    const etA = Number(etAway);
     if (etH !== etA) {
       lines.push({ label: "Winner", text: match.winner_club_name });
+    }
+  } else if (pending) {
+    const entered = cupPendingWinner(match, extras);
+    if (entered?.name) {
+      lines.push({ label: "Winner", text: `${entered.name} (can still be rejected)` });
     }
   }
 
