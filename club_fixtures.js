@@ -80,6 +80,7 @@ let myClub = { short: null, name: null };
 let leagueMates = [];
 /** "" = every fixture. Otherwise a league club short name: only meetings with them. */
 let opponentFilter = "";
+let playFilter = "";
 /** @type {Map<string, { home_url?: string|null, away_url?: string|null }>} */
 let matchVideoMap = new Map();
 /** @type {Set<string>} */
@@ -790,10 +791,18 @@ function opponentName() {
   return club?.name || opponentFilter;
 }
 
+function fixtureIsPlayed(f) {
+  return f?.played === true || String(f?.status || "").toLowerCase() === "played";
+}
+
 function fixturesAgainstOpponent(fixtures) {
-  if (!opponentFilter) return fixtures || [];
-  const opponent = { short: opponentFilter };
-  return (fixtures || []).filter((f) => fixtureInvolvesClub(f, opponent));
+  let rows = fixtures || [];
+  if (opponentFilter) {
+    rows = rows.filter((f) => fixtureInvolvesClub(f, { short: opponentFilter }));
+  }
+  if (playFilter === "played") rows = rows.filter((f) => fixtureIsPlayed(f));
+  else if (playFilter === "unplayed") rows = rows.filter((f) => !fixtureIsPlayed(f));
+  return rows;
 }
 
 function renderOpponentFilter() {
@@ -830,6 +839,31 @@ function renderOpponentFilter() {
   };
   label.appendChild(sel);
   bar.appendChild(label);
+
+  const playLabel = document.createElement("label");
+  playLabel.className = "fixture-filter";
+  playLabel.htmlFor = "clubPlayFilter";
+  playLabel.textContent = "Matches";
+  const playSel = document.createElement("select");
+  playSel.id = "clubPlayFilter";
+  playSel.title = "Show every match, only results already in, or matches still to play.";
+  for (const [value, text] of [
+    ["", "Played and unplayed"],
+    ["played", "Played"],
+    ["unplayed", "Unplayed"],
+  ]) {
+    const opt = document.createElement("option");
+    opt.value = value;
+    opt.textContent = text;
+    playSel.appendChild(opt);
+  }
+  playSel.value = playFilter;
+  playSel.onchange = () => {
+    playFilter = playSel.value;
+    renderFixtures(lastFixtures);
+  };
+  playLabel.appendChild(playSel);
+  bar.appendChild(playLabel);
 }
 
 async function loadLeagueMates() {
@@ -1031,15 +1065,22 @@ function renderFixtures(fixtures) {
   ).length;
 
   if (!shown.length) {
-    if (lastFixtures.length && opponentFilter) {
-      const p = document.createElement("p");
-      p.className = "empty";
+    const p = document.createElement("p");
+    p.className = "empty";
+    if (!lastFixtures.length) {
+      p.textContent = "No fixtures for your club this season yet.";
+    } else if (opponentFilter && playFilter === "played") {
+      p.textContent = `No played match against ${opponentName()} this season.`;
+    } else if (opponentFilter && playFilter === "unplayed") {
+      p.textContent = `No unplayed match against ${opponentName()} this season.`;
+    } else if (opponentFilter) {
       p.textContent = `No fixture against ${opponentName()} this season.`;
-      root.replaceChildren(p);
-      return;
+    } else if (playFilter === "played") {
+      p.textContent = "No played matches this season yet.";
+    } else {
+      p.textContent = "No unplayed matches left this season.";
     }
-    root.innerHTML =
-      '<p class="empty">No fixtures for your club this season yet.</p>';
+    root.replaceChildren(p);
     return;
   }
 
