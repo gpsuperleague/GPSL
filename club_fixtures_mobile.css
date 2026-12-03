@@ -1,0 +1,126 @@
+/* GPSL My Club Fixtures, phone portrait only. A wide window keeps the match on one line and the action buttons in a row. */
+
+@media (max-width: 720px) {
+  body.page-club-fixtures #staffClubPickerHost {
+    padding: 0 10px;
+    box-sizing: border-box;
+  }
+
+  body.page-club-fixtures #staffClubPickerHost .staff-club-picker {
+    margin: 8px 0 0 !important;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  body.page-club-fixtures #staffClubPickerHost select {
+    min-width: 0 !important;
+    width: 100% !important;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  body.page-club-fixtures .page-container {
+    width: 100%;
+    margin: 12px auto 28px;
+    padding: 0 10px;
+    box-sizing: border-box;
+  }
+
+  body.page-club-fixtures h1,
+  body.page-club-fixtures .meta,
+  body.page-club-fixtures .month-head-label,
+  body.page-club-fixtures .fixture-club-name,
+  body.page-club-fixtures .fixture-meta,
+  body.page-club-fixtures .conditions-row,
+  body.page-club-fixtures .ko-status,
+  body.page-club-fixtures .played-details .value,
+  body.page-club-fixtures .fixture-walkover-note {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  body.page-club-fixtures .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.page-club-fixtures .toolbar label.fixture-filter {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: 4px;
+  }
+
+  body.page-club-fixtures .toolbar select {
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-club-fixtures .fixture-card {
+    padding: 12px;
+  }
+
+  body.page-club-fixtures .fixture-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  body.page-club-fixtures .fixture-match {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    align-self: stretch;
+    gap: 6px;
+    max-width: 100%;
+  }
+
+  body.page-club-fixtures .fixture-side,
+  body.page-club-fixtures .fixture-club,
+  body.page-club-fixtures .fixture-club-body {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  body.page-club-fixtures .fixture-match .match-centre-btn {
+    width: 44px;
+    height: 44px;
+    margin-left: 0;
+  }
+
+  body.page-club-fixtures .played-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body.page-club-fixtures .fixture-actions,
+  body.page-club-fixtures .cal-toolbar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  body.page-club-fixtures .fixture-actions .btn-link,
+  body.page-club-fixtures .fixture-actions .cal-added-label,
+  body.page-club-fixtures .cal-toolbar .btn-link,
+  body.page-club-fixtures .match-sim-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    box-sizing: border-box;
+    font-size: 15px;
+    text-align: center;
+  }
+
+  body.page-club-fixtures .cal-added-label input {
+    width: 20px;
+    height: 20px;
+  }
+}
