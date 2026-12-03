@@ -1,0 +1,220 @@
+/* Squad, phone portrait only. A wide window keeps the scrolling table and pinned name. */
+
+.portrait-table-note { display: none; }
+
+@media (max-width: 720px) {
+  body.squad-page .squad-header {
+    padding: 0 10px;
+  }
+
+  body.squad-page .squad-page-main {
+    padding: 12px 10px 24px;
+  }
+
+  body.squad-page .squad-scroll-note {
+    display: none;
+  }
+
+  body.squad-page .portrait-table-note {
+    display: block;
+    margin: 0 0 10px;
+    color: #aaa;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  body.squad-page .squad-sack-btn {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  body.squad-page a.button,
+  body.squad-page button.button {
+    transform: none;
+  }
+
+  body.squad-page #list-player-modal {
+    width: min(100% - 24px, 400px);
+    max-height: 90vh;
+    overflow: auto;
+    box-sizing: border-box;
+  }
+
+  body.squad-page #list-player-modal input,
+  body.squad-page .squad-action-select {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  body.squad-page .staff-club-picker {
+    margin: 8px 10px 0 !important;
+    max-width: calc(100% - 20px);
+    box-sizing: border-box;
+  }
+
+  body.squad-page .staff-club-picker label {
+    display: block;
+    margin: 0 0 6px !important;
+  }
+
+  body.squad-page .staff-club-picker select {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.squad-page .squad-table-scroll {
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
+
+  body.squad-page table.gpsl-table.squad-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: auto;
+  }
+
+  body.squad-page table.gpsl-table.squad-table col {
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+
+  body.squad-page table.gpsl-table.squad-table,
+  body.squad-page table.gpsl-table.squad-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  body.squad-page table.gpsl-table.squad-table thead {
+    display: none;
+  }
+
+  body.squad-page table.gpsl-table.squad-table tr[data-konami-id] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    align-items: center;
+    background: #161616;
+    border: 1px solid #333;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    padding: 12px;
+  }
+
+  body.squad-page table.gpsl-table.squad-table tr.squad-row-injured {
+    background: #241428;
+    border-color: #5a3a6a;
+  }
+
+  body.squad-page table.gpsl-table.squad-table tr.squad-row-suspended {
+    background: #2a1414;
+    border-color: #6a3030;
+  }
+
+  body.squad-page table.gpsl-table.squad-table tr.squad-row-recovery {
+    background: #1a2418;
+    border-color: #3a5a3a;
+  }
+
+  body.squad-page table.gpsl-table.squad-table tr.squad-row-ghost {
+    background: #161c2c;
+    border-color: #3a4a6a;
+  }
+
+  body.squad-page table.gpsl-table.squad-table tr[data-konami-id] td {
+    display: block;
+    position: static;
+    left: auto;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    background: transparent;
+    box-shadow: none;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.squad-page table.gpsl-table.squad-table td.squad-col-fitness,
+  body.squad-page table.gpsl-table.squad-table td.squad-col-playstyle,
+  body.squad-page table.gpsl-table.squad-table td.squad-col-status,
+  body.squad-page table.gpsl-table.squad-table td.squad-col-action {
+    grid-column: 1 / -1;
+  }
+
+  body.squad-page .squad-col-player {
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  body.squad-page .squad-col-player a {
+    font-size: 16px;
+  }
+
+  body.squad-page .squad-fit-name {
+    white-space: normal;
+  }
+
+  body.squad-page .squad-action-select {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  body.squad-page .squad-col-nation::before,
+  body.squad-page .squad-col-position::before,
+  body.squad-page .squad-col-age::before,
+  body.squad-page .squad-col-rating::before,
+  body.squad-page .squad-col-apps::before,
+  body.squad-page .squad-col-goals::before,
+  body.squad-page .squad-col-assists::before,
+  body.squad-page .squad-col-avg::before,
+  body.squad-page .squad-col-fitness::before,
+  body.squad-page .squad-col-playstyle::before,
+  body.squad-page .squad-col-value::before,
+  body.squad-page .squad-col-contract::before,
+  body.squad-page .squad-col-status::before {
+    display: block;
+    margin-bottom: 2px;
+    color: #888;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  body.squad-page .squad-col-nation::before { content: "Nation"; }
+  body.squad-page .squad-col-position::before { content: "Pos"; }
+  body.squad-page .squad-col-age::before { content: "Age"; }
+  body.squad-page .squad-col-rating::before { content: "Rating"; }
+  body.squad-page .squad-col-apps::before { content: "Apps"; }
+  body.squad-page .squad-col-goals::before { content: "Goals"; }
+  body.squad-page .squad-col-assists::before { content: "Assists"; }
+  body.squad-page .squad-col-avg::before { content: "Avg"; }
+  body.squad-page .squad-col-fitness::before { content: "Fitness"; }
+  body.squad-page .squad-col-playstyle::before { content: "Playstyle"; }
+  body.squad-page .squad-col-value::before { content: "Value"; }
+  body.squad-page .squad-col-contract::before { content: "Contract"; }
+  body.squad-page .squad-col-status::before { content: "Status"; }
+
+  body.squad-page .squad-col-apps,
+  body.squad-page .squad-col-goals,
+  body.squad-page .squad-col-assists,
+  body.squad-page .squad-col-avg,
+  body.squad-page .squad-col-age,
+  body.squad-page .squad-col-rating {
+    font-size: 16px;
+    font-weight: 700;
+  }
+}

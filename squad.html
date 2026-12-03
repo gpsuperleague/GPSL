@@ -171,6 +171,7 @@
     .squad-fit-name--injured { color: #9ed4f0 !important; }
     .squad-fit-name--recovery { color: #c8e89a !important; }
   </style>
+  <link rel="stylesheet" href="squad_mobile.css?v=20261203-portrait">
 </head>
 
 <body class="squad-page">
@@ -235,9 +236,10 @@
 
     <div class="panel squad-players-panel">
       <h2 class="section-header">Squad</h2>
-      <p class="note gpsl-has-tip" style="margin:0 0 10px;color:#aaa;font-size:13px;" data-gpsl-tip="Each position group has its own horizontal scrollbar. On desktop, player image and name stay pinned on the left; on a phone only the image stays pinned so more columns remain visible." tabindex="0">
+      <p class="note squad-scroll-note gpsl-has-tip" style="margin:0 0 10px;color:#aaa;font-size:13px;" data-gpsl-tip="Each position group has its own horizontal scrollbar. On desktop, player image and name stay pinned on the left; on a phone only the image stays pinned so more columns remain visible." tabindex="0">
         Each position group has its own scrollbar underneath. On desktop, image and name stay pinned on the left; on a phone only the image stays pinned. Actions are in the <b>Action</b> column on the right.
       </p>
+      <p class="portrait-table-note">On a phone each player is a card, with the photo, name, stats, fitness, contract, status and the action list together.</p>
 
       <div id="squadSections" class="squad-sections"></div>
     </div>
