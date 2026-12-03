@@ -1,0 +1,111 @@
+/* GPSL Club Details, phone portrait only. A wide window keeps the three-column details and four colour pickers. */
+
+@media (max-width: 720px) {
+  body.page-club-details .page-container {
+    width: 100%;
+    max-width: none;
+    margin: 8px 0 28px;
+    padding: 0 10px;
+    box-sizing: border-box;
+  }
+
+  body.page-club-details #staffClubPickerHost,
+  body.page-club-details .staff-club-picker {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  body.page-club-details .staff-club-picker {
+    margin: 8px 10px 0 !important;
+  }
+
+  body.page-club-details .staff-club-picker label {
+    display: block;
+    margin: 0 0 6px !important;
+  }
+
+  body.page-club-details .staff-club-picker select {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-club-details h1,
+  body.page-club-details .club-kits-intro,
+  body.page-club-details .subsidy-intro,
+  body.page-club-details .club-detail-summary,
+  body.page-club-details .club-detail-value,
+  body.page-club-details .theme-scope-hint,
+  body.page-club-details .theme-toggle-hint,
+  body.page-club-details code {
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-club-details .panel {
+    padding: 14px 12px;
+  }
+
+  body.page-club-details .club-details-grid,
+  body.page-club-details .club-kits-grid,
+  body.page-club-details .subsidy-grid,
+  body.page-club-details .subsidy-grid--compact {
+    grid-template-columns: 1fr;
+  }
+
+  body.page-club-details .club-detail-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  body.page-club-details .theme-scope-fieldset {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  body.page-club-details .theme-color-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  body.page-club-details .theme-color-field {
+    min-width: 0;
+  }
+
+  body.page-club-details .theme-color-field input[type="color"] {
+    height: 44px;
+    box-sizing: border-box;
+  }
+
+  body.page-club-details .theme-color-field input[type="text"] {
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-club-details .theme-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.page-club-details .theme-kit-select,
+  body.page-club-details .theme-actions .small-btn {
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-club-details .theme-status {
+    display: block;
+    min-width: 0;
+  }
+}
