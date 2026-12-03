@@ -1,0 +1,94 @@
+/* Progress tables on a phone. Hidden on a wide screen, including the note. */
+
+.portrait-table-note {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .page-progress .page-container {
+    width: 100%;
+    max-width: 100%;
+    margin: 12px auto 28px;
+    padding: 0 8px;
+    box-sizing: border-box;
+  }
+
+  .page-progress .portrait-table-note {
+    display: block;
+    margin: 0 0 12px;
+    color: #888;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .page-progress .division-panel {
+    padding: 10px 8px;
+  }
+
+  .page-progress .standings-table-scroll {
+    overflow-x: visible;
+  }
+
+  .page-progress table.standings-table {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .page-progress table.standings-table col.col-status,
+  .page-progress table.standings-table col.col-w,
+  .page-progress table.standings-table col.col-d,
+  .page-progress table.standings-table col.col-l,
+  .page-progress table.standings-table col.col-gf,
+  .page-progress table.standings-table col.col-ga,
+  .page-progress table.standings-table col.col-prize,
+  .page-progress table.standings-table col.col-form {
+    width: 0;
+  }
+
+  .page-progress table.standings-table col.col-mp,
+  .page-progress table.standings-table col.col-gd,
+  .page-progress table.standings-table col.col-pts {
+    width: 42px;
+  }
+
+  .page-progress table.standings-table .status-col,
+  .page-progress table.standings-table .stat-w,
+  .page-progress table.standings-table .stat-d,
+  .page-progress table.standings-table .stat-l,
+  .page-progress table.standings-table .stat-gf,
+  .page-progress table.standings-table .stat-ga,
+  .page-progress table.standings-table .prize-col,
+  .page-progress table.standings-table .form-col,
+  .page-progress table.standings-table .form-cell {
+    display: none;
+  }
+
+  .page-progress table.standings-table col.col-club {
+    width: auto;
+  }
+
+  .page-progress table.standings-table th.club-col,
+  .page-progress table.standings-table td.club-col {
+    min-width: 0;
+    max-width: none;
+    position: static;
+    box-shadow: none;
+  }
+
+  .page-progress table.standings-table th,
+  .page-progress table.standings-table td {
+    padding: 6px 4px;
+    font-size: 13px;
+  }
+
+  .page-progress table.standings-table .standings-club-name,
+  .page-progress table.standings-table .standings-club-name a {
+    font-size: 13px;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .page-progress table.standings-table td.stat-pts {
+    font-size: 14px;
+  }
+}

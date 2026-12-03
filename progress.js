@@ -164,14 +164,14 @@ const STANDINGS_COLGROUP = `
     <col class="col-pos" />
     <col class="col-club" />
     <col class="col-status" />
-    <col class="col-stat" />
-    <col class="col-stat" />
-    <col class="col-stat" />
-    <col class="col-stat" />
-    <col class="col-stat" />
-    <col class="col-stat" />
-    <col class="col-stat" />
-    <col class="col-stat" />
+    <col class="col-stat col-mp" />
+    <col class="col-stat col-w" />
+    <col class="col-stat col-d" />
+    <col class="col-stat col-l" />
+    <col class="col-stat col-gf" />
+    <col class="col-stat col-ga" />
+    <col class="col-stat col-gd" />
+    <col class="col-stat col-pts" />
     <col class="col-prize" />
     <col class="col-form" />
   </colgroup>`;
@@ -333,14 +333,14 @@ function renderStandingsTable(division, rows, myClub, opts = {}) {
           <td class="num pos-col">${displayRank}</td>
           <td class="club-col">${clubWithOwnerHtml(row.club_name, row.club_short_name, "inline", deductionMark)}</td>
           <td class="status-col">${statusText}</td>
-          <td class="num">${row.mp}</td>
-          <td class="num">${row.w}</td>
-          <td class="num">${row.d}</td>
-          <td class="num">${row.l}</td>
-          <td class="num">${row.gf}</td>
-          <td class="num">${row.ga}</td>
-          <td class="num">${gdDisplay(row.gd)}</td>
-          <td class="num"><b>${row.pts}</b></td>
+          <td class="num stat-mp">${row.mp}</td>
+          <td class="num stat-w">${row.w}</td>
+          <td class="num stat-d">${row.d}</td>
+          <td class="num stat-l">${row.l}</td>
+          <td class="num stat-gf">${row.gf}</td>
+          <td class="num stat-ga">${row.ga}</td>
+          <td class="num stat-gd">${gdDisplay(row.gd)}</td>
+          <td class="num stat-pts"><b>${row.pts}</b></td>
           ${prizeCell}
           <td class="form-cell">${formatFormHtml(row.form_last10)}</td>
         </tr>
@@ -362,16 +362,16 @@ function renderStandingsTable(division, rows, myClub, opts = {}) {
           <th class="pos-col">${rankHeader}</th>
           <th class="club-col">Club</th>
           <th class="status-col">Status</th>
-          <th>MP</th>
-          <th>W</th>
-          <th>D</th>
-          <th>L</th>
-          <th>GF</th>
-          <th>GA</th>
-          <th>GD</th>
-          <th>Pts</th>
-          <th>Prize</th>
-          <th>Form</th>
+          <th class="stat-mp">MP</th>
+          <th class="stat-w">W</th>
+          <th class="stat-d">D</th>
+          <th class="stat-l">L</th>
+          <th class="stat-gf">GF</th>
+          <th class="stat-ga">GA</th>
+          <th class="stat-gd">GD</th>
+          <th class="stat-pts">Pts</th>
+          <th class="prize-col">Prize</th>
+          <th class="form-col">Form</th>
         </tr>
       </thead>
       <tbody>${tbody}</tbody>
