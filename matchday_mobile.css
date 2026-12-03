@@ -1,0 +1,331 @@
+/* GPSL Match Day, phone portrait only. A wide window keeps the pitch, the bench grid, and the stats table. */
+
+@media (max-width: 720px) {
+  body.page-matchday #staffClubPickerHost {
+    padding: 0 10px;
+    box-sizing: border-box;
+  }
+
+  body.page-matchday #staffClubPickerHost .staff-club-picker {
+    margin: 8px 0 0 !important;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  body.page-matchday #staffClubPickerHost select {
+    min-width: 0 !important;
+    width: 100% !important;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  body.page-matchday .page-container {
+    width: 100%;
+    max-width: none;
+    margin: 12px auto 28px;
+    padding: 0 10px;
+  }
+
+  body.page-matchday h1,
+  body.page-matchday .meta,
+  body.page-matchday .fixture-preview,
+  body.page-matchday .stats-hint,
+  body.page-matchday .md-rules-fold-hint,
+  body.page-matchday .next-fx-check,
+  body.page-matchday #squadTargetHint,
+  body.page-matchday .fluid-hint,
+  body.page-matchday .bench-squad-hint {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  body.page-matchday .panel {
+    padding: 14px 10px;
+  }
+
+  body.page-matchday .matchday-tabs button {
+    flex: 1 1 0;
+    min-height: 44px;
+    font-size: 15px;
+  }
+
+  body.page-matchday .squad-target-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.page-matchday .squad-target-bar select,
+  body.page-matchday #fixtureSelect,
+  body.page-matchday #connectionStars,
+  body.page-matchday .formation-select {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 44px;
+    font-size: 16px !important;
+    box-sizing: border-box;
+  }
+
+  body.page-matchday #squadUseDefaultBtn,
+  body.page-matchday .squad-toolbar .button,
+  body.page-matchday .formation-section-row > .button,
+  body.page-matchday #submitPanel > .button,
+  body.page-matchday #confirmActions .button,
+  body.page-matchday #simulateActions .button,
+  body.page-matchday #fillTestStatsBtn {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin: 0 0 8px;
+    font-size: 16px !important;
+    box-sizing: border-box;
+  }
+
+  body.page-matchday #simulateActions {
+    display: block;
+    margin-left: 0 !important;
+    width: 100%;
+  }
+
+  body.page-matchday #simulateActions[style*="display:none"],
+  body.page-matchday #simulateActions[style*="display: none"] {
+    display: none;
+  }
+
+  body.page-matchday .formation-section-row,
+  body.page-matchday .formation-action-group {
+    flex-wrap: wrap;
+  }
+
+  body.page-matchday .fluid-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.page-matchday .fluid-flip {
+    display: flex;
+    width: 100%;
+  }
+
+  body.page-matchday .fluid-flip button {
+    flex: 1 1 0;
+    min-height: 44px;
+  }
+
+  body.page-matchday .squad-pool {
+    max-height: 280px;
+  }
+
+  body.page-matchday .squad-pool .spc-name {
+    white-space: normal;
+  }
+
+  body.page-matchday .football-pitch {
+    max-height: none;
+  }
+
+  body.page-matchday .pitch-slot {
+    width: 58px;
+    min-height: 0;
+  }
+
+  body.page-matchday .pitch-slot-placeholder {
+    width: 46px;
+    height: 60px;
+  }
+
+  body.page-matchday .pitch-slot-drop .squad-player-card img,
+  body.page-matchday .football-pitch .squad-player-card--pitch img,
+  body.page-matchday .football-pitch .squad-player-card-thumb-link img {
+    width: 46px !important;
+    height: 60px !important;
+    min-width: 46px;
+    min-height: 60px;
+  }
+
+  body.page-matchday .football-pitch .squad-player-card-thumb-link {
+    width: 46px;
+    height: 60px;
+  }
+
+  body.page-matchday .pitch-slot-drop .squad-player-card .spc-meta,
+  body.page-matchday .pitch-slot-drop .squad-player-card .spc-name,
+  body.page-matchday .pitch-slot-drop .spc-given,
+  body.page-matchday .pitch-slot-drop .spc-surname {
+    width: 54px;
+    max-width: 54px;
+  }
+
+  body.page-matchday .pitch-slot-drop .squad-player-card .spc-name {
+    font-size: 9px;
+    min-height: 2em;
+  }
+
+  body.page-matchday .pitch-slot-drop .md-fit {
+    top: 44px;
+  }
+
+  body.page-matchday .pitch-label-menu,
+  body.page-matchday .slot-player-menu {
+    width: min(340px, calc(100vw - 16px));
+    max-width: calc(100vw - 16px);
+    box-sizing: border-box;
+  }
+
+  body.page-matchday .slot-player-menu-search {
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-matchday .slot-player-opt {
+    min-height: 40px;
+  }
+
+  body.page-matchday .score-entry {
+    width: 100%;
+  }
+
+  body.page-matchday .score-inputs {
+    justify-content: center;
+  }
+
+  body.page-matchday .score-field {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  body.page-matchday .score-field label {
+    max-width: none;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  body.page-matchday .score-input {
+    width: 72px;
+    min-height: 44px;
+    font-size: 20px;
+  }
+
+  body.page-matchday .pen-winner-pick {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.page-matchday .pen-winner-pick label {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  body.page-matchday .stats-tip-mod {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+
+  body.page-matchday #playerStatsPanel > div[style*="display:flex"] {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.page-matchday .og-for-row {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+
+  body.page-matchday #opponentOwnGoals {
+    width: 100% !important;
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+
+  body.page-matchday .stats-wrap {
+    max-height: none;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  body.page-matchday table.stats-table,
+  body.page-matchday table.stats-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  body.page-matchday table.stats-table thead {
+    display: none;
+  }
+
+  body.page-matchday table.stats-table tr[data-stat-player] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 6px;
+    margin: 0 0 10px;
+    padding: 10px;
+    background: #222;
+    border: 1px solid #333;
+    border-radius: 8px;
+  }
+
+  body.page-matchday table.stats-table tr[data-stat-player] td {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 0;
+    border: none;
+    padding: 0;
+    text-align: left;
+  }
+
+  body.page-matchday table.stats-table tr[data-stat-player] td.name {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    font-size: 14px;
+  }
+
+  body.page-matchday table.stats-table tr[data-stat-player] td:nth-child(n + 2)::before {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #888;
+    margin-bottom: 2px;
+  }
+
+  body.page-matchday table.stats-table tr[data-stat-player] td:nth-child(2)::before { content: "Started"; }
+  body.page-matchday table.stats-table tr[data-stat-player] td:nth-child(3)::before { content: "Subbed on"; }
+  body.page-matchday table.stats-table tr[data-stat-player] td:nth-child(4)::before { content: "G"; }
+  body.page-matchday table.stats-table tr[data-stat-player] td:nth-child(5)::before { content: "OG−"; }
+  body.page-matchday table.stats-table tr[data-stat-player] td:nth-child(6)::before { content: "A"; }
+  body.page-matchday table.stats-table tr[data-stat-player] td:nth-child(7)::before { content: "Rating"; }
+  body.page-matchday table.stats-table tr[data-stat-player] td:nth-child(8)::before { content: "POTM"; }
+  body.page-matchday table.stats-table tr[data-stat-player] td:nth-child(9)::before { content: "Y"; }
+  body.page-matchday table.stats-table tr[data-stat-player] td:nth-child(10)::before { content: "R"; }
+
+  body.page-matchday table.stats-table tr[data-stat-player] td:nth-child(2),
+  body.page-matchday table.stats-table tr[data-stat-player] td:nth-child(3),
+  body.page-matchday table.stats-table tr[data-stat-player] td:nth-child(8),
+  body.page-matchday table.stats-table tr[data-stat-player] td:nth-child(9),
+  body.page-matchday table.stats-table tr[data-stat-player] td:nth-child(10) {
+    align-items: center;
+  }
+
+  body.page-matchday table.stats-table select.stat-count-select,
+  body.page-matchday table.stats-table input.stat-rating-combo {
+    width: 100% !important;
+    min-height: 44px;
+    margin: 0;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-matchday table.stats-table input[type="checkbox"],
+  body.page-matchday table.stats-table input[type="radio"] {
+    width: 22px;
+    height: 22px;
+    transform: none;
+  }
+}
