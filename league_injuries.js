@@ -148,7 +148,7 @@ function renderTable(rows) {
   }
 
   wrap.innerHTML = `
-    <table>
+    <table class="inj-table">
       <thead>
         <tr>
           <th class="num">#</th>
@@ -167,15 +167,15 @@ function renderTable(rows) {
           .map(
             (row, index) => `
               <tr class="${row.currentInjuries ? "highlight" : ""}">
-                <td class="num">${index + 1}</td>
-                <td>${clubLinkHtml(row.clubShortName, row.clubName)}</td>
-                <td>${escapeHtml(divisionLabel(row.division))}</td>
-                <td class="num">${row.seasonTotal}</td>
-                <td class="num">${row.currentInjuries}</td>
-                <td class="num">${row.lowTerm}</td>
-                <td class="num">${row.mediumTerm}</td>
-                <td class="num">${row.longTerm}</td>
-                <td>${longestCellHtml(row.longest)}</td>
+                <td class="num inj-rank">${index + 1}</td>
+                <td class="inj-club">${clubLinkHtml(row.clubShortName, row.clubName)}</td>
+                <td class="inj-div">${escapeHtml(divisionLabel(row.division))}</td>
+                <td class="num inj-season">${row.seasonTotal}</td>
+                <td class="num inj-current">${row.currentInjuries}</td>
+                <td class="num inj-low">${row.lowTerm}</td>
+                <td class="num inj-med">${row.mediumTerm}</td>
+                <td class="num inj-long">${row.longTerm}</td>
+                <td class="inj-longest">${longestCellHtml(row.longest)}</td>
               </tr>
             `
           )

@@ -1,0 +1,138 @@
+/* League Injuries, phone portrait only. A wide window keeps the full table. */
+
+@media (max-width: 720px) {
+  .page-injuries .page-wrap {
+    width: 100%;
+    max-width: none;
+    margin: 12px 0 28px;
+    padding: 0 10px;
+    box-sizing: border-box;
+  }
+
+  .page-injuries h1 {
+    font-size: 22px;
+  }
+
+  .page-injuries .summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .page-injuries .card {
+    padding: 12px 10px;
+  }
+
+  .page-injuries .metric-value {
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .page-injuries .table-wrap {
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .page-injuries table.inj-table {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .page-injuries table.inj-table,
+  .page-injuries table.inj-table tbody {
+    display: block;
+  }
+
+  .page-injuries table.inj-table thead {
+    display: none;
+  }
+
+  .page-injuries table.inj-table tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    padding: 12px;
+  }
+
+  .page-injuries table.inj-table tr.highlight {
+    border-color: var(--gpsl-accent, #ff9900);
+  }
+
+  .page-injuries table.inj-table td {
+    display: block;
+    width: auto;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    background: transparent;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .page-injuries .inj-rank,
+  .page-injuries .inj-club,
+  .page-injuries .inj-div,
+  .page-injuries .inj-longest {
+    grid-column: 1 / -1;
+  }
+
+  .page-injuries .inj-rank {
+    color: #888;
+    font-size: 12px;
+  }
+
+  .page-injuries .inj-club {
+    font-size: 16px;
+    font-weight: 700;
+    margin-top: -6px;
+  }
+
+  .page-injuries .inj-div {
+    color: #aaa;
+    font-size: 13px;
+  }
+
+  .page-injuries .inj-season,
+  .page-injuries .inj-current,
+  .page-injuries .inj-low,
+  .page-injuries .inj-med,
+  .page-injuries .inj-long,
+  .page-injuries .inj-longest {
+    font-size: 18px;
+    font-weight: 700;
+    color: #eee;
+  }
+
+  .page-injuries .inj-longest {
+    font-size: 14px;
+    font-weight: 400;
+  }
+
+  .page-injuries .inj-season::before,
+  .page-injuries .inj-current::before,
+  .page-injuries .inj-low::before,
+  .page-injuries .inj-med::before,
+  .page-injuries .inj-long::before,
+  .page-injuries .inj-longest::before {
+    display: block;
+    margin-bottom: 2px;
+    color: #888;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .page-injuries .inj-season::before { content: "Season total"; }
+  .page-injuries .inj-current::before { content: "Current"; }
+  .page-injuries .inj-low::before { content: "Low term"; }
+  .page-injuries .inj-med::before { content: "Medium term"; }
+  .page-injuries .inj-long::before { content: "Long term"; }
+  .page-injuries .inj-longest::before { content: "Longest out"; }
+}
