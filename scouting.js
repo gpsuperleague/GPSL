@@ -31,7 +31,7 @@ import {
   setStoredScoutingBoardNo,
   loadScoutingPlannerPlayerBoards,
 } from "./scouting_targets.js?v=20260909-nested-backups";
-import { initMatchdaySquadPanel, buildSlotsPayload, buildPitchLayoutPayload } from "./matchday_squad.js?v=20261119-fluid";
+import { initMatchdaySquadPanel, buildSlotsPayload, buildPitchLayoutPayload } from "./matchday_squad.js?v=20261203-portrait";
 import { autoFillScoutingBoard } from "./scouting_autofill.js?v=20260821-autofill";
 import {
   loadScoutingDraftContext,

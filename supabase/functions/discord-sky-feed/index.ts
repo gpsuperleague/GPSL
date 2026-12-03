@@ -278,6 +278,49 @@ function resolveOwnerMentions(
   };
 }
 
+async function sendOwnerDm(
+  botToken: string,
+  userId: string,
+  message: string
+): Promise<{ ok: boolean; error?: string }> {
+  const text = message.slice(0, 2000);
+  const chRes = await fetch(`${DISCORD_API}/users/@me/channels`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bot ${botToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ recipient_id: userId }),
+  });
+  if (!chRes.ok) {
+    const t = await chRes.text();
+    return { ok: false, error: `dm_open_${chRes.status}: ${t.slice(0, 180)}` };
+  }
+  const ch = (await chRes.json()) as { id?: string };
+  if (!ch?.id) return { ok: false, error: "dm_channel_missing" };
+  const msgRes = await fetch(`${DISCORD_API}/channels/${ch.id}/messages`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bot ${botToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ content: text }),
+  });
+  if (!msgRes.ok) {
+    const t = await msgRes.text();
+    return { ok: false, error: `dm_send_${msgRes.status}: ${t.slice(0, 180)}` };
+  }
+  return { ok: true };
+}
+
+function isOwnerDm(row: FeedRow): boolean {
+  return (
+    row.event_type === "owner_dm" ||
+    row.metadata?.dm_only === true ||
+    row.metadata?.dm_only === "true"
+  );
+}
+
 async function tryDmOwners(
   botToken: string,
   userIds: string[],
@@ -2012,6 +2055,7 @@ Deno.serve(async (req) => {
     }
 
     let posted = 0;
+    let postedDms = 0;
     let postedResults = 0;
     let postedIntlResults = 0;
     let postedNatter = 0;
@@ -2167,6 +2211,71 @@ Deno.serve(async (req) => {
     try {
     for (const row of pending) {
       try {
+        if (isOwnerDm(row)) {
+          const uid = String(row.metadata?.discord_user_id || "").trim();
+          if (!/^\d{15,22}$/.test(uid)) {
+            const { error: skipErr } = await adminClient
+              .from("gpsl_discord_feed_queue")
+              .update({
+                status: "skipped",
+                posted_at: new Date().toISOString(),
+                claimed_at: null,
+                last_error: "No Discord user id for this owner",
+              })
+              .eq("id", row.id);
+            if (skipErr) throw new Error(skipErr.message);
+            settledIds.add(row.id);
+            warnings.push(`#${row.id}: owner DM skipped — no Discord id`);
+            continue;
+          }
+          if (!botToken) {
+            throw new Error(
+              "DISCORD_BOT_TOKEN secret missing — owner DM not sent"
+            );
+          }
+          const dmText = [row.headline || "GPSL", row.body || ""]
+            .filter(Boolean)
+            .join("\n")
+            .slice(0, 1900);
+          const sent = await sendOwnerDm(botToken, uid, dmText);
+          if (!sent.ok) {
+            const closed = /50007|Cannot send messages to this user/i.test(
+              sent.error || ""
+            );
+            if (closed) {
+              const { error: skipErr } = await adminClient
+                .from("gpsl_discord_feed_queue")
+                .update({
+                  status: "skipped",
+                  posted_at: new Date().toISOString(),
+                  claimed_at: null,
+                  last_error: (sent.error || "DMs closed").slice(0, 1800),
+                })
+                .eq("id", row.id);
+              if (skipErr) throw new Error(skipErr.message);
+              settledIds.add(row.id);
+              warnings.push(`#${row.id}: owner DM blocked by privacy settings`);
+              continue;
+            }
+            throw new Error(sent.error || "owner DM failed");
+          }
+          const { error: updErr } = await adminClient
+            .from("gpsl_discord_feed_queue")
+            .update({
+              status: "posted",
+              posted_at: new Date().toISOString(),
+              claimed_at: null,
+              last_error: null,
+            })
+            .eq("id", row.id);
+          if (updErr) throw new Error(updErr.message);
+          settledIds.add(row.id);
+          posted += 1;
+          postedDms += 1;
+          await sleep(400);
+          continue;
+        }
+
         let content: string | undefined;
         let allowedMentions: { users?: string[]; parse?: string[] } |
           undefined;
@@ -2565,6 +2674,7 @@ Deno.serve(async (req) => {
       ok: true,
       pending: pending.length,
       posted,
+      posted_dms: postedDms,
       posted_news: postedNews,
       posted_results: postedResults,
       posted_intl_results: postedIntlResults,

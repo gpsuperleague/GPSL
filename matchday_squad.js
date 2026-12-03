@@ -744,7 +744,8 @@ function wirePitchLabelPicker(pitchEl, slotLabels, getOptionsForSlot, onBeforeCh
     }
 
     const portrait =
-      document.body.classList.contains("page-matchday") &&
+      (document.body.classList.contains("page-matchday") ||
+        document.body.classList.contains("page-scouting")) &&
       window.matchMedia("(max-width: 720px)").matches;
     if (portrait) {
       const wrap = e.target.closest(".pitch-slot[data-slot-id]");
