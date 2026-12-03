@@ -1,0 +1,96 @@
+/* League Records, phone portrait only. A wide window keeps the four-column table. */
+
+@media (max-width: 720px) {
+  .page-league-records .page-container.rec-wrap {
+    width: 100%;
+    max-width: none;
+    margin: 12px 0 28px;
+    padding: 0 10px;
+    box-sizing: border-box;
+  }
+
+  .page-league-records h1 {
+    font-size: 22px;
+  }
+
+  .page-league-records .rec-tab {
+    flex: 1 1 0;
+    min-height: 44px;
+    font-size: 15px;
+  }
+
+  .page-league-records .rec-toc a {
+    padding: 8px 12px;
+  }
+
+  .page-league-records .rec-section h2 {
+    font-size: 16px;
+    overflow-wrap: break-word;
+  }
+
+  .page-league-records .rec-panel {
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .page-league-records .rec-table,
+  .page-league-records .rec-table tbody,
+  .page-league-records .rec-table tr,
+  .page-league-records .rec-table td {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .page-league-records .rec-table thead {
+    display: none;
+  }
+
+  .page-league-records .rec-table tr {
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+  }
+
+  .page-league-records .rec-table td {
+    border: 0;
+    padding: 2px 0;
+    min-width: 0;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .page-league-records .rec-table td.rec-when {
+    display: block;
+    white-space: normal;
+  }
+
+  .page-league-records .rec-label {
+    min-width: 0;
+    font-size: 15px;
+    color: var(--club-accent, var(--gpsl-accent, #ff9900));
+    padding-bottom: 6px;
+  }
+
+  .page-league-records .rec-holder-name {
+    font-size: 15px;
+  }
+
+  .page-league-records .rec-value::before,
+  .page-league-records .rec-when::before {
+    color: #888;
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-right: 6px;
+  }
+
+  .page-league-records .rec-value::before { content: "Mark"; }
+  .page-league-records .rec-when::before { content: "When"; }
+}
