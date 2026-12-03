@@ -1,0 +1,264 @@
+/* Fixtures phone portrait. Every rule is inside the media query so a
+   desktop window keeps the table, buttons, and column layout in fixtures.html. */
+
+@media (max-width: 720px) {
+  .page-fixtures .page-container {
+    width: 100%;
+    max-width: 100%;
+    margin: 12px auto 32px;
+    padding: 0 10px;
+    box-sizing: border-box;
+  }
+
+  .page-fixtures .toolbar button {
+    min-height: 40px;
+    padding: 8px 14px;
+  }
+
+  .page-fixtures .toolbar label.fixture-filter {
+    display: flex;
+    flex: 1 1 100%;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .page-fixtures .toolbar label.fixture-filter select {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .page-fixtures .matchday-block {
+    overflow: visible;
+  }
+
+  .page-fixtures .matchday-head {
+    align-items: flex-start;
+  }
+
+  .page-fixtures table.gpsl-table {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    table-layout: auto;
+  }
+
+  .page-fixtures table.gpsl-table colgroup,
+  .page-fixtures table.gpsl-table thead {
+    display: none;
+  }
+
+  .page-fixtures table.gpsl-table tbody {
+    display: block;
+    padding: 10px 0 2px;
+  }
+
+  .page-fixtures table.gpsl-table tr {
+    display: block;
+    margin: 0 0 10px;
+    padding: 12px;
+    border: 1px solid #333;
+    border-radius: 10px;
+    background: #161616;
+    box-shadow: none;
+  }
+
+  .page-fixtures table.gpsl-table td {
+    display: block;
+    width: auto;
+    max-width: none;
+    border: none;
+    padding: 3px 0;
+    font-size: 14px;
+    text-align: left;
+    overflow-wrap: break-word;
+    word-break: normal;
+    background: transparent !important;
+  }
+
+  .page-fixtures table.gpsl-table tr.my-fixture {
+    background: #3d3200;
+    box-shadow: inset 3px 0 0 var(--gpsl-accent, #ff9900);
+  }
+
+  .page-fixtures table.gpsl-table tr.fixture-located {
+    background: #3a2a10;
+    box-shadow: inset 3px 0 0 #ff9900;
+  }
+
+  .page-fixtures table.gpsl-table tr.fixture-sim {
+    background: rgba(255, 176, 96, 0.1);
+    box-shadow: inset 3px 0 0 rgba(255, 170, 90, 0.55);
+  }
+
+  .page-fixtures table.gpsl-table tr.my-fixture.fixture-sim {
+    background: rgba(255, 176, 96, 0.16);
+  }
+
+  .page-fixtures table.gpsl-table tr.fixture-vacant-pair {
+    background: rgba(140, 150, 170, 0.1);
+    box-shadow: inset 3px 0 0 rgba(150, 160, 180, 0.45);
+  }
+
+  .page-fixtures table.gpsl-table tr.fixture-season-absent {
+    background: rgba(120, 80, 170, 0.12);
+    box-shadow: inset 3px 0 0 rgba(160, 110, 220, 0.55);
+  }
+
+  .page-fixtures table.gpsl-table tr.my-fixture.fixture-season-absent {
+    background: rgba(140, 100, 190, 0.18);
+  }
+
+  .page-fixtures td.fixture-match {
+    color: var(--gpsl-accent, #ff9900);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding-bottom: 4px;
+  }
+
+  .page-fixtures table.gpsl-table td.fixture-home,
+  .page-fixtures table.gpsl-table td.fixture-away {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .page-fixtures td.fixture-home .fixture-club,
+  .page-fixtures td.fixture-away .fixture-club {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: flex-start;
+  }
+
+  .page-fixtures .fixture-club-name,
+  .page-fixtures .fixture-club-name a.fixture-club-link {
+    font-size: 16px;
+    line-height: 1.25;
+    white-space: normal;
+  }
+
+  .page-fixtures .fixture-club .club-badge-thumb {
+    width: 28px;
+    height: 28px;
+  }
+
+  .page-fixtures td.fixture-home .match-centre-btn {
+    width: 36px;
+    height: 36px;
+    margin: 0;
+    flex: 0 0 auto;
+  }
+
+  .page-fixtures table.gpsl-table td.score {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px 8px;
+    margin: 6px 0;
+    padding: 8px 0;
+    border-top: 1px solid #2c2c2c;
+    border-bottom: 1px solid #2c2c2c;
+    text-align: center;
+    font-size: 20px;
+  }
+
+  .page-fixtures td.score .catch-up-cell,
+  .page-fixtures td.score .fixture-status-note {
+    flex: 1 0 100%;
+    text-align: center;
+  }
+
+  .page-fixtures .fixture-stadium,
+  .page-fixtures .fixture-continent,
+  .page-fixtures .fixture-conditions {
+    max-width: none;
+    color: #ccc;
+    font-size: 13px;
+  }
+
+  .page-fixtures .fixture-stadium .stadium-line,
+  .page-fixtures .fixture-continent .continent-line {
+    display: inline;
+  }
+
+  .page-fixtures .fixture-stadium .stadium-line + .stadium-line::before,
+  .page-fixtures .fixture-continent .continent-line + .continent-line::before {
+    content: " ";
+  }
+
+  .page-fixtures td.fixture-stadium::before,
+  .page-fixtures td.fixture-continent::before,
+  .page-fixtures td.fixture-conditions::before {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #888;
+  }
+
+  .page-fixtures td.fixture-stadium::before { content: "Stadium"; }
+  .page-fixtures td.fixture-continent::before { content: "Continent"; }
+  .page-fixtures td.fixture-conditions::before { content: "Conditions"; }
+
+  .page-fixtures table.gpsl-table td.my-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #2c2c2c;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .page-fixtures td.my-actions > * {
+    order: 3;
+  }
+
+  .page-fixtures td.my-actions::before {
+    content: "Kick-off";
+    order: 1;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #888;
+  }
+
+  .page-fixtures td.my-actions .ko-status-wrap {
+    order: 2;
+    margin-top: 0;
+  }
+
+  .page-fixtures td.my-actions .ko-status,
+  .page-fixtures td.my-actions .ko-status-detail {
+    font-size: 13px;
+  }
+
+  .page-fixtures td.my-actions .btn-result,
+  .page-fixtures td.my-actions button.sim-result-btn,
+  .page-fixtures td.my-actions .sim-actions {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 42px;
+    margin: 0;
+    padding: 10px 12px;
+    font-size: 14px;
+    text-align: center;
+  }
+
+  .page-fixtures td.my-actions .sim-actions {
+    display: flex;
+    padding: 0;
+    min-height: 0;
+  }
+}

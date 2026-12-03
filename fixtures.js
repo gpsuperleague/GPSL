@@ -442,7 +442,7 @@ function fixtureRowHtml(fixture) {
       ? `<span class="fixture-status-note awarded">${escapeStatus(awarded.label)}</span>`
       : "";
   return `
-    <td>${clubWithOwnerHtml(fixture.home_club_name, fixture.home_club_short_name, "block")}${matchCentreButtonHtml(fixture)}</td>
+    <td class="fixture-home">${clubWithOwnerHtml(fixture.home_club_name, fixture.home_club_short_name, "block")}${matchCentreButtonHtml(fixture)}</td>
     <td class="score"><span data-fixture-id="${fixture.id}"${fixture.status === "played" ? " data-fixture-played" : ""}></span>${tvFixtureBadgeHtml(fixture.id)}${formatFixtureScore(fixture, myClub)}${matchVideoTicksHtml(matchVideoMap.get(String(fixture.id)), {
       fixtureId: fixture.id,
       fixture,
@@ -452,7 +452,7 @@ function fixtureRowHtml(fixture) {
       adminView: videoAdmin,
       clearedSides: matchVideoAdminCleared,
     })}${catchUpCell}</td>
-    <td>${clubWithOwnerHtml(fixture.away_club_name, fixture.away_club_short_name, "block")}</td>
+    <td class="fixture-away">${clubWithOwnerHtml(fixture.away_club_name, fixture.away_club_short_name, "block")}</td>
     <td class="fixture-stadium">${fixtureStadiumCell(fixture)}</td>
     <td class="fixture-continent">${fixtureContinentCell(fixture)}</td>
     <td class="fixture-conditions">${fixtureConditionsCell(fixture)}</td>
@@ -758,7 +758,7 @@ function renderCupFixtures() {
       const tr = document.createElement("tr");
       tr.id = `fixture-${f.id}`;
       applyFixtureRowClasses(tr, f);
-      tr.innerHTML = `<td>M${f.cup_match}</td>${fixtureRowHtml(f)}`;
+      tr.innerHTML = `<td class="fixture-match">M${f.cup_match}</td>${fixtureRowHtml(f)}`;
       tbody.appendChild(tr);
     }
     root.appendChild(block);
