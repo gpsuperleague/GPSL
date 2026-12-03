@@ -87,8 +87,8 @@ function renderStatement(data) {
     const inn = amt > 0 ? formatMoney(amt) : "—";
     const desc = e.description || typeLabel(e.entry_type);
     return `<tr>
-      <td>${escapeHtml(formatWhen(e.created_at))}</td>
-      <td>
+      <td class="ob-when">${escapeHtml(formatWhen(e.created_at))}</td>
+      <td class="ob-desc">
         ${escapeHtml(desc)}
         <div class="ob-type">${escapeHtml(typeLabel(e.entry_type))}</div>
       </td>

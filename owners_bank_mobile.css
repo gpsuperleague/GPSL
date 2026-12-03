@@ -1,0 +1,163 @@
+/* GPSL Building Society, phone portrait only. A wide window keeps the statement table. */
+
+@media (max-width: 720px) {
+  body.ob-page .ob-hero {
+    gap: 12px;
+    padding: 16px 10px 14px;
+  }
+
+  body.ob-page .ob-welcome,
+  body.ob-page .ob-hero h1,
+  body.ob-page .ob-tagline,
+  body.ob-page .ob-balance-value {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  body.ob-page .ob-balance-card {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  body.ob-page .ob-links {
+    overflow-wrap: break-word;
+  }
+
+  body.ob-page .ob-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  body.ob-page .ob-main {
+    padding: 12px 10px 28px;
+  }
+
+  body.ob-page .ob-panel {
+    padding: 14px 12px 16px;
+  }
+
+  body.ob-page .ob-panel-head {
+    flex-wrap: wrap;
+  }
+
+  body.ob-page .ob-refresh {
+    min-height: 44px;
+    padding: 8px 16px;
+    font-size: 14px;
+  }
+
+  body.ob-page #staffOwnerPickerHost,
+  body.ob-page .staff-club-picker {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  body.ob-page .staff-club-picker {
+    margin: 8px 10px 0 !important;
+  }
+
+  body.ob-page .staff-club-picker label {
+    display: block;
+    margin: 0 0 6px !important;
+  }
+
+  body.ob-page .staff-club-picker select {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.ob-page .ob-statement-wrap {
+    overflow: visible;
+  }
+
+  body.ob-page table.ob-statement,
+  body.ob-page table.ob-statement tbody {
+    display: block;
+    width: 100%;
+  }
+
+  body.ob-page table.ob-statement thead {
+    display: none;
+  }
+
+  body.ob-page table.ob-statement tbody tr:has(td.ob-when) {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px 10px;
+    margin: 0 0 10px;
+    padding: 12px;
+    border: 1px solid #4a3420;
+    border-radius: 8px;
+    background: #221808;
+    box-sizing: border-box;
+  }
+
+  body.ob-page table.ob-statement tbody tr:has(td.ob-when) td {
+    display: block;
+    width: auto;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+    background: transparent;
+    overflow-wrap: break-word;
+  }
+
+  body.ob-page table.ob-statement td.ob-when,
+  body.ob-page table.ob-statement td.ob-desc {
+    grid-column: 1 / -1;
+  }
+
+  body.ob-page table.ob-statement td.ob-when {
+    font-size: 12px;
+    color: #a87840;
+  }
+
+  body.ob-page table.ob-statement td.ob-desc {
+    font-size: 15px;
+  }
+
+  body.ob-page table.ob-statement td.ob-desc .ob-type {
+    display: block;
+    margin-top: 4px;
+  }
+
+  body.ob-page table.ob-statement td.ob-out::before,
+  body.ob-page table.ob-statement td.ob-in::before,
+  body.ob-page table.ob-statement td.ob-run::before {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 10px;
+    font-weight: normal;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #a87840;
+  }
+
+  body.ob-page table.ob-statement td.ob-out::before { content: "Out"; }
+  body.ob-page table.ob-statement td.ob-in::before { content: "In"; }
+  body.ob-page table.ob-statement td.ob-run::before { content: "Balance"; }
+
+  body.ob-page table.ob-statement td.num {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  body.ob-page table.ob-statement tr:has(.ob-empty),
+  body.ob-page table.ob-statement td.ob-empty {
+    display: block;
+    width: auto;
+    text-align: center;
+  }
+}
