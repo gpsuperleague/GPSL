@@ -80,7 +80,7 @@ function renderTable(rows, myClub) {
 
   const mine = String(myClub || "").trim().toUpperCase();
   wrap.innerHTML = `
-    <table>
+    <table class="disc-table">
       <thead>
         <tr>
           <th class="num">#</th>
@@ -100,14 +100,14 @@ function renderTable(rows, myClub) {
             const y = Number(row.yellow_cards) || 0;
             return `
               <tr class="${mine && club === mine ? "highlight" : ""}">
-                <td class="num">${index + 1}</td>
-                <td>${playerLinkHtml(row.player_id, row.player_name)}</td>
-                <td>${clubLinkHtml(row.club_short_name, row.club_name || row.club_short_name)}</td>
-                <td>${escapeHtml(divisionLabel(row.division))}</td>
-                <td class="num rc">${Number(row.red_cards) || 0}</td>
-                <td class="num">${y}</td>
-                <td class="num">${towardBan(y)}/${YELLOW_BAN_EVERY}</td>
-                <td class="num">${Number(row.suspensions) || 0}</td>
+                <td class="num disc-rank">${index + 1}</td>
+                <td class="disc-player">${playerLinkHtml(row.player_id, row.player_name)}</td>
+                <td class="disc-club">${clubLinkHtml(row.club_short_name, row.club_name || row.club_short_name)}</td>
+                <td class="disc-div">${escapeHtml(divisionLabel(row.division))}</td>
+                <td class="num rc disc-reds">${Number(row.red_cards) || 0}</td>
+                <td class="num disc-yellows">${y}</td>
+                <td class="num disc-toward">${towardBan(y)}/${YELLOW_BAN_EVERY}</td>
+                <td class="num disc-bans">${Number(row.suspensions) || 0}</td>
               </tr>`;
           })
           .join("")}
