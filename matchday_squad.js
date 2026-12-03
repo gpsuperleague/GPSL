@@ -63,6 +63,46 @@ const SLOT_IDS = [
   "RWF",
 ];
 
+/** Phone lineup list. Same GK → CF order as the Match Day stats table. */
+const PITCH_LIST_ORDER = [
+  "GK",
+  "LB",
+  "LWB",
+  "CB",
+  "RB",
+  "RWB",
+  "DMF",
+  "LMF",
+  "CMF",
+  "RMF",
+  "AMF",
+  "LWF",
+  "LW",
+  "SS",
+  "RWF",
+  "RW",
+  "CF",
+];
+
+function applyPitchListOrder(pitchEl) {
+  if (!pitchEl) return;
+  const ranked = [...pitchEl.querySelectorAll(":scope > .pitch-slot")].map((el) => {
+    const label = (el.querySelector(".pitch-slot-label")?.textContent || "")
+      .trim()
+      .toUpperCase();
+    const rank = PITCH_LIST_ORDER.indexOf(label);
+    return {
+      el,
+      rank: rank >= 0 ? rank : PITCH_LIST_ORDER.length,
+      left: parseFloat(el.style.left) || 0,
+    };
+  });
+  ranked.sort((a, b) => a.rank - b.rank || a.left - b.left);
+  ranked.forEach((row, i) => {
+    row.el.style.order = String(i + 1);
+  });
+}
+
 export const DEFAULT_PITCH_SLOTS = getFormation(DEFAULT_FORMATION_ID).slots;
 /** @deprecated use formation presets */
 export const PITCH_SLOTS = DEFAULT_PITCH_SLOTS;
@@ -598,6 +638,7 @@ function wirePitchLabelPicker(pitchEl, slotLabels, getOptionsForSlot, onBeforeCh
     const wrap = pitchEl.querySelector(`.pitch-slot[data-slot-id="${slotId}"]`);
     const labelEl = wrap?.querySelector(".pitch-slot-label");
     if (labelEl) labelEl.textContent = slotLabels[slotId] || slotId;
+    applyPitchListOrder(pitchEl);
   }
 
   function closeMenu() {
@@ -1412,6 +1453,7 @@ export function initMatchdaySquadPanel({
         }`;
       pitchEl.appendChild(wrap);
     }
+    applyPitchListOrder(pitchEl);
   }
 
   /**

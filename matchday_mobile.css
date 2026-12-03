@@ -287,11 +287,28 @@
     opacity: 1;
   }
 
-  body.page-matchday .pitch-label-menu,
-  body.page-matchday .slot-player-menu {
-    width: min(340px, calc(100vw - 16px));
+  body.page-matchday .pitch-label-menu {
+    width: min(240px, calc(100vw - 16px));
     max-width: calc(100vw - 16px);
     box-sizing: border-box;
+  }
+
+  body.page-matchday .slot-player-menu {
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+    max-height: min(70vh, 520px);
+    box-sizing: border-box;
+  }
+
+  body.page-matchday .slot-player-opt {
+    min-height: 44px;
+    font-size: 15px;
+    flex-wrap: nowrap;
+  }
+
+  body.page-matchday .slot-player-opt .spo-fit,
+  body.page-matchday .slot-player-opt .spo-where {
+    display: none;
   }
 
   body.page-matchday .slot-player-menu-search {

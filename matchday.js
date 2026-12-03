@@ -54,7 +54,7 @@ import {
   getDefaultStarters,
   getDefaultBenchIds,
   getSquadPlayerIds,
-} from "./matchday_squad.js?v=20261203-portrait-pitch";
+} from "./matchday_squad.js?v=20261203-portrait-order";
 import { loadGpslFormations } from "./gpsl_formations.js?v=20260926-catalogue-xy";
 import { renderMatchdaySquadRules } from "./matchday_rules.js?v=20261201-rules-fold";
 import { renderRulesPanel } from "./gpsl_rules_cards.js?v=20260806-squad-rules2";
