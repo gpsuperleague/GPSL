@@ -393,17 +393,17 @@ function renderSeasons(seasons) {
           .map(
             (s) => `
           <tr>
-            <td>${seasonLabelText(s.season_label) || s.season_label || "—"}</td>
-            <td>${divisionLabel(s.division)}</td>
-            <td class="num">${s.final_position ?? "—"}</td>
-            <td class="num">${s.mp ?? "—"}</td>
-            <td class="num">${s.won ?? "—"}</td>
-            <td class="num">${s.drawn ?? "—"}</td>
-            <td class="num">${s.lost ?? "—"}</td>
-            <td class="num">${s.gf ?? "—"}</td>
-            <td class="num">${s.ga ?? "—"}</td>
-            <td class="num">${s.gd ?? "—"}</td>
-            <td class="num">${s.pts ?? "—"}</td>
+            <td class="hist-season">${seasonLabelText(s.season_label) || s.season_label || "—"}</td>
+            <td class="hist-div">${divisionLabel(s.division)}</td>
+            <td class="num hist-pos">${s.final_position ?? "—"}</td>
+            <td class="num hist-mp">${s.mp ?? "—"}</td>
+            <td class="num hist-w">${s.won ?? "—"}</td>
+            <td class="num hist-d">${s.drawn ?? "—"}</td>
+            <td class="num hist-l">${s.lost ?? "—"}</td>
+            <td class="num hist-gf">${s.gf ?? "—"}</td>
+            <td class="num hist-ga">${s.ga ?? "—"}</td>
+            <td class="num hist-gd">${s.gd ?? "—"}</td>
+            <td class="num hist-pts">${s.pts ?? "—"}</td>
           </tr>`
           )
           .join("")}
@@ -524,9 +524,9 @@ function renderBallon(rows) {
           .map(
             (a) => `
           <tr>
-            <td>${seasonLabelText(a.season_label) || a.season_label || "—"}</td>
-            <td>${playerLink(a.player_id, a.player_name)}</td>
-            <td class="num">${Number(a.stat_value).toFixed(1)}</td>
+            <td class="bal-season">${seasonLabelText(a.season_label) || a.season_label || "—"}</td>
+            <td class="bal-player">${playerLink(a.player_id, a.player_name)}</td>
+            <td class="num bal-pts">${Number(a.stat_value).toFixed(1)}</td>
           </tr>`
           )
           .join("")}
@@ -596,11 +596,11 @@ function renderOwners(owners) {
               : '<span class="empty">—</span>';
 
             return `<tr>
-              <td>${nameLink}${current}</td>
-              <td class="num">${o.seasons_count ?? 0}</td>
-              <td>${escapeHtml(charge)}</td>
-              <td class="num">${o.won ?? 0}-${o.drawn ?? 0}-${o.lost ?? 0}</td>
-              <td>${trophyHtml}</td>
+              <td class="own-name">${nameLink}${current}</td>
+              <td class="num own-seasons">${o.seasons_count ?? 0}</td>
+              <td class="own-charge">${escapeHtml(charge)}</td>
+              <td class="num own-record">${o.won ?? 0}-${o.drawn ?? 0}-${o.lost ?? 0}</td>
+              <td class="own-trophies">${trophyHtml}</td>
             </tr>`;
           })
           .join("")}

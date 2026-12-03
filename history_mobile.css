@@ -1,0 +1,202 @@
+/* GPSL Club History, phone portrait only. A wide window keeps the tables and the cabinet. */
+
+.portrait-table-note { display: none; }
+
+@media (max-width: 720px) {
+  body.page-history .page-container {
+    width: 100%;
+    max-width: none;
+    margin: 8px 0 28px;
+    padding: 0 10px;
+    box-sizing: border-box;
+  }
+
+  body.page-history h1,
+  body.page-history .sub,
+  body.page-history .chart-note,
+  body.page-history code {
+    overflow-wrap: break-word;
+  }
+
+  body.page-history .portrait-table-note {
+    display: block;
+    margin: 0 0 10px;
+    color: #aaa;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  body.page-history .panel {
+    padding: 14px 12px;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  body.page-history .record-grid {
+    grid-template-columns: 1fr;
+  }
+
+  body.page-history .record-card {
+    min-width: 0;
+  }
+
+  body.page-history .record-card .value,
+  body.page-history .record-card .meta {
+    overflow-wrap: break-word;
+  }
+
+  body.page-history .chart-wrap {
+    height: 220px;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  body.page-history .chart-wrap canvas {
+    display: block;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+  }
+
+  body.page-history #honoursPanel,
+  body.page-history .trophy-cabinet,
+  body.page-history .trophy-cabinet-body,
+  body.page-history .trophy-cabinet-case,
+  body.page-history .trophy-cabinet-glass {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  body.page-history .trophy-cabinet-glass {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body.page-history #ownersPanel table.gpsl-table,
+  body.page-history #seasonsPanel table.gpsl-table,
+  body.page-history #ballonPanel table.gpsl-table,
+  body.page-history #ownersPanel table.gpsl-table tbody,
+  body.page-history #seasonsPanel table.gpsl-table tbody,
+  body.page-history #ballonPanel table.gpsl-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  body.page-history #ownersPanel table.gpsl-table thead,
+  body.page-history #seasonsPanel table.gpsl-table thead,
+  body.page-history #ballonPanel table.gpsl-table thead {
+    display: none;
+  }
+
+  body.page-history #ownersPanel table.gpsl-table tbody tr,
+  body.page-history #seasonsPanel table.gpsl-table tbody tr,
+  body.page-history #ballonPanel table.gpsl-table tbody tr {
+    display: grid;
+    gap: 8px 10px;
+    margin: 0 0 10px;
+    padding: 12px;
+    border: 1px solid #333;
+    border-radius: 8px;
+    background: #1c1c1c;
+    box-sizing: border-box;
+    height: auto !important;
+  }
+
+  body.page-history #ownersPanel table.gpsl-table tbody tr {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  body.page-history #seasonsPanel table.gpsl-table tbody tr {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  body.page-history #ballonPanel table.gpsl-table tbody tr {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  body.page-history #ownersPanel table.gpsl-table td,
+  body.page-history #seasonsPanel table.gpsl-table td,
+  body.page-history #ballonPanel table.gpsl-table td {
+    display: block;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    background: transparent;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-history td.own-name { grid-column: 1 / -1; grid-row: 1; }
+  body.page-history td.own-seasons { grid-column: 1; grid-row: 2; }
+  body.page-history td.own-record { grid-column: 2; grid-row: 2; }
+  body.page-history td.own-charge { grid-column: 1 / -1; grid-row: 3; }
+  body.page-history td.own-trophies { grid-column: 1 / -1; grid-row: 4; }
+  body.page-history td.hist-season,
+  body.page-history td.hist-div,
+  body.page-history td.bal-player {
+    order: -1;
+    grid-column: 1 / -1;
+  }
+
+  body.page-history td.own-name,
+  body.page-history td.hist-season,
+  body.page-history td.bal-player {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  body.page-history td.own-seasons::before,
+  body.page-history td.own-charge::before,
+  body.page-history td.own-record::before,
+  body.page-history td.own-trophies::before,
+  body.page-history td.hist-div::before,
+  body.page-history td.hist-pos::before,
+  body.page-history td.hist-mp::before,
+  body.page-history td.hist-w::before,
+  body.page-history td.hist-d::before,
+  body.page-history td.hist-l::before,
+  body.page-history td.hist-gf::before,
+  body.page-history td.hist-ga::before,
+  body.page-history td.hist-gd::before,
+  body.page-history td.hist-pts::before,
+  body.page-history td.bal-season::before,
+  body.page-history td.bal-pts::before {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 10px;
+    font-weight: normal;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #888;
+  }
+
+  body.page-history td.own-seasons::before { content: "Seasons"; }
+  body.page-history td.own-charge::before { content: "In charge"; }
+  body.page-history td.own-record::before { content: "W-D-L"; }
+  body.page-history td.own-trophies::before { content: "Trophies"; }
+  body.page-history td.hist-div::before { content: "Division"; }
+  body.page-history td.hist-pos::before { content: "Pos"; }
+  body.page-history td.hist-mp::before { content: "P"; }
+  body.page-history td.hist-w::before { content: "W"; }
+  body.page-history td.hist-d::before { content: "D"; }
+  body.page-history td.hist-l::before { content: "L"; }
+  body.page-history td.hist-gf::before { content: "GF"; }
+  body.page-history td.hist-ga::before { content: "GA"; }
+  body.page-history td.hist-gd::before { content: "GD"; }
+  body.page-history td.hist-pts::before { content: "Pts"; }
+  body.page-history td.bal-season::before { content: "Season"; }
+  body.page-history td.bal-pts::before { content: "Points"; }
+
+  body.page-history #seasonsPanel td.num,
+  body.page-history td.bal-pts,
+  body.page-history td.own-seasons,
+  body.page-history td.own-record {
+    font-size: 16px;
+    font-weight: 700;
+    color: #eee;
+  }
+}

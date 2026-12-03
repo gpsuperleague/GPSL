@@ -36,8 +36,9 @@
     }
     .chart-note { color:#888; font-size:12px; margin:0 0 10px; line-height:1.4; }
   </style>
+  <link rel="stylesheet" href="history_mobile.css?v=20261203-portrait">
 </head>
-<body>
+<body class="page-history">
   <div id="nav"></div>
   <div class="page-container">
     <h1 id="historyTitle" class="gpsl-has-tip" data-gpsl-tip="Club archives: past owners, trophy cabinet, league positions, club records, and Ballon d’Or winners. The owner line includes this season’s league games while they have held the club. The rest updates when a season is archived." tabindex="0">Club History</h1>
@@ -53,6 +54,7 @@
     <div class="panel panel-bg panel-history">
       <h2 class="gpsl-has-tip" data-gpsl-tip="Thirty-three places on three shelves. Every other trophy sits behind the ones in front. Drag trophies if you own this club. Click a trophy for that season’s final table or cup bracket." tabindex="0">Trophy cabinet</h2>
       <p class="sub" style="margin:-4px 0 14px;">Three shelves, eleven trophies on each. The front row stands on the ledge. The trophies between them sit further back, partly behind the ones on either side. A new trophy takes the first empty place. Anything else waits in the store room. <b>Click a trophy</b> to open that season’s final table or cup bracket. <a class="gpsl-link" href="history_trophy_preview.html">Preview the cabinet</a>.</p>
+      <p class="portrait-table-note">On a phone, swipe the cabinet sideways. The shelves stay in one piece.</p>
       <div id="honoursPanel"><span class="empty">Loading…</span></div>
     </div>
 
@@ -82,6 +84,6 @@
 
     <p class="sub">Run <code>competition_history.sql</code> once, then <b>Admin → Season management → Archive season stats</b> at end of each year.</p>
   </div>
-  <script type="module" src="history.js?v=20261201-championship4"></script>
+  <script type="module" src="history.js?v=20261203-portrait"></script>
 </body>
 </html>
