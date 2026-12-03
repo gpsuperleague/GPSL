@@ -68,7 +68,6 @@
   }
 
   body.page-matchday #squadUseDefaultBtn,
-  body.page-matchday .squad-toolbar .button,
   body.page-matchday .formation-section-row > .button,
   body.page-matchday #submitPanel > .button,
   body.page-matchday #confirmActions .button,
@@ -98,12 +97,36 @@
     flex-wrap: wrap;
   }
 
-  body.page-matchday .fluid-row {
+  body.page-matchday #matchdaySquadRoot {
+    display: flex;
     flex-direction: column;
-    align-items: stretch;
+    gap: 8px;
   }
 
-  body.page-matchday .fluid-flip {
+  body.page-matchday .squad-formations-bar,
+  body.page-matchday .fluid-row {
+    display: contents;
+  }
+
+  body.page-matchday .formation-section-row { order: 1; }
+  body.page-matchday .fluid-toggle { order: 2; }
+  body.page-matchday #squadFluidFlip { order: 3; }
+  body.page-matchday .squad-toolbar { order: 4; }
+  body.page-matchday .fluid-hint { order: 5; }
+  body.page-matchday #matchdayCompStrip { order: 6; }
+  body.page-matchday .squad-layout { order: 7; }
+
+  body.page-matchday .fluid-hint {
+    flex: none;
+    width: 100%;
+    margin: 0;
+  }
+
+  body.page-matchday .fluid-flip[hidden] {
+    display: none !important;
+  }
+
+  body.page-matchday .fluid-flip:not([hidden]) {
     display: flex;
     width: 100%;
   }
@@ -111,6 +134,32 @@
   body.page-matchday .fluid-flip button {
     flex: 1 1 0;
     min-height: 44px;
+  }
+
+  body.page-matchday .squad-toolbar {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: stretch;
+    margin: 0;
+  }
+
+  body.page-matchday .squad-toolbar .button {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 8px 4px;
+    font-size: 13px !important;
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  body.page-matchday .squad-toolbar .squad-status {
+    flex: 1 1 100%;
+    margin: 0;
   }
 
   body.page-matchday .squad-pool {
