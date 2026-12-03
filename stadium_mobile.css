@@ -1,0 +1,123 @@
+/* GPSL Stadium, phone portrait only. A wide window keeps the gate columns and the five pitchside boards. */
+
+@media (max-width: 720px) {
+  body.page-stadium .page-container {
+    width: 100%;
+    max-width: none;
+    margin: 8px 0 28px;
+    padding: 0 10px;
+    box-sizing: border-box;
+  }
+
+  body.page-stadium h1,
+  body.page-stadium .meta,
+  body.page-stadium .note,
+  body.page-stadium .fixture-ul,
+  body.page-stadium .comm-terms,
+  body.page-stadium .comm-dilemma,
+  body.page-stadium .comm-sponsor-name,
+  body.page-stadium .comm-board-name,
+  body.page-stadium code {
+    overflow-wrap: break-word;
+  }
+
+  body.page-stadium .panel {
+    padding: 14px 12px;
+  }
+
+  body.page-stadium #staffClubPickerHost,
+  body.page-stadium .staff-club-picker {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  body.page-stadium .staff-club-picker {
+    margin: 8px 10px 0 !important;
+  }
+
+  body.page-stadium .staff-club-picker label {
+    display: block;
+    margin: 0 0 6px !important;
+  }
+
+  body.page-stadium .staff-club-picker select {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-stadium dl.breakdown {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  body.page-stadium dl.breakdown dt {
+    margin-top: 10px;
+  }
+
+  body.page-stadium dl.breakdown dt:first-child {
+    margin-top: 0;
+  }
+
+  body.page-stadium dl.breakdown dd {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  body.page-stadium .comm-sponsor {
+    flex-wrap: wrap;
+  }
+
+  body.page-stadium .comm-offers {
+    grid-template-columns: 1fr;
+  }
+
+  body.page-stadium .comm-boards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  body.page-stadium .comm-board {
+    min-width: 0;
+  }
+
+  body.page-stadium .expansion-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.page-stadium .expansion-form label,
+  body.page-stadium #expansionOrderRow label {
+    width: 100%;
+    min-width: 0 !important;
+    flex: 1 1 auto;
+    box-sizing: border-box;
+  }
+
+  body.page-stadium .expansion-form input,
+  body.page-stadium .expansion-form select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-stadium .expansion-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.page-stadium .btn-result,
+  body.page-stadium .btn-secondary,
+  body.page-stadium .comm-accept {
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+}
