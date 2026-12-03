@@ -1,0 +1,69 @@
+/* Clubs directory, phone portrait only. A wide window keeps the desktop grid. */
+
+@media (max-width: 720px) {
+  .page-clubs h1 {
+    margin: 12px 0 10px;
+    font-size: 22px;
+  }
+
+  .page-clubs .clubs-toolbar {
+    max-width: none;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding: 0 10px;
+  }
+
+  .page-clubs .clubs-toolbar label {
+    flex: 1 1 100%;
+    min-width: 0;
+    font-size: 12px;
+  }
+
+  .page-clubs .clubs-toolbar select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  .page-clubs .clubs-toolbar .button {
+    width: 100%;
+    min-height: 44px;
+    height: auto;
+  }
+
+  .page-clubs .clubs-sections {
+    max-width: none;
+    margin-bottom: 28px;
+    padding: 0 8px;
+  }
+
+  .page-clubs .club-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 0;
+  }
+
+  .page-clubs .club-card {
+    padding: 10px 8px;
+  }
+
+  .page-clubs .club-card:hover,
+  .page-clubs .club-card.is-focus {
+    transform: none;
+  }
+
+  .page-clubs .club-card img {
+    width: 72px;
+    height: 72px;
+    margin-bottom: 8px;
+  }
+
+  .page-clubs .club-card .club-name {
+    font-size: 14px;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+}
