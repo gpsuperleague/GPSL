@@ -1,0 +1,117 @@
+/* Competition stats, phone portrait only. A wide window keeps every column. */
+
+.portrait-table-note {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .page-stats .page-container {
+    width: 100%;
+    max-width: 100%;
+    margin: 12px auto 28px;
+    padding: 0 8px;
+    box-sizing: border-box;
+  }
+
+  .page-stats .portrait-table-note {
+    display: block;
+    margin: 0 0 12px;
+    color: #888;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .page-stats .stats-tab {
+    min-height: 40px;
+  }
+
+  .page-stats .toolbar select {
+    min-height: 44px;
+    font-size: 16px;
+    max-width: 100%;
+  }
+
+  .page-stats .panel {
+    min-height: 0;
+    padding: 12px;
+  }
+
+  .page-stats .stats-data-panel .panel-title-slot,
+  .page-stats .panel-title-slot {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    flex: 0 0 auto;
+  }
+
+  .page-stats .panel-title-slot--with-note {
+    flex-wrap: wrap;
+    height: auto;
+    max-height: none;
+  }
+
+  .page-stats .panel-title-slot--with-note > h2,
+  .page-stats .panel-title-head > h2 {
+    white-space: normal;
+    font-size: 16px;
+  }
+
+  .page-stats .panel-title-slot--with-note .panel-head-note {
+    flex: 1 1 100%;
+    text-align: left;
+    font-size: 11px;
+  }
+
+  .page-stats .pitch-stage--readonly {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .page-stats table.lb {
+    table-layout: auto;
+    width: 100%;
+  }
+
+  .page-stats table.lb col {
+    width: auto !important;
+  }
+
+  /* Leaderboards: hide card, division/form and appearances. */
+  .page-stats table.lb:not(.lb-totm) th:nth-child(2),
+  .page-stats table.lb:not(.lb-totm) td:nth-child(2),
+  .page-stats table.lb:not(.lb-totm) th:nth-child(5),
+  .page-stats table.lb:not(.lb-totm) td:nth-child(5),
+  .page-stats table.lb:not(.lb-totm) th:nth-child(7),
+  .page-stats table.lb:not(.lb-totm) td:nth-child(7) {
+    display: none;
+  }
+
+  /* Team of the month / year: position, player, goals, assists, average. */
+  .page-stats table.lb-totm th:nth-child(2),
+  .page-stats table.lb-totm td:nth-child(2),
+  .page-stats table.lb-totm th:nth-child(4),
+  .page-stats table.lb-totm td:nth-child(4),
+  .page-stats table.lb-totm th:nth-child(5),
+  .page-stats table.lb-totm td:nth-child(5),
+  .page-stats table.lb-totm th:nth-child(9),
+  .page-stats table.lb-totm td:nth-child(9) {
+    display: none;
+  }
+
+  .page-stats table.lb .lb-player-name,
+  .page-stats table.lb .lb-club-name,
+  .page-stats table.lb .lb-extra-col {
+    max-width: none;
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: normal;
+    font-size: 13px;
+  }
+
+  .page-stats table.lb .lb-val-col,
+  .page-stats table.lb th.lb-val-col {
+    font-size: 13px;
+    font-weight: 700;
+  }
+}

@@ -378,7 +378,7 @@ function renderDisciplineTable(rows) {
     .join("");
 
   el.innerHTML = `
-    <table class="lb" data-lb-table>
+    <table class="lb lb-discipline" data-lb-table>
       <colgroup>
         <col class="lb-col-rank">
         <col class="lb-col-thumb">
@@ -386,7 +386,7 @@ function renderDisciplineTable(rows) {
         <col class="lb-col-club">
         <col class="lb-col-extra">
         <col class="lb-col-val">
-        <col class="lb-col-apps">
+        <col class="lb-col-apps lb-col-period">
         <col class="lb-col-apps">
         <col class="lb-col-apps">
       </colgroup>

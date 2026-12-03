@@ -296,8 +296,9 @@
     .lb-show-all:hover { background: #2a2a2a; border-color: #666; }
     .stats-tab-panel[hidden] { display: none !important; }
   </style>
+  <link rel="stylesheet" href="league_stats_mobile.css?v=20261203-portrait2">
 </head>
-<body>
+<body class="page-stats">
   <div id="nav"></div>
   <div class="page-container">
     <h1>Competition stats</h1>
@@ -311,6 +312,7 @@
       <button type="button" class="stats-tab" data-tab="cups" role="tab" aria-selected="false">Cups</button>
       <button type="button" class="stats-tab" data-tab="worldcup" role="tab" aria-selected="false">World Cup</button>
     </div>
+    <p class="portrait-table-note">Phone boards show rank, player, club and the headline stat. Card, division and the extra columns come back on a wider screen.</p>
 
     <div id="leaguePanel" class="stats-tab-panel" role="tabpanel">
       <div class="toolbar">
@@ -513,6 +515,6 @@
       </p>
     </div>
   </div>
-  <script type="module" src="league_stats.js?v=20261127-board-link"></script>
+  <script type="module" src="league_stats.js?v=20261203-portrait"></script>
 </body>
 </html>
