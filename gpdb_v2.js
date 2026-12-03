@@ -2692,13 +2692,16 @@ document.addEventListener("DOMContentLoaded", () => {
               alt: player.Name,
             })}</td>
             ${TABLE_DISPLAY_COLUMNS.map((col) => {
-              if (col === "Name") return `<td>${nameCell}</td>`;
-              return `<td>${formatCellValue(col, player)}</td>`;
+              const label = formatHeader(col).replace(/"/g, "&quot;");
+              if (col === "Name") {
+                return `<td data-col="Name" data-label="${label}">${nameCell}</td>`;
+              }
+              return `<td data-col="${col}" data-label="${label}">${formatCellValue(col, player)}</td>`;
             }).join("")}
-            ${showCallUpCol ? `<td class="gpdb-callup-col">${callUpCell || '<span class="locked-msg">—</span>'}</td>` : ""}
-            ${showScoutCol ? `<td class="gpdb-scout-col">${scoutCell}</td>` : ""}
-            ${showHandpickCol ? `<td class="gpdb-handpick-col">${handpickCell}</td>` : ""}
-            <td>${bidCell}</td>
+            ${showCallUpCol ? `<td class="gpdb-callup-col" data-label="Call up">${callUpCell || '<span class="locked-msg">—</span>'}</td>` : ""}
+            ${showScoutCol ? `<td class="gpdb-scout-col" data-label="Scout">${scoutCell}</td>` : ""}
+            ${showHandpickCol ? `<td class="gpdb-handpick-col" data-label="Handpick">${handpickCell}</td>` : ""}
+            <td class="gpdb-bid-col" data-label="Bid">${bidCell}</td>
           </tr>
         `;
       })
