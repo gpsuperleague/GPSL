@@ -73,6 +73,8 @@ let myClubShort = null;
 let currentCup = "league_cup";
 /** "" = every round. Otherwise the bracket round_no. */
 let cupRoundFilter = "";
+/** "" = every section of the undrawn group preview. Portrait tabs only. */
+let portraitGroupSection = "";
 /** "" = every club. Otherwise a club short name in this cup. */
 let cupClubFilter = "";
 /** @type {object[]} */
@@ -139,6 +141,7 @@ function renderToolbar() {
       currentCup = code;
       cupRoundFilter = "";
       cupClubFilter = "";
+      portraitGroupSection = "";
       applyCupPageTheme(currentCup);
       const hero = document.getElementById("cupHero");
       if (hero) {
@@ -690,6 +693,82 @@ function renderCupFilters(nodes) {
   clubLabel.appendChild(clubSel);
 
   bar.append(roundLabel, clubLabel);
+  if (rounds.length) mountRoundTabs(bar, roundTabItems(rounds), cupRoundFilter, (value) => {
+    cupRoundFilter = value;
+    renderBracket(lastBracketNodes, lastBracketExtras);
+  });
+  syncRoundPickedClass();
+}
+
+function roundTabItems(rounds) {
+  return [
+    ["", "All"],
+    ...rounds.map((round) => [String(round.round_no), roundFilterLabel(round)]),
+  ];
+}
+
+function mountRoundTabs(bar, items, selected, onPick) {
+  const tabs = document.createElement("div");
+  tabs.id = "cupRoundTabs";
+  tabs.className = "cup-round-tabs";
+  tabs.setAttribute("role", "tablist");
+  tabs.setAttribute("aria-label", "Cup round");
+  for (const [value, label] of items) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "cup-round-tab" + (selected === value ? " active" : "");
+    btn.textContent = label;
+    btn.setAttribute("role", "tab");
+    btn.setAttribute("aria-selected", selected === value ? "true" : "false");
+    btn.onclick = () => {
+      if (selected === value) return;
+      onPick(value);
+    };
+    tabs.appendChild(btn);
+  }
+  bar.prepend(tabs);
+}
+
+function syncRoundPickedClass() {
+  document.body.classList.toggle(
+    "cup-round-picked",
+    Boolean(cupRoundFilter || portraitGroupSection)
+  );
+}
+
+const GROUP_PREVIEW_TABS = [
+  ["", "All"],
+  ["group-a", "Group A"],
+  ["group-b", "Group B"],
+  ["semi", "Semi-final"],
+  ["final", "Final"],
+];
+
+function mountGroupPreviewTabs() {
+  const bar = document.getElementById("cupFilterBar");
+  if (!bar) return;
+  if (
+    portraitGroupSection &&
+    !GROUP_PREVIEW_TABS.some(([value]) => value === portraitGroupSection)
+  ) {
+    portraitGroupSection = "";
+  }
+  mountRoundTabs(bar, GROUP_PREVIEW_TABS, portraitGroupSection, (value) => {
+    portraitGroupSection = value;
+    renderBracket(lastBracketNodes, lastBracketExtras);
+  });
+  markGroupPreviewSections();
+  syncRoundPickedClass();
+}
+
+function markGroupPreviewSections() {
+  const flow = document.querySelector("#bracketRoot .bracket-flow.is-preview");
+  if (!flow) return;
+  flow.querySelectorAll("[data-portrait-round]").forEach((el) => {
+    const show =
+      !portraitGroupSection || el.dataset.portraitRound === portraitGroupSection;
+    el.classList.toggle("is-portrait-round", show);
+  });
 }
 
 function previewNodesFromSchedule() {
@@ -790,9 +869,9 @@ function groupTieLines(pairs) {
     .join("");
 }
 
-function groupPreviewColumn(title, seeds, pairs) {
+function groupPreviewColumn(title, seeds, pairs, section) {
   return `
-    <div class="bracket-round">
+    <div class="bracket-round" data-portrait-round="${section}">
       <div class="round-title">${escapeHtml(title)}</div>
       <div class="bracket-match">
         <div class="group-seeds">${escapeHtml(seeds)}</div>
@@ -831,7 +910,8 @@ function groupStagePreviewHtml() {
           ["6th", "7th"],
           ["6th", "8th"],
           ["7th", "8th"],
-        ]
+        ],
+        "group-a"
       )}
       ${groupPreviewColumn(
         "Group B",
@@ -843,13 +923,14 @@ function groupStagePreviewHtml() {
           ["3rd", "4th"],
           ["3rd", "5th"],
           ["4th", "5th"],
-        ]
+        ],
+        "group-b"
       )}
-      <div class="bracket-round">
+      <div class="bracket-round" data-portrait-round="semi">
         <div class="round-title">Semi-final · November</div>
         ${semis}
       </div>
-      <div class="bracket-round">
+      <div class="bracket-round" data-portrait-round="final">
         <div class="round-title">Final · December</div>
         <div class="bracket-match">
           <div class="match-status">Sample tie · one match</div>
@@ -913,8 +994,10 @@ function renderBracket(nodes, extras) {
     renderCupFilters([]);
     root.innerHTML = groupStagePreviewHtml();
     wireCupPreviewButtons();
+    mountGroupPreviewTabs();
     return;
   }
+  portraitGroupSection = "";
   const source = showingPreview ? previewNodesFromSchedule() : lastBracketNodes;
   renderCupFilters(source);
   if (!source.length) {

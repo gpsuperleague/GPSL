@@ -1,6 +1,7 @@
 /* GPSL Cups, phone portrait only. A wide window keeps the bracket running left to right. */
 
-body.page-cups .portrait-table-note {
+body.page-cups .portrait-table-note,
+body.page-cups .cup-round-tabs {
   display: none;
 }
 
@@ -43,6 +44,40 @@ body.page-cups .portrait-table-note {
     color: #aaa;
     font-size: 13px;
     line-height: 1.4;
+  }
+
+  body.page-cups.cup-round-picked .portrait-table-note {
+    display: none;
+  }
+
+  body.page-cups .cup-round-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+
+  body.page-cups .cup-round-tab {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 16px;
+    background: #222;
+    border: 1px solid #444;
+    color: #ddd;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  body.page-cups .cup-round-tab.active {
+    background: var(--gpsl-accent, #ff9900);
+    color: #111;
+    border-color: var(--gpsl-accent, #ff9900);
+    font-weight: bold;
+  }
+
+  body.page-cups #cupFilterBar label.cup-filter:has(#cupRoundFilter) {
+    display: none;
   }
 
   body.page-cups #cupToolbar,
@@ -112,6 +147,10 @@ body.page-cups .portrait-table-note {
 
   body.page-cups .bracket-round:last-child {
     border-bottom: none;
+  }
+
+  body.page-cups .bracket-flow.is-preview .bracket-round[data-portrait-round]:not(.is-portrait-round) {
+    display: none;
   }
 
   body.page-cups .round-title {
