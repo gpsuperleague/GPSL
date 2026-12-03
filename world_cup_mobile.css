@@ -1,0 +1,222 @@
+/* GPSL World Cup, phone portrait only. A wide window keeps the group grid and the four knockout columns. */
+
+body.page-world-cup .portrait-table-note {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  body.page-world-cup .page-container {
+    width: 100%;
+    max-width: 100%;
+    margin: 12px auto 28px;
+    padding: 0 10px;
+    box-sizing: border-box;
+  }
+
+  body.page-world-cup .comp-hero {
+    gap: 12px;
+    padding: 14px 12px;
+  }
+
+  body.page-world-cup .comp-hero-text {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+
+  body.page-world-cup .comp-hero-title,
+  body.page-world-cup .comp-hero-tagline,
+  body.page-world-cup .intl-note,
+  body.page-world-cup .wc-phase,
+  body.page-world-cup h2,
+  body.page-world-cup .intl-nation-cell a,
+  body.page-world-cup .intl-fix-sides,
+  body.page-world-cup .intl-ko-side {
+    min-width: 0;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-world-cup .panel {
+    padding: 14px 12px;
+  }
+
+  body.page-world-cup .portrait-table-note {
+    display: block;
+    margin: 0 0 12px;
+    color: #aaa;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  body.page-world-cup .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.page-world-cup .toolbar a.button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+    box-sizing: border-box;
+    font-size: 16px;
+    text-decoration: none;
+    background: #1a2836;
+    border: 1px solid #3a6080;
+    border-radius: 6px;
+    padding: 10px 14px;
+  }
+
+  body.page-world-cup .intl-grid {
+    grid-template-columns: 1fr;
+  }
+
+  body.page-world-cup .intl-group-card .intl-table {
+    table-layout: auto;
+    font-size: 13px;
+  }
+
+  body.page-world-cup .intl-group-card .intl-table col {
+    width: auto !important;
+  }
+
+  body.page-world-cup .intl-group-card .intl-table th,
+  body.page-world-cup .intl-group-card .intl-table td {
+    padding: 6px 3px;
+  }
+
+  body.page-world-cup .intl-group-card .intl-table td:nth-child(2) {
+    overflow: visible;
+    white-space: normal;
+  }
+
+  body.page-world-cup .intl-group-card .intl-table th:nth-child(n + 3),
+  body.page-world-cup .intl-group-card .intl-table td:nth-child(n + 3) {
+    white-space: nowrap;
+    width: 1%;
+  }
+
+  body.page-world-cup #bestThirds table.intl-table,
+  body.page-world-cup #wcHistory table.intl-table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    table-layout: auto;
+  }
+
+  body.page-world-cup #bestThirds thead,
+  body.page-world-cup #wcHistory thead,
+  body.page-world-cup #bestThirds colgroup,
+  body.page-world-cup #wcHistory colgroup {
+    display: none;
+  }
+
+  body.page-world-cup #bestThirds tbody,
+  body.page-world-cup #wcHistory tbody {
+    display: block;
+  }
+
+  body.page-world-cup #bestThirds tr,
+  body.page-world-cup #wcHistory tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    margin: 0 0 10px;
+    padding: 10px;
+    border: 1px solid #2a4560;
+    border-radius: 8px;
+    background: #1e1e1e;
+  }
+
+  body.page-world-cup #bestThirds td,
+  body.page-world-cup #wcHistory td {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    border: none;
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+    background: transparent;
+    font-size: 14px;
+  }
+
+  body.page-world-cup #bestThirds td::before,
+  body.page-world-cup #wcHistory td::before {
+    color: #7ec8e3;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  body.page-world-cup #bestThirds td:nth-child(1)::before { content: "#"; }
+  body.page-world-cup #bestThirds td:nth-child(2)::before { content: "Group"; }
+  body.page-world-cup #bestThirds td:nth-child(3)::before { content: "Nation"; }
+  body.page-world-cup #bestThirds td:nth-child(4)::before { content: "P"; }
+  body.page-world-cup #bestThirds td:nth-child(5)::before { content: "W"; }
+  body.page-world-cup #bestThirds td:nth-child(6)::before { content: "D"; }
+  body.page-world-cup #bestThirds td:nth-child(7)::before { content: "L"; }
+  body.page-world-cup #bestThirds td:nth-child(8)::before { content: "F:A"; }
+  body.page-world-cup #bestThirds td:nth-child(9)::before { content: "Pts"; }
+  body.page-world-cup #bestThirds td:nth-child(10)::before { content: "Finals"; }
+
+  body.page-world-cup #bestThirds td:nth-child(3),
+  body.page-world-cup #bestThirds td:nth-child(10) {
+    grid-column: 1 / -1;
+  }
+
+  body.page-world-cup #bestThirds tr.intl-row-best-third {
+    background: rgba(42, 106, 138, 0.22);
+  }
+
+  body.page-world-cup #wcHistory td:nth-child(1)::before { content: "Cycle"; }
+  body.page-world-cup #wcHistory td:nth-child(2)::before { content: "Champion"; }
+  body.page-world-cup #wcHistory td:nth-child(3)::before { content: "Runner-up"; }
+  body.page-world-cup #wcHistory td:nth-child(4)::before { content: "Third"; }
+
+  body.page-world-cup #wcHistory td:nth-child(2),
+  body.page-world-cup #wcHistory td:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  body.page-world-cup .intl-fix-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  body.page-world-cup .intl-fix-tab {
+    min-width: 0;
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+
+  body.page-world-cup .intl-fix-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  body.page-world-cup .intl-fix-group,
+  body.page-world-cup .intl-fix-sides {
+    flex: none;
+    width: 100%;
+  }
+
+  body.page-world-cup a.intl-fix-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+    box-sizing: border-box;
+    font-size: 16px;
+  }
+
+  body.page-world-cup .intl-ko-bracket {
+    grid-template-columns: 1fr;
+  }
+}
