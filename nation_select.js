@@ -159,11 +159,11 @@ function renderDraftBoard(draft, myClub, currentPick, nationsByCode) {
       const clubLabel = d.club_name || d.club_short_name;
       return `
         <tr class="${cls}">
-          <td>${d.pick_order}</td>
-          <td>${ownerLabel}</td>
-          <td>${clubLabel}</td>
-          <td>${Number(d.rank_points).toLocaleString("en-GB", { maximumFractionDigits: 2 })}</td>
-          <td>${nat}</td>
+          <td class="draft-order">${d.pick_order}</td>
+          <td class="draft-owner">${ownerLabel}</td>
+          <td class="draft-club">${clubLabel}</td>
+          <td class="draft-pts">${Number(d.rank_points).toLocaleString("en-GB", { maximumFractionDigits: 2 })}</td>
+          <td class="draft-nation">${nat}</td>
         </tr>`;
     })
     .join("");
