@@ -81,9 +81,9 @@ function renderTie(tie, myClub) {
   return `
     <div class="tie${mine ? " mine" : ""}">
       <div class="label">${escapeHtml(tie.label)}</div>
-      <div>${clubLabel(tie, "home")}</div>
+      <div class="side side-home">${clubLabel(tie, "home")}</div>
       <div class="score">${escapeHtml(scoreHtml(tie))}</div>
-      <div style="text-align:right">${clubLabel(tie, "away")}</div>
+      <div class="side side-away">${clubLabel(tie, "away")}</div>
       <div class="status">${statusLine(tie)}</div>
     </div>`;
 }
@@ -99,10 +99,10 @@ function renderMovements(rows) {
           ${rows
             .map(
               (m) => `<tr>
-              <td>${escapeHtml(m.club_short_name)}</td>
-              <td>${escapeHtml(DIVISION_LABELS[m.from_division] || m.from_division)}</td>
-              <td>${escapeHtml(DIVISION_LABELS[m.to_division] || m.to_division)}</td>
-              <td>${escapeHtml(m.reason)}</td>
+              <td class="mov-club">${escapeHtml(m.club_short_name)}</td>
+              <td class="mov-from">${escapeHtml(DIVISION_LABELS[m.from_division] || m.from_division)}</td>
+              <td class="mov-to">${escapeHtml(DIVISION_LABELS[m.to_division] || m.to_division)}</td>
+              <td class="mov-reason">${escapeHtml(m.reason)}</td>
             </tr>`
             )
             .join("")}

@@ -1,0 +1,112 @@
+/* Playoffs, phone portrait only. A wide window keeps the desktop ties and table. */
+
+@media (max-width: 720px) {
+  .page-playoffs .page-container {
+    width: 100%;
+    max-width: none;
+    margin: 12px 0 28px;
+    padding: 0 10px;
+    box-sizing: border-box;
+  }
+
+  .page-playoffs h1 {
+    font-size: 22px;
+  }
+
+  .page-playoffs .section h2 {
+    font-size: 16px;
+    overflow-wrap: anywhere;
+  }
+
+  .page-playoffs .tie {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    gap: 4px;
+    padding: 12px;
+  }
+
+  .page-playoffs .tie .club {
+    font-size: 17px;
+  }
+
+  .page-playoffs .tie .side-away {
+    text-align: center;
+  }
+
+  .page-playoffs .tie .score {
+    min-width: 0;
+    font-size: 22px;
+    padding: 2px 0 4px;
+  }
+
+  .page-playoffs .tie .status {
+    font-size: 14px;
+  }
+
+  .page-playoffs .tie .status a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+  }
+
+  .page-playoffs .admin-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .page-playoffs .admin-row .button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .page-playoffs table.movements,
+  .page-playoffs table.movements tbody,
+  .page-playoffs table.movements tr,
+  .page-playoffs table.movements td {
+    display: block;
+    width: 100%;
+  }
+
+  .page-playoffs table.movements thead {
+    display: none;
+  }
+
+  .page-playoffs table.movements tr {
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+  }
+
+  .page-playoffs table.movements td {
+    border: 0;
+    padding: 3px 0;
+    text-align: left;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .page-playoffs table.movements td.mov-club {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    padding-bottom: 6px;
+  }
+
+  .page-playoffs table.movements td.mov-from::before,
+  .page-playoffs table.movements td.mov-to::before,
+  .page-playoffs table.movements td.mov-reason::before {
+    color: #888;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-right: 6px;
+  }
+
+  .page-playoffs table.movements td.mov-from::before { content: "From"; }
+  .page-playoffs table.movements td.mov-to::before { content: "To"; }
+  .page-playoffs table.movements td.mov-reason::before { content: "Reason"; }
+}

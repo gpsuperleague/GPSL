@@ -39,6 +39,7 @@
     .tie.mine { border-color: var(--gpsl-accent, #ff9900); box-shadow: inset 3px 0 0 var(--gpsl-accent, #ff9900); }
     .tie .label { grid-column: 1 / -1; color: #888; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
     .tie .club { font-size: 15px; }
+    .tie .side-away { text-align: right; }
     .tie .club.winner { color: #9d9; font-weight: bold; }
     .tie .score {
       text-align: center; font-family: Consolas, monospace; font-size: 18px; color: #fff;
@@ -61,8 +62,9 @@
     #statusLine { margin-top: 10px; font-size: 13px; color: #aaa; }
     #statusLine.err { color: #f88; }
   </style>
+  <link rel="stylesheet" href="playoffs_mobile.css?v=20261203-portrait">
 </head>
-<body>
+<body class="page-playoffs">
   <div id="nav"></div>
   <div class="page-container">
     <h1>Playoffs</h1>
@@ -79,6 +81,6 @@
       <div id="statusLine"></div>
     </div>
   </div>
-  <script type="module" src="playoffs.js?v=20260718-labels"></script>
+  <script type="module" src="playoffs.js?v=20261203-portrait"></script>
 </body>
 </html>
