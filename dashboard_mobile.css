@@ -1,0 +1,148 @@
+/* GPSL Dashboard, phone portrait only. A wide window keeps the three-column groups and tile size. */
+
+@media (max-width: 720px) {
+  .page-dashboard .page-container {
+    width: 100%;
+    margin: 8px 0 28px;
+    padding: 0 10px;
+  }
+
+  .page-dashboard #headerContainer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding: 0;
+  }
+
+  .page-dashboard #headerLeft,
+  .page-dashboard #headerCenter,
+  .page-dashboard #headerRight {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    order: 0;
+    justify-content: flex-start;
+  }
+
+  .page-dashboard #clubBadgeHeader {
+    width: 64px;
+    height: 64px;
+  }
+
+  .page-dashboard #dashboardTitle {
+    font-size: 20px;
+    line-height: 1.2;
+  }
+
+  .page-dashboard #userEmail {
+    font-size: 12px;
+    max-width: none;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .page-dashboard #draftCountdownContainer {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    padding: 10px 12px;
+    font-size: 15px;
+    text-align: center;
+    line-height: 1.3;
+    box-sizing: border-box;
+  }
+
+  .page-dashboard #draftCountdown {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    max-width: none;
+  }
+
+  .page-dashboard #draftLocalStart {
+    display: block !important;
+    font-size: 12px;
+  }
+
+  .page-dashboard #dashboardMatchdayPanel {
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  .page-dashboard .dash-md-vs,
+  .page-dashboard .mc-fx-vs {
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .page-dashboard .dash-md-btn,
+  .page-dashboard .mc-btn,
+  .page-dashboard .mc-toggle,
+  .page-dashboard .hp-dash-banner a.button,
+  .page-dashboard .dashboard-toolbar-btn {
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 13px;
+    box-sizing: border-box;
+  }
+
+  .page-dashboard .dashboard-toolbar-btn {
+    flex: 1 1 140px;
+  }
+
+  .page-dashboard .mc-video-url input {
+    min-height: 40px;
+    font-size: 16px;
+  }
+
+  .page-dashboard .dash-pair .mc-head,
+  .page-dashboard .dash-pair .cw-head {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 42px;
+  }
+
+  .page-dashboard .dash-pair .mc-head h2,
+  .page-dashboard .dash-pair .mc-count,
+  .page-dashboard .dash-pair .mc-lock {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .page-dashboard .dashboard-sections {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .page-dashboard .dashboard-section-title,
+  .page-dashboard .dashboard-section-title-input {
+    font-size: 16px;
+  }
+
+  .page-dashboard .dashboard-section-grid,
+  .page-dashboard .tile-grid,
+  .page-dashboard .dashboard-grid {
+    grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .page-dashboard .tile,
+  .page-dashboard .dashboard-tile {
+    min-height: 84px;
+    padding: 8px 6px;
+    font-size: 13px;
+  }
+
+  .page-dashboard .dashboard-tile-label,
+  .page-dashboard .dashboard-tile-label-input {
+    font-size: 13px;
+    overflow-wrap: break-word;
+    word-break: normal;
+    hyphens: manual;
+  }
+}
