@@ -429,11 +429,7 @@ function renderPlayerCard(
         : ""
     }
     <a href="${pesdbPlayerUrl(id)}" target="_blank" rel="noopener" class="squad-player-card-thumb-link" draggable="false">
-      <img src="${playerCardUrl(id)}" alt="" draggable="false"${
-        pitch
-          ? ' width="80" height="105" style="width:80px!important;height:105px!important;max-width:none!important;max-height:none!important"'
-          : ""
-      }
+      <img src="${playerCardUrl(id)}" alt="" draggable="false" width="80" height="105"
         onerror="this.src='${FALLBACK_IMG}'">
     </a>
     <div class="spc-meta">
@@ -698,10 +694,24 @@ function wirePitchLabelPicker(pitchEl, slotLabels, getOptionsForSlot, onBeforeCh
 
     const labelEl = e.target.closest(".pitch-slot-label");
     if (labelEl) {
+      e.preventDefault();
       e.stopPropagation();
       const wrap = labelEl.closest(".pitch-slot[data-slot-id]");
       if (!wrap) return;
       openMenu(wrap.dataset.slotId, labelEl);
+      return;
+    }
+
+    const portrait =
+      document.body.classList.contains("page-matchday") &&
+      window.matchMedia("(max-width: 720px)").matches;
+    if (portrait) {
+      const wrap = e.target.closest(".pitch-slot[data-slot-id]");
+      if (!wrap || !pitchEl.contains(wrap)) return;
+      if (e.target.closest(".slot-pick-btn")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      wrap.querySelector(".slot-pick-btn--pitch")?.click();
       return;
     }
 

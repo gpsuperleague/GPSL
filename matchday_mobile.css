@@ -122,48 +122,133 @@
   }
 
   body.page-matchday .football-pitch {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    height: auto;
     max-height: none;
+    aspect-ratio: auto;
+    overflow: visible;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+  }
+
+  body.page-matchday .football-pitch::before,
+  body.page-matchday .football-pitch::after,
+  body.page-matchday .pitch-center-circle {
+    display: none;
+  }
+
+  body.page-matchday .pitch-stage::before {
+    content: "On a phone the lineup is a list. Pick chooses the player. The role button only changes that position.";
+    display: block;
+    margin: 0 0 8px;
+    color: #aaa;
+    font-size: 12px;
+    line-height: 1.4;
   }
 
   body.page-matchday .pitch-slot {
-    width: 58px;
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    transform: none !important;
+    width: 100% !important;
     min-height: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 8px;
+  }
+
+  body.page-matchday .pitch-slot-label {
+    min-width: 44px;
+    min-height: 36px;
+  }
+
+  body.page-matchday .pitch-slot-drop {
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    justify-content: flex-start;
   }
 
   body.page-matchday .pitch-slot-placeholder {
-    width: 46px;
-    height: 60px;
+    width: 40px;
+    height: 52px;
+  }
+
+  body.page-matchday .pitch-slot-drop .squad-player-card {
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    text-align: left;
+    gap: 8px;
   }
 
   body.page-matchday .pitch-slot-drop .squad-player-card img,
   body.page-matchday .football-pitch .squad-player-card--pitch img,
   body.page-matchday .football-pitch .squad-player-card-thumb-link img {
-    width: 46px !important;
-    height: 60px !important;
-    min-width: 46px;
-    min-height: 60px;
+    width: 40px !important;
+    height: 52px !important;
+    min-width: 40px;
+    min-height: 52px;
+    max-width: 40px !important;
+    max-height: 52px !important;
   }
 
   body.page-matchday .football-pitch .squad-player-card-thumb-link {
-    width: 46px;
-    height: 60px;
+    width: 40px;
+    height: 52px;
+  }
+
+  body.page-matchday .pitch-slot a {
+    pointer-events: none;
   }
 
   body.page-matchday .pitch-slot-drop .squad-player-card .spc-meta,
   body.page-matchday .pitch-slot-drop .squad-player-card .spc-name,
   body.page-matchday .pitch-slot-drop .spc-given,
   body.page-matchday .pitch-slot-drop .spc-surname {
-    width: 54px;
-    max-width: 54px;
+    width: auto;
+    max-width: none;
+    white-space: normal;
   }
 
   body.page-matchday .pitch-slot-drop .squad-player-card .spc-name {
-    font-size: 9px;
-    min-height: 2em;
+    font-size: 14px;
+    min-height: 0;
+    line-height: 1.2;
   }
 
   body.page-matchday .pitch-slot-drop .md-fit {
-    top: 44px;
+    position: static;
+    top: auto;
+    left: auto;
+    right: auto;
+    margin-top: 2px;
+    padding: 0;
+    background: transparent;
+  }
+
+  body.page-matchday .slot-pick-btn--pitch {
+    min-width: 64px;
+    min-height: 44px;
+    margin: 0;
+    padding: 8px 10px;
+    font-size: 14px;
+    opacity: 1;
   }
 
   body.page-matchday .pitch-label-menu,
