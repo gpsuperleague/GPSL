@@ -1,0 +1,149 @@
+/* GPSL Boardroom, phone portrait only. A wide window keeps the chamber layout. */
+
+@media (max-width: 720px) {
+  body.boardroom-page #staffClubPickerHost,
+  body.boardroom-page .staff-club-picker {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  body.boardroom-page .staff-club-picker {
+    margin: 8px 10px 0 !important;
+  }
+
+  body.boardroom-page .staff-club-picker label {
+    display: block;
+    margin: 0 0 6px !important;
+  }
+
+  body.boardroom-page .staff-club-picker select {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.boardroom-page .board-hero {
+    gap: 12px;
+    padding: 16px 10px 14px;
+  }
+
+  body.boardroom-page .board-hero-text,
+  body.boardroom-page .board-tagline,
+  body.boardroom-page .board-stat .value {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  body.boardroom-page .board-hero-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  body.boardroom-page .board-stat {
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  body.boardroom-page .board-stat:first-child {
+    grid-column: 1 / -1;
+  }
+
+  body.boardroom-page .board-main {
+    padding: 12px 10px 28px;
+  }
+
+  body.boardroom-page .board-panel {
+    padding: 14px 12px;
+    margin-bottom: 12px;
+  }
+
+  body.boardroom-page .board-intro,
+  body.boardroom-page .board-panel a,
+  body.boardroom-page .chart-note,
+  body.boardroom-page .expectation-note,
+  body.boardroom-page .subsidy-meta,
+  body.boardroom-page .board-finance-stat .hint,
+  body.boardroom-page .board-rating-copy .summary,
+  body.boardroom-page .board-rating-copy .detail {
+    overflow-wrap: break-word;
+  }
+
+  body.boardroom-page .board-agenda,
+  body.boardroom-page .board-ratings,
+  body.boardroom-page .subsidy-grid {
+    grid-template-columns: 1fr;
+  }
+
+  body.boardroom-page .board-finance-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  body.boardroom-page .board-finance-stat {
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 10px;
+  }
+
+  body.boardroom-page .board-finance-stat .value {
+    font-size: 16px;
+    overflow-wrap: break-word;
+  }
+
+  body.boardroom-page .expectation-dl {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  body.boardroom-page .expectation-dl dt {
+    margin-top: 8px;
+  }
+
+  body.boardroom-page .expectation-dl dt:first-child {
+    margin-top: 0;
+  }
+
+  body.boardroom-page .expectation-dl dd {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  body.boardroom-page .board-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.boardroom-page .board-btn {
+    width: 100%;
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+
+  body.boardroom-page .board-rating {
+    min-width: 0;
+  }
+
+  body.boardroom-page .board-rating-copy {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+
+  body.boardroom-page .chart-wrap {
+    height: 220px;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  body.boardroom-page .chart-wrap canvas {
+    display: block;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+  }
+}
