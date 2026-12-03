@@ -190,53 +190,89 @@
   }
 
   body.page-matchday .pitch-slot-drop .squad-player-card {
-    flex-direction: row;
-    align-items: center;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start;
     width: 100%;
     text-align: left;
     gap: 8px;
+    overflow: hidden;
   }
 
   body.page-matchday .pitch-slot-drop .squad-player-card img,
   body.page-matchday .football-pitch .squad-player-card--pitch img,
   body.page-matchday .football-pitch .squad-player-card-thumb-link img {
-    width: 40px !important;
-    height: 52px !important;
-    min-width: 40px;
-    min-height: 52px;
-    max-width: 40px !important;
-    max-height: 52px !important;
+    width: 48px !important;
+    height: 64px !important;
+    min-width: 48px !important;
+    min-height: 64px !important;
+    max-width: 48px !important;
+    max-height: 64px !important;
   }
 
   body.page-matchday .football-pitch .squad-player-card-thumb-link {
-    width: 40px;
-    height: 52px;
+    width: 48px !important;
+    height: 64px !important;
+    max-width: 48px !important;
+    flex: 0 0 48px;
   }
 
-  body.page-matchday .pitch-slot a {
+  body.page-matchday .pitch-slot .squad-player-card a {
     pointer-events: none;
   }
 
-  body.page-matchday .pitch-slot-drop .squad-player-card .spc-meta,
-  body.page-matchday .pitch-slot-drop .squad-player-card .spc-name,
-  body.page-matchday .pitch-slot-drop .spc-given,
-  body.page-matchday .pitch-slot-drop .spc-surname {
-    width: auto;
-    max-width: none;
-    white-space: normal;
+  body.page-matchday .pitch-slot-drop .spc-remove {
+    position: static;
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    line-height: 26px;
   }
 
-  body.page-matchday .pitch-slot-drop .squad-player-card .spc-name {
+  body.page-matchday .pitch-slot-drop .squad-player-card .spc-meta {
+    position: static !important;
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    text-align: left;
+  }
+
+  body.page-matchday .pitch-slot-drop .squad-player-card .spc-name,
+  body.page-matchday .pitch-slot-drop .squad-player-card .spc-name a {
+    display: block !important;
+    width: auto !important;
+    max-width: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap !important;
+    text-align: left !important;
     font-size: 14px;
-    min-height: 0;
-    line-height: 1.2;
+    line-height: 1.25;
+  }
+
+  body.page-matchday .pitch-slot-drop .spc-given,
+  body.page-matchday .pitch-slot-drop .spc-surname {
+    display: inline !important;
+    max-width: none !important;
+    overflow: visible;
+    white-space: nowrap;
+    text-overflow: clip;
+  }
+
+  body.page-matchday .pitch-slot-drop .spc-surname::before {
+    content: " ";
   }
 
   body.page-matchday .pitch-slot-drop .md-fit {
-    position: static;
-    top: auto;
-    left: auto;
-    right: auto;
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
     margin-top: 2px;
     padding: 0;
     background: transparent;
