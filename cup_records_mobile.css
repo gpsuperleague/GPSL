@@ -1,0 +1,105 @@
+/* Cup Records, phone portrait only. A wide window keeps the four-column table. */
+
+@media (max-width: 720px) {
+  body.page-cup-records .page-container.rec-wrap {
+    width: 100%;
+    max-width: none;
+    margin: 12px 0 28px;
+    padding: 0 10px;
+    box-sizing: border-box;
+  }
+
+  body.page-cup-records h1 {
+    font-size: 22px;
+  }
+
+  body.page-cup-records .rec-intro,
+  body.page-cup-records .rec-meta,
+  body.page-cup-records .rec-sibs,
+  body.page-cup-records .rec-holder-name,
+  body.page-cup-records .rec-holder-club,
+  body.page-cup-records .rec-section h2 {
+    min-width: 0;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-cup-records .rec-toc a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 12px;
+    box-sizing: border-box;
+    font-size: 14px;
+  }
+
+  body.page-cup-records .rec-section h2 {
+    font-size: 16px;
+  }
+
+  body.page-cup-records .rec-panel {
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+  }
+
+  body.page-cup-records .rec-table,
+  body.page-cup-records .rec-table tbody,
+  body.page-cup-records .rec-table tr,
+  body.page-cup-records .rec-table td {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  body.page-cup-records .rec-table thead {
+    display: none;
+  }
+
+  body.page-cup-records .rec-table tr {
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+  }
+
+  body.page-cup-records .rec-table td {
+    border: 0;
+    padding: 2px 0;
+    min-width: 0;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-cup-records .rec-table td.rec-when {
+    display: block;
+    white-space: normal;
+  }
+
+  body.page-cup-records .rec-label {
+    min-width: 0;
+    font-size: 15px;
+    color: var(--club-accent, var(--gpsl-accent, #ff9900));
+    padding-bottom: 6px;
+  }
+
+  body.page-cup-records .rec-holder-name {
+    font-size: 15px;
+  }
+
+  body.page-cup-records .rec-value::before,
+  body.page-cup-records .rec-when::before {
+    color: #888;
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-right: 6px;
+  }
+
+  body.page-cup-records .rec-value::before { content: "Mark"; }
+  body.page-cup-records .rec-when::before { content: "When"; }
+}
