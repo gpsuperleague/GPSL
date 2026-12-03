@@ -162,12 +162,12 @@ function detailTable(row) {
     const s = section(row, key);
     return `
       <tr>
-        <td>${label}</td>
-        <td>${countCell(s.total)}</td>
-        <td>${countCell(s.gk)}</td>
-        <td>${countCell(s.def)}</td>
-        <td>${countCell(s.mid)}</td>
-        <td>${countCell(s.fwd)}</td>
+        <td class="pool-sec">${label}</td>
+        <td class="pool-dt">${countCell(s.total)}</td>
+        <td class="pool-dgk">${countCell(s.gk)}</td>
+        <td class="pool-ddef">${countCell(s.def)}</td>
+        <td class="pool-dmid">${countCell(s.mid)}</td>
+        <td class="pool-dfwd">${countCell(s.fwd)}</td>
       </tr>`;
   }).join("");
 
@@ -331,7 +331,7 @@ function renderTable() {
         : `<strong class="pool-nation-name">${nationNameInner}</strong>`;
 
       const bandCells = SUMMARY_BANDS.map(
-        (key) => `<td>${countCell(section(row, key).total)}</td>`
+        (key) => `<td class="pool-band pool-band-${key}">${countCell(section(row, key).total)}</td>`
       ).join("");
 
       const mainRow = `
@@ -351,16 +351,16 @@ function renderTable() {
               ${isOpen ? "Hide" : "Breakdown"}
             </button>
           </td>
-          <td>${countCell(all.total)}</td>
-          <td>${countCell(u21.total)}</td>
+          <td class="pool-total">${countCell(all.total)}</td>
+          <td class="pool-u21">${countCell(u21.total)}</td>
           ${bandCells}
-          <td>${countCell(all.gk)}</td>
-          <td title="${
+          <td class="pool-gk">${countCell(all.gk)}</td>
+          <td class="pool-healthy" title="${
             HEALTHY_CLUB_REQUIREMENTS.map((r) => `${r.min}× ${r.label}`).join(", ")
           }. No 79+ OK if total &gt;100 and a 76–78 exists.">${countCell(healthy)}</td>
-          <td title="All clubs in GPSL for this nation">${countCell(gpslClubCount(row))}</td>
-          <td>${ownedClubsCell(row)}</td>
-          <td>${healthyClubsPctCell(row)}</td>
+          <td class="pool-gpsl" title="All clubs in GPSL for this nation">${countCell(gpslClubCount(row))}</td>
+          <td class="pool-owned">${ownedClubsCell(row)}</td>
+          <td class="pool-pct">${healthyClubsPctCell(row)}</td>
           <td class="pool-status-${status.key}">${status.label}</td>
         </tr>`;
 

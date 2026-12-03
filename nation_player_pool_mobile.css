@@ -1,0 +1,249 @@
+/* Nation player pool, phone portrait only. A wide window keeps the full table. */
+
+@media (max-width: 720px) {
+  .page-pool .pool-wrap {
+    margin: 0 10px 24px;
+  }
+
+  .page-pool h1 {
+    font-size: 22px;
+  }
+
+  .page-pool .pool-toolbar {
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .page-pool .pool-toolbar label {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .page-pool .pool-toolbar select,
+  .page-pool .pool-toolbar input[type="search"] {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  .page-pool .pool-table-wrap {
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .page-pool .pool-table {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .page-pool .pool-table,
+  .page-pool .pool-table tbody {
+    display: block;
+  }
+
+  .page-pool .pool-table thead {
+    display: none;
+  }
+
+  .page-pool .pool-table tr[data-code] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    padding: 12px;
+  }
+
+  .page-pool .pool-table tr.pool-row-faint {
+    background: #121212;
+  }
+
+  .page-pool .pool-table td,
+  .page-pool .pool-table th.pool-sticky,
+  .page-pool .pool-table td.pool-sticky,
+  .page-pool .pool-table th.pool-sticky-action,
+  .page-pool .pool-table td.pool-sticky-action,
+  .page-pool .pool-table tr.pool-row-faint td,
+  .page-pool .pool-table tr.pool-row-faint td.pool-sticky,
+  .page-pool .pool-table tr.pool-row-faint td.pool-sticky-action {
+    display: block;
+    position: static;
+    left: auto;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    background: transparent;
+    box-shadow: none;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .page-pool .pool-table td.pool-sticky,
+  .page-pool .pool-table td.pool-sticky-action,
+  .page-pool .pool-table td.pool-pct,
+  .page-pool .pool-table td[class*="pool-status"] {
+    grid-column: 1 / -1;
+  }
+
+  .page-pool .pool-nation-meta,
+  .page-pool .pool-nation-name {
+    max-width: none;
+  }
+
+  .page-pool .pool-nation-name {
+    font-size: 16px;
+  }
+
+  .page-pool .pool-owner {
+    white-space: normal;
+  }
+
+  .page-pool .pool-expand-btn {
+    width: 100%;
+    min-height: 40px;
+    font-size: 14px;
+  }
+
+  .page-pool .pool-total,
+  .page-pool .pool-u21,
+  .page-pool .pool-band,
+  .page-pool .pool-gk,
+  .page-pool .pool-healthy,
+  .page-pool .pool-gpsl,
+  .page-pool .pool-owned,
+  .page-pool .pool-pct,
+  .page-pool .pool-table td[class*="pool-status"] {
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .page-pool .pool-total::before,
+  .page-pool .pool-u21::before,
+  .page-pool .pool-band::before,
+  .page-pool .pool-gk::before,
+  .page-pool .pool-healthy::before,
+  .page-pool .pool-gpsl::before,
+  .page-pool .pool-owned::before,
+  .page-pool .pool-pct::before,
+  .page-pool .pool-table td[class*="pool-status"]::before {
+    display: block;
+    margin-bottom: 2px;
+    color: #888;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .page-pool .pool-total::before { content: "Total"; }
+  .page-pool .pool-u21::before { content: "U21"; }
+  .page-pool .pool-band-le_65::before { content: "≤65"; }
+  .page-pool .pool-band-r66_69::before { content: "66–69"; }
+  .page-pool .pool-band-r70_72::before { content: "70–72"; }
+  .page-pool .pool-band-r73_75::before { content: "73–75"; }
+  .page-pool .pool-band-r76_78::before { content: "76–78"; }
+  .page-pool .pool-band-r79_plus::before { content: "79+"; }
+  .page-pool .pool-gk::before { content: "GK"; }
+  .page-pool .pool-healthy::before { content: "Healthy clubs"; }
+  .page-pool .pool-gpsl::before { content: "GPSL clubs"; }
+  .page-pool .pool-owned::before { content: "Owned"; }
+  .page-pool .pool-pct::before { content: "% of healthy"; }
+  .page-pool .pool-table td[class*="pool-status"]::before { content: "Status"; }
+
+  .page-pool .pool-table tr.pool-detail-row {
+    display: block;
+    background: #101010;
+    border: 1px solid #333;
+    border-radius: 8px;
+    margin: -4px 0 10px;
+    padding: 8px;
+  }
+
+  .page-pool .pool-table tr.pool-detail-row > td {
+    display: block;
+    padding: 0;
+  }
+
+  .page-pool .pool-detail-inner {
+    overflow: visible;
+    padding: 4px;
+  }
+
+  .page-pool .pool-detail-table {
+    min-width: 0;
+  }
+
+  .page-pool .pool-detail-table,
+  .page-pool .pool-detail-table tbody {
+    display: block;
+  }
+
+  .page-pool .pool-detail-table thead {
+    display: none;
+  }
+
+  .page-pool .pool-detail-table tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #2a2a2a;
+  }
+
+  .page-pool .pool-detail-table tr:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .page-pool .pool-detail-table td {
+    border: 0;
+    padding: 0;
+    text-align: left;
+    background: transparent;
+  }
+
+  .page-pool .pool-detail-table td.pool-sec {
+    grid-column: 1 / -1;
+    font-size: 14px;
+  }
+
+  .page-pool .pool-dt,
+  .page-pool .pool-dgk,
+  .page-pool .pool-ddef,
+  .page-pool .pool-dmid,
+  .page-pool .pool-dfwd {
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .page-pool .pool-dt::before,
+  .page-pool .pool-dgk::before,
+  .page-pool .pool-ddef::before,
+  .page-pool .pool-dmid::before,
+  .page-pool .pool-dfwd::before {
+    display: block;
+    margin-bottom: 2px;
+    color: #888;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .page-pool .pool-dt::before { content: "Total"; }
+  .page-pool .pool-dgk::before { content: "GK"; }
+  .page-pool .pool-ddef::before { content: "DEF"; }
+  .page-pool .pool-dmid::before { content: "MID"; }
+  .page-pool .pool-dfwd::before { content: "FWD"; }
+}
