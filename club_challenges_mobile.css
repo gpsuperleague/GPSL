@@ -1,0 +1,41 @@
+/* GPSL club challenges, phone portrait only. A wide window keeps the 260px card grid. */
+
+@media (max-width: 720px) {
+  body.page-club-challenges .page-container {
+    width: 100%;
+    margin: 12px auto 28px;
+    padding: 0 10px;
+    box-sizing: border-box;
+  }
+
+  body.page-club-challenges h1,
+  body.page-club-challenges .meta,
+  body.page-club-challenges .panel h2,
+  body.page-club-challenges .panel h3,
+  body.page-club-challenges .challenge-card h3,
+  body.page-club-challenges .challenge-progress,
+  body.page-club-challenges .challenge-meta,
+  body.page-club-challenges .awards-list li,
+  body.page-club-challenges .phase-empty {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  body.page-club-challenges .panel {
+    padding: 14px 12px;
+  }
+
+  body.page-club-challenges .challenge-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  body.page-club-challenges .challenge-card {
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  body.page-club-challenges .awards-list li {
+    box-sizing: border-box;
+  }
+}
