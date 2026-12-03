@@ -1,0 +1,86 @@
+/* Owner awards, phone portrait only. A wide window keeps the two-column cards and history tables. */
+
+@media (max-width: 720px) {
+  .page-ootm .page-container {
+    width: 100%;
+    max-width: none;
+    margin: 12px 0 28px;
+    padding: 0 10px;
+    box-sizing: border-box;
+  }
+
+  .page-ootm .panel {
+    padding: 12px;
+  }
+
+  .page-ootm .month-tab {
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+
+  .page-ootm .ootm-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .page-ootm .ootm-card h3,
+  .page-ootm .ootm-record {
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .page-ootm table.history-table,
+  .page-ootm table.history-table tbody,
+  .page-ootm table.history-table tr,
+  .page-ootm table.history-table td {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .page-ootm table.history-table thead {
+    display: none;
+  }
+
+  .page-ootm table.history-table tr {
+    background: #121212;
+    border: 1px solid #333;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+  }
+
+  .page-ootm table.history-table td {
+    border: 0;
+    padding: 2px 0;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .page-ootm .hist-month,
+  .page-ootm .hist-season {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    padding-bottom: 4px;
+  }
+
+  .page-ootm .hist-owner::before,
+  .page-ootm .hist-club::before,
+  .page-ootm .hist-record::before,
+  .page-ootm .hist-over::before,
+  .page-ootm .hist-prize::before {
+    color: #888;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-right: 6px;
+  }
+
+  .page-ootm .hist-owner::before { content: "Owner"; }
+  .page-ootm .hist-club::before { content: "Club"; }
+  .page-ootm .hist-record::before { content: "Record"; }
+  .page-ootm .hist-over::before { content: "Over"; }
+  .page-ootm .hist-prize::before { content: "Prize"; }
+}

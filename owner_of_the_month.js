@@ -150,7 +150,7 @@ function renderHistory() {
     return String(a.division_scope).localeCompare(String(b.division_scope));
   });
   root.innerHTML = `
-    <table class="history-table">
+    <table class="history-table history-month">
       <thead>
         <tr>
           <th>Month</th>
@@ -175,11 +175,11 @@ function renderHistory() {
               showBadgeImage: false,
             });
             return `<tr>
-              <td>${escapeHtml(monthLabel(a.gpsl_month))} <span style="color:#666">${escapeHtml(a.season_label || "")}</span></td>
-              <td class="${scopeCls}">${scopeLabel}</td>
-              <td>${tag}</td>
-              <td>${escapeHtml(a.club_name || a.club_short_name || "—")}</td>
-              <td>${escapeHtml(recordLine(a))}</td>
+              <td class="hist-month">${escapeHtml(monthLabel(a.gpsl_month))} <span style="color:#666">${escapeHtml(a.season_label || "")}</span></td>
+              <td class="${scopeCls} hist-div">${scopeLabel}</td>
+              <td class="hist-owner">${tag}</td>
+              <td class="hist-club">${escapeHtml(a.club_name || a.club_short_name || "—")}</td>
+              <td class="hist-record">${escapeHtml(recordLine(a))}</td>
             </tr>`;
           })
           .join("")}
@@ -227,7 +227,7 @@ function renderSeasonHistory() {
     return String(a.division_scope).localeCompare(String(b.division_scope));
   });
   root.innerHTML = `
-    <table class="history-table">
+    <table class="history-table history-season">
       <thead>
         <tr>
           <th>Season</th>
@@ -253,12 +253,12 @@ function renderSeasonHistory() {
               showBadgeImage: false,
             });
             return `<tr>
-              <td>${escapeHtml(a.season_label || "")}</td>
-              <td class="${scopeCls}">${scopeLabel}</td>
-              <td>${tag}</td>
-              <td>${escapeHtml(a.club_name || a.club_short_name || "—")}</td>
-              <td>${escapeHtml(seasonOverLine(a))}</td>
-              <td>₿${Number(a.prize_amount || 0).toLocaleString("en-GB")}</td>
+              <td class="hist-season">${escapeHtml(a.season_label || "")}</td>
+              <td class="${scopeCls} hist-div">${scopeLabel}</td>
+              <td class="hist-owner">${tag}</td>
+              <td class="hist-club">${escapeHtml(a.club_name || a.club_short_name || "—")}</td>
+              <td class="hist-over">${escapeHtml(seasonOverLine(a))}</td>
+              <td class="hist-prize">₿${Number(a.prize_amount || 0).toLocaleString("en-GB")}</td>
             </tr>`;
           })
           .join("")}
