@@ -162,8 +162,24 @@
     margin: 0;
   }
 
+  body.page-matchday .squad-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  body.page-matchday .pitch-stage {
+    order: 1;
+  }
+
   body.page-matchday .squad-pool {
-    max-height: 280px;
+    order: 2;
+    max-height: none;
+    overflow: visible;
+  }
+
+  body.page-matchday .squad-pool .squad-player-card {
+    touch-action: pan-y;
   }
 
   body.page-matchday .squad-pool .spc-name {
