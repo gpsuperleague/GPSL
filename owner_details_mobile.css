@@ -1,0 +1,131 @@
+/* GPSL Owner Details, phone portrait only. A wide window keeps the two-column cards. */
+
+@media (max-width: 720px) {
+  body.page-owner-details .page-container {
+    width: 100%;
+    max-width: none;
+    margin: 8px 0 28px;
+    padding: 0 10px;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-details #staffClubPickerHost,
+  body.page-owner-details .staff-club-picker {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-details .staff-club-picker {
+    margin: 8px 10px 0 !important;
+  }
+
+  body.page-owner-details .staff-club-picker label {
+    display: block;
+    margin: 0 0 6px !important;
+  }
+
+  body.page-owner-details .staff-club-picker select {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-details h1,
+  body.page-owner-details .page-intro,
+  body.page-owner-details .owner-detail-summary,
+  body.page-owner-details .account-hint,
+  body.page-owner-details .ms-status-note,
+  body.page-owner-details .ms-switch-caption,
+  body.page-owner-details .owner-detail-value {
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-owner-details .owner-detail-value {
+    overflow-wrap: anywhere;
+  }
+
+  body.page-owner-details .panel {
+    padding: 14px 12px;
+  }
+
+  body.page-owner-details .owner-detail-link,
+  body.page-owner-details .account-quick-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  body.page-owner-details .owner-language-select,
+  body.page-owner-details .owner-tag-field #ownerInput,
+  body.page-owner-details .account-fields input,
+  body.page-owner-details .holiday-date-row input[type="date"] {
+    width: 100%;
+    max-width: none;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-details .account-fields {
+    max-width: none;
+  }
+
+  body.page-owner-details .owner-language-dm {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    min-height: 40px;
+  }
+
+  body.page-owner-details .lang-howto-card {
+    position: static;
+    min-width: 0;
+    width: auto;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-details .lang-howto-card code {
+    overflow-wrap: anywhere;
+  }
+
+  body.page-owner-details .holiday-date-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.page-owner-details .holiday-date-row label {
+    width: 100%;
+  }
+
+  body.page-owner-details .holiday-book-actions {
+    flex-direction: column !important;
+    align-items: stretch;
+  }
+
+  body.page-owner-details .small-btn:not(.is-hidden) {
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-details .owner-badge-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.page-owner-details .owner-badge-controls input[type="file"] {
+    width: 100%;
+    min-height: 40px;
+  }
+
+  body.page-owner-details .ms-mode-switch {
+    max-width: 100%;
+  }
+}
