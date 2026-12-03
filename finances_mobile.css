@@ -1,0 +1,148 @@
+/* GPSL Club Finances overview, phone portrait only. A wide window keeps the tile row and the header. */
+
+@media (max-width: 720px) {
+  body.page-finances .page-container {
+    width: 100%;
+    max-width: none;
+    margin: 8px 0 28px;
+    padding: 0 10px;
+    box-sizing: border-box;
+  }
+
+  body.page-finances .header-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  body.page-finances #clubBadgeHeader {
+    align-self: flex-start;
+    width: 64px;
+    height: 64px;
+  }
+
+  body.page-finances .header-title-block,
+  body.page-finances h1,
+  body.page-finances .meta,
+  body.page-finances .footer-note,
+  body.page-finances .stat-box .label,
+  body.page-finances .stat-box .link-hint,
+  body.page-finances .fin-season-link {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+
+  body.page-finances #userEmail {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+
+  body.page-finances .admin-finance-picker {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  body.page-finances .admin-finance-picker label {
+    display: block;
+    margin: 0 0 6px !important;
+  }
+
+  body.page-finances .admin-finance-picker select {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-finances .gp-saved-widget {
+    margin-left: 0;
+    width: 100%;
+    flex-wrap: wrap;
+    box-sizing: border-box;
+  }
+
+  body.page-finances .gp-saved-input {
+    flex: 1 1 8em;
+    width: auto;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-finances .gp-saved-save {
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 16px;
+  }
+
+  body.page-finances .fin-subnav-link,
+  body.page-finances .fin-season-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    box-sizing: border-box;
+    font-size: 14px;
+  }
+
+  body.page-finances .panel {
+    padding: 14px 12px;
+  }
+
+  body.page-finances .balance-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  body.page-finances .stat-box {
+    min-width: 0;
+    padding: 10px 8px;
+    box-sizing: border-box;
+  }
+
+  body.page-finances .stat-box .value,
+  body.page-finances .balance-grid--totals .stat-box .value,
+  body.page-finances .balance-grid--totals .stat-box .value.muted {
+    font-size: 16px;
+    overflow-wrap: anywhere;
+  }
+
+  body.page-finances .fin-season-nav {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  body.page-finances .fin-season-divider {
+    width: auto;
+    height: 1px;
+    min-height: 0;
+    margin: 0;
+  }
+
+  body.page-finances .predicted-workings {
+    max-width: 100%;
+    padding: 12px;
+    box-sizing: border-box;
+  }
+
+  body.page-finances .pw-table {
+    width: 100%;
+  }
+
+  body.page-finances .pw-table td {
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-finances .pw-table .pw-amt {
+    white-space: nowrap;
+  }
+}
