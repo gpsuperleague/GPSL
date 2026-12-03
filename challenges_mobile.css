@@ -1,0 +1,155 @@
+/* Season challenges, phone portrait only. A wide window keeps the desktop cards and table. */
+
+@media (max-width: 720px) {
+  .page-challenges .page-container {
+    width: 100%;
+    max-width: none;
+    margin: 12px 0 28px;
+    padding: 0 10px;
+    box-sizing: border-box;
+  }
+
+  .page-challenges h1 {
+    font-size: 22px;
+  }
+
+  .page-challenges .panel {
+    padding: 12px;
+  }
+
+  .page-challenges .standings-tab {
+    flex: 1 1 0;
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 14px;
+    text-align: center;
+  }
+
+  .page-challenges .challenge-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .page-challenges .challenge-card h3,
+  .page-challenges .challenge-meta,
+  .page-challenges .win-detail,
+  .page-challenges .win-who {
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .page-challenges .win-scoreline {
+    display: grid;
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    gap: 4px;
+  }
+
+  .page-challenges .win-score-meta {
+    flex: none;
+  }
+
+  .page-challenges .win-score-side,
+  .page-challenges .win-score-side--away {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .page-challenges .win-score-side--away .win-score-name {
+    text-align: center;
+  }
+
+  .page-challenges .win-score-name {
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .page-challenges .win-score-num {
+    font-size: 18px;
+  }
+
+  .page-challenges .standings-wrap {
+    overflow: visible;
+  }
+
+  .page-challenges table.league-table,
+  .page-challenges table.league-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .page-challenges table.league-table thead {
+    display: none;
+  }
+
+  .page-challenges table.league-table tr {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 10px;
+    align-items: center;
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+  }
+
+  .page-challenges table.league-table tr.me {
+    background: #1e2a1a;
+    border-color: #7ec86a;
+  }
+
+  .page-challenges table.league-table td,
+  .page-challenges table.league-table tr.me td,
+  .page-challenges table.league-table tr:hover td,
+  .page-challenges table.league-table tr.me:hover td {
+    display: block;
+    width: auto;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    background: transparent;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .page-challenges table.league-table .pos {
+    width: auto;
+    font-size: 13px;
+  }
+
+  .page-challenges table.league-table td.club {
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .page-challenges table.league-table td.ch-toward,
+  .page-challenges table.league-table td.bar-cell,
+  .page-challenges table.league-table td.ch-prize {
+    grid-column: 1 / -1;
+  }
+
+  .page-challenges table.league-table td.bar-cell {
+    min-width: 0;
+  }
+
+  .page-challenges .progress-bar {
+    display: block;
+    width: 100%;
+    margin: 2px 0 4px;
+  }
+
+  .page-challenges table.league-table td.ch-toward::before,
+  .page-challenges table.league-table td.ch-prize::before {
+    color: #888;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-right: 6px;
+  }
+
+  .page-challenges table.league-table td.ch-toward::before { content: "Toward prize"; }
+  .page-challenges table.league-table td.ch-prize::before { content: "Prizes won"; }
+}

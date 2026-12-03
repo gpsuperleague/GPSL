@@ -750,12 +750,12 @@ function renderStandings() {
       return `<tr class="${isMe ? "me" : ""}">
         <td class="pos">${i + 1}</td>
         <td class="club">${clubCell}</td>
-        <td class="num" title="${raceTitle}">${raceDoneLabel(m)}</td>
+        <td class="num ch-toward" title="${raceTitle}">${raceDoneLabel(m)}</td>
         <td class="bar-cell">
           <span class="${barClass}" title="${pct}% of big-prize target"><span style="width:${pct}%"></span></span>
           <span class="pct-label">${pct}%</span>
         </td>
-        <td class="num">${m.prize > 0 ? formatMoney(m.prize) : "—"}</td>
+        <td class="num ch-prize">${m.prize > 0 ? formatMoney(m.prize) : "—"}</td>
       </tr>`;
     })
     .join("");
