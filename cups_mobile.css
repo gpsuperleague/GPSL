@@ -1,0 +1,158 @@
+/* GPSL Cups, phone portrait only. A wide window keeps the bracket running left to right. */
+
+body.page-cups .portrait-table-note {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  body.page-cups .page-container {
+    width: 100%;
+    max-width: 100%;
+    margin: 12px auto 28px;
+    padding: 0 10px;
+    box-sizing: border-box;
+  }
+
+  body.page-cups .comp-hero {
+    gap: 12px;
+    padding: 14px 12px;
+  }
+
+  body.page-cups .comp-hero-text {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+
+  body.page-cups .comp-hero-title,
+  body.page-cups .comp-hero-tagline,
+  body.page-cups .qual-list,
+  body.page-cups .round-title,
+  body.page-cups .meta,
+  body.page-cups .match-teams,
+  body.page-cups .leg-teams,
+  body.page-cups .tie-aggregate,
+  body.page-cups .cup-process .s {
+    min-width: 0;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-cups .portrait-table-note {
+    display: block;
+    margin: 0 0 12px;
+    color: #aaa;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  body.page-cups #cupToolbar,
+  body.page-cups #cupFilterBar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.page-cups #cupToolbar button,
+  body.page-cups .cup-preview-toggle {
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-cups .cup-preview-toggle {
+    display: block;
+    margin: 8px 0 0;
+  }
+
+  body.page-cups #cupFilterBar label.cup-filter {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: 6px;
+    font-size: 14px;
+  }
+
+  body.page-cups #cupFilterBar select {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-cups .cup-process {
+    grid-template-columns: 1fr;
+  }
+
+  body.page-cups .bracket-arrow-hint {
+    display: none;
+  }
+
+  body.page-cups .bracket-flow,
+  body.page-cups .bracket-flow--league-cup {
+    flex-direction: column;
+    align-items: stretch;
+    overflow-x: visible;
+    min-height: 0;
+  }
+
+  body.page-cups .bracket-round,
+  body.page-cups .bracket-flow--league-cup .bracket-round,
+  body.page-cups .bracket-round-two-leg {
+    min-width: 0 !important;
+    width: 100%;
+    flex: 1 1 auto;
+    padding: 12px 0;
+    border-right: none;
+    border-bottom: 1px solid #333;
+    box-sizing: border-box;
+  }
+
+  body.page-cups .bracket-round:last-child {
+    border-bottom: none;
+  }
+
+  body.page-cups .round-title {
+    text-align: left;
+  }
+
+  body.page-cups .tie-legs {
+    grid-template-columns: 1fr;
+  }
+
+  body.page-cups .match-teams,
+  body.page-cups .leg-teams {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  body.page-cups .match-teams .vs,
+  body.page-cups .leg-teams .vs {
+    margin: 2px 0;
+  }
+
+  body.page-cups .group-tie {
+    flex-wrap: wrap;
+  }
+
+  body.page-cups a.match-centre-btn {
+    width: 44px;
+    height: 44px;
+    margin: 6px 0 0;
+    font-size: 16px;
+  }
+
+  body.page-cups a.leg-action {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-cups .cup-ci {
+    white-space: normal;
+  }
+}
