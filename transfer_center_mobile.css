@@ -1,0 +1,323 @@
+/* GPSL Transfer Centre, phone portrait only. A wide window keeps the two-column desk and the tables. */
+
+@media (max-width: 720px) {
+  body.tc-page .page-container {
+    width: 100%;
+    max-width: 100%;
+    margin: 8px auto 28px;
+    padding: 0 10px;
+    box-sizing: border-box;
+  }
+
+  body.tc-page #headerContainer {
+    width: 100%;
+    box-sizing: border-box;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  body.tc-page #headerLeft,
+  body.tc-page #headerRight {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+  }
+
+  body.tc-page #headerLeft > div {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  body.tc-page #pageTitle,
+  body.tc-page .tc-block-header,
+  body.tc-page .tc-panel > h2,
+  body.tc-page .tc-note {
+    overflow-wrap: break-word;
+  }
+
+  body.tc-page #userEmail {
+    max-width: 100%;
+  }
+
+  body.tc-page #headerRight {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  body.tc-page #draftCountdownContainer {
+    text-align: left !important;
+    max-width: 100%;
+  }
+
+  body.tc-page .tc-jump a,
+  body.tc-page .tc-panel-cta,
+  body.tc-page .tc-clear-closed {
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 14px;
+    box-sizing: border-box;
+  }
+
+  body.tc-page .tc-panel-cta {
+    width: 100%;
+    justify-content: center;
+  }
+
+  body.tc-page .tc-panel .tc-scroll {
+    overflow: visible;
+  }
+
+  body.tc-page table.gpsl-table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  body.tc-page table.gpsl-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  body.tc-page table.gpsl-table tr:has(th) {
+    display: none;
+  }
+
+  body.tc-page table.gpsl-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px 0;
+    border-bottom: 1px solid #3a3028;
+  }
+
+  body.tc-page table.gpsl-table td {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0 !important;
+    width: auto !important;
+    max-width: 100%;
+    padding: 0;
+    border: none;
+    white-space: normal !important;
+    overflow-wrap: break-word;
+    text-align: left;
+  }
+
+  body.tc-page table.gpsl-table td::before {
+    color: #b8a890;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  body.tc-page table.gpsl-table th.countdown-col,
+  body.tc-page table.gpsl-table td.countdown-cell {
+    min-width: 0 !important;
+    width: auto !important;
+  }
+
+  body.tc-page .listing-fit,
+  body.tc-page .listing-fit-name {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  body.tc-page a.gpsl-player-link,
+  body.tc-page .standings-club {
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+
+  body.tc-page table.gpsl-table td button {
+    min-height: 44px;
+    font-size: 15px;
+    padding: 8px 12px;
+    box-sizing: border-box;
+  }
+
+  body.tc-page .draft-fav-remove,
+  body.tc-page .fav-btn,
+  body.tc-page .tc-dismiss-closed {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 18px;
+  }
+
+  /* Active bids: Player, Bid, Type, Bid time */
+  body.tc-page #activeBidsContainer table.gpsl-table tr {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  body.tc-page #activeBidsContainer td:nth-child(1),
+  body.tc-page #activeBidsContainer td:nth-child(4) {
+    grid-column: 1 / -1;
+  }
+  body.tc-page #activeBidsContainer td:nth-child(1)::before { content: "Player"; }
+  body.tc-page #activeBidsContainer td:nth-child(2)::before { content: "Bid"; }
+  body.tc-page #activeBidsContainer td:nth-child(3)::before { content: "Type"; }
+  body.tc-page #activeBidsContainer td:nth-child(4)::before { content: "Bid time"; }
+
+  /* Awaiting seller: Player, Bid, Seller, Type, Seller cutoff, Bid time */
+  body.tc-page #awaitingSellerBidsContainer table.gpsl-table tr {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  body.tc-page #awaitingSellerBidsContainer td:nth-child(1),
+  body.tc-page #awaitingSellerBidsContainer td:nth-child(4),
+  body.tc-page #awaitingSellerBidsContainer td:nth-child(5),
+  body.tc-page #awaitingSellerBidsContainer td:nth-child(6) {
+    grid-column: 1 / -1;
+  }
+  body.tc-page #awaitingSellerBidsContainer td:nth-child(1)::before { content: "Player"; }
+  body.tc-page #awaitingSellerBidsContainer td:nth-child(2)::before { content: "Bid"; }
+  body.tc-page #awaitingSellerBidsContainer td:nth-child(3)::before { content: "Seller"; }
+  body.tc-page #awaitingSellerBidsContainer td:nth-child(4)::before { content: "Type"; }
+  body.tc-page #awaitingSellerBidsContainer td:nth-child(5)::before { content: "Seller cutoff"; }
+  body.tc-page #awaitingSellerBidsContainer td:nth-child(6)::before { content: "Bid time"; }
+
+  /* Saved drafts: star, Player, Highest bid, Status, action */
+  body.tc-page #draftFavouritesContainer table.gpsl-table tr {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  body.tc-page #draftFavouritesContainer td:nth-child(2) {
+    grid-column: 2;
+  }
+  body.tc-page #draftFavouritesContainer td:nth-child(3),
+  body.tc-page #draftFavouritesContainer td:nth-child(4) {
+    grid-column: auto;
+  }
+  body.tc-page #draftFavouritesContainer td:nth-child(5) {
+    grid-column: 1 / -1;
+  }
+  body.tc-page #draftFavouritesContainer td:nth-child(2)::before { content: "Player"; }
+  body.tc-page #draftFavouritesContainer td:nth-child(3)::before { content: "Highest bid"; }
+  body.tc-page #draftFavouritesContainer td:nth-child(4)::before { content: "Status"; }
+
+  /* Marked for sale: Player, Pos, OVR, MV, Note, actions */
+  body.tc-page #markedForSaleContainer table.gpsl-table tr {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  body.tc-page #markedForSaleContainer td:nth-child(1),
+  body.tc-page #markedForSaleContainer td:nth-child(5),
+  body.tc-page #markedForSaleContainer td:nth-child(6) {
+    grid-column: 1 / -1;
+  }
+  body.tc-page #markedForSaleContainer td:nth-child(1)::before { content: "Player"; }
+  body.tc-page #markedForSaleContainer td:nth-child(2)::before { content: "Pos"; }
+  body.tc-page #markedForSaleContainer td:nth-child(3)::before { content: "OVR"; }
+  body.tc-page #markedForSaleContainer td:nth-child(4)::before { content: "MV"; }
+  body.tc-page #markedForSaleContainer td:nth-child(5)::before { content: "Note"; }
+  body.tc-page #markedForSaleContainer td:nth-child(6) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  body.tc-page #markedForSaleContainer td:nth-child(6) button {
+    width: 100%;
+  }
+
+  /* Active listings: Player, Reserve, Ends, Actions */
+  body.tc-page #activeListingsContainer table.gpsl-table tr {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  body.tc-page #activeListingsContainer td:nth-child(1),
+  body.tc-page #activeListingsContainer td:nth-child(4) {
+    grid-column: 1 / -1;
+  }
+  body.tc-page #activeListingsContainer td:nth-child(1)::before { content: "Player"; }
+  body.tc-page #activeListingsContainer td:nth-child(2)::before { content: "Reserve"; }
+  body.tc-page #activeListingsContainer td:nth-child(3)::before { content: "Ends"; }
+  body.tc-page #activeListingsContainer td:nth-child(4)::before { content: "Actions"; }
+  body.tc-page #activeListingsContainer td:nth-child(4) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  body.tc-page #activeListingsContainer td:nth-child(4) button {
+    width: 100%;
+  }
+
+  /* Closed listings: hide, Player, Final price, Buyer, Ended */
+  body.tc-page #closedListingsContainer table.gpsl-table tr {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  body.tc-page #closedListingsContainer td:nth-child(3),
+  body.tc-page #closedListingsContainer td:nth-child(4) {
+    grid-column: auto;
+  }
+  body.tc-page #closedListingsContainer td:nth-child(5) {
+    grid-column: 1 / -1;
+  }
+  body.tc-page #closedListingsContainer td:nth-child(2)::before { content: "Player"; }
+  body.tc-page #closedListingsContainer td:nth-child(3)::before { content: "Final price"; }
+  body.tc-page #closedListingsContainer td:nth-child(4)::before { content: "Buyer"; }
+  body.tc-page #closedListingsContainer td:nth-child(5)::before { content: "Ended"; }
+
+  /* Season signings and sales */
+  body.tc-page #seasonSigningsContainer table.gpsl-table tr,
+  body.tc-page #seasonSalesContainer table.gpsl-table tr {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  body.tc-page #seasonSigningsContainer td:nth-child(1),
+  body.tc-page #seasonSalesContainer td:nth-child(1) {
+    grid-column: 1 / -1;
+  }
+  body.tc-page #seasonSigningsContainer td:nth-child(1)::before,
+  body.tc-page #seasonSalesContainer td:nth-child(1)::before { content: "Player"; }
+  body.tc-page #seasonSigningsContainer td:nth-child(2)::before,
+  body.tc-page #seasonSalesContainer td:nth-child(2)::before { content: "Type"; }
+  body.tc-page #seasonSigningsContainer td:nth-child(3)::before { content: "From"; }
+  body.tc-page #seasonSalesContainer td:nth-child(3)::before { content: "To / reason"; }
+  body.tc-page #seasonSigningsContainer td:nth-child(4)::before,
+  body.tc-page #seasonSalesContainer td:nth-child(4)::before { content: "Price"; }
+  body.tc-page #seasonSigningsContainer td:nth-child(5)::before,
+  body.tc-page #seasonSalesContainer td:nth-child(5)::before { content: "Date"; }
+
+  body.tc-page .tc-review-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  body.tc-page .tc-review-bidder {
+    text-align: left;
+  }
+
+  body.tc-page .tc-review-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  body.tc-page .tc-review-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.tc-page .tc-review-actions button {
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  body.tc-page #list-player-modal {
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    box-sizing: border-box;
+  }
+
+  body.tc-page #reserveInput {
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.tc-page .modal-buttons {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  body.tc-page .modal-buttons .button {
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
