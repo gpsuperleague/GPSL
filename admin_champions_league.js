@@ -37,6 +37,12 @@ function render() {
   document.getElementById("openEntry").disabled = drawn;
   document.getElementById("closeEntry").disabled = drawn;
   document.getElementById("saveCap").disabled = drawn;
+  const music = document.getElementById("musicNow");
+  if (music) {
+    music.textContent = board?.music_path
+      ? "A track is on the Champions League page."
+      : "No track yet. Music on plays the built-in loop until you upload one.";
+  }
   const clubs = board?.entries || [];
   document.getElementById("clubs").innerHTML = clubs.length
     ? clubs.map((row) => `<li>${row.seed ? `${row.seed}. ` : ""}${row.name || row.club} · ${divisionLabel(row.division)}${row.place ? ` ${row.place}` : ""}</li>`).join("")
@@ -79,6 +85,64 @@ document.getElementById("draw").addEventListener("click", () => {
   if (!window.confirm("Draw the six matches for the clubs that have joined?")) return;
   run("champions_league_admin_draw", {}, "The six matches are drawn.");
 });
+
+async function uploadMusic() {
+  const input = document.getElementById("musicFile");
+  const file = input.files?.[0];
+  if (!file) {
+    setStatus("Choose an MP3 first.", false);
+    return;
+  }
+  const name = file.name.toLowerCase();
+  if (!name.endsWith(".mp3") || (file.type && file.type !== "audio/mpeg" && file.type !== "audio/mp3")) {
+    setStatus("Use an MP3 file.", false);
+    return;
+  }
+  if (file.size > 12 * 1024 * 1024) {
+    setStatus("Keep the MP3 under 12 MB.", false);
+    return;
+  }
+  const previous = board?.music_path || "";
+  const path = `track-${Date.now()}.mp3`;
+  setStatus("Uploading…");
+  const { error } = await supabase.storage.from("champions-league").upload(path, file, {
+    contentType: "audio/mpeg",
+    upsert: false,
+  });
+  if (error) {
+    setStatus(error.message || "Upload failed.", false);
+    return;
+  }
+  const saved = await supabase.rpc("champions_league_admin_set_music", { p_path: path });
+  if (saved.error) {
+    await supabase.storage.from("champions-league").remove([path]);
+    setStatus(saved.error.message || "That did not save.", false);
+    return;
+  }
+  if (previous && previous !== path) {
+    await supabase.storage.from("champions-league").remove([previous]);
+  }
+  input.value = "";
+  await loadBoard("Music saved. Owners hear it from Music on.");
+}
+
+async function clearMusic() {
+  const previous = board?.music_path || "";
+  if (!previous) {
+    setStatus("No track to remove.");
+    return;
+  }
+  const saved = await supabase.rpc("champions_league_admin_set_music", { p_path: "" });
+  if (saved.error) {
+    setStatus(saved.error.message || "That did not save.", false);
+    return;
+  }
+  await supabase.storage.from("champions-league").remove([previous]);
+  await loadBoard("Music removed.");
+}
+
+document.getElementById("uploadMusic").addEventListener("click", uploadMusic);
+document.getElementById("clearMusic").addEventListener("click", clearMusic);
 
 whenDomReady(async () => {
   if (!(await initAdminPage())) return;

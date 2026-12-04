@@ -46,11 +46,21 @@
       <p id="summary" class="cl-lead"></p>
     </section>
     <section class="cl-panel">
+      <h2>Music</h2>
+      <p class="cl-lead">A royalty-free MP3. Owners hear it from Music on. Only an admin can upload or remove it.</p>
+      <div class="cl-row">
+        <input type="file" id="musicFile" accept="audio/mpeg,.mp3">
+        <button type="button" id="uploadMusic" class="primary">Upload</button>
+        <button type="button" id="clearMusic">Remove</button>
+      </div>
+      <p id="musicNow" class="cl-lead"></p>
+    </section>
+    <section class="cl-panel">
       <h2>Clubs in</h2>
       <ul id="clubs" class="cl-list"></ul>
     </section>
     <p class="cl-lead"><a href="champions_league.html">Open the Champions League page</a></p>
   </main>
-  <script type="module" src="admin_champions_league.js?v=20261204-cl"></script>
+  <script type="module" src="admin_champions_league.js?v=20261204-cl-music"></script>
 </body>
 </html>

@@ -3,6 +3,9 @@ import { supabase, initGlobal } from "./global.js?v=20261204-champions-league";
 const UK = "Europe/London";
 let board = null;
 let audio = null;
+let track = null;
+let trackSrc = "";
+let usingTrack = false;
 let soundOn = false;
 let soundTimer = null;
 let soundNodes = [];
@@ -227,23 +230,91 @@ function playPhrase() {
   return melody.length * beat * 1000 + 600;
 }
 
-function startSound() {
+function musicUrl() {
+  const path = String(board?.music_path || "").trim();
+  if (!path) return "";
+  const { data } = supabase.storage.from("champions-league").getPublicUrl(path);
+  return data?.publicUrl || "";
+}
+
+function trackFile() {
+  const src = musicUrl();
+  if (!src) return null;
+  if (track && trackSrc === src) return track;
+  if (track) track.pause();
+  track = new Audio(src);
+  track.loop = true;
+  track.preload = "auto";
+  track.volume = 0.55;
+  trackSrc = src;
+  return track;
+}
+
+function trackCanPlay(file) {
+  return new Promise((resolve) => {
+    if (file.readyState >= 2) {
+      resolve(true);
+      return;
+    }
+    const ok = () => {
+      cleanup();
+      resolve(true);
+    };
+    const bad = () => {
+      cleanup();
+      resolve(false);
+    };
+    const cleanup = () => {
+      file.removeEventListener("canplay", ok);
+      file.removeEventListener("error", bad);
+    };
+    file.addEventListener("canplay", ok);
+    file.addEventListener("error", bad);
+    file.load();
+  });
+}
+
+function startGenerated() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return;
   if (!audio) audio = new Ctx();
   if (audio.state === "suspended") audio.resume();
-  soundOn = true;
-  document.getElementById("soundBtn").textContent = "Music off";
   const wait = playPhrase();
   soundTimer = window.setTimeout(() => {
-    if (soundOn) startSound();
+    if (soundOn && !usingTrack) startGenerated();
   }, wait);
+}
+
+async function startSound() {
+  soundOn = true;
+  document.getElementById("soundBtn").textContent = "Music off";
+  const file = trackFile();
+  if (!file) {
+    usingTrack = false;
+    startGenerated();
+    return;
+  }
+  const ready = await trackCanPlay(file);
+  if (!soundOn) return;
+  if (ready) {
+    try {
+      await file.play();
+      usingTrack = true;
+      return;
+    } catch {
+      usingTrack = false;
+    }
+  }
+  usingTrack = false;
+  startGenerated();
 }
 
 function stopSound() {
   soundOn = false;
+  usingTrack = false;
   if (soundTimer) window.clearTimeout(soundTimer);
   soundTimer = null;
+  if (track) track.pause();
   soundNodes.forEach((node) => {
     try {
       node.stop();
