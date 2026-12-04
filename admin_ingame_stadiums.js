@@ -1,4 +1,5 @@
 import { initAdminPage, primeAdminPageChrome, supabase, whenDomReady } from "./admin_common.js?v=20261204-ingame-stadium";
+import { stadiumImageUrl } from "./stadium_images.js";
 
 primeAdminPageChrome();
 
@@ -104,7 +105,12 @@ function renderAssignments() {
       return `
         <tr>
           <td>${escapeHtml(club.Club || short)} <span class="ig-note">${escapeHtml(short)}</span></td>
-          <td class="ig-real">${escapeHtml(club.Stadium || "—")}</td>
+          <td class="ig-real">
+            <span class="ig-real-cell">
+              <img src="${escapeHtml(stadiumImageUrl(short) || "")}" alt="${escapeHtml(club.Stadium || short)}" loading="lazy" onerror="this.hidden=true">
+              <span>${escapeHtml(club.Stadium || "—")}</span>
+            </span>
+          </td>
           <td><select data-club="${escapeHtml(short)}" data-saved="${escapeHtml(saved)}">${stadiumOptions(current)}</select></td>
         </tr>`;
     })

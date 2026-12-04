@@ -48,6 +48,14 @@
     table.ig-assign th { position: sticky; top: 0; background: #151515; color: #aaa; font-weight: 600; }
     table.ig-assign select { min-width: 220px; width: 100%; }
     .ig-real { color: #eee; font-weight: 600; }
+    .ig-real-cell { display: flex; align-items: center; gap: 10px; }
+    .ig-real-cell img {
+      width: 96px; height: 56px; object-fit: cover; border-radius: 4px;
+      background: #111; border: 1px solid #333; flex: 0 0 auto;
+    }
+    @media (max-width: 720px) {
+      .ig-real-cell img { width: 72px; height: 42px; }
+    }
     #stadiumSearch { width: min(100%, 420px); margin: 0 0 16px; display: block; }
     .ig-row.is-filtered { display: none; }
   </style>
@@ -92,6 +100,6 @@
       </div>
     </section>
   </main>
-  <script type="module" src="admin_ingame_stadiums.js?v=20261204-ingame3"></script>
+  <script type="module" src="admin_ingame_stadiums.js?v=20261204-ingame4"></script>
 </body>
 </html>
