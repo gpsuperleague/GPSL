@@ -145,7 +145,7 @@ export const IMAGE_URL_OVERRIDES = {
   AJX: "https://stadiumdb.com/pictures/stadiums/ned/arena/arena41.jpg",
   AND: "https://stadiumdb.com/pictures/stadiums/bel/constant_vanden_stock/constant_vanden_stock24.jpg",
   BES: "https://stadiumdb.com/pictures/stadiums/tur/vodafone_arena/vodafone_arena03.jpg",
-  BET: "https://stadiumdb.com/pic-buildings/esp/estadio_benito_villamarin/estadio_benito_villamarin102.jpg",
+  BET: "https://commons.wikimedia.org/wiki/Special:FilePath/Estadio_Benito_Villamar%C3%ADn_2018001.jpg?width=1280",
   BRU: "https://stadiumdb.com/pic-projects/club_brugge_stadion/club_brugge_stadion28.jpg",
   COP: "https://www.fck.dk/sites/default/files/styles/article_full/public/2020-04/200419_teliaparken_luftfoto-2.jpg?itok=UuTpSNfJ",
   FIO: "https://stadiumdb.com/img/news/2025/09/33Fra01.jpg",

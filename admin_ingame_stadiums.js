@@ -33,6 +33,14 @@ function searchText() {
     .toLowerCase();
 }
 
+function ownedOnly() {
+  return Boolean(document.getElementById("ownedOnly")?.checked);
+}
+
+function clubIsOwned(club) {
+  return Boolean(String(club?.owner_id || "").trim());
+}
+
 function renderNames() {
   const list = document.getElementById("nameList");
   const filter = searchText();
@@ -86,15 +94,18 @@ function assignedName(short) {
 
 function renderAssignments() {
   const filter = searchText();
+  const onlyOwned = ownedOnly();
   const body = document.getElementById("assignBody");
   const rows = clubs.filter((club) => {
+    if (onlyOwned && !clubIsOwned(club)) return false;
     if (!filter) return true;
     const short = String(club.ShortName || "").trim().toUpperCase();
     const hay = `${club.Club || ""} ${short} ${club.Stadium || ""} ${assignedName(short)}`.toLowerCase();
     return hay.includes(filter);
   });
   if (!rows.length) {
-    body.innerHTML = `<tr><td colspan="3">No clubs match that stadium.</td></tr>`;
+    const empty = onlyOwned ? "No owned clubs match." : "No clubs match that stadium.";
+    body.innerHTML = `<tr><td colspan="3">${empty}</td></tr>`;
     return;
   }
   body.innerHTML = rows
@@ -121,7 +132,7 @@ async function loadAll(doneMsg) {
   setStatus("Loading…");
   const [nameRes, clubRes, assignRes] = await Promise.all([
     supabase.from("ingame_stadiums").select("id, name").order("name"),
-    supabase.from("Clubs").select("ShortName, Club, Stadium").order("Club"),
+    supabase.from("Clubs").select("ShortName, Club, Stadium, owner_id").order("Club"),
     supabase.from("club_ingame_stadium").select("club_short_name, stadium_id"),
   ]);
   const error = nameRes.error || clubRes.error || assignRes.error;
@@ -256,6 +267,10 @@ document.getElementById("reloadBtn").addEventListener("click", loadAll);
 document.getElementById("stadiumSearch").addEventListener("input", () => {
   rememberDraft();
   renderNames();
+  renderAssignments();
+});
+document.getElementById("ownedOnly").addEventListener("change", () => {
+  rememberDraft();
   renderAssignments();
 });
 

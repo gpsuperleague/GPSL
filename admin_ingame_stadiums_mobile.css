@@ -12,6 +12,21 @@
     overflow-wrap: break-word;
   }
 
+  body.admin-page .ig-filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.admin-page .ig-owned {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  body.admin-page .ig-owned input {
+    width: 22px;
+    height: 22px;
+  }
+
   body.admin-page #stadiumSearch,
   body.admin-page .ig-add input,
   body.admin-page .ig-row input,

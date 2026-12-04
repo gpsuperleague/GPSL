@@ -54,10 +54,16 @@
       background: #111; border: 1px solid #333; flex: 0 0 auto;
     }
     .ig-real-cell img[hidden] { display: none !important; }
-    #stadiumSearch { width: min(100%, 420px); margin: 0 0 16px; display: block; }
+    .ig-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 0 0 16px; }
+    #stadiumSearch { width: min(100%, 420px); margin: 0; display: block; }
+    .ig-owned {
+      display: inline-flex; align-items: center; gap: 8px;
+      color: #ccc; font-size: 14px; cursor: pointer; user-select: none;
+    }
+    .ig-owned input { width: 18px; height: 18px; margin: 0; }
     .ig-row.is-filtered { display: none; }
   </style>
-  <link rel="stylesheet" href="admin_ingame_stadiums_mobile.css?v=20261204-ingame">
+  <link rel="stylesheet" href="admin_ingame_stadiums_mobile.css?v=20261204-ingame5">
 </head>
 <body class="admin-page">
   <div id="nav"></div>
@@ -67,7 +73,13 @@
       These are the Konami stadiums owners load in eFootball. The club’s real ground stays the name, photo, capacity, and gate. Owners see the assigned name as “Use this stadium in game” under that real ground.
     </p>
     <p id="pageStatus" class="ig-status"></p>
-    <input id="stadiumSearch" type="search" placeholder="Search stadium name" autocomplete="off">
+    <div class="ig-filters">
+      <input id="stadiumSearch" type="search" placeholder="Search stadium name" autocomplete="off">
+      <label class="ig-owned">
+        <input id="ownedOnly" type="checkbox">
+        Owned clubs only
+      </label>
+    </div>
 
     <section class="ig-panel">
       <h2>Stadium names</h2>
@@ -99,6 +111,6 @@
       </div>
     </section>
   </main>
-  <script type="module" src="admin_ingame_stadiums.js?v=20261204-ingame4"></script>
+  <script type="module" src="admin_ingame_stadiums.js?v=20261204-ingame5"></script>
 </body>
 </html>
