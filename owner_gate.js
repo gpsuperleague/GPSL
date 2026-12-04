@@ -15,7 +15,7 @@ import {
   isVisitorUser,
   isVisitorAllowedPage,
   visitorHome,
-} from "./member_access.js?v=20261031-welcome";
+} from "./member_access.js?v=20261204-cl-member";
 
 function isAdminPath() {
   const p = (window.location.pathname || "").toLowerCase();
@@ -85,6 +85,7 @@ export async function enforceOwnerClubGate() {
           "learning_gpsl",
           "getting_started",
           "video_tutorials",
+          "champions_league",
         ]);
         if (qualifying.video_approved === true) {
           [
@@ -140,4 +141,4 @@ export {
   isMemberAllowedPage,
   isClubOwnerPage,
   normalizePageId,
-} from "./member_access.js?v=20261031-welcome";
+} from "./member_access.js?v=20261204-cl-member";

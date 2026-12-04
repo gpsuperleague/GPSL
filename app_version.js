@@ -1,2 +1,2 @@
 /** Bump when shipping cache-sensitive global/nav assets. */
-export const APP_VERSION = "20261204-champions-league";
+export const APP_VERSION = "20261204-cl-member";

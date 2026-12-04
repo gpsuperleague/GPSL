@@ -3,8 +3,8 @@ import {
   initGlobal,
   isGpslAdminUser,
   fetchIsGpslModUser,
-} from "./global.js?v=20261204-champions-league";
-import { APP_VERSION } from "./app_version.js?v=20261204-champions-league";
+} from "./global.js?v=20261204-cl-member";
+import { APP_VERSION } from "./app_version.js?v=20261204-cl-member";
 import { isModAllowedPage, isModViewRequest } from "./mod_nav.js?v=20261204-champions-league";
 
 /** Apply dark admin chrome immediately (avoids white flash before module loads). */

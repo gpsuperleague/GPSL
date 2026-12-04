@@ -1,4 +1,4 @@
-import { supabase, initGlobal } from "./global.js?v=20261124-archive-qualifying";
+import { supabase, initGlobal } from "./global.js?v=20261204-cl-member";
 import { getAuthUser } from "./supabase_client.js";
 import { mountAvailabilityPanel } from "./owner_availability.js?v=20260930-world-tz";
 import {

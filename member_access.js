@@ -26,6 +26,8 @@ export const MEMBER_ALLOWED_PAGES = new Set([
   "scouting",
   "learning_gpsl",
   "video_tutorials",
+  // Holiday Champions League only — apply / pick authentic clubs.
+  "champions_league",
 ]);
 
 /** Discord visitors (read-only spectators, no GPSL owner account). */
@@ -153,6 +155,11 @@ export const PRE_CLUB_NAV_ITEMS = [
     href: "club_auction.html",
     label: "Club draft auction",
     page: "club_auction",
+  },
+  {
+    href: "champions_league.html",
+    label: "Champions League",
+    page: "champions_league",
   },
   {
     href: "learning_gpsl.html",

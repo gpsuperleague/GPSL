@@ -1,5 +1,5 @@
 import { supabase } from "./supabase_client.js";
-import { initGlobal } from "./global.js?v=20261124-archive-qualifying";
+import { initGlobal } from "./global.js?v=20261204-cl-member";
 import {
   loadOwnerSupporterMap,
   ownerTagHtml,

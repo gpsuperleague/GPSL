@@ -1,4 +1,4 @@
-import { supabase, initGlobal } from "./global.js?v=20261204-champions-league";
+import { supabase, initGlobal } from "./global.js?v=20261204-cl-member";
 
 const UK = "Europe/London";
 let board = null;
