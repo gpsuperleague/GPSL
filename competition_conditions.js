@@ -298,10 +298,17 @@ function escapeHtmlText(s) {
     .replace(/"/g, "&quot;");
 }
 
+/** A named neutral ground such as Wembley. "Home stadium" is a placeholder. */
+function namedFixtureVenue(fixture) {
+  const venue = String(fixture?.venue_name || "").trim();
+  if (!venue || venue.toLowerCase() === "home stadium") return "";
+  return venue;
+}
+
 /** Stadium label for fixtures table (home venue, or neutral e.g. Wembley). */
 export function fixtureStadiumLabel(fixture, myClubShort, homeStadiumName) {
   if (!fixture) return "—";
-  const neutral = String(fixture.venue_name || "").trim();
+  const neutral = namedFixtureVenue(fixture);
   const name =
     neutral ||
     homeStadiumName ||

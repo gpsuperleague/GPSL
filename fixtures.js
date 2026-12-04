@@ -32,7 +32,7 @@ import {
   formatMatchConditionsHtml,
   formatFixtureContinentStackedHtml,
   fixtureStadiumLabelStackedHtml,
-} from "./competition_conditions.js?v=20261029-cond-icons";
+} from "./competition_conditions.js?v=20261204-ingame2";
 import { matchdaySeasonDecorHtml } from "./matchday_season_decor.js?v=20261030-intl";
 import { loadHolidayPlayContext } from "./owner_holidays.js";
 import { attachFixtureChallengeHints } from "./fixture_challenge_hints.js?v=20261201-challenge-played";
@@ -146,7 +146,7 @@ const FIXTURE_TABLE_HEAD = `
 
 function homeStadium(fixture) {
   const venue = String(fixture?.venue_name || "").trim();
-  if (venue) return venue;
+  if (venue && venue.toLowerCase() !== "home stadium") return venue;
   return stadiumName(fixture.home_club_short_name);
 }
 

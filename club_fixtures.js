@@ -4,7 +4,7 @@ import {
   mountAdminClubPicker,
 } from "./staff_club_preview.js?v=20261111-admin-preview";
 import { initGpslInfoTips } from "./gpsl_info_tips.js";
-import { loadClubsMap, clubWithOwnerHtml, fixtureOwnerOccupancy, ingameStadiumNoteHtml } from "./clubs_lookup.js?v=20261204-ingame";
+import { loadClubsMap, clubWithOwnerHtml, fixtureOwnerOccupancy, stadiumName, ingameStadiumNoteHtml } from "./clubs_lookup.js?v=20261204-ingame";
 import {
   loadCurrentSeason,
   formatFixtureScore,
@@ -25,7 +25,7 @@ import {
   formatKitSeasonLabel,
   formatFixtureContinentStackedHtml,
   fixtureStadiumLabelStackedHtml,
-} from "./competition_conditions.js?v=20261029-cond-icons";
+} from "./competition_conditions.js?v=20261204-ingame2";
 import { matchdaySeasonDecorHtml } from "./matchday_season_decor.js?v=20261030-intl";
 import { attachFixtureChallengeHints } from "./fixture_challenge_hints.js?v=20261201-challenge-played";
 import {
@@ -401,7 +401,7 @@ function fixtureCardHtml(f) {
     fixtureStadiumLabelStackedHtml(
       f,
       myClub.short,
-      f.venue_name || null
+      stadiumName(f.home_club_short_name)
     ) + ingameStadiumNoteHtml(f.home_club_short_name);
   const occ = fixtureOwnerOccupancy(
     f.home_club_short_name,

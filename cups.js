@@ -1,5 +1,5 @@
 import { supabase, initGlobal, isGpslAdminUser } from "./global.js?v=20261122-plate-fit";
-import { loadClubsMap, fullClubName, clubWithOwnerHtml, ingameStadiumNoteHtml } from "./clubs_lookup.js?v=20261204-ingame";
+import { loadClubsMap, fullClubName, clubWithOwnerHtml, stadiumName, ingameStadiumNoteHtml } from "./clubs_lookup.js?v=20261204-ingame";
 import {
   CUP_CODES,
   CUP_LABELS,
@@ -389,7 +389,9 @@ function legPlayable(leg, extras, { leg1Played = true } = {}) {
 }
 
 function matchVenueLabel(m) {
-  return String(m?.venue_name || "").trim();
+  const venue = String(m?.venue_name || "").trim();
+  if (venue && venue.toLowerCase() !== "home stadium") return venue;
+  return stadiumName(m?.home_club_short_name) || venue;
 }
 
 function matchTvBadgeHtml(m) {

@@ -26,13 +26,28 @@ function nameById(id) {
   return names.find((row) => String(row.id) === String(id)) || null;
 }
 
+function searchText() {
+  return String(document.getElementById("stadiumSearch")?.value || "")
+    .trim()
+    .toLowerCase();
+}
+
 function renderNames() {
   const list = document.getElementById("nameList");
+  const filter = searchText();
   if (!names.length) {
     list.innerHTML = `<li class="ig-note">No stadium names yet.</li>`;
     return;
   }
-  list.innerHTML = names
+  const visible = names.filter((row) => {
+    if (!filter) return true;
+    return String(row.name || "").toLowerCase().includes(filter);
+  });
+  if (!visible.length) {
+    list.innerHTML = `<li class="ig-note">No stadium names match.</li>`;
+    return;
+  }
+  list.innerHTML = visible
     .map(
       (row) => `
       <li class="ig-row">
@@ -63,18 +78,22 @@ function rememberDraft() {
   }
 }
 
+function assignedName(short) {
+  const id = draft.has(short) ? draft.get(short) : assigned.get(short) || "";
+  return nameById(id)?.name || "";
+}
+
 function renderAssignments() {
-  const filter = String(document.getElementById("clubFilter").value || "")
-    .trim()
-    .toLowerCase();
+  const filter = searchText();
   const body = document.getElementById("assignBody");
   const rows = clubs.filter((club) => {
     if (!filter) return true;
-    const hay = `${club.Club || ""} ${club.ShortName || ""} ${club.Stadium || ""}`.toLowerCase();
+    const short = String(club.ShortName || "").trim().toUpperCase();
+    const hay = `${club.Club || ""} ${short} ${club.Stadium || ""} ${assignedName(short)}`.toLowerCase();
     return hay.includes(filter);
   });
   if (!rows.length) {
-    body.innerHTML = `<tr><td colspan="3">No clubs match.</td></tr>`;
+    body.innerHTML = `<tr><td colspan="3">No clubs match that stadium.</td></tr>`;
     return;
   }
   body.innerHTML = rows
@@ -228,8 +247,9 @@ document.getElementById("nameList").addEventListener("click", (event) => {
 document.getElementById("addForm").addEventListener("submit", addName);
 document.getElementById("saveAssign").addEventListener("click", saveAssignments);
 document.getElementById("reloadBtn").addEventListener("click", loadAll);
-document.getElementById("clubFilter").addEventListener("input", () => {
+document.getElementById("stadiumSearch").addEventListener("input", () => {
   rememberDraft();
+  renderNames();
   renderAssignments();
 });
 

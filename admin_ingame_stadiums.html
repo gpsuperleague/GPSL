@@ -23,7 +23,7 @@
       display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
     }
     .ig-add { margin-bottom: 12px; }
-    .ig-add input, .ig-row input, #clubFilter, .ig-row select, .ig-assign select {
+    .ig-add input, .ig-row input, #stadiumSearch, .ig-row select, .ig-assign select {
       padding: 8px 10px; background: #111; border: 1px solid #444;
       border-radius: 4px; color: #eee; font-size: 14px;
     }
@@ -47,8 +47,9 @@
     }
     table.ig-assign th { position: sticky; top: 0; background: #151515; color: #aaa; font-weight: 600; }
     table.ig-assign select { min-width: 220px; width: 100%; }
-    .ig-real { color: #ccc; }
-    #clubFilter { min-width: min(100%, 240px); margin-bottom: 10px; }
+    .ig-real { color: #eee; font-weight: 600; }
+    #stadiumSearch { width: min(100%, 420px); margin: 0 0 16px; display: block; }
+    .ig-row.is-filtered { display: none; }
   </style>
 </head>
 <body class="admin-page">
@@ -59,6 +60,7 @@
       These are the Konami stadiums owners load in eFootball. The club’s real ground stays the name, photo, capacity, and gate. Owners see the assigned name as “Use this stadium in game” under that real ground.
     </p>
     <p id="pageStatus" class="ig-status"></p>
+    <input id="stadiumSearch" type="search" placeholder="Search stadium name" autocomplete="off">
 
     <section class="ig-panel">
       <h2>Stadium names</h2>
@@ -72,13 +74,12 @@
 
     <section class="ig-panel">
       <h2>Assign to clubs</h2>
-      <input id="clubFilter" type="search" placeholder="Find a club" autocomplete="off">
       <div class="ig-table-wrap">
         <table class="ig-assign">
           <thead>
             <tr>
               <th>Club</th>
-              <th>Real ground</th>
+              <th>Real stadium</th>
               <th>Use this stadium in game</th>
             </tr>
           </thead>
@@ -91,6 +92,6 @@
       </div>
     </section>
   </main>
-  <script type="module" src="admin_ingame_stadiums.js?v=20261204-ingame"></script>
+  <script type="module" src="admin_ingame_stadiums.js?v=20261204-ingame3"></script>
 </body>
 </html>
