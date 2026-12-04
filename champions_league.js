@@ -4,6 +4,8 @@ const UK = "Europe/London";
 let board = null;
 let audio = null;
 let soundOn = false;
+let soundTimer = null;
+let soundNodes = [];
 
 function escapeHtml(text) {
   return String(text ?? "")
@@ -194,38 +196,69 @@ async function leave() {
   await loadBoard();
 }
 
+function playTone(freq, when, dur, type, peak) {
+  const osc = audio.createOscillator();
+  const gain = audio.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, when);
+  gain.gain.setValueAtTime(0.0001, when);
+  gain.gain.exponentialRampToValueAtTime(peak, when + 0.06);
+  gain.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  osc.connect(gain);
+  gain.connect(audio.destination);
+  osc.start(when);
+  osc.stop(when + dur + 0.02);
+  soundNodes.push(osc);
+}
+
+function playPhrase() {
+  soundNodes = [];
+  const t0 = audio.currentTime + 0.05;
+  const beat = 0.52;
+  const melody = [329.63, 392, 440, 523.25, 493.88, 440, 392, 329.63, 349.23, 440, 523.25, 659.25, 587.33, 523.25, 493.88, 440];
+  const bass = [110, 110, 87.31, 87.31, 130.81, 130.81, 82.41, 82.41];
+  melody.forEach((freq, i) => {
+    playTone(freq, t0 + i * beat, beat * 0.92, "triangle", 0.045);
+    playTone(freq * 2, t0 + i * beat, beat * 0.7, "sine", 0.012);
+  });
+  bass.forEach((freq, i) => {
+    playTone(freq, t0 + i * beat * 2, beat * 1.9, "sine", 0.05);
+  });
+  return melody.length * beat * 1000 + 600;
+}
+
 function startSound() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return;
   if (!audio) audio = new Ctx();
   if (audio.state === "suspended") audio.resume();
   soundOn = true;
-  document.getElementById("soundBtn").textContent = "Sound off";
-  const notes = [293.66, 349.23, 440, 587.33, 523.25, 440, 392, 329.63, 392, 493.88, 587.33, 698.46];
-  const step = 0.34;
-  notes.forEach((freq, i) => {
-    const osc = audio.createOscillator();
-    const gain = audio.createGain();
-    osc.type = "triangle";
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.0001, audio.currentTime + i * step);
-    gain.gain.exponentialRampToValueAtTime(0.04, audio.currentTime + i * step + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + i * step + 0.3);
-    osc.connect(gain);
-    gain.connect(audio.destination);
-    osc.start(audio.currentTime + i * step);
-    osc.stop(audio.currentTime + i * step + 0.32);
-  });
-  window.setTimeout(() => {
+  document.getElementById("soundBtn").textContent = "Music off";
+  const wait = playPhrase();
+  soundTimer = window.setTimeout(() => {
     if (soundOn) startSound();
-  }, notes.length * step * 1000 + 700);
+  }, wait);
+}
+
+function stopSound() {
+  soundOn = false;
+  if (soundTimer) window.clearTimeout(soundTimer);
+  soundTimer = null;
+  soundNodes.forEach((node) => {
+    try {
+      node.stop();
+    } catch {
+      /* already finished */
+    }
+  });
+  soundNodes = [];
+  if (audio) audio.suspend();
+  document.getElementById("soundBtn").textContent = "Music on";
 }
 
 function toggleSound() {
   if (soundOn) {
-    soundOn = false;
-    if (audio) audio.suspend();
-    document.getElementById("soundBtn").textContent = "Sound on";
+    stopSound();
     return;
   }
   startSound();
