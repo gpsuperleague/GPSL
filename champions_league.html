@@ -78,6 +78,15 @@
     .cl-round h3 { margin: 0 0 6px; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: #c5a46a; font-family: Arial, sans-serif; font-weight: normal; }
     .cl-tie { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(35, 70, 111, 0.45); font-family: Arial, sans-serif; font-size: 14px; }
     .cl-score { color: #f4f7fb; }
+    .cl-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+    .cl-picker button {
+      font-family: Arial, sans-serif; font-size: 13px; text-align: left;
+      padding: 10px 12px; border-radius: 10px; border: 1px solid #24543a;
+      background: rgba(16, 35, 61, 0.75); color: #f4f7fb; cursor: pointer;
+    }
+    .cl-picker button:hover { border-color: #c5a46a; }
+    .cl-picker button:disabled { opacity: 0.45; cursor: default; border-color: #333; }
+    .cl-picker .taken { color: #9fb0c4; font-size: 11px; display: block; margin-top: 4px; }
 
     /* Christmas dressing */
     body.page-champions-league::before {
@@ -199,7 +208,7 @@
       .cl-sleigh { left: 55%; }
     }
   </style>
-  <link rel="stylesheet" href="champions_league_mobile.css?v=20261204-cl-xmas3">
+  <link rel="stylesheet" href="champions_league_mobile.css?v=20261204-cl-apply">
 </head>
 <body class="page-champions-league">
   <div id="nav"></div>
@@ -296,16 +305,22 @@
       <div>
         <p class="cl-kicker">GPSL · Christmas break · 17–31 December</p>
         <h1>Champions League</h1>
-        <p class="cl-tag">Six matches with your current squad. Seeds follow the league tables. The last fortnight of the year decides the cup.</p>
+        <p class="cl-tag">Authentic eFootball clubs, separate from your GPSL club. Apply, get approved, then pick. First approved, first pick. Prize money still pays owner wealth.</p>
       </div>
     </header>
     <div class="cl-bar">
       <button type="button" id="joinBtn" class="primary" hidden>Apply</button>
-      <button type="button" id="leaveBtn" hidden>Leave</button>
+      <button type="button" id="withdrawBtn" hidden>Withdraw application</button>
+      <button type="button" id="leaveBtn" hidden>Leave field</button>
       <button type="button" id="soundBtn">Music on</button>
       <a class="cl-btn" href="admin_champions_league.html" id="adminLink" hidden>Admin</a>
       <span id="pageStatus" class="cl-status"></span>
     </div>
+    <section class="cl-panel" id="choosePanel" hidden>
+      <h2>Choose your club</h2>
+      <p class="cl-note">Pick one untaken authentic club. Once chosen, it is locked to you for this cup.</p>
+      <div id="clubPicker" class="cl-picker"></div>
+    </section>
     <section class="cl-panel" id="videoPanel" hidden>
       <h2>From the break</h2>
       <video id="clVideo" class="cl-video" controls playsinline preload="metadata"></video>
@@ -429,6 +444,6 @@
       </svg>
     </div>
   </div>
-  <script type="module" src="champions_league.js?v=20261204-cl13"></script>
+  <script type="module" src="champions_league.js?v=20261204-cl14"></script>
 </body>
 </html>

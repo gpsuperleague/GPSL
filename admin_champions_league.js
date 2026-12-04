@@ -10,11 +10,12 @@ function setStatus(msg, ok = true) {
   el.classList.toggle("err", ok === false);
 }
 
-function divisionLabel(code) {
-  if (code === "superleague") return "Superleague";
-  if (code === "championship_a") return "Championship A";
-  if (code === "championship_b") return "Championship B";
-  return code || "";
+function escapeHtml(text) {
+  return String(text ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 function render() {
@@ -29,9 +30,12 @@ function render() {
     cap.appendChild(opt);
   }
   const drawn = board?.status === "drawn" || board?.status === "complete";
+  const apps = board?.applications || [];
+  const pending = apps.filter((row) => row.status === "pending").length;
   document.getElementById("summary").textContent =
-    `${board?.joined || 0} of ${board?.entry_cap || 0} clubs. ` +
-    `Entry is ${board?.entry_open ? "open" : "closed"}. ` +
+    `${board?.joined || 0} of ${board?.entry_cap || 0} clubs chosen. ` +
+    `${pending} pending application${pending === 1 ? "" : "s"}. ` +
+    `Applications are ${board?.entry_open ? "open" : "closed"}. ` +
     `Status: ${board?.status || "setup"}.`;
   document.getElementById("draw").disabled = drawn;
   document.getElementById("openEntry").disabled = drawn;
@@ -51,10 +55,71 @@ function render() {
       ? "A track is on the Champions League page."
       : "No track yet. Music on plays the built-in loop until you upload one.";
   }
+  const appHost = document.getElementById("applications");
+  appHost.innerHTML = apps.length
+    ? apps.map((row) => {
+        const tag = escapeHtml(row.owner_tag || row.owner_id || "Unknown");
+        const when = row.applied_at ? new Date(row.applied_at).toLocaleString("en-GB") : "";
+        const actions = drawn || row.has_club
+          ? ""
+          : row.status === "pending"
+            ? `<button type="button" data-approve="${row.id}">Approve</button> <button type="button" data-reject="${row.id}">Reject</button>`
+            : row.status === "approved"
+              ? `<button type="button" data-reject="${row.id}">Revoke approval</button>`
+              : row.status === "rejected"
+                ? `<button type="button" data-approve="${row.id}">Approve</button>`
+                : "";
+        return `<li><strong>${tag}</strong> · ${escapeHtml(row.status)}${row.has_club ? " · club chosen" : ""} · ${escapeHtml(when)} ${actions}</li>`;
+      }).join("")
+    : "<li>No applications yet.</li>";
+  appHost.querySelectorAll("[data-approve]").forEach((btn) => {
+    btn.addEventListener("click", () => decideApplication(Number(btn.dataset.approve), true));
+  });
+  appHost.querySelectorAll("[data-reject]").forEach((btn) => {
+    btn.addEventListener("click", () => decideApplication(Number(btn.dataset.reject), false));
+  });
+
   const clubs = board?.entries || [];
   document.getElementById("clubs").innerHTML = clubs.length
-    ? clubs.map((row) => `<li>${row.seed ? `${row.seed}. ` : ""}${row.name || row.club} · ${divisionLabel(row.division)}${row.place ? ` ${row.place}` : ""}</li>`).join("")
-    : "<li>No clubs yet.</li>";
+    ? clubs.map((row) => {
+        const remove = drawn
+          ? ""
+          : `<button type="button" data-remove-owner="${row.owner_id}">Remove</button>`;
+        return `<li>${row.seed ? `${row.seed}. ` : ""}${escapeHtml(row.name || row.club)} · ${escapeHtml(row.owner_tag || "—")} ${remove}</li>`;
+      }).join("")
+    : "<li>No clubs chosen yet.</li>";
+  document.getElementById("clubs").querySelectorAll("[data-remove-owner]").forEach((btn) => {
+    btn.addEventListener("click", () => removeEntry(btn.dataset.removeOwner));
+  });
+
+  const pool = board?.pool || [];
+  document.getElementById("pool").innerHTML = pool.length
+    ? pool.map((club) => `<li>${escapeHtml(club.name)}${club.taken ? ` · taken${club.taken_by ? ` by ${escapeHtml(club.taken_by)}` : ""}` : " · free"}</li>`).join("")
+    : "<li>Pool not loaded.</li>";
+}
+
+async function decideApplication(id, approve) {
+  const { error } = await supabase.rpc("champions_league_admin_decide_application", {
+    p_id: id,
+    p_approve: approve,
+  });
+  if (error) {
+    setStatus(error.message || "Could not update that application.", false);
+    return;
+  }
+  await loadBoard(approve ? "Application approved." : "Application rejected.");
+}
+
+async function removeEntry(ownerId) {
+  if (!window.confirm("Remove this entrant and free their authentic club?")) return;
+  const { error } = await supabase.rpc("champions_league_admin_remove_entry", {
+    p_owner_id: ownerId,
+  });
+  if (error) {
+    setStatus(error.message || "Could not remove that entrant.", false);
+    return;
+  }
+  await loadBoard("Entrant removed.");
 }
 
 async function loadBoard(message) {
@@ -81,16 +146,16 @@ document.getElementById("saveCap").addEventListener("click", () => {
   run("champions_league_admin_set_cap", { p_cap: Number(document.getElementById("cap").value) }, "Cap saved.");
 });
 document.getElementById("openEntry").addEventListener("click", () => {
-  run("champions_league_admin_set_entry", { p_open: true }, "Entry is open.");
+  run("champions_league_admin_set_entry", { p_open: true }, "Applications are open.");
 });
 document.getElementById("closeEntry").addEventListener("click", () => {
-  run("champions_league_admin_set_entry", { p_open: false }, "Entry is closed.");
+  run("champions_league_admin_set_entry", { p_open: false }, "Applications are closed.");
 });
 document.getElementById("invite").addEventListener("click", () => {
   run("champions_league_admin_invite", {}, "Invites sent.");
 });
 document.getElementById("draw").addEventListener("click", () => {
-  if (!window.confirm("Draw the six matches for the clubs that have joined?")) return;
+  if (!window.confirm("Draw the six matches for the authentic clubs already chosen?")) return;
   run("champions_league_admin_draw", {}, "The six matches are drawn.");
 });
 

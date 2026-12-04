@@ -24,26 +24,35 @@
     .cl-list { margin: 10px 0 0; padding: 0; list-style: none; font-size: 14px; }
     .cl-list li { padding: 4px 0; border-bottom: 1px solid #2a2a2a; }
   </style>
-  <link rel="stylesheet" href="admin_champions_league_mobile.css?v=20261204-cl-onedrive">
+  <link rel="stylesheet" href="admin_champions_league_mobile.css?v=20261204-cl-apply">
 </head>
 <body>
   <div id="nav"></div>
   <main class="cl-admin">
     <h1>Champions League</h1>
-    <p class="cl-lead">The December break cup. Set an even cap from 4 to 30, open entry, send the inbox invite, then draw the six matches. Knockouts and owner-wealth prizes follow the results.</p>
+    <p class="cl-lead">Holiday cup with authentic eFootball clubs, separate from GPSL clubs. Open applications, approve people, let them pick, then draw once you have an even field. Prize money still pays owner wealth.</p>
     <p id="pageStatus" class="cl-status"></p>
     <section class="cl-panel">
-      <h2>Entry</h2>
+      <h2>Applications</h2>
       <div class="cl-row">
         <label for="cap">Cap</label>
         <select id="cap"></select>
         <button type="button" id="saveCap">Save cap</button>
-        <button type="button" id="openEntry" class="primary">Open entry</button>
-        <button type="button" id="closeEntry">Close entry</button>
+        <button type="button" id="openEntry" class="primary">Open applications</button>
+        <button type="button" id="closeEntry">Close applications</button>
         <button type="button" id="invite">Send invites</button>
         <button type="button" id="draw" class="primary">Draw the six</button>
       </div>
       <p id="summary" class="cl-lead"></p>
+      <ul id="applications" class="cl-list"></ul>
+    </section>
+    <section class="cl-panel">
+      <h2>Clubs in the field</h2>
+      <ul id="clubs" class="cl-list"></ul>
+    </section>
+    <section class="cl-panel">
+      <h2>Authentic club pool</h2>
+      <ul id="pool" class="cl-list"></ul>
     </section>
     <section class="cl-panel">
       <h2>Music</h2>
@@ -70,12 +79,8 @@
       </div>
       <p id="videoNow" class="cl-lead"></p>
     </section>
-    <section class="cl-panel">
-      <h2>Clubs in</h2>
-      <ul id="clubs" class="cl-list"></ul>
-    </section>
     <p class="cl-lead"><a href="champions_league.html">Open the Champions League page</a></p>
   </main>
-  <script type="module" src="admin_champions_league.js?v=20261204-cl-upload"></script>
+  <script type="module" src="admin_champions_league.js?v=20261204-cl-apply"></script>
 </body>
 </html>

@@ -120,17 +120,17 @@ function renderField() {
   const rows = board.entries || [];
   const host = document.getElementById("field");
   if (!rows.length) {
-    host.innerHTML = `<p class="cl-note">${board.joined || 0} of ${board.entry_cap} clubs. Entry ${board.entry_open ? "is open" : "is closed"}.</p>
-      <div class="cl-example">${exampleBadge()}<table class="cl-table"><thead><tr><th>Seed</th><th>Club</th><th>League</th></tr></thead><tbody>
-      ${EXAMPLE_SEEDS.slice(0, 6).map((label, i) => `<tr><td data-label="Seed">${i + 1}</td><td data-label="Club">Your club</td><td data-label="League">${escapeHtml(label)}</td></tr>`).join("")}
+    host.innerHTML = `<p class="cl-note">${board.joined || 0} of ${board.entry_cap} authentic clubs chosen. Applications ${board.entry_open ? "are open" : "are closed"}.</p>
+      <div class="cl-example">${exampleBadge()}<table class="cl-table"><thead><tr><th>Seed</th><th>Club</th><th>Player</th></tr></thead><tbody>
+      ${["Liverpool", "Arsenal", "Real Madrid", "Dortmund", "PSG", "Ajax"].map((name, i) => `<tr><td data-label="Seed">${i + 1}</td><td data-label="Club">${name}</td><td data-label="Player">Owner tag</td></tr>`).join("")}
       </tbody></table></div>`;
     return;
   }
-  host.innerHTML = `<table class="cl-table"><thead><tr><th>Seed</th><th>Club</th><th>League</th></tr></thead><tbody>
+  host.innerHTML = `<table class="cl-table"><thead><tr><th>Seed</th><th>Club</th><th>Player</th></tr></thead><tbody>
     ${rows.map((row) => `<tr>
       <td data-label="Seed">${row.seed ?? "—"}</td>
       <td data-label="Club">${escapeHtml(row.name || row.club)}</td>
-      <td data-label="League">${escapeHtml(divisionLabel(row.division))}${row.place ? ` ${row.place}` : ""}</td>
+      <td data-label="Player">${escapeHtml(row.owner_tag || "—")}</td>
     </tr>`).join("")}
   </tbody></table>`;
 }
@@ -167,28 +167,55 @@ function renderHow() {
   const swissEnd = ukWhen(board.swiss_until);
   const knockEnd = ukWhen(board.knock_until);
   document.getElementById("howCopy").textContent =
-    `Entry takes an even number of clubs, up to ${board.entry_cap}. ` +
-    `The six matches are drawn from the current league places: 1st in the Superleague, then 1st in Championship A, then 1st in Championship B, and the same order down the tables. ` +
-    `Those matches are arranged from ${from} until ${swissEnd}. ` +
-    `The knockout is played by ${knockEnd}. ` +
+    `This holiday cup is separate from GPSL clubs. Apply, wait for approval, then choose an authentic eFootball club from the list. First approved, first pick. ` +
+    `The field takes an even number of clubs, up to ${board.entry_cap}. Seeds follow the order clubs were chosen. ` +
+    `Six matches are arranged from ${from} until ${swissEnd}. The knockout is played by ${knockEnd}. ` +
     `One table. With 4 or 6 clubs, the top 4 play the Champions League semi-finals. ` +
     `With 8 to 14 clubs, eight go through: the top 4 play the Champions League semi-finals and 5th to 8th play the Europa League semi-finals. ` +
     `With 16 or more, sixteen go through: the top 8 play the Champions League quarter-finals and 9th to 16th play the Europa League quarter-finals. ` +
     `The higher place is at home. A knockout draw is settled on penalties.`;
   document.getElementById("prizeCopy").innerHTML = `
-    <p class="cl-note">Owner wealth, paid to the owner of the club when the tie is decided. Champions League: winner ₿10,000, runner-up ₿5,000, each semi-final loser ₿2,500. Europa League: winner ₿2,500, runner-up ₿1,000, each semi-final loser ₿500.</p>`;
+    <p class="cl-note">Owner wealth only. Paid to the applicant's account when the tie is decided. Champions League: winner ₿10,000, runner-up ₿5,000, each semi-final loser ₿2,500. Europa League: winner ₿2,500, runner-up ₿1,000, each semi-final loser ₿500.</p>`;
+}
+
+function renderPicker() {
+  const panel = document.getElementById("choosePanel");
+  const host = document.getElementById("clubPicker");
+  if (!panel || !host) return;
+  const canChoose = !!board.can_choose;
+  panel.hidden = !canChoose;
+  if (!canChoose) {
+    host.innerHTML = "";
+    return;
+  }
+  const pool = board.pool || [];
+  host.innerHTML = pool.map((club) => {
+    const taken = !!club.taken;
+    return `<button type="button" data-club-id="${club.id}" ${taken ? "disabled" : ""}>
+      ${escapeHtml(club.name)}
+      ${taken ? `<span class="taken">Taken${club.taken_by ? ` · ${escapeHtml(club.taken_by)}` : ""}</span>` : ""}
+    </button>`;
+  }).join("");
+  host.querySelectorAll("button[data-club-id]:not([disabled])").forEach((btn) => {
+    btn.addEventListener("click", () => chooseClub(Number(btn.dataset.clubId), btn.textContent.trim()));
+  });
 }
 
 function renderActions() {
   const join = document.getElementById("joinBtn");
+  const withdraw = document.getElementById("withdrawBtn");
   const leave = document.getElementById("leaveBtn");
   const admin = document.getElementById("adminLink");
-  const open = board.entry_open && board.status !== "drawn" && board.status !== "complete";
-  join.hidden = !(open && board.my_club && !board.my_joined);
-  leave.hidden = !(open && board.my_joined);
+  const app = board.my_application;
+  join.hidden = !board.can_apply;
+  withdraw.hidden = !(app && (app.status === "pending" || app.status === "approved") && !board.my_joined && board.status !== "drawn" && board.status !== "complete");
+  leave.hidden = !(board.my_joined && board.status !== "drawn" && board.status !== "complete");
   admin.hidden = !board.admin;
-  if (board.my_joined && open) setStatus("Your club is in.");
-  else if (!board.entry_open && board.status !== "drawn") setStatus("Entry is closed.");
+  if (board.my_joined) setStatus(`You're in with ${board.my_club_name || board.my_club}.`);
+  else if (app?.status === "approved") setStatus("Approved. Choose your authentic club.");
+  else if (app?.status === "pending") setStatus("Application pending approval.");
+  else if (app?.status === "rejected") setStatus("Application was not approved.");
+  else if (!board.entry_open && board.status !== "drawn") setStatus("Applications are closed.");
   else setStatus("");
 }
 
@@ -333,6 +360,7 @@ function renderVideo() {
 function render() {
   renderHow();
   renderActions();
+  renderPicker();
   renderVideo();
   renderField();
   renderTable();
@@ -353,22 +381,45 @@ async function loadBoard() {
 }
 
 async function join() {
-  const { error } = await supabase.rpc("champions_league_join");
+  const { error } = await supabase.rpc("champions_league_apply");
   if (error) {
-    setStatus(error.message || "Could not join.", false);
+    setStatus(error.message || "Could not apply.", false);
     return;
   }
-  setStatus("Application sent. Your club is in.");
+  setStatus("Application sent. Waiting for approval.");
+  await loadBoard();
+}
+
+async function withdrawApplication() {
+  const { error } = await supabase.rpc("champions_league_withdraw_application");
+  if (error) {
+    setStatus(error.message || "Could not withdraw.", false);
+    return;
+  }
+  setStatus("Application withdrawn.");
+  await loadBoard();
+}
+
+async function chooseClub(clubId, label) {
+  if (!window.confirm(`Choose ${label || "this club"} for the holiday cup?`)) return;
+  const { error } = await supabase.rpc("champions_league_choose_club", { p_club_id: clubId });
+  if (error) {
+    setStatus(error.message || "Could not choose that club.", false);
+    await loadBoard();
+    return;
+  }
+  setStatus("Club locked in.");
   await loadBoard();
 }
 
 async function leave() {
+  if (!window.confirm("Leave the field and free your authentic club?")) return;
   const { error } = await supabase.rpc("champions_league_leave");
   if (error) {
     setStatus(error.message || "Could not leave.", false);
     return;
   }
-  setStatus("You've left.");
+  setStatus("You've left the field.");
   await loadBoard();
 }
 
@@ -506,6 +557,7 @@ function toggleSound() {
 }
 
 document.getElementById("joinBtn").addEventListener("click", join);
+document.getElementById("withdrawBtn")?.addEventListener("click", withdrawApplication);
 document.getElementById("leaveBtn").addEventListener("click", leave);
 document.getElementById("soundBtn").addEventListener("click", toggleSound);
 
