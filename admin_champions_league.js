@@ -189,6 +189,10 @@ async function uploadVideo() {
   if (previous && previous !== path) {
     await supabase.storage.from("champions-league").remove([previous]);
   }
+  // A saved link would win over the uploaded file, so the link is cleared when a file is uploaded.
+  if (board?.video_url) {
+    await supabase.rpc("champions_league_admin_set_video_url", { p_url: "" });
+  }
   input.value = "";
   await loadBoard("Video saved.");
 }

@@ -23,9 +23,10 @@ BEGIN
       OR v_url ~* '^https://(www\.|m\.)?youtube\.com/'
       OR v_url ~* '^https://youtu\.be/'
       OR v_url ~* '^https://(www\.)?youtube-nocookie\.com/'
+      OR v_url ~* '^https://github\.com/gpsuperleague/GPSL/releases/download/'
     )
   ) THEN
-    RAISE EXCEPTION 'Paste a YouTube link (unlisted is fine), or a OneDrive or SharePoint share link';
+    RAISE EXCEPTION 'Paste a GitHub release file link for this site, a YouTube link, or a OneDrive or SharePoint share link';
   END IF;
 
   UPDATE public.champions_league_edition

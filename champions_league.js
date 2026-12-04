@@ -209,6 +209,8 @@ function oneDrivePlayUrl(raw) {
   }
   if (url.protocol !== "https:") return "";
   const host = url.hostname.toLowerCase();
+  // A file attached to a GitHub release of this site plays directly.
+  if (host === "github.com" && /^\/gpsuperleague\/GPSL\/releases\/download\//i.test(url.pathname)) return url.toString();
   const personal = host === "1drv.ms" || host === "onedrive.live.com";
   const sharepoint = host.endsWith(".sharepoint.com");
   if (!personal && !sharepoint) return "";
@@ -314,7 +316,7 @@ function renderVideo() {
       if (note && link && link.getAttribute("href") !== "#") {
         note.hidden = false;
         note.classList.add("cl-note-warn");
-        link.textContent = "Watch the video on OneDrive";
+        link.textContent = "Open the video in a new tab";
       }
     });
   }
