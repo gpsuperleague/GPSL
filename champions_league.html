@@ -49,7 +49,7 @@
     .cl-tag { margin: 0; color: #d5e2d4; font-family: Arial, sans-serif; font-size: 14px; line-height: 1.45; }
     #videoPanel { max-width: 760px; margin-left: auto; margin-right: auto; }
     .cl-video { display: block; width: 100%; height: min(78vh, 680px); background: #06110e; border-radius: 8px; object-fit: contain; }
-    .cl-panel[hidden] { display: none !important; }
+    .cl-panel[hidden], .cl-video[hidden] { display: none !important; }
     .cl-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; }
     .cl-bar button, .cl-bar a.cl-btn {
       font-family: Arial, sans-serif; font-size: 14px; padding: 8px 14px;
@@ -309,6 +309,7 @@
     <section class="cl-panel" id="videoPanel" hidden>
       <h2>From the break</h2>
       <video id="clVideo" class="cl-video" controls playsinline preload="metadata"></video>
+      <iframe id="clFrame" class="cl-video" title="Champions League video" hidden allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="border:0"></iframe>
       <p class="cl-note" id="videoOpen" hidden><a id="videoOpenLink" href="#" target="_blank" rel="noopener">Open the video on OneDrive</a> if it does not start here.</p>
     </section>
     <section class="cl-panel">
@@ -428,6 +429,6 @@
       </svg>
     </div>
   </div>
-  <script type="module" src="champions_league.js?v=20261204-cl10"></script>
+  <script type="module" src="champions_league.js?v=20261204-cl11"></script>
 </body>
 </html>

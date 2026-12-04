@@ -220,6 +220,27 @@ function oneDrivePlayUrl(raw) {
   return `https://api.onedrive.com/v1.0/shares/u!${b64}/root/content`;
 }
 
+function youtubeId(raw) {
+  let url;
+  try {
+    url = new URL(String(raw || "").trim());
+  } catch {
+    return "";
+  }
+  if (url.protocol !== "https:") return "";
+  const host = url.hostname.toLowerCase().replace(/^(www\.|m\.)/, "");
+  let id = "";
+  if (host === "youtu.be") id = url.pathname.split("/")[1] || "";
+  else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+    if (url.pathname === "/watch") id = url.searchParams.get("v") || "";
+    else {
+      const m = url.pathname.match(/^\/(?:embed|shorts|live|v)\/([^/?#]+)/);
+      id = m ? m[1] : "";
+    }
+  }
+  return /^[A-Za-z0-9_-]{6,20}$/.test(id) ? id : "";
+}
+
 // Sound first. If the browser refuses, start muted and switch the sound on at the first tap or key press.
 function startVideo(player) {
   player.muted = false;
@@ -249,6 +270,29 @@ function renderVideo() {
   const openLink = document.getElementById("videoOpenLink");
   if (!panel || !player) return;
   const shared = String(board?.video_url || "").trim();
+  const frame = document.getElementById("clFrame");
+  const ytId = youtubeId(shared);
+  if (frame) {
+    if (ytId) {
+      // YouTube plays inside the page and autoplays (muted until the viewer turns the sound up).
+      const src = `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&mute=1&loop=1&playlist=${ytId}&rel=0&playsinline=1&modestbranding=1`;
+      if (frame.getAttribute("src") !== src) frame.src = src;
+      frame.hidden = false;
+      player.hidden = true;
+      if (player.getAttribute("src")) {
+        player.removeAttribute("src");
+        player.load();
+      }
+      if (open && openLink) {
+        open.hidden = true;
+      }
+      panel.hidden = false;
+      return;
+    }
+    frame.hidden = true;
+    if (frame.getAttribute("src")) frame.removeAttribute("src");
+    player.hidden = false;
+  }
   const playable = shared ? oneDrivePlayUrl(shared) : mediaUrl(board?.video_path);
   if (open && openLink) {
     open.hidden = !shared;
