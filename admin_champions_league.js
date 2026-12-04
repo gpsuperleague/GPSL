@@ -37,6 +37,12 @@ function render() {
   document.getElementById("openEntry").disabled = drawn;
   document.getElementById("closeEntry").disabled = drawn;
   document.getElementById("saveCap").disabled = drawn;
+  const video = document.getElementById("videoNow");
+  if (video) {
+    video.textContent = board?.video_path
+      ? "A video is on the Champions League page."
+      : "No video yet.";
+  }
   const music = document.getElementById("musicNow");
   if (music) {
     music.textContent = board?.music_path
@@ -143,6 +149,65 @@ async function clearMusic() {
 
 document.getElementById("uploadMusic").addEventListener("click", uploadMusic);
 document.getElementById("clearMusic").addEventListener("click", clearMusic);
+
+async function uploadVideo() {
+  const input = document.getElementById("videoFile");
+  const file = input.files?.[0];
+  if (!file) {
+    setStatus("Choose a video first.", false);
+    return;
+  }
+  const name = file.name.toLowerCase();
+  const ext = name.endsWith(".webm") ? "webm" : name.endsWith(".mp4") ? "mp4" : "";
+  if (!ext) {
+    setStatus("Use an MP4 or WebM file.", false);
+    return;
+  }
+  if (file.size > 50 * 1024 * 1024) {
+    setStatus("Keep the video under 50 MB.", false);
+    return;
+  }
+  const previous = board?.video_path || "";
+  const path = `video-${Date.now()}.${ext}`;
+  setStatus("Uploading…");
+  const { error } = await supabase.storage.from("champions-league").upload(path, file, {
+    contentType: ext === "webm" ? "video/webm" : "video/mp4",
+    upsert: false,
+  });
+  if (error) {
+    setStatus(error.message || "Upload failed.", false);
+    return;
+  }
+  const saved = await supabase.rpc("champions_league_admin_set_video", { p_path: path });
+  if (saved.error) {
+    await supabase.storage.from("champions-league").remove([path]);
+    setStatus(saved.error.message || "That did not save.", false);
+    return;
+  }
+  if (previous && previous !== path) {
+    await supabase.storage.from("champions-league").remove([previous]);
+  }
+  input.value = "";
+  await loadBoard("Video saved.");
+}
+
+async function clearVideo() {
+  const previous = board?.video_path || "";
+  if (!previous) {
+    setStatus("No video to remove.");
+    return;
+  }
+  const saved = await supabase.rpc("champions_league_admin_set_video", { p_path: "" });
+  if (saved.error) {
+    setStatus(saved.error.message || "That did not save.", false);
+    return;
+  }
+  await supabase.storage.from("champions-league").remove([previous]);
+  await loadBoard("Video removed.");
+}
+
+document.getElementById("uploadVideo").addEventListener("click", uploadVideo);
+document.getElementById("clearVideo").addEventListener("click", clearVideo);
 
 whenDomReady(async () => {
   if (!(await initAdminPage())) return;

@@ -3,7 +3,8 @@
 @media (max-width: 720px) {
   .cl-admin .cl-row { flex-direction: column; align-items: stretch; }
   .cl-admin .cl-row select,
-  .cl-admin .cl-row button {
+  .cl-admin .cl-row button,
+  .cl-admin .cl-row input[type="file"] {
     min-height: 44px;
     width: 100%;
   }

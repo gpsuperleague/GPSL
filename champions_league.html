@@ -9,24 +9,46 @@
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
   <link rel="stylesheet" href="competition_themes.css">
   <style>
-    body.page-champions-league { background: #07111f; color: #e8eef8; font-family: Georgia, "Times New Roman", serif; margin: 0; }
-    .cl-wrap { width: min(1100px, 94%); margin: 20px auto 48px; }
-    .cl-hero {
-      display: flex; gap: 18px; align-items: center;
-      padding: 22px 22px 18px; border: 1px solid #2a4d78;
-      border-radius: 16px; background: radial-gradient(circle at 12% 20%, #1a3f6e, #07111f 58%);
-      margin-bottom: 16px;
-    }
-    .cl-star {
-      width: 74px; height: 74px; flex: 0 0 74px; border-radius: 50%;
+    body.page-champions-league {
       background:
-        radial-gradient(circle at 50% 50%, #f4f7fb 0 6px, transparent 7px),
-        conic-gradient(from 0deg, #d7e4f5 0 8%, #123056 8% 17%, #d7e4f5 17% 25%, #123056 25% 33%, #d7e4f5 33% 42%, #123056 42% 50%, #d7e4f5 50% 58%, #123056 58% 67%, #d7e4f5 67% 75%, #123056 75% 83%, #d7e4f5 83% 92%, #123056 92% 100%);
-      box-shadow: 0 0 0 3px #c5a46a, 0 0 24px rgba(120, 170, 230, 0.35);
+        radial-gradient(circle at 12% 8%, rgba(196, 58, 58, 0.16), transparent 28%),
+        radial-gradient(circle at 88% 0%, rgba(32, 110, 64, 0.35), transparent 32%),
+        radial-gradient(circle at 20% 80%, rgba(197, 164, 106, 0.08), transparent 26%),
+        #07140f;
+      color: #e8eef8;
+      font-family: Georgia, "Times New Roman", serif;
+      margin: 0;
     }
-    .cl-kicker { margin: 0; letter-spacing: 0.16em; text-transform: uppercase; color: #c5a46a; font-size: 12px; font-family: Arial, sans-serif; }
+    body.page-champions-league::before {
+      content: "";
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(circle, rgba(255,255,255,0.75) 0 1px, transparent 1.6px),
+        radial-gradient(circle, rgba(255,255,255,0.45) 0 1px, transparent 1.6px);
+      background-size: 140px 180px, 220px 260px;
+      background-position: 20px 30px, 80px 120px;
+      opacity: 0.35;
+    }
+    .cl-wrap { position: relative; width: min(1100px, 94%); margin: 20px auto 48px; }
+    .cl-hero {
+      position: relative; overflow: hidden;
+      display: flex; gap: 18px; align-items: center;
+      padding: 22px 22px 18px; border: 1px solid #c5a46a;
+      border-radius: 16px;
+      background:
+        radial-gradient(circle at 8% 20%, rgba(214, 178, 106, 0.22), transparent 32%),
+        linear-gradient(135deg, #123056 0%, #0c2a22 58%, #1a120c 100%);
+      margin-bottom: 16px;
+      box-shadow: inset 0 0 0 1px rgba(31, 107, 58, 0.45);
+    }
+    .cl-trophy { width: 92px; height: 108px; flex: 0 0 92px; filter: drop-shadow(0 8px 12px rgba(0,0,0,0.35)); }
+    .cl-kicker { margin: 0; letter-spacing: 0.16em; text-transform: uppercase; color: #f0d79a; font-size: 12px; font-family: Arial, sans-serif; }
     .cl-hero h1 { margin: 4px 0; font-size: 34px; color: #f4f7fb; font-weight: normal; }
-    .cl-tag { margin: 0; color: #b7c7dc; font-family: Arial, sans-serif; font-size: 14px; line-height: 1.45; }
+    .cl-tag { margin: 0; color: #d5e2d4; font-family: Arial, sans-serif; font-size: 14px; line-height: 1.45; }
+    .cl-video { width: 100%; max-height: 420px; background: #06110e; border-radius: 8px; }
+    .cl-panel[hidden] { display: none !important; }
     .cl-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; }
     .cl-bar button, .cl-bar a.cl-btn {
       font-family: Arial, sans-serif; font-size: 14px; padding: 8px 14px;
@@ -38,8 +60,9 @@
     .cl-status.err { color: #f0a0a0; }
     .cl-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px; }
     .cl-panel {
-      background: rgba(10, 24, 44, 0.92); border: 1px solid #23466f; border-radius: 12px;
+      background: rgba(8, 24, 20, 0.92); border: 1px solid #24543a; border-radius: 12px;
       padding: 16px; margin-bottom: 16px;
+      box-shadow: inset 0 3px 0 #c5a46a;
     }
     .cl-panel h2 { margin: 0 0 8px; font-size: 22px; color: #f4f7fb; font-weight: normal; }
     .cl-panel.europa { border-color: #c56a2a; background: rgba(42, 22, 10, 0.55); }
@@ -55,15 +78,32 @@
     .cl-tie { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(35, 70, 111, 0.45); font-family: Arial, sans-serif; font-size: 14px; }
     .cl-score { color: #f4f7fb; }
   </style>
-  <link rel="stylesheet" href="champions_league_mobile.css?v=20261204-cl">
+  <link rel="stylesheet" href="champions_league_mobile.css?v=20261204-cl-xmas">
 </head>
 <body class="page-champions-league">
   <div id="nav"></div>
   <div class="cl-wrap">
     <header class="cl-hero">
-      <div class="cl-star" aria-hidden="true"></div>
+      <svg class="cl-trophy" viewBox="0 0 120 140" role="img" aria-label="Champions League trophy">
+        <defs>
+          <linearGradient id="clGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fff4cf"/>
+            <stop offset="0.45" stop-color="#e6c27a"/>
+            <stop offset="1" stop-color="#8d6a2f"/>
+          </linearGradient>
+        </defs>
+        <path d="M30 36c-18 2-24 20-18 32 4 10 16 14 24 8" fill="none" stroke="url(#clGold)" stroke-width="7" stroke-linecap="round"/>
+        <path d="M90 36c18 2 24 20 18 32-4 10-16 14-24 8" fill="none" stroke="url(#clGold)" stroke-width="7" stroke-linecap="round"/>
+        <path d="M34 26h52c1 24-4 42-14 54-6 7-9 9-12 9s-6-2-12-9C38 68 33 50 34 26z" fill="url(#clGold)"/>
+        <rect x="54" y="90" width="12" height="16" rx="2" fill="#c9a15a"/>
+        <ellipse cx="60" cy="114" rx="30" ry="8" fill="#a8843e"/>
+        <ellipse cx="60" cy="110" rx="22" ry="5" fill="#f0d79a"/>
+        <circle cx="44" cy="118" r="5" fill="#1f6b3a"/>
+        <circle cx="54" cy="124" r="5" fill="#146b34"/>
+        <circle cx="49" cy="121" r="2.4" fill="#c0392b"/>
+      </svg>
       <div>
-        <p class="cl-kicker">GPSL · 17–31 December</p>
+        <p class="cl-kicker">GPSL · Christmas break · 17–31 December</p>
         <h1>Champions League</h1>
         <p class="cl-tag">Six matches with your current squad. Seeds follow the league tables. The last fortnight of the year decides the cup.</p>
       </div>
@@ -75,6 +115,10 @@
       <a class="cl-btn" href="admin_champions_league.html" id="adminLink" hidden>Admin</a>
       <span id="pageStatus" class="cl-status"></span>
     </div>
+    <section class="cl-panel" id="videoPanel" hidden>
+      <h2>From the break</h2>
+      <video id="clVideo" class="cl-video" controls playsinline preload="metadata"></video>
+    </section>
     <section class="cl-panel">
       <h2>How it works</h2>
       <p class="cl-note" id="howCopy">Loading…</p>
@@ -104,6 +148,6 @@
       <div id="elKnock"></div>
     </section>
   </div>
-  <script type="module" src="champions_league.js?v=20261204-cl5"></script>
+  <script type="module" src="champions_league.js?v=20261204-cl6"></script>
 </body>
 </html>

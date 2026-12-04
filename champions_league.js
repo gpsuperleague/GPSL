@@ -158,9 +158,34 @@ function renderActions() {
   else setStatus("");
 }
 
+function mediaUrl(path) {
+  const clean = String(path || "").trim();
+  if (!clean) return "";
+  const { data } = supabase.storage.from("champions-league").getPublicUrl(clean);
+  return data?.publicUrl || "";
+}
+
+function renderVideo() {
+  const panel = document.getElementById("videoPanel");
+  const player = document.getElementById("clVideo");
+  if (!panel || !player) return;
+  const url = mediaUrl(board?.video_path);
+  if (!url) {
+    panel.hidden = true;
+    if (player.getAttribute("src")) {
+      player.removeAttribute("src");
+      player.load();
+    }
+    return;
+  }
+  if (player.getAttribute("src") !== url) player.src = url;
+  panel.hidden = false;
+}
+
 function render() {
   renderHow();
   renderActions();
+  renderVideo();
   renderField();
   renderTable();
   const ties = board.ties || [];
@@ -231,10 +256,7 @@ function playPhrase() {
 }
 
 function musicUrl() {
-  const path = String(board?.music_path || "").trim();
-  if (!path) return "";
-  const { data } = supabase.storage.from("champions-league").getPublicUrl(path);
-  return data?.publicUrl || "";
+  return mediaUrl(board?.music_path);
 }
 
 function trackFile() {

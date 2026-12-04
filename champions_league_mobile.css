@@ -2,6 +2,8 @@
 
 @media (max-width: 720px) {
   .page-champions-league .cl-hero { flex-direction: column; align-items: flex-start; padding: 16px; }
+  .page-champions-league .cl-trophy { width: 76px; height: 90px; }
+  .page-champions-league .cl-video { max-height: 240px; }
   .page-champions-league .cl-hero h1 { font-size: 28px; }
   .page-champions-league .cl-grid { grid-template-columns: 1fr; }
   .page-champions-league .cl-bar button,

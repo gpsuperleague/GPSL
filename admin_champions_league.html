@@ -24,7 +24,7 @@
     .cl-list { margin: 10px 0 0; padding: 0; list-style: none; font-size: 14px; }
     .cl-list li { padding: 4px 0; border-bottom: 1px solid #2a2a2a; }
   </style>
-  <link rel="stylesheet" href="admin_champions_league_mobile.css?v=20261204-cl">
+  <link rel="stylesheet" href="admin_champions_league_mobile.css?v=20261204-cl-video">
 </head>
 <body>
   <div id="nav"></div>
@@ -56,11 +56,21 @@
       <p id="musicNow" class="cl-lead"></p>
     </section>
     <section class="cl-panel">
+      <h2>Video</h2>
+      <p class="cl-lead">An MP4 or WebM, up to 50 MB. It plays on the Champions League page. Only an admin can upload or remove it.</p>
+      <div class="cl-row">
+        <input type="file" id="videoFile" accept="video/mp4,video/webm,.mp4,.webm">
+        <button type="button" id="uploadVideo" class="primary">Upload</button>
+        <button type="button" id="clearVideo">Remove</button>
+      </div>
+      <p id="videoNow" class="cl-lead"></p>
+    </section>
+    <section class="cl-panel">
       <h2>Clubs in</h2>
       <ul id="clubs" class="cl-list"></ul>
     </section>
     <p class="cl-lead"><a href="champions_league.html">Open the Champions League page</a></p>
   </main>
-  <script type="module" src="admin_champions_league.js?v=20261204-cl-music"></script>
+  <script type="module" src="admin_champions_league.js?v=20261204-cl-video"></script>
 </body>
 </html>
