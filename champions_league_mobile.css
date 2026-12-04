@@ -5,6 +5,7 @@
   .page-champions-league .cl-trophy { width: 76px; height: 90px; }
   .page-champions-league .cl-trophy-img { width: 78px; flex-basis: auto; }
   .page-champions-league .cl-mistle { width: 62px; height: 82px; right: 14px; }
+  .page-champions-league .cl-how { gap: 10px; }
   .page-champions-league .cl-picker { grid-template-columns: 1fr 1fr; }
   .page-champions-league .cl-picker button { min-height: 44px; }
   .page-champions-league .cl-scene { height: 200px; }

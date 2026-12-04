@@ -69,6 +69,18 @@
     .cl-panel.europa { border-color: #c56a2a; background: rgba(42, 22, 10, 0.55); }
     .cl-panel.europa h2 { color: #ffd0a8; }
     .cl-note { font-family: Arial, sans-serif; color: #b7c7dc; font-size: 13px; line-height: 1.5; margin: 0 0 12px; }
+    .cl-how { display: grid; gap: 12px; }
+    .cl-how-block {
+      padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(36, 84, 58, 0.75);
+      background: rgba(6, 18, 16, 0.55);
+    }
+    .cl-how-block h3 {
+      margin: 0 0 6px; font-family: Arial, sans-serif; font-size: 12px; letter-spacing: 0.1em;
+      text-transform: uppercase; color: #f0d79a; font-weight: normal;
+    }
+    .cl-how-block p { margin: 0; font-family: Arial, sans-serif; color: #d5e2d4; font-size: 13px; line-height: 1.5; }
+    .cl-how-block ul { margin: 6px 0 0; padding-left: 1.15em; font-family: Arial, sans-serif; color: #d5e2d4; font-size: 13px; line-height: 1.45; }
+    .cl-how-block li + li { margin-top: 4px; }
     table.cl-table { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 13px; }
     table.cl-table th { text-align: left; color: #c5a46a; font-weight: normal; padding: 6px 4px; border-bottom: 1px solid #23466f; }
     table.cl-table td { padding: 7px 4px; border-bottom: 1px solid rgba(35, 70, 111, 0.55); }
@@ -208,7 +220,7 @@
       .cl-sleigh { left: 55%; }
     }
   </style>
-  <link rel="stylesheet" href="champions_league_mobile.css?v=20261204-cl-apply">
+  <link rel="stylesheet" href="champions_league_mobile.css?v=20261204-cl-how">
 </head>
 <body class="page-champions-league">
   <div id="nav"></div>
@@ -329,8 +341,7 @@
     </section>
     <section class="cl-panel">
       <h2>How it works</h2>
-      <p class="cl-note" id="howCopy">Loading…</p>
-      <div id="prizeCopy"></div>
+      <div id="howCopy" class="cl-how"></div>
     </section>
     <div class="cl-grid">
       <section class="cl-panel">
@@ -444,6 +455,6 @@
       </svg>
     </div>
   </div>
-  <script type="module" src="champions_league.js?v=20261204-cl14"></script>
+  <script type="module" src="champions_league.js?v=20261204-cl15"></script>
 </body>
 </html>

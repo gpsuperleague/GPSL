@@ -166,16 +166,38 @@ function renderHow() {
   const from = ukWhen(board.swiss_from);
   const swissEnd = ukWhen(board.swiss_until);
   const knockEnd = ukWhen(board.knock_until);
-  document.getElementById("howCopy").textContent =
-    `This holiday cup is separate from GPSL clubs. Apply, wait for approval, then choose an authentic eFootball club from the list. First approved, first pick. ` +
-    `The field takes an even number of clubs, up to ${board.entry_cap}. Seeds follow the order clubs were chosen. ` +
-    `Six matches are arranged from ${from} until ${swissEnd}. The knockout is played by ${knockEnd}. ` +
-    `One table. With 4 or 6 clubs, the top 4 play the Champions League semi-finals. ` +
-    `With 8 to 14 clubs, eight go through: the top 4 play the Champions League semi-finals and 5th to 8th play the Europa League semi-finals. ` +
-    `With 16 or more, sixteen go through: the top 8 play the Champions League quarter-finals and 9th to 16th play the Europa League quarter-finals. ` +
-    `The higher place is at home. A knockout draw is settled on penalties.`;
-  document.getElementById("prizeCopy").innerHTML = `
-    <p class="cl-note">Owner wealth only. Paid to the applicant's account when the tie is decided. Champions League: winner ₿10,000, runner-up ₿5,000, each semi-final loser ₿2,500. Europa League: winner ₿2,500, runner-up ₿1,000, each semi-final loser ₿500.</p>`;
+  const host = document.getElementById("howCopy");
+  if (!host) return;
+  host.innerHTML = `
+    <div class="cl-how-block">
+      <h3>Entry</h3>
+      <p>Separate from GPSL clubs. Apply, get approved, then pick an authentic eFootball club. First approved, first pick. Field size is even, up to ${escapeHtml(board.entry_cap)}.</p>
+    </div>
+    <div class="cl-how-block">
+      <h3>Format</h3>
+      <p>Six matches each. Seeds follow the order clubs were chosen. One table. Matches are arranged on the site through the usual fixture schedule page.</p>
+    </div>
+    <div class="cl-how-block">
+      <h3>Dates</h3>
+      <p>Six matches: ${escapeHtml(from)} to ${escapeHtml(swissEnd)}. Knockout finished by ${escapeHtml(knockEnd)}.</p>
+    </div>
+    <div class="cl-how-block">
+      <h3>Knockout</h3>
+      <ul>
+        <li>4–6 clubs: top 4 play Champions League semis.</li>
+        <li>8–14 clubs: top 4 Champions League semis, 5th–8th Europa League semis.</li>
+        <li>16+ clubs: top 8 Champions League quarters, 9th–16th Europa League quarters.</li>
+        <li>Higher place is at home. A draw goes to penalties.</li>
+      </ul>
+    </div>
+    <div class="cl-how-block">
+      <h3>Prizes</h3>
+      <p>Owner wealth only, paid to the applicant’s account.</p>
+      <ul>
+        <li>Champions League: winner ₿10,000 · runner-up ₿5,000 · each semi loser ₿2,500</li>
+        <li>Europa League: winner ₿2,500 · runner-up ₿1,000 · each semi loser ₿500</li>
+      </ul>
+    </div>`;
 }
 
 function renderPicker() {
