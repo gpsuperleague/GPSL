@@ -8,7 +8,7 @@
   .page-champions-league .cl-scene { height: 200px; }
   .page-champions-league .cl-sleigh { transform: scale(0.7); transform-origin: 0 0; }
   .page-champions-league .cl-scene-caption { font-size: 12px; }
-  .page-champions-league .cl-video { max-height: 240px; }
+  .page-champions-league .cl-video { height: 70vh; max-height: 560px; }
   .page-champions-league .cl-hero h1 { font-size: 28px; }
   .page-champions-league .cl-grid { grid-template-columns: 1fr; }
   .page-champions-league .cl-bar button,

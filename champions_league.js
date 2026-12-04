@@ -71,10 +71,37 @@ function tieHtml(tie) {
   </div>`;
 }
 
+const EXAMPLE_SEEDS = [
+  "1st in the Superleague", "1st in Championship A", "1st in Championship B", "2nd in the Superleague",
+  "2nd in Championship A", "2nd in Championship B", "3rd in the Superleague", "3rd in Championship A",
+];
+
+function exampleBadge() {
+  return `<p class="cl-example-tag">Example · shows how this looks once the draw is made</p>`;
+}
+
+function exampleTies(hostId) {
+  const s = EXAMPLE_SEEDS;
+  const tie = (a, b, score) => `<div class="cl-tie"><span>${escapeHtml(a)} v ${escapeHtml(b)}</span><span class="cl-score">${score}</span></div>`;
+  if (hostId === "swiss") {
+    return `<div class="cl-example">${exampleBadge()}
+      <div class="cl-round"><h3>Round 1</h3>${tie(s[0], s[7], "2–1")}${tie(s[1], s[6], "Arrange")}${tie(s[2], s[5], "Arrange")}</div>
+      <div class="cl-round"><h3>Round 2</h3>${tie(s[3], s[0], "Arrange")}${tie(s[4], s[1], "Arrange")}</div></div>`;
+  }
+  if (hostId === "clKnock") {
+    return `<div class="cl-example">${exampleBadge()}
+      <div class="cl-round"><h3>Semi-final</h3>${tie("Table 1st", "Table 4th", "Arrange")}${tie("Table 2nd", "Table 3rd", "Arrange")}</div>
+      <div class="cl-round"><h3>Final</h3>${tie("Winner of semi-final 1", "Winner of semi-final 2", "Arrange")}</div></div>`;
+  }
+  return `<div class="cl-example">${exampleBadge()}
+    <div class="cl-round"><h3>Semi-final</h3>${tie("Table 5th", "Table 8th", "Arrange")}${tie("Table 6th", "Table 7th", "Arrange")}</div>
+    <div class="cl-round"><h3>Final</h3>${tie("Winner of semi-final 1", "Winner of semi-final 2", "Arrange")}</div></div>`;
+}
+
 function renderTies(list, hostId) {
   const host = document.getElementById(hostId);
   if (!list.length) {
-    host.innerHTML = `<p class="cl-note">Not drawn yet.</p>`;
+    host.innerHTML = exampleTies(hostId);
     return;
   }
   const rounds = new Map();
@@ -93,7 +120,10 @@ function renderField() {
   const rows = board.entries || [];
   const host = document.getElementById("field");
   if (!rows.length) {
-    host.innerHTML = `<p class="cl-note">${board.joined || 0} of ${board.entry_cap} clubs. Entry ${board.entry_open ? "is open" : "is closed"}.</p>`;
+    host.innerHTML = `<p class="cl-note">${board.joined || 0} of ${board.entry_cap} clubs. Entry ${board.entry_open ? "is open" : "is closed"}.</p>
+      <div class="cl-example">${exampleBadge()}<table class="cl-table"><thead><tr><th>Seed</th><th>Club</th><th>League</th></tr></thead><tbody>
+      ${EXAMPLE_SEEDS.slice(0, 6).map((label, i) => `<tr><td data-label="Seed">${i + 1}</td><td data-label="Club">Your club</td><td data-label="League">${escapeHtml(label)}</td></tr>`).join("")}
+      </tbody></table></div>`;
     return;
   }
   host.innerHTML = `<table class="cl-table"><thead><tr><th>Seed</th><th>Club</th><th>League</th></tr></thead><tbody>
@@ -109,7 +139,11 @@ function renderTable() {
   const host = document.getElementById("table");
   const rows = board.table || [];
   if (!rows.length) {
-    host.innerHTML = `<p class="cl-note">The table appears after the draw.</p>`;
+    const sample = [["Seed 1", 6, "+9", 15], ["Seed 2", 6, "+6", 13], ["Seed 3", 6, "+4", 11], ["Seed 4", 6, "+2", 9], ["Seed 5", 6, "0", 7], ["Seed 6", 6, "−3", 4]];
+    host.innerHTML = `<p class="cl-note">The table appears after the draw.</p>
+      <div class="cl-example">${exampleBadge()}<table class="cl-table"><thead><tr><th>#</th><th>Club</th><th>P</th><th>GD</th><th>Pts</th></tr></thead><tbody>
+      ${sample.map((r, i) => `<tr class="${i === 3 ? "cut" : ""}"><td data-label="#">${i + 1}</td><td data-label="Club">${r[0]}</td><td data-label="P">${r[1]}</td><td data-label="GD">${r[2]}</td><td data-label="Pts">${r[3]}</td></tr>`).join("")}
+      </tbody></table></div>`;
     return;
   }
   const clCut = Number(board.cl_places || 0);
@@ -186,6 +220,28 @@ function oneDrivePlayUrl(raw) {
   return `https://api.onedrive.com/v1.0/shares/u!${b64}/root/content`;
 }
 
+// Sound first. If the browser refuses, start muted and switch the sound on at the first tap or key press.
+function startVideo(player) {
+  player.muted = false;
+  const attempt = player.play();
+  if (!attempt || !attempt.catch) return;
+  attempt.catch(() => {
+    player.muted = true;
+    const retry = player.play();
+    if (retry && retry.catch) retry.catch(() => {});
+    const unmute = () => {
+      player.muted = false;
+      player.volume = 1;
+      if (player.paused) {
+        const again = player.play();
+        if (again && again.catch) again.catch(() => {});
+      }
+      ["pointerdown", "keydown", "touchstart"].forEach((name) => window.removeEventListener(name, unmute, true));
+    };
+    ["pointerdown", "keydown", "touchstart"].forEach((name) => window.addEventListener(name, unmute, true));
+  });
+}
+
 function renderVideo() {
   const panel = document.getElementById("videoPanel");
   const player = document.getElementById("clVideo");
@@ -219,13 +275,11 @@ function renderVideo() {
     });
   }
   if (player.getAttribute("src") !== playable) {
-    // Browsers only autoplay when muted. The viewer unmutes with the player controls.
-    player.muted = true;
     player.autoplay = true;
     player.loop = true;
+    player.playsInline = true;
     player.src = playable;
-    const go = player.play();
-    if (go && go.catch) go.catch(() => {});
+    startVideo(player);
   }
   panel.hidden = false;
 }
