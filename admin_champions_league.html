@@ -24,7 +24,7 @@
     .cl-list { margin: 10px 0 0; padding: 0; list-style: none; font-size: 14px; }
     .cl-list li { padding: 4px 0; border-bottom: 1px solid #2a2a2a; }
   </style>
-  <link rel="stylesheet" href="admin_champions_league_mobile.css?v=20261204-cl-video">
+  <link rel="stylesheet" href="admin_champions_league_mobile.css?v=20261204-cl-onedrive">
 </head>
 <body>
   <div id="nav"></div>
@@ -57,11 +57,16 @@
     </section>
     <section class="cl-panel">
       <h2>Video</h2>
-      <p class="cl-lead">An MP4 or WebM, up to 50 MB. It plays on the Champions League page. Only an admin can upload or remove it.</p>
+      <p class="cl-lead">Paste a OneDrive share link for the long film. Share it as anyone with the link. A small MP4 or WebM, up to 50 MB, can still be uploaded. Only an admin can change either.</p>
+      <div class="cl-row">
+        <input type="url" id="videoLink" placeholder="https://1drv.ms/…" size="48">
+        <button type="button" id="saveVideoLink" class="primary">Save link</button>
+        <button type="button" id="clearVideoLink">Remove link</button>
+      </div>
       <div class="cl-row">
         <input type="file" id="videoFile" accept="video/mp4,video/webm,.mp4,.webm">
-        <button type="button" id="uploadVideo" class="primary">Upload</button>
-        <button type="button" id="clearVideo">Remove</button>
+        <button type="button" id="uploadVideo">Upload small file</button>
+        <button type="button" id="clearVideo">Remove file</button>
       </div>
       <p id="videoNow" class="cl-lead"></p>
     </section>
@@ -71,6 +76,6 @@
     </section>
     <p class="cl-lead"><a href="champions_league.html">Open the Champions League page</a></p>
   </main>
-  <script type="module" src="admin_champions_league.js?v=20261204-cl-video"></script>
+  <script type="module" src="admin_champions_league.js?v=20261204-cl-onedrive"></script>
 </body>
 </html>

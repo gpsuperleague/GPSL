@@ -39,9 +39,11 @@ function render() {
   document.getElementById("saveCap").disabled = drawn;
   const video = document.getElementById("videoNow");
   if (video) {
-    video.textContent = board?.video_path
-      ? "A video is on the Champions League page."
-      : "No video yet.";
+    video.textContent = board?.video_url
+      ? "A OneDrive link is on the Champions League page."
+      : board?.video_path
+        ? "An uploaded video is on the Champions League page."
+        : "No video yet.";
   }
   const music = document.getElementById("musicNow");
   if (music) {
@@ -208,6 +210,37 @@ async function clearVideo() {
 
 document.getElementById("uploadVideo").addEventListener("click", uploadVideo);
 document.getElementById("clearVideo").addEventListener("click", clearVideo);
+
+async function saveVideoLink() {
+  const raw = document.getElementById("videoLink").value.trim();
+  if (!raw) {
+    setStatus("Paste the OneDrive link first.", false);
+    return;
+  }
+  const { error } = await supabase.rpc("champions_league_admin_set_video_url", { p_url: raw });
+  if (error) {
+    setStatus(error.message || "That link did not save.", false);
+    return;
+  }
+  await loadBoard("OneDrive link saved.");
+}
+
+async function clearVideoLink() {
+  if (!board?.video_url) {
+    setStatus("No link to remove.");
+    return;
+  }
+  const { error } = await supabase.rpc("champions_league_admin_set_video_url", { p_url: "" });
+  if (error) {
+    setStatus(error.message || "That did not save.", false);
+    return;
+  }
+  document.getElementById("videoLink").value = "";
+  await loadBoard("OneDrive link removed.");
+}
+
+document.getElementById("saveVideoLink").addEventListener("click", saveVideoLink);
+document.getElementById("clearVideoLink").addEventListener("click", clearVideoLink);
 
 whenDomReady(async () => {
   if (!(await initAdminPage())) return;

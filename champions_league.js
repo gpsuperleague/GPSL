@@ -165,20 +165,48 @@ function mediaUrl(path) {
   return data?.publicUrl || "";
 }
 
+function oneDrivePlayUrl(raw) {
+  const text = String(raw || "").trim();
+  let url;
+  try {
+    url = new URL(text);
+  } catch {
+    return "";
+  }
+  if (url.protocol !== "https:") return "";
+  const host = url.hostname.toLowerCase();
+  const personal = host === "1drv.ms" || host === "onedrive.live.com";
+  const sharepoint = host.endsWith(".sharepoint.com");
+  if (!personal && !sharepoint) return "";
+  if (sharepoint) {
+    if (!url.searchParams.has("download")) url.searchParams.set("download", "1");
+    return url.toString();
+  }
+  const b64 = btoa(text).replace(/=+$/g, "").replace(/\//g, "_").replace(/\+/g, "-");
+  return `https://api.onedrive.com/v1.0/shares/u!${b64}/root/content`;
+}
+
 function renderVideo() {
   const panel = document.getElementById("videoPanel");
   const player = document.getElementById("clVideo");
+  const open = document.getElementById("videoOpen");
+  const openLink = document.getElementById("videoOpenLink");
   if (!panel || !player) return;
-  const url = mediaUrl(board?.video_path);
-  if (!url) {
-    panel.hidden = true;
+  const shared = String(board?.video_url || "").trim();
+  const playable = shared ? oneDrivePlayUrl(shared) : mediaUrl(board?.video_path);
+  if (open && openLink) {
+    open.hidden = !shared;
+    openLink.href = shared || "#";
+  }
+  if (!playable) {
+    panel.hidden = !shared;
     if (player.getAttribute("src")) {
       player.removeAttribute("src");
       player.load();
     }
     return;
   }
-  if (player.getAttribute("src") !== url) player.src = url;
+  if (player.getAttribute("src") !== playable) player.src = playable;
   panel.hidden = false;
 }
 
