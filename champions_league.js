@@ -206,7 +206,27 @@ function renderVideo() {
     }
     return;
   }
-  if (player.getAttribute("src") !== playable) player.src = playable;
+  if (!player.dataset.wired) {
+    player.dataset.wired = "1";
+    player.addEventListener("error", () => {
+      const note = document.getElementById("videoOpen");
+      const link = document.getElementById("videoOpenLink");
+      if (note && link && link.getAttribute("href") !== "#") {
+        note.hidden = false;
+        note.classList.add("cl-note-warn");
+        link.textContent = "Watch the video on OneDrive";
+      }
+    });
+  }
+  if (player.getAttribute("src") !== playable) {
+    // Browsers only autoplay when muted. The viewer unmutes with the player controls.
+    player.muted = true;
+    player.autoplay = true;
+    player.loop = true;
+    player.src = playable;
+    const go = player.play();
+    if (go && go.catch) go.catch(() => {});
+  }
   panel.hidden = false;
 }
 

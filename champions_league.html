@@ -77,14 +77,109 @@
     .cl-round h3 { margin: 0 0 6px; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: #c5a46a; font-family: Arial, sans-serif; font-weight: normal; }
     .cl-tie { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(35, 70, 111, 0.45); font-family: Arial, sans-serif; font-size: 14px; }
     .cl-score { color: #f4f7fb; }
+
+    /* Christmas dressing */
+    body.page-champions-league::before {
+      opacity: 0.7; z-index: 0;
+      background-image:
+        radial-gradient(circle, rgba(255,255,255,0.95) 0 1.6px, transparent 2.2px),
+        radial-gradient(circle, rgba(255,255,255,0.7) 0 1.2px, transparent 1.8px),
+        radial-gradient(circle, rgba(255,255,255,0.5) 0 2.4px, transparent 3px);
+      background-size: 140px 180px, 220px 260px, 310px 340px;
+      background-position: 20px 30px, 80px 120px, 150px 60px;
+      animation: clSnowFall 18s linear infinite;
+    }
+    @keyframes clSnowFall {
+      from { background-position: 20px 30px, 80px 120px, 150px 60px; }
+      to { background-position: 60px 210px, 40px 380px, 110px 400px; }
+    }
+    .cl-wrap { z-index: 1; }
+
+    /* Snow built up on the panels */
+    .cl-panel { position: relative; margin-top: 22px; }
+    .cl-panel::before {
+      content: ""; position: absolute; z-index: 2; pointer-events: none;
+      left: 8px; right: 8px; top: -9px; height: 20px;
+      background:
+        radial-gradient(circle at 14px 10px, #fff 0 9px, transparent 9.5px) 0 0 / 38px 20px repeat-x,
+        radial-gradient(circle at 9px 8px, #eef4fb 0 7px, transparent 7.5px) 17px 0 / 27px 20px repeat-x,
+        radial-gradient(circle at 6px 6px, #fff 0 5px, transparent 5.5px) 6px 0 / 19px 20px repeat-x,
+        linear-gradient(#fff, #f2f7fc) 0 0 / 100% 9px no-repeat;
+      border-radius: 10px 10px 0 0;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+    }
+    .cl-panel::after {
+      content: ""; position: absolute; pointer-events: none; right: 30px; top: 10px; width: 34px; height: 26px;
+      background:
+        linear-gradient(#e8f0f9, #e8f0f9) 3px 0 / 4px 18px no-repeat,
+        linear-gradient(#e8f0f9, #e8f0f9) 14px 0 / 5px 26px no-repeat,
+        linear-gradient(#e8f0f9, #e8f0f9) 26px 0 / 4px 14px no-repeat;
+      opacity: 0.85; border-radius: 0 0 3px 3px;
+    }
+    .cl-panel h2 { padding-left: 2px; }
+    .cl-panel[hidden]::before, .cl-panel[hidden]::after { display: none; }
+
+    /* Lights along the top of the hero */
+    .cl-lights {
+      position: absolute; left: 0; right: 0; top: 0; height: 26px; pointer-events: none; z-index: 2;
+    }
+    .cl-lights::before {
+      content: ""; position: absolute; left: -2%; right: -2%; top: -12px; height: 22px;
+      border-bottom: 2px solid #3d4a3a; border-radius: 0 0 50% 50% / 0 0 18px 18px;
+    }
+    .cl-lights i {
+      position: absolute; top: 6px; width: 9px; height: 13px; border-radius: 50% 50% 55% 55%;
+      background: var(--c); box-shadow: 0 0 10px 3px var(--c); animation: clTwinkle 2.4s ease-in-out infinite;
+      animation-delay: var(--d);
+    }
+    @keyframes clTwinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    /* Mistletoe hanging from the hero */
+    .cl-mistle { position: absolute; right: 54px; top: 0; width: 92px; height: 120px; z-index: 3; pointer-events: none; transform-origin: 50% 0; animation: clSway 5s ease-in-out infinite; }
+    @keyframes clSway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+    .cl-hero > div:not(.cl-lights) { position: relative; z-index: 3; }
+    .cl-trophy-img { width: 104px; height: auto; flex: 0 0 104px; filter: drop-shadow(0 10px 14px rgba(0,0,0,0.55)); position: relative; z-index: 3; }
+    .cl-trophy-fallback[hidden] { display: none; }
+    .cl-note-warn { padding: 8px 10px; border: 1px solid #c5a46a; border-radius: 8px; background: rgba(197,164,106,0.12); }
+
+    /* Snowy ground, tree, presents and the sleigh */
+    .cl-scene { position: relative; height: 260px; margin: 8px 0 0; overflow: hidden; border-radius: 14px; background: linear-gradient(#0b1f2e, #12304a 62%, #1b4560); border: 1px solid #24543a; }
+    .cl-scene svg.cl-ground { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; }
+    .cl-sleigh { position: absolute; top: 18px; left: -330px; width: 300px; height: 96px; animation: clFly 20s linear infinite; }
+    @keyframes clFly {
+      0% { left: -330px; top: 40px; }
+      50% { top: 12px; }
+      100% { left: 104%; top: 40px; }
+    }
+    .cl-scene-caption { position: absolute; left: 0; width: 38%; top: 12px; margin: 0; padding-left: 16px; text-align: left; z-index: 2; font-family: Georgia, serif; font-size: 15px; letter-spacing: 0.14em; color: #f0d79a; text-transform: uppercase; opacity: 0.9; }
+    .cl-bulb { animation: clTwinkle 2.4s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      body.page-champions-league::before, .cl-mistle, .cl-lights i, .cl-sleigh, .cl-bulb { animation: none; }
+      .cl-sleigh { left: 55%; }
+    }
   </style>
-  <link rel="stylesheet" href="champions_league_mobile.css?v=20261204-cl-xmas">
+  <link rel="stylesheet" href="champions_league_mobile.css?v=20261204-cl-xmas2">
 </head>
 <body class="page-champions-league">
   <div id="nav"></div>
   <div class="cl-wrap">
     <header class="cl-hero">
-      <svg class="cl-trophy" viewBox="0 0 120 140" role="img" aria-label="Champions League trophy">
+      <div class="cl-lights" aria-hidden="true">
+        <i style="left:3%;--c:#ff4d4d;--d:0s"></i><i style="left:9%;--c:#ffd24d;--d:.4s"></i><i style="left:15%;--c:#4dff88;--d:.8s"></i><i style="left:21%;--c:#4da6ff;--d:1.2s"></i><i style="left:27%;--c:#ff4d4d;--d:1.6s"></i><i style="left:33%;--c:#ffd24d;--d:2s"></i><i style="left:39%;--c:#4dff88;--d:.2s"></i><i style="left:45%;--c:#4da6ff;--d:.6s"></i><i style="left:51%;--c:#ff4d4d;--d:1s"></i><i style="left:57%;--c:#ffd24d;--d:1.4s"></i><i style="left:63%;--c:#4dff88;--d:1.8s"></i><i style="left:69%;--c:#4da6ff;--d:2.2s"></i><i style="left:75%;--c:#ff4d4d;--d:.3s"></i><i style="left:81%;--c:#ffd24d;--d:.7s"></i><i style="left:87%;--c:#4dff88;--d:1.1s"></i><i style="left:93%;--c:#4da6ff;--d:1.5s"></i>
+      </div>
+      <svg class="cl-mistle" viewBox="0 0 92 120" aria-hidden="true">
+        <path d="M46 0v52" stroke="#c5a46a" stroke-width="2"/>
+        <path d="M46 56C34 38 12 40 6 54c10 12 30 10 40 2z" fill="#1f7a3f"/>
+        <path d="M46 56C58 38 80 40 86 54c-10 12-30 10-40 2z" fill="#16672f"/>
+        <path d="M46 60C40 78 22 90 12 84c2-16 20-26 34-24z" fill="#1f7a3f"/>
+        <path d="M46 60C52 78 70 90 80 84c-2-16-20-26-34-24z" fill="#16672f"/>
+        <circle cx="40" cy="64" r="6" fill="#f7f7f0"/><circle cx="52" cy="66" r="6" fill="#ffffff"/><circle cx="46" cy="74" r="6" fill="#f2f2ea"/>
+        <path d="M46 48l-14-10 3 16zM46 48l14-10-3 16z" fill="#c0392b"/><circle cx="46" cy="49" r="4" fill="#a82b20"/>
+        <path d="M46 52l-6 22M46 52l6 22" stroke="#a82b20" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <img class="cl-trophy-img" id="clTrophyImg" src="images/champions_league_trophy.png" alt="GPSL Champions League trophy"
+           onerror="this.hidden=true;document.getElementById('clTrophyFallback').removeAttribute('hidden');">
+      <svg class="cl-trophy cl-trophy-fallback" id="clTrophyFallback" hidden viewBox="0 0 120 140" role="img" aria-label="Champions League trophy">
         <defs>
           <linearGradient id="clGold" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stop-color="#fff4cf"/>
@@ -148,7 +243,95 @@
       <p class="cl-note">With 8 to 14 clubs, 5th to 8th play the semi-finals. With 16 or more, 9th to 16th play the quarter-finals.</p>
       <div id="elKnock"></div>
     </section>
+    <div class="cl-scene" aria-hidden="true">
+      <p class="cl-scene-caption">Merry Christmas from the GPSL</p>
+      <div class="cl-sleigh">
+        <svg viewBox="0 0 300 96" width="300" height="96">
+          <defs>
+            <symbol id="clDeer" viewBox="0 0 64 46">
+              <path d="M34 18c4-4 8-8 12-10" stroke="#8b5a2b" stroke-width="7" stroke-linecap="round" fill="none"/>
+              <ellipse cx="24" cy="22" rx="17" ry="8.5" fill="#8b5a2b"/>
+              <ellipse cx="22" cy="25" rx="12" ry="4.5" fill="#c79a66"/>
+              <ellipse cx="50" cy="9" rx="7" ry="5" fill="#9a6633"/>
+              <path d="M47 5c-2-5-1-8 1-10M52 4c0-5 2-7 5-8M49 1l-5-3M54 1l5-2" stroke="#d9b88a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+              <circle cx="51" cy="8" r="1.1" fill="#101010"/>
+              <path d="M36 27l11 7M33 28l5 11M14 28L4 34M18 29l-5 9" stroke="#6b4423" stroke-width="3" stroke-linecap="round" fill="none"/>
+              <path d="M8 18l-5-3" stroke="#f4efe6" stroke-width="3" stroke-linecap="round"/>
+            </symbol>
+          </defs>
+          <path d="M92 52C130 44 160 44 238 36" stroke="#f0d79a" stroke-width="1.4" fill="none"/>
+          <use href="#clDeer" x="98" y="26" width="60" height="43"/>
+          <use href="#clDeer" x="164" y="22" width="60" height="43"/>
+          <use href="#clDeer" x="232" y="14" width="64" height="46"/>
+          <circle cx="288" cy="24" r="3.2" fill="#ff3b30" class="cl-bulb"/>
+          <ellipse cx="38" cy="50" rx="26" ry="8" fill="#6b4423" opacity="0"/>
+          <path d="M6 52c0-14 8-20 24-20h48c-2 16-12 26-30 26H18z" fill="#c0392b" stroke="#8f261c" stroke-width="2"/>
+          <path d="M4 66c14 6 50 6 80 0" stroke="#f0d79a" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <path d="M18 58v8M60 58v8" stroke="#f0d79a" stroke-width="2.4"/>
+          <ellipse cx="22" cy="34" rx="12" ry="11" fill="#7b4a22"/>
+          <rect x="14" y="30" width="16" height="3" fill="#5a3318" opacity="0.6"/>
+          <circle cx="50" cy="26" r="9" fill="#c0392b"/>
+          <circle cx="50" cy="16" r="6.6" fill="#f2c9a0"/>
+          <path d="M43 20c1 10 13 10 14 0z" fill="#fff"/>
+          <path d="M42 14c2-12 14-12 17-2z" fill="#c0392b"/>
+          <rect x="42" y="12" width="17" height="3.4" rx="1.5" fill="#fff"/>
+          <circle cx="60" cy="5" r="3.2" fill="#fff"/>
+          <circle cx="48" cy="15" r="1" fill="#222"/><circle cx="53" cy="15" r="1" fill="#222"/>
+        </svg>
+      </div>
+      <svg class="cl-ground" viewBox="0 0 1000 260" preserveAspectRatio="xMidYMax slice">
+        <g fill="#fff" opacity=".9">
+          <circle cx="90" cy="40" r="1.6"/><circle cx="220" cy="80" r="1.2"/><circle cx="330" cy="30" r="1.8"/><circle cx="470" cy="60" r="1.2"/><circle cx="640" cy="34" r="1.6"/><circle cx="760" cy="76" r="1.2"/><circle cx="880" cy="42" r="1.8"/><circle cx="950" cy="96" r="1.2"/>
+        </g>
+        <circle cx="900" cy="58" r="22" fill="#f6efd2"/><circle cx="910" cy="52" r="20" fill="#12304a"/>
+        <path d="M0 190c120-40 240-44 380-18 140 26 250 16 340-8 100-26 190-18 280 10V260H0z" fill="#dce9f5"/>
+        <path d="M0 215c140-24 260-22 400-4 150 20 300 16 600-12V260H0z" fill="#fff"/>
+        <path d="M0 238c200-14 420-8 560 0 160 10 300 6 440-4V260H0z" fill="#eaf2fb"/>
+        <!-- small trees -->
+        <g>
+          <path d="M120 200l-26 46h52z" fill="#14522f"/><path d="M120 178l-22 40h44z" fill="#1a6b3c"/><path d="M120 158l-17 32h34z" fill="#218048"/>
+          <path d="M94 246h52l-6-8H100z" fill="#fff"/><path d="M120 158l-17 32h34z" fill="#fff" opacity=".35"/>
+          <path d="M880 204l-24 42h48z" fill="#14522f"/><path d="M880 182l-20 36h40z" fill="#1a6b3c"/><path d="M880 164l-15 28h30z" fill="#218048"/>
+        </g>
+        <!-- big tree -->
+        <g>
+          <rect x="492" y="214" width="16" height="30" fill="#5a3318"/>
+          <path d="M500 112l-62 82h124z" fill="#13502d"/>
+          <path d="M500 84l-52 78h104z" fill="#1a6b3c"/>
+          <path d="M500 60l-40 62h80z" fill="#218048"/>
+          <path d="M438 194h124l8 22H430z" fill="#175c34"/>
+          <path d="M470 100c18 6 44 6 60-4M452 140c30 10 66 10 96-6M440 184c40 12 80 12 120 0" stroke="#f0d79a" stroke-width="2" fill="none" opacity=".8"/>
+          <path d="M500 38l5 12 13 1-10 9 3 13-11-7-11 7 3-13-10-9 13-1z" fill="#ffd24d"/>
+          <circle cx="476" cy="108" r="5" fill="#ff4d4d" class="cl-bulb"/><circle cx="520" cy="124" r="5" fill="#4da6ff" class="cl-bulb" style="animation-delay:.5s"/>
+          <circle cx="486" cy="150" r="5" fill="#ffd24d" class="cl-bulb" style="animation-delay:1s"/><circle cx="530" cy="162" r="5" fill="#ff4d4d" class="cl-bulb" style="animation-delay:1.4s"/>
+          <circle cx="462" cy="190" r="5" fill="#4dff88" class="cl-bulb" style="animation-delay:.8s"/><circle cx="508" cy="186" r="5" fill="#ffd24d" class="cl-bulb" style="animation-delay:1.9s"/>
+          <circle cx="548" cy="196" r="5" fill="#4da6ff" class="cl-bulb" style="animation-delay:.3s"/><circle cx="500" cy="88" r="4" fill="#ff4d4d" class="cl-bulb" style="animation-delay:1.1s"/>
+          <path d="M452 118c10-4 26-6 40-2M470 170c14-4 30-4 46 0M456 196c18-4 40-4 60 0" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".9"/>
+        </g>
+        <!-- presents -->
+        <g>
+          <rect x="396" y="222" width="44" height="30" rx="2" fill="#c0392b"/><rect x="415" y="222" width="6" height="30" fill="#f0d79a"/><rect x="396" y="234" width="44" height="6" fill="#f0d79a"/>
+          <path d="M418 222c-10-12-16-2-6 0zM418 222c10-12 16-2 6 0z" fill="#f0d79a"/>
+          <rect x="550" y="226" width="38" height="26" rx="2" fill="#2563a8"/><rect x="566" y="226" width="6" height="26" fill="#fff"/><rect x="550" y="236" width="38" height="5" fill="#fff"/>
+          <path d="M569 226c-9-11-15-2-5 0zM569 226c9-11 15-2 5 0z" fill="#fff"/>
+          <rect x="596" y="236" width="30" height="18" rx="2" fill="#1f7a3f"/><rect x="608" y="236" width="6" height="18" fill="#ffd24d"/>
+          <rect x="360" y="238" width="28" height="16" rx="2" fill="#8e44ad"/><rect x="371" y="238" width="6" height="16" fill="#f0d79a"/>
+          <path d="M400 222h36l-3 -4h-30z" fill="#fff"/><path d="M552 226h34l-3-4h-28z" fill="#fff"/>
+        </g>
+        <!-- snowman -->
+        <g>
+          <circle cx="760" cy="226" r="26" fill="#fff"/><circle cx="760" cy="190" r="19" fill="#fff"/><circle cx="760" cy="162" r="14" fill="#fff"/>
+          <circle cx="755" cy="159" r="1.8" fill="#222"/><circle cx="765" cy="159" r="1.8" fill="#222"/><path d="M760 163l12 3-12 2z" fill="#e8772e"/>
+          <circle cx="760" cy="188" r="2.2" fill="#222"/><circle cx="760" cy="198" r="2.2" fill="#222"/><circle cx="760" cy="224" r="2.2" fill="#222"/>
+          <rect x="746" y="140" width="28" height="4" fill="#222"/><rect x="751" y="124" width="18" height="18" fill="#222"/><rect x="751" y="134" width="18" height="4" fill="#c0392b"/>
+          <path d="M748 174c8 8 16 8 24 0v6c-8 8-16 8-24 0z" fill="#c0392b"/>
+          <path d="M742 190l-26-16M778 190l26-16" stroke="#5a3318" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <!-- snow lumps on the ground -->
+        <g fill="#fff"><ellipse cx="300" cy="250" rx="60" ry="9"/><ellipse cx="680" cy="254" rx="70" ry="8"/><ellipse cx="960" cy="250" rx="60" ry="9"/><ellipse cx="40" cy="252" rx="60" ry="8"/></g>
+      </svg>
+    </div>
   </div>
-  <script type="module" src="champions_league.js?v=20261204-cl7"></script>
+  <script type="module" src="champions_league.js?v=20261204-cl8"></script>
 </body>
 </html>
