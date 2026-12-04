@@ -358,7 +358,7 @@ async function join() {
     setStatus(error.message || "Could not join.", false);
     return;
   }
-  setStatus("You're in.");
+  setStatus("Application sent. Your club is in.");
   await loadBoard();
 }
 

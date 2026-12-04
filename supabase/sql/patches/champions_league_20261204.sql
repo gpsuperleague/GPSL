@@ -961,7 +961,7 @@ BEGIN
     PERFORM public.owner_inbox_send(
       'champions_league_invite',
       'Champions League — you are invited',
-      E'The league breaks from Thursday 17 December, 19:00 UK, until Thursday 31 December, 19:00 UK.\n\nYour club can enter the Champions League. Each club plays six matches, seeded from the current league places. One table, then the knockout. With 8 to 14 clubs, the top 4 play the Champions League semis and 5th to 8th play the Europa League semis. With 16 or more, the top 8 and 9th to 16th play the quarter-finals of those two cups.\n\nOpen the Champions League page and press Join.',
+      E'The league breaks from Thursday 17 December, 19:00 UK, until Thursday 31 December, 19:00 UK.\n\nYour club can enter the Champions League. Each club plays six matches, seeded from the current league places. One table, then the knockout. With 8 to 14 clubs, the top 4 play the Champions League semis and 5th to 8th play the Europa League semis. With 16 or more, the top 8 and 9th to 16th play the quarter-finals of those two cups.\n\nOpen the Champions League page and press Apply.',
       v_row.club,
       NULL, NULL, NULL, NULL, NULL,
       'champions_league.html',
