@@ -1,0 +1,102 @@
+/* In-game stadiums admin, phone portrait only. A wide window keeps the three-column table and the photo beside the real name. */
+
+@media (max-width: 720px) {
+  body.admin-page .ig-wrap {
+    margin: 12px auto 28px;
+    padding: 0 10px;
+  }
+
+  body.admin-page .ig-lead,
+  body.admin-page .ig-note,
+  body.admin-page .ig-real {
+    overflow-wrap: break-word;
+  }
+
+  body.admin-page #stadiumSearch,
+  body.admin-page .ig-add input,
+  body.admin-page .ig-row input,
+  body.admin-page table.ig-assign select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.admin-page .ig-add,
+  body.admin-page .ig-row,
+  body.admin-page .ig-savebar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.admin-page .ig-actions {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+  }
+
+  body.admin-page .ig-actions button,
+  body.admin-page .ig-add button,
+  body.admin-page .ig-savebar button {
+    flex: 1;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  body.admin-page .ig-table-wrap {
+    max-height: none;
+    overflow: visible;
+    border: none;
+  }
+
+  body.admin-page table.ig-assign,
+  body.admin-page table.ig-assign tbody {
+    display: block;
+    width: 100%;
+  }
+
+  body.admin-page table.ig-assign thead {
+    display: none;
+  }
+
+  body.admin-page table.ig-assign tr {
+    display: block;
+    margin: 0 0 10px;
+    padding: 12px;
+    border: 1px solid #333;
+    border-radius: 8px;
+    background: #161616;
+  }
+
+  body.admin-page table.ig-assign td {
+    display: block;
+    width: auto;
+    border: none;
+    padding: 4px 0;
+  }
+
+  body.admin-page table.ig-assign td.ig-real::before,
+  body.admin-page table.ig-assign td:nth-child(3)::before {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #888;
+  }
+
+  body.admin-page table.ig-assign td.ig-real::before { content: "Real stadium"; }
+  body.admin-page table.ig-assign td:nth-child(3)::before { content: "Use this stadium in game"; }
+
+  body.admin-page .ig-real-cell {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.admin-page .ig-real-cell img {
+    width: 100%;
+    height: 140px;
+  }
+}

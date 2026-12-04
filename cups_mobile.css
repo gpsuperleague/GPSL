@@ -194,4 +194,14 @@ body.page-cups .cup-round-tabs {
   body.page-cups .cup-ci {
     white-space: normal;
   }
+
+  body.page-cups .match-venue,
+  body.page-cups .ingame-stadium-line {
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+
+  body.page-cups .ingame-stadium-line {
+    display: block;
+  }
 }

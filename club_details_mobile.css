@@ -108,4 +108,13 @@
     display: block;
     min-width: 0;
   }
+
+  body.page-club-details .ingame-stadium-line {
+    display: block;
+    overflow-wrap: break-word;
+  }
+
+  body.page-club-details .ingame-stadium-line[hidden] {
+    display: none !important;
+  }
 }

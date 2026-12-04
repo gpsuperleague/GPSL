@@ -53,12 +53,11 @@
       width: 96px; height: 56px; object-fit: cover; border-radius: 4px;
       background: #111; border: 1px solid #333; flex: 0 0 auto;
     }
-    @media (max-width: 720px) {
-      .ig-real-cell img { width: 72px; height: 42px; }
-    }
+    .ig-real-cell img[hidden] { display: none !important; }
     #stadiumSearch { width: min(100%, 420px); margin: 0 0 16px; display: block; }
     .ig-row.is-filtered { display: none; }
   </style>
+  <link rel="stylesheet" href="admin_ingame_stadiums_mobile.css?v=20261204-ingame">
 </head>
 <body class="admin-page">
   <div id="nav"></div>

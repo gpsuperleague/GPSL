@@ -112,6 +112,19 @@
     align-items: stretch;
   }
 
+  body.page-stadium .stadium-photo {
+    width: 100%;
+    max-height: 200px;
+  }
+
+  body.page-stadium .ingame-stadium-line {
+    overflow-wrap: break-word;
+  }
+
+  body.page-stadium .ingame-stadium-line[hidden] {
+    display: none !important;
+  }
+
   body.page-stadium .btn-result,
   body.page-stadium .btn-secondary,
   body.page-stadium .comm-accept {

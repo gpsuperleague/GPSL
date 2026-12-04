@@ -204,6 +204,12 @@
   }
 
   .page-fixtures td.fixture-stadium::before { content: "Stadium"; }
+
+  .page-fixtures .ingame-stadium-line {
+    display: block;
+    margin-top: 4px;
+    overflow-wrap: break-word;
+  }
   .page-fixtures td.fixture-continent::before { content: "Continent"; }
   .page-fixtures td.fixture-conditions::before { content: "Conditions"; }
 
