@@ -1,0 +1,376 @@
+/* Transfer market (players). Phone portrait only. Desktop is unchanged. */
+
+@media (max-width: 720px) {
+  body.tm-market--players {
+    padding: 10px;
+    box-sizing: border-box;
+  }
+
+  body.tm-market--players .tm-hero,
+  body.tm-market--players .filters-bar,
+  body.tm-market--players .listing-filters,
+  body.tm-market--players .listing-filters-advanced,
+  body.tm-market--players .info-box.info-box--wide,
+  body.tm-market--players .listing-refresh-note,
+  body.tm-market--players .listing-filter-summary,
+  body.tm-market--players #windowClosedMessage {
+    width: 100%;
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+    box-sizing: border-box;
+  }
+
+  body.tm-market--players .tm-hero {
+    margin-top: 0;
+  }
+
+  body.tm-market--players .tm-hero-title,
+  body.tm-market--players .tm-hero-sub {
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.tm-market--players .tm-hero-title {
+    font-size: 1.75rem;
+    line-height: 1.05;
+  }
+
+  body.tm-market--players .tm-desk-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  body.tm-market--players .tm-desk-switch a {
+    min-height: 44px;
+    justify-content: center;
+    font-size: 16px;
+    padding: 8px 10px;
+    box-sizing: border-box;
+  }
+
+  body.tm-market--players .filters-right,
+  body.tm-market--players .filters-right > div {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    justify-content: flex-start !important;
+  }
+
+  body.tm-market--players #clubBankBalance {
+    width: 100%;
+    white-space: normal;
+  }
+
+  body.tm-market--players .filters-bar a.button,
+  body.tm-market--players .listing-filters .button,
+  body.tm-market--players .listing-filters .filter-action-btns .button {
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+    text-align: center;
+  }
+
+  body.tm-market--players .listing-filters,
+  body.tm-market--players .listing-filters-advanced {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.tm-market--players .listing-filters label,
+  body.tm-market--players .listing-filters .filter-action,
+  body.tm-market--players .listing-filters .filter-action-btns {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  body.tm-market--players .listing-filters .filter-check {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  body.tm-market--players .listing-filters input[type="text"],
+  body.tm-market--players .listing-filters input[type="number"],
+  body.tm-market--players .listing-filters input[type="search"] {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none;
+    font-size: 16px;
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+
+  body.tm-market--players .multi-filter,
+  body.tm-market--players .range-filter {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none !important;
+    flex: 1 1 auto;
+    box-sizing: border-box;
+  }
+
+  body.tm-market--players .multi-filter-control,
+  body.tm-market--players .multi-filter-search {
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.tm-market--players .multi-filter-option {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  body.tm-market--players .range-filter-range {
+    white-space: normal;
+  }
+
+  body.tm-market--players .range-filter-sliders,
+  body.tm-market--players .range-filter-sliders input[type="range"] {
+    height: 44px;
+  }
+
+  body.tm-market--players .range-filter-sliders input[type="range"]::-webkit-slider-thumb {
+    width: 28px;
+    height: 28px;
+    margin-top: -11px;
+  }
+
+  body.tm-market--players .range-filter-sliders input[type="range"]::-moz-range-thumb {
+    width: 28px;
+    height: 28px;
+  }
+
+  body.tm-market--players .rules-grid {
+    grid-template-columns: 1fr;
+  }
+
+  body.tm-market--players table.gpsl-table {
+    display: block;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin: 0 0 16px;
+    border: none !important;
+    background: transparent !important;
+  }
+
+  body.tm-market--players table.gpsl-table thead {
+    display: none;
+  }
+
+  body.tm-market--players table.gpsl-table tbody {
+    display: block;
+  }
+
+  body.tm-market--players table.gpsl-table tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    margin: 0 0 12px;
+    padding: 12px;
+    background: #161410;
+    border: 1px solid #3a3428;
+    border-radius: 8px;
+  }
+
+  body.tm-market--players table.gpsl-table td {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    width: auto !important;
+    padding: 0;
+    border: none;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: normal;
+    background: transparent;
+  }
+
+  body.tm-market--players table.gpsl-table td::before {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #ffaa22;
+  }
+
+  body.tm-market--players table.gpsl-table td:nth-child(2)::before { content: "Selling club"; }
+  body.tm-market--players table.gpsl-table td:nth-child(4)::before { content: "Player"; }
+  body.tm-market--players table.gpsl-table td:nth-child(5)::before { content: "Pos"; }
+  body.tm-market--players table.gpsl-table td:nth-child(6)::before { content: "Style"; }
+  body.tm-market--players table.gpsl-table td:nth-child(7)::before { content: "Rating"; }
+  body.tm-market--players table.gpsl-table td:nth-child(8)::before { content: "Value"; }
+  body.tm-market--players table.gpsl-table td:nth-child(9)::before { content: "Current wage"; }
+  body.tm-market--players table.gpsl-table td:nth-child(10)::before { content: "Default wage"; }
+  body.tm-market--players table.gpsl-table td:nth-child(11)::before { content: "Reserve"; }
+  body.tm-market--players table.gpsl-table td:nth-child(12)::before { content: "Status"; }
+  body.tm-market--players table.gpsl-table td:nth-child(13)::before { content: "Time"; }
+  body.tm-market--players table.gpsl-table td:nth-child(14)::before { content: "Highest bid"; }
+  body.tm-market--players table.gpsl-table td:nth-child(15)::before { content: "Highest club"; }
+  body.tm-market--players table.gpsl-table td:nth-child(16)::before { content: "Bid"; }
+
+  body.tm-market--players table.gpsl-table td:nth-child(3) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  body.tm-market--players table.gpsl-table td:nth-child(4) {
+    grid-column: 2;
+    grid-row: 1;
+    justify-content: center;
+  }
+
+  body.tm-market--players table.gpsl-table td:nth-child(1) {
+    grid-column: 1;
+    grid-row: 2;
+    align-items: flex-start;
+  }
+
+  body.tm-market--players table.gpsl-table td:nth-child(2),
+  body.tm-market--players table.gpsl-table td:nth-child(6),
+  body.tm-market--players table.gpsl-table td:nth-child(8),
+  body.tm-market--players table.gpsl-table td:nth-child(9),
+  body.tm-market--players table.gpsl-table td:nth-child(10),
+  body.tm-market--players table.gpsl-table td:nth-child(11),
+  body.tm-market--players table.gpsl-table td:nth-child(12),
+  body.tm-market--players table.gpsl-table td:nth-child(13),
+  body.tm-market--players table.gpsl-table td:nth-child(14),
+  body.tm-market--players table.gpsl-table td:nth-child(15),
+  body.tm-market--players table.gpsl-table td:nth-child(16) {
+    grid-column: 1 / -1;
+  }
+
+  body.tm-market--players table.gpsl-table td[colspan] {
+    grid-column: 1 / -1;
+    align-items: center;
+    text-align: center;
+  }
+
+  body.tm-market--players table.gpsl-table td[colspan]::before {
+    content: none;
+  }
+
+  body.tm-market--players .listing-thumb {
+    height: 72px;
+    max-width: 100%;
+  }
+
+  body.tm-market--players .listing-fav-btn {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 28px;
+  }
+
+  body.tm-market--players table.gpsl-table td.countdown-cell,
+  body.tm-market--players table.gpsl-table th.countdown-col {
+    min-width: 0 !important;
+    width: auto !important;
+  }
+
+  body.tm-market--players table.gpsl-table td.money-cell {
+    white-space: normal;
+  }
+
+  body.tm-market--players .listing-fit {
+    max-width: none;
+    width: 100%;
+  }
+
+  body.tm-market--players .listing-fit-name {
+    white-space: normal;
+  }
+
+  body.tm-market--players button.make-offer-btn,
+  body.tm-market--players button.history-btn,
+  body.tm-market--players .preview-interest-btn,
+  body.tm-market--players button.listing-cal-btn {
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+    transform: none;
+  }
+
+  body.tm-market--players tr.listing-row-injured {
+    background: rgba(40, 90, 120, 0.28);
+  }
+
+  body.tm-market--players tr.listing-row-recovery {
+    background: rgba(60, 100, 40, 0.22);
+  }
+
+  body.tm-market--players #bid-modal-content {
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    margin: 12px auto;
+    max-height: calc(100vh - 24px);
+    overflow: auto;
+    box-sizing: border-box;
+  }
+
+  body.tm-market--players .player-header {
+    flex-direction: column;
+  }
+
+  body.tm-market--players #bid-modal-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  body.tm-market--players .bid-row,
+  body.tm-market--players .bid-input-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.tm-market--players #bid-amount {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.tm-market--players #bid-input-section > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  body.tm-market--players #bid-input-section .dec-btn,
+  body.tm-market--players #bid-input-section .inc-btn {
+    flex: 1 1 calc(33% - 8px);
+    min-height: 44px;
+    margin: 0;
+    font-size: 16px;
+  }
+
+  body.tm-market--players #quick-bid-btn,
+  body.tm-market--players #place-bid-btn {
+    flex: 1 1 100%;
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.tm-market--players table.bid-history,
+  body.tm-market--players table.bid-history th,
+  body.tm-market--players table.bid-history td {
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+}
