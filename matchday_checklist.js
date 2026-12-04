@@ -704,10 +704,10 @@ function renderFixture(fx) {
       ${fixtureMetaHtml(fx)}
       <div class="mc-steps">${steps.map(renderStepPill).join("")}</div>
       ${status}
-      ${showFilename ? `<div class="mc-filename">Discord: <code data-mc-discord-line>${escapeHtml(video.filename)}</code>
+      ${showFilename ? `<div class="mc-filename"><span class="mc-video-note">Paste the YouTube or MEGA link. Saving it records this match video, the same as posting the file in Discord.</span><code data-mc-discord-line>${escapeHtml(video.filename)}</code>
         <div class="mc-video-url">
           <input type="url" data-mc-video-url="${fid}" value="${escapeHtml(discordUrlFromLine(video.filename))}" placeholder="https://youtu.be/… or https://mega.nz/…" autocomplete="off" />
-          <button type="button" class="mc-btn" data-mc-save-video="${fid}">Save url</button>
+          <button type="button" class="mc-btn" data-mc-save-video="${fid}">Save video link</button>
         </div>
       </div>` : ""}
       ${fx.flags?.length ? `<div class="mc-flags">${renderFlags(fx.flags)}</div>` : ""}
@@ -954,10 +954,7 @@ async function onSaveVideoUrl(fixtureId, btn) {
   if (code && line) code.textContent = line;
   const copy = card?.querySelector("[data-mc-copy]");
   if (copy && line) copy.dataset.mcCopy = line;
-  btn.textContent = "Saved";
-  setTimeout(() => {
-    btn.textContent = "Save url";
-  }, 1500);
+  await refreshMatchdayChecklist();
 }
 
 async function onCheckIn(fixtureId, btn) {
