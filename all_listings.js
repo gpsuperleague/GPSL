@@ -79,7 +79,7 @@ let myNationalTeam = null;
 let myClubNation = null;
 let selectedBidPlayer = null;
 let openListings = [];
-let transferWindowOpen = true;
+let transferWindowOpen = false;
 let reviewListings = [];
 let selectedListing = null;
 let renderGeneration = 0;
@@ -341,7 +341,7 @@ async function loadTransferWindowStatus() {
 
   if (error) {
     console.warn("loadTransferWindowStatus:", error);
-    transferWindowOpen = true; // fail-open for UI; DB trigger still enforces
+    transferWindowOpen = false;
   } else {
     transferWindowOpen = data?.transfer_window_open === true;
   }

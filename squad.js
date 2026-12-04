@@ -318,7 +318,7 @@ let selectedPlayerForListing = null;
 let listingAsPreview = false;
 
 // ⭐ NEW: Transfer window state
-let transferWindowOpen = true;
+let transferWindowOpen = false;
 let transferStatusState = null;
 /** Open listings for this club, keyed by Konami id. Used for the 24-hour remove rule. */
 let squadOpenListingsByPlayer = new Map();
@@ -600,7 +600,7 @@ async function loadTransferWindowStatus() {
 
   if (error) {
     console.error("Failed to load transfer window status:", error);
-    transferWindowOpen = true; // fail-safe
+    transferWindowOpen = false;
     return;
   }
 
@@ -1064,13 +1064,13 @@ function squadSellMenuHtml(player, lockReason, foreignOpts) {
     !transferWindowOpen &&
     !!month &&
     !["january", "june", "july", "august"].includes(month);
+  const foreign = transferWindowOpen && !lockReason ? foreignOpts : "";
   if (outsideWindowMonth) {
     if (!squadPlayerPreviewListable(player)) return "";
-    const foreign = lockReason ? "" : foreignOpts;
     return `<option value="list_preview">List for preview</option>${foreign}`;
   }
   if (lockReason) return "";
-  return `<option value="list">Transfer List</option>${foreignOpts}`;
+  return `<option value="list">Transfer List</option>${foreign}`;
 }
 
 function playerCanListOrSellLocal(player) {
@@ -1551,8 +1551,11 @@ function setSquadOptionAvailable(opt, available, availableLabel, unavailableLabe
 }
 
 function applyForeignSaleOptionState() {
+  const windowShut = !transferWindowOpen;
   const allowForeign =
-    foreignInterestRemaining > 0 && foreignTrackingTeams.length > 0;
+    !windowShut &&
+    foreignInterestRemaining > 0 &&
+    foreignTrackingTeams.length > 0;
   document.querySelectorAll("select.squad-action-select").forEach((sel) => {
     const pid = sel.dataset.playerId;
     const row = sel.closest("tr[data-konami-id]");
@@ -1589,9 +1592,11 @@ function applyForeignSaleOptionState() {
 
     foreignOpts.forEach((opt) => {
       const ok = allowForeign;
-      const label = allowForeign
-        ? opt.dataset.liveLabel || opt.textContent
-        : "No foreign interest left";
+      const label = windowShut
+        ? "Foreign sale — window closed"
+        : allowForeign
+          ? opt.dataset.liveLabel || opt.textContent
+          : "No foreign interest left";
       if (!opt.dataset.liveLabel && opt.value && !opt.value.startsWith("noop:")) {
         opt.dataset.liveLabel = opt.textContent;
       }
@@ -1603,9 +1608,11 @@ function applyForeignSaleOptionState() {
     );
     if (legacyForeign && foreignTrackingTeams.length === 0) {
       const ok = allowForeign;
-      const label = allowForeign
-        ? "Sell to foreign club"
-        : "No foreign interest left";
+      const label = windowShut
+        ? "Foreign sale — window closed"
+        : allowForeign
+          ? "Sell to foreign club"
+          : "No foreign interest left";
       setSquadOptionAvailable(
         legacyForeign,
         ok,
@@ -3738,6 +3745,13 @@ async function sellPlayerToForeignClub(playerId, foreignTeamName) {
   const contracted = playerContractClubKey(player.Contracted_Team);
   if (contracted !== currentUserShort) {
     alert("This player is not at your club.");
+    return;
+  }
+
+  if (!transferWindowOpen) {
+    alert(
+      "Transfer window is closed. Foreign sales stay shut. Contract releases stay available."
+    );
     return;
   }
 

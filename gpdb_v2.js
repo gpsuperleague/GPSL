@@ -3227,9 +3227,9 @@ document.addEventListener("DOMContentLoaded", () => {
         ? SAME_SEASON_TRANSFER_MESSAGE
         : msg.includes("already under review")
           ? "An offer is already under review for this player."
-          : msg.includes("7pm Wednesday")
+          : msg.includes("7pm Wednesday") || msg.includes("Transfer window is closed")
             ? msg
-            : "Failed to submit offer.";
+            : msg || "Failed to submit offer.";
       console.error(error);
       return;
     }

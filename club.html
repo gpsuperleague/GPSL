@@ -1502,7 +1502,9 @@
             ? SAME_SEASON_TRANSFER_MESSAGE
             : msg.includes("already under review")
               ? "An offer is already under review for this player."
-              : "Error submitting offer. Please try again."
+              : msg.includes("Transfer window is closed")
+                ? msg
+                : "Error submitting offer. Please try again."
         );
         return;
       }
