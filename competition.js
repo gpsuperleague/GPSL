@@ -114,6 +114,8 @@ export const CUP_LABELS = {
   shield: "Shield",
   bowl: "Bowl",
   league_cup: "League Cup",
+  champions_league: "Champions League",
+  europa_league: "Europa League",
   po_sl_1617: "SL playoff 16v17",
   po_ch_a: "CH A promotion playoff",
   po_ch_b: "CH B promotion playoff",

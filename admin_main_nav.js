@@ -217,6 +217,12 @@ export const ADMIN_MAIN_NAV = [
         null,
         "Configure / draw domestic cups for the new season."
       ),
+      link(
+        "Champions League",
+        "admin_champions_league.html",
+        null,
+        "December break cup. Open entry, invite owners, and draw the six matches."
+      ),
     ],
   },
   {

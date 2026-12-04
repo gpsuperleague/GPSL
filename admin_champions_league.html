@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" class="admin-root">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>html,body{background:#111;color:#ddd;margin:0}</style>
+  <title>Champions League — GPSL Admin</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="admin.css">
+  <style>
+    .cl-admin { max-width: 900px; margin: 20px auto 48px; padding: 0 16px; font-family: Arial, sans-serif; }
+    .cl-admin h1 { color: #c5a46a; font-family: Georgia, serif; margin: 0 0 8px; }
+    .cl-lead { color: #aaa; font-size: 13px; line-height: 1.5; max-width: 46em; }
+    .cl-status { min-height: 1.3em; color: #9fd0a4; }
+    .cl-status.err { color: #f88; }
+    .cl-panel { background: #1a1a1a; border: 1px solid #333; border-radius: 8px; padding: 14px; margin: 14px 0; }
+    .cl-panel h2 { margin: 0 0 10px; font-size: 16px; color: #e8eef8; }
+    .cl-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .cl-row select, .cl-row button {
+      padding: 8px 12px; background: #111; color: #eee; border: 1px solid #444; border-radius: 4px; font-size: 14px;
+    }
+    .cl-row button.primary { background: #3a3018; border-color: #c5a46a; }
+    .cl-list { margin: 10px 0 0; padding: 0; list-style: none; font-size: 14px; }
+    .cl-list li { padding: 4px 0; border-bottom: 1px solid #2a2a2a; }
+  </style>
+  <link rel="stylesheet" href="admin_champions_league_mobile.css?v=20261204-cl">
+</head>
+<body>
+  <div id="nav"></div>
+  <main class="cl-admin">
+    <h1>Champions League</h1>
+    <p class="cl-lead">The December break cup. Set an even cap from 4 to 30, open entry, send the inbox invite, then draw the six matches. Knockouts and owner-wealth prizes follow the results.</p>
+    <p id="pageStatus" class="cl-status"></p>
+    <section class="cl-panel">
+      <h2>Entry</h2>
+      <div class="cl-row">
+        <label for="cap">Cap</label>
+        <select id="cap"></select>
+        <button type="button" id="saveCap">Save cap</button>
+        <button type="button" id="openEntry" class="primary">Open entry</button>
+        <button type="button" id="closeEntry">Close entry</button>
+        <button type="button" id="invite">Send invites</button>
+        <button type="button" id="draw" class="primary">Draw the six</button>
+      </div>
+      <p id="summary" class="cl-lead"></p>
+    </section>
+    <section class="cl-panel">
+      <h2>Clubs in</h2>
+      <ul id="clubs" class="cl-list"></ul>
+    </section>
+    <p class="cl-lead"><a href="champions_league.html">Open the Champions League page</a></p>
+  </main>
+  <script type="module" src="admin_champions_league.js?v=20261204-cl"></script>
+</body>
+</html>

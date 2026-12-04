@@ -1,0 +1,32 @@
+/* Phone layout for the Champions League page. A wide window keeps the desktop layout. */
+
+@media (max-width: 720px) {
+  .page-champions-league .cl-hero { flex-direction: column; align-items: flex-start; padding: 16px; }
+  .page-champions-league .cl-hero h1 { font-size: 28px; }
+  .page-champions-league .cl-grid { grid-template-columns: 1fr; }
+  .page-champions-league .cl-bar button,
+  .page-champions-league .cl-bar a.cl-btn {
+    min-height: 44px;
+    padding: 10px 16px;
+  }
+  .page-champions-league table.cl-table thead { display: none; }
+  .page-champions-league table.cl-table,
+  .page-champions-league table.cl-table tbody,
+  .page-champions-league table.cl-table tr,
+  .page-champions-league table.cl-table td { display: block; width: auto; }
+  .page-champions-league table.cl-table tr {
+    border: 1px solid #23466f;
+    border-radius: 8px;
+    margin: 0 0 8px;
+    padding: 6px 8px;
+  }
+  .page-champions-league table.cl-table td { border: 0; padding: 3px 0; }
+  .page-champions-league table.cl-table td::before {
+    content: attr(data-label);
+    display: inline-block;
+    min-width: 4.5em;
+    color: #c5a46a;
+    margin-right: 8px;
+  }
+  .page-champions-league .cl-tie { flex-direction: column; align-items: flex-start; }
+}

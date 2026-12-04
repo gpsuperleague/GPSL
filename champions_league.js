@@ -1,0 +1,237 @@
+import { supabase, initGlobal } from "./global.js?v=20261204-champions-league";
+
+const UK = "Europe/London";
+let board = null;
+let audio = null;
+let soundOn = false;
+
+function escapeHtml(text) {
+  return String(text ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function setStatus(msg, ok = true) {
+  const el = document.getElementById("pageStatus");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.classList.toggle("err", ok === false);
+}
+
+function ukWhen(iso) {
+  if (!iso) return "";
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: UK,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(iso));
+}
+
+function divisionLabel(code) {
+  if (code === "superleague") return "Superleague";
+  if (code === "championship_a") return "Championship A";
+  if (code === "championship_b") return "Championship B";
+  return code || "";
+}
+
+function phaseLabel(phase) {
+  if (phase === "qf") return "Quarter-final";
+  if (phase === "sf") return "Semi-final";
+  if (phase === "final") return "Final";
+  return "Match";
+}
+
+function scoreText(tie) {
+  if (tie.status === "played" && tie.home_goals != null && tie.away_goals != null) {
+    return `${tie.home_goals}–${tie.away_goals}`;
+  }
+  if (tie.fixture_id) return "Arrange";
+  return "";
+}
+
+function tieHtml(tie) {
+  const href = tie.fixture_id ? `fixture_schedule.html?fixture=${tie.fixture_id}` : "";
+  const score = scoreText(tie);
+  const scoreHtml = href
+    ? `<a href="${href}">${escapeHtml(score)}</a>`
+    : escapeHtml(score);
+  return `<div class="cl-tie">
+    <span>${escapeHtml(tie.home_name || tie.home)} v ${escapeHtml(tie.away_name || tie.away)}</span>
+    <span class="cl-score">${scoreHtml}</span>
+  </div>`;
+}
+
+function renderTies(list, hostId) {
+  const host = document.getElementById(hostId);
+  if (!list.length) {
+    host.innerHTML = `<p class="cl-note">Not drawn yet.</p>`;
+    return;
+  }
+  const rounds = new Map();
+  list.forEach((tie) => {
+    const key = `${tie.phase}-${tie.round}`;
+    if (!rounds.has(key)) rounds.set(key, []);
+    rounds.get(key).push(tie);
+  });
+  host.innerHTML = [...rounds.entries()].map(([, ties]) => {
+    const label = ties[0].phase === "swiss" ? `Round ${ties[0].round}` : phaseLabel(ties[0].phase);
+    return `<div class="cl-round"><h3>${escapeHtml(label)}</h3>${ties.map(tieHtml).join("")}</div>`;
+  }).join("");
+}
+
+function renderField() {
+  const rows = board.entries || [];
+  const host = document.getElementById("field");
+  if (!rows.length) {
+    host.innerHTML = `<p class="cl-note">${board.joined || 0} of ${board.entry_cap} clubs. Entry ${board.entry_open ? "is open" : "is closed"}.</p>`;
+    return;
+  }
+  host.innerHTML = `<table class="cl-table"><thead><tr><th>Seed</th><th>Club</th><th>League</th></tr></thead><tbody>
+    ${rows.map((row) => `<tr>
+      <td data-label="Seed">${row.seed ?? "—"}</td>
+      <td data-label="Club">${escapeHtml(row.name || row.club)}</td>
+      <td data-label="League">${escapeHtml(divisionLabel(row.division))}${row.place ? ` ${row.place}` : ""}</td>
+    </tr>`).join("")}
+  </tbody></table>`;
+}
+
+function renderTable() {
+  const host = document.getElementById("table");
+  const rows = board.table || [];
+  if (!rows.length) {
+    host.innerHTML = `<p class="cl-note">The table appears after the draw.</p>`;
+    return;
+  }
+  const clCut = Number(board.cl_places || 0);
+  const elCut = clCut + Number(board.el_places || 0);
+  host.innerHTML = `<table class="cl-table"><thead><tr><th>#</th><th>Club</th><th>P</th><th>GD</th><th>Pts</th></tr></thead><tbody>
+    ${rows.map((row) => {
+      const cut = row.rank === clCut || (board.el_places && row.rank === elCut);
+      return `<tr class="${cut ? "cut" : ""}">
+        <td data-label="#">${row.rank}</td>
+        <td data-label="Club">${escapeHtml(row.name || row.club)}</td>
+        <td data-label="P">${row.mp}</td>
+        <td data-label="GD">${row.gd > 0 ? `+${row.gd}` : row.gd}</td>
+        <td data-label="Pts">${row.pts}</td>
+      </tr>`;
+    }).join("")}
+  </tbody></table>`;
+}
+
+function renderHow() {
+  const from = ukWhen(board.swiss_from);
+  const swissEnd = ukWhen(board.swiss_until);
+  const knockEnd = ukWhen(board.knock_until);
+  document.getElementById("howCopy").textContent =
+    `Entry takes an even number of clubs, up to ${board.entry_cap}. ` +
+    `The six matches are drawn from the current league places: 1st in the Superleague, then 1st in Championship A, then 1st in Championship B, and the same order down the tables. ` +
+    `Those matches are arranged from ${from} until ${swissEnd}. ` +
+    `The knockout is played by ${knockEnd}. ` +
+    `With 4 to 12 clubs the top 4 play the semi-finals. At 14 the top 8 play the quarter-finals. ` +
+    `From 16 clubs, the top 8 stay in the Champions League and 9th to 16th play the Europa League. ` +
+    `The higher place is at home. A knockout draw is settled on penalties.`;
+  document.getElementById("prizeCopy").innerHTML = `
+    <p class="cl-note">Owner wealth, paid to the owner of the club when the tie is decided. Champions League: winner ₿10,000, runner-up ₿5,000, each semi-final loser ₿2,500. Europa League: winner ₿2,500, runner-up ₿1,000, each semi-final loser ₿500.</p>`;
+}
+
+function renderActions() {
+  const join = document.getElementById("joinBtn");
+  const leave = document.getElementById("leaveBtn");
+  const admin = document.getElementById("adminLink");
+  const open = board.entry_open && board.status !== "drawn" && board.status !== "complete";
+  join.hidden = !(open && board.my_club && !board.my_joined);
+  leave.hidden = !(open && board.my_joined);
+  admin.hidden = !board.admin;
+  if (board.my_joined && open) setStatus("Your club is in.");
+  else if (!board.entry_open && board.status !== "drawn") setStatus("Entry is closed.");
+  else setStatus("");
+}
+
+function render() {
+  renderHow();
+  renderActions();
+  renderField();
+  renderTable();
+  const ties = board.ties || [];
+  renderTies(ties.filter((tie) => tie.phase === "swiss"), "swiss");
+  renderTies(ties.filter((tie) => tie.cup === "champions_league" && tie.phase !== "swiss"), "clKnock");
+  renderTies(ties.filter((tie) => tie.cup === "europa_league"), "elKnock");
+}
+
+async function loadBoard() {
+  const { data, error } = await supabase.rpc("champions_league_board");
+  if (error) {
+    setStatus(error.message || "Could not load the Champions League.", false);
+    return;
+  }
+  board = data || {};
+  render();
+}
+
+async function join() {
+  const { error } = await supabase.rpc("champions_league_join");
+  if (error) {
+    setStatus(error.message || "Could not join.", false);
+    return;
+  }
+  setStatus("You're in.");
+  await loadBoard();
+}
+
+async function leave() {
+  const { error } = await supabase.rpc("champions_league_leave");
+  if (error) {
+    setStatus(error.message || "Could not leave.", false);
+    return;
+  }
+  setStatus("You've left.");
+  await loadBoard();
+}
+
+function startSound() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  if (!audio) audio = new Ctx();
+  if (audio.state === "suspended") audio.resume();
+  soundOn = true;
+  document.getElementById("soundBtn").textContent = "Sound off";
+  const notes = [293.66, 349.23, 440, 587.33, 523.25, 440, 392, 329.63, 392, 493.88, 587.33, 698.46];
+  const step = 0.34;
+  notes.forEach((freq, i) => {
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = "triangle";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, audio.currentTime + i * step);
+    gain.gain.exponentialRampToValueAtTime(0.04, audio.currentTime + i * step + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + i * step + 0.3);
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start(audio.currentTime + i * step);
+    osc.stop(audio.currentTime + i * step + 0.32);
+  });
+  window.setTimeout(() => {
+    if (soundOn) startSound();
+  }, notes.length * step * 1000 + 700);
+}
+
+function toggleSound() {
+  if (soundOn) {
+    soundOn = false;
+    if (audio) audio.suspend();
+    document.getElementById("soundBtn").textContent = "Sound on";
+    return;
+  }
+  startSound();
+}
+
+document.getElementById("joinBtn").addEventListener("click", join);
+document.getElementById("leaveBtn").addEventListener("click", leave);
+document.getElementById("soundBtn").addEventListener("click", toggleSound);
+
+initGlobal().then(loadBoard);

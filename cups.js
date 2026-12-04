@@ -1,4 +1,4 @@
-import { supabase, initGlobal, isGpslAdminUser } from "./global.js?v=20261122-plate-fit";
+import { supabase, initGlobal, isGpslAdminUser } from "./global.js?v=20261204-champions-league";
 import { loadClubsMap, fullClubName, clubWithOwnerHtml, stadiumName, ingameStadiumNoteHtml } from "./clubs_lookup.js?v=20261204-ingame";
 import {
   CUP_CODES,

@@ -1,6 +1,6 @@
 /** GPSL top navigation — single source of links (pages unchanged). */
 
-import { APP_VERSION } from "./app_version.js?v=20261204-ingame-stadium";
+import { APP_VERSION } from "./app_version.js?v=20261204-champions-league";
 
 /** Bumped when admin nav structure changes — keeps dynamic import cache fresh. */
 export const NAV_CONFIG_VERSION = APP_VERSION;
@@ -239,6 +239,11 @@ export const NAV_SECTIONS = [
         page: "cups",
         cup: "league_cup",
         navIcon: "league_cup",
+      },
+      {
+        href: "champions_league.html",
+        label: "Champions League",
+        page: "champions_league",
       },
       {
         href: "world_cup.html",

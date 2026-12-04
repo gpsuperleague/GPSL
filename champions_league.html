@@ -1,0 +1,109 @@
+<script>window.CURRENT_PAGE = "champions_league";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Champions League — GPSL</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="competition_themes.css">
+  <style>
+    body.page-champions-league { background: #07111f; color: #e8eef8; font-family: Georgia, "Times New Roman", serif; margin: 0; }
+    .cl-wrap { width: min(1100px, 94%); margin: 20px auto 48px; }
+    .cl-hero {
+      display: flex; gap: 18px; align-items: center;
+      padding: 22px 22px 18px; border: 1px solid #2a4d78;
+      border-radius: 16px; background: radial-gradient(circle at 12% 20%, #1a3f6e, #07111f 58%);
+      margin-bottom: 16px;
+    }
+    .cl-star {
+      width: 74px; height: 74px; flex: 0 0 74px; border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 50%, #f4f7fb 0 6px, transparent 7px),
+        conic-gradient(from 0deg, #d7e4f5 0 8%, #123056 8% 17%, #d7e4f5 17% 25%, #123056 25% 33%, #d7e4f5 33% 42%, #123056 42% 50%, #d7e4f5 50% 58%, #123056 58% 67%, #d7e4f5 67% 75%, #123056 75% 83%, #d7e4f5 83% 92%, #123056 92% 100%);
+      box-shadow: 0 0 0 3px #c5a46a, 0 0 24px rgba(120, 170, 230, 0.35);
+    }
+    .cl-kicker { margin: 0; letter-spacing: 0.16em; text-transform: uppercase; color: #c5a46a; font-size: 12px; font-family: Arial, sans-serif; }
+    .cl-hero h1 { margin: 4px 0; font-size: 34px; color: #f4f7fb; font-weight: normal; }
+    .cl-tag { margin: 0; color: #b7c7dc; font-family: Arial, sans-serif; font-size: 14px; line-height: 1.45; }
+    .cl-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; }
+    .cl-bar button, .cl-bar a.cl-btn {
+      font-family: Arial, sans-serif; font-size: 14px; padding: 8px 14px;
+      border-radius: 999px; border: 1px solid #c5a46a; background: #10233d; color: #f4f7fb;
+      cursor: pointer; text-decoration: none;
+    }
+    .cl-bar button.primary { background: #c5a46a; color: #10233d; font-weight: bold; }
+    .cl-status { font-family: Arial, sans-serif; color: #9fd0a4; min-height: 1.2em; }
+    .cl-status.err { color: #f0a0a0; }
+    .cl-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px; }
+    .cl-panel {
+      background: rgba(10, 24, 44, 0.92); border: 1px solid #23466f; border-radius: 12px;
+      padding: 16px; margin-bottom: 16px;
+    }
+    .cl-panel h2 { margin: 0 0 8px; font-size: 22px; color: #f4f7fb; font-weight: normal; }
+    .cl-panel.europa { border-color: #c56a2a; background: rgba(42, 22, 10, 0.55); }
+    .cl-panel.europa h2 { color: #ffd0a8; }
+    .cl-note { font-family: Arial, sans-serif; color: #b7c7dc; font-size: 13px; line-height: 1.5; margin: 0 0 12px; }
+    table.cl-table { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 13px; }
+    table.cl-table th { text-align: left; color: #c5a46a; font-weight: normal; padding: 6px 4px; border-bottom: 1px solid #23466f; }
+    table.cl-table td { padding: 7px 4px; border-bottom: 1px solid rgba(35, 70, 111, 0.55); }
+    table.cl-table tr.cut td { border-bottom: 2px solid #c5a46a; }
+    table.cl-table a { color: #9ec4ef; }
+    .cl-round { margin: 0 0 12px; }
+    .cl-round h3 { margin: 0 0 6px; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: #c5a46a; font-family: Arial, sans-serif; font-weight: normal; }
+    .cl-tie { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(35, 70, 111, 0.45); font-family: Arial, sans-serif; font-size: 14px; }
+    .cl-score { color: #f4f7fb; }
+  </style>
+  <link rel="stylesheet" href="champions_league_mobile.css?v=20261204-cl">
+</head>
+<body class="page-champions-league">
+  <div id="nav"></div>
+  <div class="cl-wrap">
+    <header class="cl-hero">
+      <div class="cl-star" aria-hidden="true"></div>
+      <div>
+        <p class="cl-kicker">GPSL · 17–31 December</p>
+        <h1>Champions League</h1>
+        <p class="cl-tag">Six matches with your current squad. Seeds follow the league tables. The last fortnight of the year decides the cup.</p>
+      </div>
+    </header>
+    <div class="cl-bar">
+      <button type="button" id="joinBtn" class="primary" hidden>Join</button>
+      <button type="button" id="leaveBtn" hidden>Leave</button>
+      <button type="button" id="soundBtn">Sound on</button>
+      <a class="cl-btn" href="admin_champions_league.html" id="adminLink" hidden>Admin</a>
+      <span id="pageStatus" class="cl-status"></span>
+    </div>
+    <section class="cl-panel">
+      <h2>How it works</h2>
+      <p class="cl-note" id="howCopy">Loading…</p>
+      <div id="prizeCopy"></div>
+    </section>
+    <div class="cl-grid">
+      <section class="cl-panel">
+        <h2>Field</h2>
+        <div id="field"></div>
+      </section>
+      <section class="cl-panel">
+        <h2>Table</h2>
+        <div id="table"></div>
+      </section>
+    </div>
+    <section class="cl-panel">
+      <h2>Six matches</h2>
+      <div id="swiss"></div>
+    </section>
+    <section class="cl-panel">
+      <h2>Champions League knockout</h2>
+      <div id="clKnock"></div>
+    </section>
+    <section class="cl-panel europa">
+      <h2>Europa League knockout</h2>
+      <p class="cl-note">Places 9 to 16, once 16 or more clubs are in the draw.</p>
+      <div id="elKnock"></div>
+    </section>
+  </div>
+  <script type="module" src="champions_league.js?v=20261204-cl"></script>
+</body>
+</html>
