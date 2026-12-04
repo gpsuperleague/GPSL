@@ -132,8 +132,9 @@ function renderHow() {
     `The six matches are drawn from the current league places: 1st in the Superleague, then 1st in Championship A, then 1st in Championship B, and the same order down the tables. ` +
     `Those matches are arranged from ${from} until ${swissEnd}. ` +
     `The knockout is played by ${knockEnd}. ` +
-    `With 4 to 12 clubs the top 4 play the semi-finals. At 14 the top 8 play the quarter-finals. ` +
-    `From 16 clubs, the top 8 stay in the Champions League and 9th to 16th play the Europa League. ` +
+    `One table. With 4 or 6 clubs, the top 4 play the Champions League semi-finals. ` +
+    `With 8 to 14 clubs, eight go through: the top 4 play the Champions League semi-finals and 5th to 8th play the Europa League semi-finals. ` +
+    `With 16 or more, sixteen go through: the top 8 play the Champions League quarter-finals and 9th to 16th play the Europa League quarter-finals. ` +
     `The higher place is at home. A knockout draw is settled on penalties.`;
   document.getElementById("prizeCopy").innerHTML = `
     <p class="cl-note">Owner wealth, paid to the owner of the club when the tie is decided. Champions League: winner ₿10,000, runner-up ₿5,000, each semi-final loser ₿2,500. Europa League: winner ₿2,500, runner-up ₿1,000, each semi-final loser ₿500.</p>`;

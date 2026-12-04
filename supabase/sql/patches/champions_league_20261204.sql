@@ -1,7 +1,8 @@
 -- GPSL Champions League for the 17–31 December break.
 -- Even field of 4–30. Six seeded matches, then a knockout.
--- 4–12: top 4, semis. 14: top 8, quarters. 16–30: top 8 stay in
--- this cup and 9th–16th play the Europa League knockout.
+-- 4–6: top 4 play the Champions League semis.
+-- 8–14: eight go through, four into each cup's semis.
+-- 16–30: sixteen go through, eight into each cup's quarter-finals.
 -- Prizes are owner wealth, paid once when the tie is decided.
 
 ALTER TABLE public.competition_fixtures
@@ -199,16 +200,17 @@ IMMUTABLE
 AS $function$
   SELECT
     CASE
-      WHEN p_count <= 12 THEN 4
-      ELSE 8
+      WHEN p_count >= 16 THEN 8
+      ELSE 4
     END,
     CASE
       WHEN p_count >= 16 THEN 8
+      WHEN p_count >= 8 THEN 4
       ELSE 0
     END,
     CASE
-      WHEN p_count <= 12 THEN 'sf'
-      ELSE 'qf'
+      WHEN p_count >= 16 THEN 'qf'
+      ELSE 'sf'
     END;
 $function$;
 
@@ -539,7 +541,13 @@ BEGIN
     IF coalesce(v_open, 0) = 0 AND EXISTS (
       SELECT 1 FROM public.champions_league_ties WHERE edition_id = 1 AND phase = 'swiss'
     ) THEN
-      IF v_shape.first_phase = 'sf' THEN
+      IF v_shape.el_places = 4 THEN
+        PERFORM public.champions_league_make_knockout_pair('champions_league', 'sf', 8, 1, 1, 4);
+        PERFORM public.champions_league_make_knockout_pair('champions_league', 'sf', 8, 2, 2, 3);
+        PERFORM public.champions_league_make_knockout_pair('europa_league', 'sf', 8, 1, 5, 8);
+        PERFORM public.champions_league_make_knockout_pair('europa_league', 'sf', 8, 2, 6, 7);
+        v_made := v_made + 4;
+      ELSIF v_shape.first_phase = 'sf' THEN
         PERFORM public.champions_league_make_knockout_pair('champions_league', 'sf', 8, 1, 1, 4);
         PERFORM public.champions_league_make_knockout_pair('champions_league', 'sf', 8, 2, 2, 3);
         v_made := v_made + 2;
@@ -953,7 +961,7 @@ BEGIN
     PERFORM public.owner_inbox_send(
       'champions_league_invite',
       'Champions League — you are invited',
-      E'The league breaks from Thursday 17 December, 19:00 UK, until Thursday 31 December, 19:00 UK.\n\nYour club can enter the Champions League. Each club plays six matches, seeded from the current league places. The knockout follows. If 16 or more clubs enter, 9th to 16th play the Europa League.\n\nOpen the Champions League page and press Join.',
+      E'The league breaks from Thursday 17 December, 19:00 UK, until Thursday 31 December, 19:00 UK.\n\nYour club can enter the Champions League. Each club plays six matches, seeded from the current league places. One table, then the knockout. With 8 to 14 clubs, the top 4 play the Champions League semis and 5th to 8th play the Europa League semis. With 16 or more, the top 8 and 9th to 16th play the quarter-finals of those two cups.\n\nOpen the Champions League page and press Join.',
       v_row.club,
       NULL, NULL, NULL, NULL, NULL,
       'champions_league.html',
