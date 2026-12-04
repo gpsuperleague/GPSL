@@ -1,6 +1,6 @@
 import { supabase, initGlobal } from "./global.js";
 import { initGpslInfoTips } from "./gpsl_info_tips.js";
-import { loadClubsMap, clubWithOwnerHtml } from "./clubs_lookup.js";
+import { loadClubsMap, clubWithOwnerHtml, ingameStadiumNoteHtml } from "./clubs_lookup.js?v=20261204-ingame";
 import { formatMoney } from "./competition.js";
 import { renderClubFriendliesRules } from "./club_friendlies_rules.js?v=20261027-month-tabs";
 
@@ -117,7 +117,7 @@ function renderConfirmedCard(row) {
         ${payoutBadge(row)}
       </div>
       <div class="friendly-meta">
-        <span><b>Stadium</b> ${escapeHtml(row.stadium || "—")}</span>
+        <span><b>Stadium</b> ${escapeHtml(row.stadium || "—")}${ingameStadiumNoteHtml(row.club_left)}</span>
         <span><b>Confirmed</b> ${escapeHtml(formatWhen(row.confirmed_at))}</span>
         <span><b>${row.is_home ? "Home" : "Away"}</b> (scoreline order)</span>
       </div>
@@ -140,7 +140,7 @@ function renderPendingCard(row) {
         ${difficultyChip(row)}
       </div>
       <div class="friendly-meta">
-        <span><b>Stadium</b> ${escapeHtml(row.stadium || "—")}</span>
+        <span><b>Stadium</b> ${escapeHtml(row.stadium || "—")}${ingameStadiumNoteHtml(row.club_left)}</span>
         <span><b>Posted</b> ${escapeHtml(formatWhen(row.posted_at))}</span>
         <span><b>Reporter</b> ${escapeHtml(row.reporter_club_short_name || "—")}</span>
       </div>

@@ -104,8 +104,8 @@
     </div>
   </div>
   <script type="module">
-    import { initAdminPage, primeAdminPageChrome } from "./admin_common.js";
-    import { supabase } from "./global.js";
+    import { initAdminPage, primeAdminPageChrome } from "./admin_common.js?v=20261204-ingame-stadium";
+    import { supabase } from "./global.js?v=20261204-ingame-stadium";
     primeAdminPageChrome();
     document.addEventListener("DOMContentLoaded", async () => {
       await initAdminPage();

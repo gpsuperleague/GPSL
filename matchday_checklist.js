@@ -9,7 +9,7 @@ import {
   ownerPreviewClub,
   withPreviewClub,
 } from "./admin_owner_preview.js?v=20261113-admin-view";
-import { cupFixtureKind, cupSwitchNote } from "./matchday_console_rules.js?v=20261118-clearly-shown";
+import { cupFixtureKind, cupSwitchNote } from "./matchday_console_rules.js?v=20261204-ingame";
 import { fullClubName } from "./clubs_lookup.js";
 import {
   fetchFixturesHomeWeatherMeta,

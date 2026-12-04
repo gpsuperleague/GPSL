@@ -309,6 +309,13 @@ export const ADMIN_MAIN_NAV = [
           null,
           "eFootball-style named formations for Match Day / International. Per-slot role swap rules; CF+SS ≤ 2. Keep Catalogue live off until Match Day is switched over."
         ),
+        L(
+          "In-game stadiums",
+          "admin_ingame_stadiums.html",
+          null,
+          null,
+          "Konami stadium names to load in eFootball, and which club uses which. Does not change the real ground, capacity, or gate money."
+        ),
       ]),
     ],
   },

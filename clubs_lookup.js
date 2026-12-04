@@ -12,6 +12,8 @@ let clubsMap = new Map();
 /** @type {Map<string, string>} upper(ShortName) → Club (case-insensitive lookup) */
 let clubsMapUpper = new Map();
 let stadiumMap = new Map();
+/** @type {Map<string, string>} upper ShortName → in-game stadium name */
+let ingameStadiumByClub = new Map();
 let ownerTagsMap = new Map();
 /** @type {Map<string, string>} club ShortName → owner uuid */
 let ownerIdsMap = new Map();
@@ -107,6 +109,11 @@ export async function loadClubsMap() {
   } catch (err) {
     console.warn("loadClubsMap: season absence map", err);
   }
+  try {
+    await loadIngameStadiumMap(supabase);
+  } catch (err) {
+    console.warn("loadClubsMap: in-game stadiums", err);
+  }
 }
 
 /** Batch-load clubs on active season absence. */
@@ -137,6 +144,37 @@ export function fullClubName(shortName) {
 
 export function stadiumName(shortName) {
   return stadiumMap.get(shortName) || null;
+}
+
+/** Konami stadium assigned for eFootball. Empty when admin has not set one. */
+export function ingameStadiumName(shortName) {
+  const key = String(shortName || "").trim().toUpperCase();
+  if (!key) return "";
+  return ingameStadiumByClub.get(key) || "";
+}
+
+/** Second line under the real ground. Hidden when nothing is assigned. */
+export function ingameStadiumNoteHtml(shortName) {
+  const name = ingameStadiumName(shortName);
+  if (!name) return "";
+  return `<span class="ingame-stadium-line">Use this stadium in game: ${escapeHtml(name)}</span>`;
+}
+
+async function loadIngameStadiumMap(supabase) {
+  ingameStadiumByClub.clear();
+  if (!supabase?.from) return;
+  const { data, error } = await supabase
+    .from("club_ingame_stadium_public")
+    .select("club_short_name, stadium_name");
+  if (error) {
+    console.warn("club_ingame_stadium_public:", error.message || error);
+    return;
+  }
+  for (const row of data || []) {
+    const club = String(row.club_short_name || "").trim().toUpperCase();
+    const name = String(row.stadium_name || "").trim();
+    if (club && name) ingameStadiumByClub.set(club, name);
+  }
 }
 
 export function ownerTagForClub(shortName) {

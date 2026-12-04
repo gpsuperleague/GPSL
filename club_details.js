@@ -9,7 +9,7 @@ import {
   mountAdminClubPicker,
 } from "./staff_club_preview.js?v=20261111-admin-preview";
 import { initGpslInfoTips } from "./gpsl_info_tips.js";
-import { loadClubsMap, fullClubName, clubPageHref } from "./clubs_lookup.js";
+import { loadClubsMap, fullClubName, clubPageHref, ingameStadiumName } from "./clubs_lookup.js?v=20261204-ingame";
 import {
   formatMoney,
   loadCurrentSeason,
@@ -279,6 +279,14 @@ async function initClubDetailsPage() {
     "stadium.html",
     club.Stadium || "—"
   );
+  const ingameLine = document.getElementById("ingameStadiumLine");
+  const ingameName = ingameStadiumName(club.ShortName);
+  if (ingameLine) {
+    ingameLine.hidden = !ingameName;
+    ingameLine.textContent = ingameName
+      ? `Use this stadium in game: ${ingameName}`
+      : "";
+  }
   document.getElementById("stadiumCapacity").textContent =
     club.Capacity != null && club.Capacity !== ""
       ? String(club.Capacity)

@@ -50,6 +50,11 @@
     dl.breakdown dd { margin:0; }
     dl.breakdown dd.highlight { color:var(--gpsl-accent, #ff9900); font-weight:bold; font-size:18px; }
     .note { color:#888; font-size:13px; margin-top:12px; }
+    .ingame-stadium-line {
+      display:block; margin:6px 0 0; font-size:14px; line-height:1.35;
+      font-weight:600; color:#8ec8ff;
+    }
+    .ingame-stadium-line[hidden] { display:none !important; }
     .fixture-ul { margin:0; padding-left:20px; color:#ccc; }
     .empty { color:#888; }
     a { color:var(--gpsl-accent, #ff9900); }
@@ -131,7 +136,7 @@
   <div id="nav"></div>
   <div id="staffClubPickerHost"></div>
   <div class="page-container">
-    <h1 id="pageTitle" class="gpsl-has-tip" data-gpsl-tip="Venue capacity, expansion orders, estimated home gate, and eFootball home-stadium rules (licensed vs Konami). Gate receipts post to Club Finances after results are confirmed." tabindex="0">Stadium</h1>
+    <h1 id="pageTitle" class="gpsl-has-tip" data-gpsl-tip="Venue capacity, expansion orders, estimated home gate, and the stadium to load in eFootball. Gate receipts post to Club Finances after results are confirmed." tabindex="0">Stadium</h1>
     <p id="pageMeta" class="meta"></p>
 
     <div class="panel panel-venue">
@@ -139,6 +144,7 @@
       <div id="stadiumPhotoSlot"></div>
       <div class="venue-content">
         <p><b>Name:</b> <span id="stadiumName">—</span></p>
+        <p id="ingameStadiumLine" class="ingame-stadium-line" hidden></p>
         <p><b>Capacity:</b> <span id="stadiumCapacity">—</span>
           <span id="stadiumCapMeta" class="note" style="display:inline;margin-left:8px;"></span></p>
         <p><b>League position:</b> <span id="leaguePos">—</span></p>
@@ -154,13 +160,12 @@
     </div>
 
     <div class="panel" id="efootballStadiumRules">
-      <h2 class="gpsl-has-tip" data-gpsl-tip="How to set your home ground in eFootball before kick-off. Full handbook: Learning GPSL → Match day." tabindex="0">eFootball home stadium</h2>
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Which Konami stadium to load before kick-off. The name above stays this club’s real ground. Full handbook: Learning GPSL → Match day." tabindex="0">eFootball home stadium</h2>
       <ul class="fixture-ul">
-        <li><b>Licensed clubs only</b> may use their real eFootball stadium.</li>
-        <li><b>Non-licensed clubs</b> must use the <b>Konami stadium</b>.</li>
-        <li><b>Konami stadium — colours:</b> decorate in your <b>home kit</b> colours.</li>
-        <li><b>Konami stadium — accessories:</b> standard borders only — no statues, seasonal props, Halloween, or other extras.</li>
-        <li><b>Konami stadium — name:</b> use this club’s real-life stadium name (as shown above).</li>
+        <li><b>In game:</b> load the stadium named <b>Use this stadium in game</b>. It is one of Konami’s provided stadiums.</li>
+        <li><b>Colours:</b> decorate it in your <b>home kit</b> colours.</li>
+        <li><b>Accessories:</b> standard borders only — no statues, seasonal props, Halloween, or other extras.</li>
+        <li>The name and capacity above are this club’s real ground. They set gate money and expansion.</li>
       </ul>
       <p class="note">Also on <a href="matchday.html">Match Day</a> console rules and <a href="learning_gpsl.html#matchday">Learning GPSL</a>.</p>
     </div>
@@ -204,6 +209,6 @@
       </p>
     </div>
   </div>
-  <script type="module" src="stadium.js?v=20261111-admin-preview"></script>
+  <script type="module" src="stadium.js?v=20261204-ingame"></script>
 </body>
 </html>

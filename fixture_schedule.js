@@ -59,7 +59,7 @@ import {
   cupFixtureKind,
   pitchBehaviourPanelHtml,
   wirePitchAck,
-} from "./matchday_console_rules.js?v=20261118-clearly-shown";
+} from "./matchday_console_rules.js?v=20261204-ingame";
 import {
   downloadIcs,
   fixtureKickoffEvent,

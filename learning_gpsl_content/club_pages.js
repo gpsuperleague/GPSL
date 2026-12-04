@@ -12,7 +12,7 @@ export const SECTION_MY_CLUB = {
         `<b><a href="owner_details.html">Owner Details</a></b> — login email/password, Discord owner tag, profile badge, <b>match availability</b>, timezone, <b>holiday booking</b>, and <b>season absence</b> (miss a season: fixtures awarded, finances frozen; 1 in 4) (before you have a club, set tag / timezone / availability on <a href="awaiting_club.html">Owner details</a> in The Waiting Room).`,
         `<b><a href="squad.html">Squad</a></b> — registered players, home-grown and under-21 counts, contracts, list/sell actions.`,
         `<b><a href="finances.html">Finances</a></b> — current balance and links to ledger, income, costs, and season accounts.`,
-        `<b><a href="stadium.html">Stadium</a></b> — capacity, attendance estimate, upcoming home gates, expansion; also eFootball home-venue rules (licensed vs Konami stadium).`,
+        `<b><a href="stadium.html">Stadium</a></b> — capacity, attendance estimate, upcoming home gates, expansion, and the stadium to load in eFootball (<b>Use this stadium in game</b>).`,
         `<b><a href="medical_room.html">Medical Room</a></b> — club doctor, physio ladder, specialist consult tokens (see <a href="#medical-room">Medical Room</a> in this handbook).`,
         `<b><a href="matchday.html">Match Day</a></b> — save your match squad <b>before kick-off</b> (it must be valid to check in: exactly 11 starters, 12 subs, a goalkeeper, no injured or suspended players), then submit scores and player stats once both owners have checked in; console rules include stadium setup.`,
         `<b><a href="transfer_center.html">Transfer Centre</a></b> — your listings, incoming offers, scouting targets, and direct deals.`,

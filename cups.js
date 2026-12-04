@@ -1,5 +1,5 @@
 import { supabase, initGlobal, isGpslAdminUser } from "./global.js?v=20261122-plate-fit";
-import { loadClubsMap, fullClubName, clubWithOwnerHtml } from "./clubs_lookup.js";
+import { loadClubsMap, fullClubName, clubWithOwnerHtml, ingameStadiumNoteHtml } from "./clubs_lookup.js?v=20261204-ingame";
 import {
   CUP_CODES,
   CUP_LABELS,
@@ -404,9 +404,10 @@ function matchTvBadgeHtml(m) {
 function renderVenueHtml(m) {
   const venue = matchVenueLabel(m);
   const tv = matchTvBadgeHtml(m);
-  if (!venue && !tv) return "";
-  if (!venue) return `<div class="match-venue">${tv}</div>`;
-  return `<div class="match-venue">${tv}${tv ? " " : ""}${escapeHtml(venue)}</div>`;
+  const ingame = ingameStadiumNoteHtml(m?.home_club_short_name);
+  if (!venue && !tv && !ingame) return "";
+  if (!venue) return `<div class="match-venue">${tv}${ingame}</div>`;
+  return `<div class="match-venue">${tv}${tv ? " " : ""}${escapeHtml(venue)}${ingame}</div>`;
 }
 
 function cupSideHtml(name, shortName) {

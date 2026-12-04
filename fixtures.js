@@ -27,7 +27,7 @@ import {
   loadSeasonCalendarMonths,
   calendarStatusBanner,
 } from "./competition_calendar.js";
-import { loadClubsMap, clubWithOwnerHtml, stadiumName, fixtureOwnerOccupancy } from "./clubs_lookup.js";
+import { loadClubsMap, clubWithOwnerHtml, stadiumName, fixtureOwnerOccupancy, ingameStadiumNoteHtml } from "./clubs_lookup.js?v=20261204-ingame";
 import {
   formatMatchConditionsHtml,
   formatFixtureContinentStackedHtml,
@@ -151,10 +151,12 @@ function homeStadium(fixture) {
 }
 
 function fixtureStadiumCell(fixture) {
-  return fixtureStadiumLabelStackedHtml(
-    fixture,
-    myClub.short,
-    homeStadium(fixture)
+  return (
+    fixtureStadiumLabelStackedHtml(
+      fixture,
+      myClub.short,
+      homeStadium(fixture)
+    ) + ingameStadiumNoteHtml(fixture.home_club_short_name)
   );
 }
 

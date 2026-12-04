@@ -4,7 +4,7 @@ import {
   mountAdminClubPicker,
 } from "./staff_club_preview.js?v=20261111-admin-preview";
 import { initGpslInfoTips } from "./gpsl_info_tips.js";
-import { loadClubsMap, fullClubName } from "./clubs_lookup.js";
+import { loadClubsMap, fullClubName, ingameStadiumName } from "./clubs_lookup.js?v=20261204-ingame";
 import { stadiumImageUrl } from "./stadium_images.js";
 import {
   formatMoney,
@@ -434,6 +434,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("pageTitle").textContent =
     `${fullClubName(clubShortName) || club.Club} — Stadium`;
   document.getElementById("stadiumName").textContent = club.Stadium || "—";
+  const ingameLine = document.getElementById("ingameStadiumLine");
+  const ingameName = ingameStadiumName(clubShortName);
+  if (ingameLine) {
+    ingameLine.hidden = !ingameName;
+    ingameLine.textContent = ingameName
+      ? `Use this stadium in game: ${ingameName}`
+      : "";
+  }
   document.getElementById("stadiumCapacity").textContent = Number(
     club.Capacity || 0
   ).toLocaleString("en-GB");

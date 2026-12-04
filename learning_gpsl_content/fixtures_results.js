@@ -98,7 +98,7 @@ export const SECTION_MATCHDAY_CHECKLIST = {
               html: `<b>Stadium</b>`,
               children: [
                 `Licensed: OK`,
-                `Otherwise Konami stadium, real stadium name, home colours, no extras`,
+                `Load the assigned in-game stadium (Use this stadium in game). Home colours, standard borders only`,
               ],
             },
             {
@@ -434,11 +434,10 @@ export const SECTION_MATCHDAY = {
     {
       type: "ul",
       items: [
-        `<b>Licensed clubs only</b> may use their real eFootball stadium.`,
-        `<b>Non-licensed clubs</b> must use the <b>Konami stadium</b>.`,
-        `<b>Konami stadium — colours:</b> decorate it in your <b>home kit</b> colours.`,
-        `<b>Konami stadium — accessories:</b> standard borders only — <b>no</b> statues, seasonal props, Halloween, or other extras.`,
-        `<b>Konami stadium — name:</b> set the stadium name to the club’s <b>correct real-life stadium</b> (same name as on <a href="stadium.html">Stadium</a> / Club Details).`,
+        `<b>In game:</b> load the stadium named <b>Use this stadium in game</b> on the fixture, on <a href="stadium.html">Stadium</a>, and on Club Details. It is one of Konami’s provided stadiums.`,
+        `<b>Colours:</b> decorate it in your <b>home kit</b> colours.`,
+        `<b>Accessories:</b> standard borders only — <b>no</b> statues, seasonal props, Halloween, or other extras.`,
+        `The real stadium name on those pages is the club’s ground in GPSL. Capacity and gate money use that ground.`,
       ],
     },
     {

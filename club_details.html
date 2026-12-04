@@ -519,6 +519,17 @@
       font-size: 13px;
     }
 
+    .ingame-stadium-line {
+      display: block;
+      margin-top: 6px;
+      font-size: 13px;
+      line-height: 1.35;
+      font-weight: 600;
+      color: #8ec8ff;
+    }
+
+    .ingame-stadium-line[hidden] { display: none !important; }
+
     .club-kits-panel {
       margin-top: 18px;
     }
@@ -787,8 +798,9 @@
         </div>
 
         <div class="club-detail-cell">
-          <span class="club-detail-label gpsl-has-tip" data-gpsl-tip="Home venue name and capacity. Expand capacity and gate estimates on the Stadium page." tabindex="0">Stadium</span>
+          <span class="club-detail-label gpsl-has-tip" data-gpsl-tip="Home venue name and capacity. The in-game line is the Konami stadium to load. Expand capacity and gate estimates on the Stadium page." tabindex="0">Stadium</span>
           <span class="club-detail-value" id="stadiumName">—</span>
+          <span id="ingameStadiumLine" class="ingame-stadium-line" hidden></span>
         </div>
 
         <div class="club-detail-cell">
@@ -945,7 +957,7 @@
 
   </div>
 
-  <script type="module" src="club_details.js?v=20261129-theme-off"></script>
+  <script type="module" src="club_details.js?v=20261204-ingame"></script>
 
 </body>
 </html>

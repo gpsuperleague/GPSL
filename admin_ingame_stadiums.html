@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" class="admin-root">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>html,body{background:#111;color:#ddd;margin:0}</style>
+  <title>In-game stadiums — GPSL Admin</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="admin.css">
+  <style>
+    .ig-wrap { max-width: 1100px; margin: 20px auto 48px; padding: 0 16px; }
+    .ig-wrap h1 { color: #7eb8e8; font-family: Georgia, serif; margin: 0 0 8px; }
+    .ig-lead { color: #999; font-size: 13px; max-width: 52em; line-height: 1.5; margin: 0 0 16px; }
+    .ig-status { min-height: 1.3em; color: #9f9; margin: 0 0 12px; }
+    .ig-status.err { color: #f88; }
+    .ig-panel {
+      background: #1a1a1a; border: 1px solid #333; border-radius: 8px;
+      padding: 14px; margin-bottom: 16px;
+    }
+    .ig-panel h2 { margin: 0 0 10px; font-size: 15px; color: #7eb8e8; }
+    .ig-add, .ig-row, .ig-savebar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    }
+    .ig-add { margin-bottom: 12px; }
+    .ig-add input, .ig-row input, #clubFilter, .ig-row select, .ig-assign select {
+      padding: 8px 10px; background: #111; border: 1px solid #444;
+      border-radius: 4px; color: #eee; font-size: 14px;
+    }
+    .ig-add input { min-width: min(100%, 280px); flex: 1; }
+    .ig-list { list-style: none; margin: 0; padding: 0; }
+    .ig-row { margin: 0 0 8px; }
+    .ig-row input { flex: 1; min-width: 180px; }
+    .ig-actions button, .ig-add button, .ig-savebar button {
+      padding: 8px 12px; border-radius: 4px; border: 1px solid #555;
+      background: #222; color: #eee; cursor: pointer; font-size: 13px;
+    }
+    .ig-actions button.primary, .ig-add button.primary, .ig-savebar button.primary {
+      background: #1a3a55; border-color: #3a6a90;
+    }
+    .ig-actions button.danger { background: #3a1a1a; border-color: #844; }
+    .ig-note { font-size: 12px; color: #888; margin: 8px 0 0; }
+    .ig-table-wrap { overflow: auto; max-height: 70vh; border: 1px solid #333; border-radius: 6px; }
+    table.ig-assign { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.ig-assign th, table.ig-assign td {
+      border-bottom: 1px solid #2a2a2a; padding: 8px 10px; text-align: left; vertical-align: middle;
+    }
+    table.ig-assign th { position: sticky; top: 0; background: #151515; color: #aaa; font-weight: 600; }
+    table.ig-assign select { min-width: 220px; width: 100%; }
+    .ig-real { color: #ccc; }
+    #clubFilter { min-width: min(100%, 240px); margin-bottom: 10px; }
+  </style>
+</head>
+<body class="admin-page">
+  <div id="nav"></div>
+  <main class="ig-wrap">
+    <h1>In-game stadiums</h1>
+    <p class="ig-lead">
+      These are the Konami stadiums owners load in eFootball. The club’s real ground stays the name, photo, capacity, and gate. Owners see the assigned name as “Use this stadium in game” under that real ground.
+    </p>
+    <p id="pageStatus" class="ig-status"></p>
+
+    <section class="ig-panel">
+      <h2>Stadium names</h2>
+      <form id="addForm" class="ig-add">
+        <input id="newName" type="text" maxlength="80" placeholder="Add a stadium name" autocomplete="off">
+        <button type="submit" class="primary">Add</button>
+      </form>
+      <ul id="nameList" class="ig-list"></ul>
+      <p class="ig-note">Deleting a name clears it from every club that was using it.</p>
+    </section>
+
+    <section class="ig-panel">
+      <h2>Assign to clubs</h2>
+      <input id="clubFilter" type="search" placeholder="Find a club" autocomplete="off">
+      <div class="ig-table-wrap">
+        <table class="ig-assign">
+          <thead>
+            <tr>
+              <th>Club</th>
+              <th>Real ground</th>
+              <th>Use this stadium in game</th>
+            </tr>
+          </thead>
+          <tbody id="assignBody"></tbody>
+        </table>
+      </div>
+      <div class="ig-savebar" style="margin-top:12px;">
+        <button type="button" id="saveAssign" class="primary">Save assignments</button>
+        <button type="button" id="reloadBtn">Reload</button>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="admin_ingame_stadiums.js?v=20261204-ingame"></script>
+</body>
+</html>

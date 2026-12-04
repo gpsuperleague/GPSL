@@ -4,7 +4,7 @@ import {
   mountAdminClubPicker,
 } from "./staff_club_preview.js?v=20261111-admin-preview";
 import { initGpslInfoTips } from "./gpsl_info_tips.js";
-import { loadClubsMap, clubWithOwnerHtml, fixtureOwnerOccupancy } from "./clubs_lookup.js";
+import { loadClubsMap, clubWithOwnerHtml, fixtureOwnerOccupancy, ingameStadiumNoteHtml } from "./clubs_lookup.js?v=20261204-ingame";
 import {
   loadCurrentSeason,
   formatFixtureScore,
@@ -397,11 +397,12 @@ function fixtureCardHtml(f) {
   const pitch = formatPitchChipHtml(f.pitch_condition);
   const kitLabel = f.kit_season ? formatKitSeasonLabel(f.kit_season) : "";
   const continent = formatFixtureContinentStackedHtml(f);
-  const stadium = fixtureStadiumLabelStackedHtml(
-    f,
-    myClub.short,
-    f.venue_name || null
-  );
+  const stadium =
+    fixtureStadiumLabelStackedHtml(
+      f,
+      myClub.short,
+      f.venue_name || null
+    ) + ingameStadiumNoteHtml(f.home_club_short_name);
   const occ = fixtureOwnerOccupancy(
     f.home_club_short_name,
     f.away_club_short_name

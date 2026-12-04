@@ -9,7 +9,7 @@ import {
   SECTION_MY_CLUB,
   SECTION_FINANCES,
   SECTION_EXPECTATIONS,
-} from "./club_pages.js?v=20261018-syntax";
+} from "./club_pages.js?v=20261204-ingame";
 import { SECTION_SQUAD, SECTION_MANAGERS } from "./squad_managers.js?v=20261129-jan-3-seasons";
 import { SECTION_MEDICAL } from "./medical.js?v=20261118-med-january";
 import { SECTION_TRANSFERS, SECTION_AUCTIONS } from "./transfers_auctions.js?v=20261110-handbook-rules";
@@ -17,7 +17,7 @@ import {
   SECTION_MATCHDAY_CHECKLIST,
   SECTION_MATCH_SCHEDULING,
   SECTION_MATCHDAY,
-} from "./fixtures_results.js?v=20261118-clearly-shown";
+} from "./fixtures_results.js?v=20261204-ingame";
 import { SECTION_DISCIPLINE } from "./discipline.js?v=20261129-report-week";
 import { SECTION_LEAGUE, SECTION_INTERNATIONAL } from "./league_world.js";
 import {

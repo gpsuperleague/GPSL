@@ -250,7 +250,7 @@ export function prematchConsoleChecklistHtml(opts = {}) {
     ],
     [
       "Stadium",
-      "Licensed Club = Licensed Stadium · else Konami (DECORATED as home-kit colours, borders only, real-life name)",
+      "Use the assigned in-game stadium (Use this stadium in game on the fixture). Home-kit colours, standard borders only.",
     ],
   ]
     .map(
@@ -286,11 +286,12 @@ export function getMatchdayConsoleRulesCards() {
       },
       {
         heading: "Stadium",
-        tip: "Licensed club = real stadium. Everyone else = Konami stadium, home-kit colours, real-life name.",
+        tip: "Load the home club’s assigned in-game stadium. Home-kit colours, standard borders only.",
         items: [
-          "<b>Licensed clubs only</b> may use their real eFootball stadium.",
-          "<b>Non-licensed clubs</b> must use the <b>Konami stadium</b>.",
-          "<b>Konami stadium:</b> decorate in <b>home kit</b> colours; <b>standard borders only</b> (no statues, Halloween, or other accessories); name it as the club’s <b>correct real-life stadium</b>.",
+          "<b>In game:</b> load the stadium named <b>Use this stadium in game</b> on the fixture, on <a href=\"stadium.html\">Stadium</a>, and on Club Details. It is one of Konami’s provided stadiums.",
+          "<b>Colours:</b> decorate it in <b>home kit</b> colours.",
+          "<b>Accessories:</b> <b>standard borders only</b> — no statues, Halloween, or other extras.",
+          "The real ground name on those pages is the club’s stadium in GPSL. Capacity and gate money use that ground.",
           `See <a href="stadium.html">Stadium</a> and <a href="learning_gpsl.html#matchday">Learning GPSL</a>.`,
         ],
       },

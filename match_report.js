@@ -17,7 +17,7 @@ import {
   formatFixtureUnavailableHtml,
   unavailableStatusByPlayerId,
 } from "./player_discipline.js";
-import { prematchConsoleChecklistHtml } from "./matchday_console_rules.js?v=20261118-clearly-shown";
+import { prematchConsoleChecklistHtml } from "./matchday_console_rules.js?v=20261204-ingame";
 
 function unavailableLabel(status) {
   if (status === "injured") return "Injured";

@@ -5,4 +5,4 @@
 export {
   LEARNING_GPSL_META_HTML,
   LEARNING_GPSL_SECTIONS,
-} from "./learning_gpsl_content/index.js?v=20261129-jan-3-seasons";
+} from "./learning_gpsl_content/index.js?v=20261204-ingame";
