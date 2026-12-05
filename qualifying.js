@@ -3,7 +3,7 @@ import {
   initGlobal,
   isGpslAdminUser,
   fetchIsGpslModUser,
-} from "./global.js?v=20261205-play5";
+} from "./global.js?v=20261205-step1-bullets";
 import { getAuthUser } from "./supabase_client.js";
 import { mountAvailabilityPanel } from "./owner_availability.js?v=20260930-world-tz";
 import {
@@ -342,19 +342,29 @@ function render(s) {
     <section class="${stepClass(1, step1, false)}">
       <div class="step-head"><span class="step-no">1</span><h2>Who you are</h2>${pill(step1, false)}</div>
       <div class="step-body">
-        <ul class="step-todo">
-          <li>Set your owner tag (letters and numbers only).</li>
-          <li>Save the days and times you can play in the panel under this row.</li>
-          <li>Optional: say how you found GPSL. Friend recommended unlocks their bring-in reward.</li>
-        </ul>
         <p class="friendly-sub"><b>Set (confirm) owner tag</b></p>
+        <ul class="step-todo">
+          <li>Letters and numbers only, 2 to 32 characters.</li>
+        </ul>
         <label>Owner tag
           <input id="tagInput" type="text" maxlength="32" value="${escapeHtml(s.owner_tag || "")}">
         </label>
         <button type="button" class="button" id="saveTagBtn">Save tag</button>
+        <div class="bring-in-block">
+          <p class="friendly-sub"><b>When you can play${tz ? ` · ${escapeHtml(tz)}` : ""}</b></p>
+          <ul class="step-todo">
+            <li>Save the days and times you can play in the panel under this row.</li>
+          </ul>
+          ${
+            times.length
+              ? `<ul class="avail-summary">${times.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`
+              : `<p>Times are not saved yet.</p>`
+          }
+        </div>
         <div id="howFoundBlock" class="bring-in-block">
           <p class="friendly-sub"><b>How did you find GPSL?</b></p>
           <ul class="step-todo">
+            <li>Optional — Friend recommended unlocks their bring-in reward.</li>
             <li>Pick Reddit, Discord, Friend recommended, or Other.</li>
             <li>If a friend recommended you, choose their tag before you take a club.</li>
           </ul>
@@ -378,12 +388,6 @@ function render(s) {
           <button type="button" class="button secondary" id="saveHowFoundBtn">Save</button>
           <p id="howFoundStatus" class="friendly-sub" role="status"></p>
         </div>
-        ${
-          times.length
-            ? `<p class="friendly-sub">When you can play${tz ? ` · ${escapeHtml(tz)}` : ""}</p>
-               <ul class="avail-summary">${times.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`
-            : `<p>Times are not saved yet. Set them in the panel under this row.</p>`
-        }
       </div>
     </section>
     <section class="${stepClass(2, step2, !step1)}">
