@@ -994,30 +994,11 @@ function deadlineBoxHtml(f) {
   const homeName = fullClubName(f.home_club_short_name) || f.home_club_short_name;
   let html = "";
 
-  if (Number.isFinite(proposeBy) && proposeBy > now && !d.home_has_proposed) {
-    const cupGrace =
-      d.arrangement_rule === "cup_grace" ||
-      String(f.competition_type || "").toLowerCase() === "cup";
-    if (ctx.my_role === "home") {
-      html = `<div class="deadline-box">
-        <b>Propose a kick-off by ${formatUkWhen(d.propose_by)}</b> (${relWhen(d.propose_by)}).
-        ${
-          cupGrace
-            ? "This cup tie is drawn when the round month opens. Either club can propose the kick-off from then. No proposal when that month locks is a strike on the home club, and each later lock is another. A missed reply is a strike too."
-            : "No proposal when this month locks is a strike: ₿500k. Three strikes on this fixture forfeits it and adds ₿1m."
-        }
-      </div>`;
-    } else if (cupGrace) {
-      html = `<div class="deadline-box deadline-info">
-        <b>Either club can propose this cup kick-off.</b>
-        If nobody has proposed by ${formatUkWhen(d.propose_by)}, the strike is on ${homeName} (home). You can open it now.
-      </div>`;
-    } else {
-      html = `<div class="deadline-box deadline-info">
-        <b>${homeName}</b> (home) must propose a kick-off by ${formatUkWhen(d.propose_by)}.
-        You don't need to do anything yet — you'll get an <a href="inbox.html">Inbox</a> message to accept or counter.
-      </div>`;
-    }
+  if (Number.isFinite(proposeBy) && proposeBy > now && !(d.anyone_has_proposed || d.home_has_proposed)) {
+    html = `<div class="deadline-box">
+      <b>Either club can propose a kick-off by ${formatUkWhen(d.propose_by)}</b> (${relWhen(d.propose_by)}).
+      No fine for leaving it until then. If nobody has proposed when that lock arrives, both clubs take a ₿500k strike. Three strikes on this fixture forfeits it and adds ₿1m. A missed reply is still a strike.
+    </div>`;
   }
   return html + finalPlayLineHtml();
 }
@@ -2423,11 +2404,9 @@ function render() {
     !canPick &&
     !pending &&
     sch.status === "unscheduled" &&
-    ctx.my_role === "away" &&
     ctx.my_has_manager !== false
       ? `<p class="meta" style="margin-top:12px;">
-          <b>${fullClubName(f.home_club_short_name)}</b> (home) must propose first.
-          You will get an <a href="inbox.html" style="color:var(--gpsl-accent, #ff9900);">Inbox</a> message to accept or counter-propose.
+          Either club can propose the kick-off. Open Arrange when you are ready, or wait for an <a href="inbox.html" style="color:var(--gpsl-accent, #ff9900);">Inbox</a> message if your opponent proposes first.
         </p>`
       : "";
 
@@ -2436,12 +2415,12 @@ function render() {
     "2nd click = 2nd choice",
     "3rd click = 3rd choice",
   ];
-  const isAwayWaiting = ctx.my_role === "away" && !canPick;
+  const isAwayWaiting = !canPick && !pending && sch.status === "unscheduled";
   const slotIntro = isAwayWaiting
     ? infoChipsHtml([
-        `Waiting for ${fullClubName(f.home_club_short_name)} to propose`,
-        "Slots below are reference only",
-        "Then you accept or counter",
+        "Either club can propose",
+        "Slots below are ready to use",
+        "Or wait for an Inbox invite",
         "Off-site time: Agreed on Discord tab",
       ])
     : usingPoke

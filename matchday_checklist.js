@@ -754,8 +754,8 @@ function renderArrangeRow(a) {
   } else if (a.state === "waiting") {
     label = `${replayTag}Kick-off proposed — waiting on opponent`;
   } else {
-    label = `${replayTag}Waiting for the home club to propose`;
-    detail = by ? `they must propose by ${by}` : "";
+    label = `${replayTag}Waiting for a kick-off proposal`;
+    detail = by ? `either club can propose by ${by}` : "either club can propose";
   }
   return `
     <div class="mc-fixture mc-arrange-row${arrangeNeedsYou(a) ? " mc-has-todo" : ""}">
@@ -782,8 +782,7 @@ function renderArrangeBlock(list) {
       <div class="mc-arrange-head">
         <b>Arrange now — upcoming months + replays</b>
         <ul class="mc-arrange-notes">
-          <li><b>League.</b> Home proposes a kick-off before that GPSL month starts. No proposal when the month opens is a strike: ₿500k. Each later lock with still no proposal is another.</li>
-          <li><b>Cups.</b> Drawn when the round month opens. Either club can propose from then. No proposal at that lock is a strike on the home club, then each later lock. A missed reply is a strike. May cups have no extra month.</li>
+          <li><b>League and cups.</b> Either club can propose the kick-off, including before the play month. No fine for waiting. If nobody has proposed when the play window locks, both clubs take a ₿500k strike. A missed reply is still a strike.</li>
           <li><b>Replay / catch-up.</b> A reset or a closed month also appears here. Re-propose in the current window.</li>
           <li><b>Already agreed on Discord.</b> Use the Discord lock on the schedule page.</li>
           <li><b>Manual.</b> Both clubs with the GPSL match system off do not appear here.</li>
