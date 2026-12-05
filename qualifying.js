@@ -3,7 +3,7 @@ import {
   initGlobal,
   isGpslAdminUser,
   fetchIsGpslModUser,
-} from "./global.js?v=20261205-rec-check";
+} from "./global.js?v=20261205-post-sec";
 import { getAuthUser } from "./supabase_client.js";
 import { mountAvailabilityPanel } from "./owner_availability.js?v=20260930-world-tz";
 import {
@@ -225,43 +225,65 @@ function render(s) {
          </ul>`
       : "";
   const code = escapeHtml(s.upload_code || "");
-  const codeBlock = `<p class="friendly-sub">Your recording code</p><p class="recording-code">${code}</p>`;
-  const videoForm = step2
-    ? `<div class="video-submit">
-         <p class="friendly-sub"><b>Post your recording</b></p>
-         <ul class="step-todo">
-           <li>Paste a YouTube or MEGA link below.</li>
-           <li>Staff get an alert with the film link.</li>
-           <li>Or post in ${channelLink(s.video_channel, VIDEOS_CHANNEL_URL)} as <span class="code">[${code}] (film link)</span> from the Discord on your profile.</li>
-         </ul>
-         <label>Film URL
-           <input id="qualVideoUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/… or https://mega.nz/…">
-         </label>
-         <button type="button" class="button" id="submitQualVideoBtn">Post recording</button>
-         <p id="qualVideoStatus" class="friendly-sub" role="status"></p>
-       </div>`
-    : `<ul class="step-todo">
-         <li>This unlocks when all five friendlies are registered.</li>
-         <li>Then paste a YouTube or MEGA link here, or post it in ${channelLink(
-           s.video_channel,
-           VIDEOS_CHANNEL_URL
-         )}.</li>
-       </ul>`;
+  const videoSubmitFields = `
+    <label>Film URL
+      <input id="qualVideoUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/… or https://mega.nz/…" ${
+        step2 ? "" : "disabled"
+      }>
+    </label>
+    <button type="button" class="button" id="submitQualVideoBtn" ${step2 ? "" : "disabled"}>Post recording</button>
+    <p id="qualVideoStatus" class="friendly-sub" role="status"></p>`;
   const videoBlock = approved
-    ? `${codeBlock}<ul class="step-todo"><li>Approved. You are on the waiting list.</li></ul>${videoLink}`
+    ? `<div class="bring-in-block video-submit">
+         <p class="friendly-sub"><b>Post your recording</b></p>
+         <p class="friendly-sub">Your recording code</p>
+         <p class="recording-code">${code}</p>
+         <ul class="step-todo"><li>Approved. You are on the waiting list.</li></ul>
+         ${videoLink}
+       </div>`
     : open
-      ? `${codeBlock}<ul class="step-todo"><li>Staff have this code and the film.</li><li>The alert is on the admin desk.</li></ul>${videoLink}`
-      : `${codeBlock}
-         ${
-           rejected
-             ? `<ul class="step-todo">
-                  <li>Last video was sent back: ${escapeHtml(s.video?.review_note || "")}</li>
-                  <li>The five you already logged still count.</li>
-                  <li>The code above is the new one — post that with the new film.</li>
-                </ul>`
-             : ""
-         }
-         ${videoForm}`;
+      ? `<div class="bring-in-block video-submit">
+           <p class="friendly-sub"><b>Post your recording</b></p>
+           <p class="friendly-sub">Your recording code</p>
+           <p class="recording-code">${code}</p>
+           <ul class="step-todo">
+             <li>Staff have this code and the film.</li>
+             <li>The alert is on the admin desk.</li>
+           </ul>
+           ${videoLink}
+         </div>`
+      : `<div class="bring-in-block video-submit">
+           <p class="friendly-sub"><b>Post your recording</b></p>
+           <p class="friendly-sub">Your recording code</p>
+           <p class="recording-code">${code}</p>
+           ${
+             rejected
+               ? `<ul class="step-todo">
+                    <li>Last video was sent back: ${escapeHtml(s.video?.review_note || "")}</li>
+                    <li>The five you already logged still count.</li>
+                    <li>The code above is the new one — post that with the new film.</li>
+                  </ul>`
+               : ""
+           }
+           <ul class="step-todo">
+             ${
+               step2
+                 ? `<li>Paste a YouTube or MEGA link below.</li>
+                    <li>Staff get an alert with the film link.</li>
+                    <li>Or post in ${channelLink(
+                      s.video_channel,
+                      VIDEOS_CHANNEL_URL
+                    )} as <span class="code">[${code}] (film link)</span> from the Discord on your profile.</li>`
+                 : `<li>Unlocks when all five friendlies are registered.</li>
+                    <li>Then paste a YouTube or MEGA link here.</li>
+                    <li>Discord backup: ${channelLink(
+                      s.video_channel,
+                      VIDEOS_CHANNEL_URL
+                    )} as <span class="code">[${code}] (film link)</span>.</li>`
+             }
+           </ul>
+           ${videoSubmitFields}
+         </div>`;
 
   const queueRows = Array.isArray(waitingList?.rows) ? waitingList.rows : [];
   const myPlace = Number(waitingList?.my_position) || 0;
