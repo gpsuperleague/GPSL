@@ -3,7 +3,7 @@ import {
   initGlobal,
   isGpslAdminUser,
   fetchIsGpslModUser,
-} from "./global.js?v=20261205-how-found";
+} from "./global.js?v=20261205-how-found-vis";
 import { getAuthUser } from "./supabase_client.js";
 import { mountAvailabilityPanel } from "./owner_availability.js?v=20260930-world-tz";
 import {
@@ -321,8 +321,9 @@ function render(s) {
         </label>
         <button type="button" class="button" id="saveTagBtn">Save tag</button>
         <div id="howFoundBlock" class="bring-in-block">
-          <p class="friendly-sub">How did you find GPSL?</p>
-          <label>Source
+          <p class="friendly-sub"><b>How did you find GPSL?</b></p>
+          <p>Optional, but set it before you take a club. Friend recommended unlocks the bring-in reward for them.</p>
+          <label>Choose one
             <select id="howFoundSelect">
               <option value="">Choose…</option>
               <option value="reddit">Reddit</option>
@@ -332,7 +333,7 @@ function render(s) {
             </select>
           </label>
           <div id="friendPickWrap" hidden>
-            <p>If a friend recommended you, pick them here — before you take a club. After you stay a full season they get ₿10,000 owner credits.</p>
+            <p>Pick the member or owner who recommended you. If you take a club and stay through one full GPSL season, they get ₿10,000 owner credits.</p>
             <label>Who recommended you?
               <select id="bringerSelect">
                 <option value="">Loading members…</option>
@@ -423,10 +424,12 @@ function render(s) {
       <div id="availRoot"></div>
     </section>`;
 
+  // Always show How did you find GPSL? (even in staff preview).
+  const howSel = document.getElementById("howFoundSelect");
+  if (howSel) howSel.onchange = onHowFoundChange;
+
   if (!staffMode) {
     document.getElementById("saveTagBtn").onclick = saveTag;
-    const howSel = document.getElementById("howFoundSelect");
-    if (howSel) howSel.onchange = onHowFoundChange;
     const howBtn = document.getElementById("saveHowFoundBtn");
     if (howBtn) howBtn.onclick = saveHowFound;
     const resetBtn = document.getElementById("resetAttemptBtn");
@@ -439,8 +442,12 @@ function render(s) {
     }
     paintHowFoundBlock();
   } else {
-    const block = document.getElementById("howFoundBlock");
-    if (block) block.hidden = true;
+    const howBtn = document.getElementById("saveHowFoundBtn");
+    if (howBtn) howBtn.disabled = true;
+    if (howSel) howSel.disabled = true;
+    const bringer = document.getElementById("bringerSelect");
+    if (bringer) bringer.disabled = true;
+    setHowFoundStatus("Staff preview — the recruit sets this on their own Qualifying.");
   }
   const youRow = document.querySelector(".wl-queue .you");
   if (youRow?.parentElement) {
