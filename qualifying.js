@@ -3,7 +3,7 @@ import {
   initGlobal,
   isGpslAdminUser,
   fetchIsGpslModUser,
-} from "./global.js?v=20261205-post-sec";
+} from "./global.js?v=20261205-join-wl";
 import { getAuthUser } from "./supabase_client.js";
 import { mountAvailabilityPanel } from "./owner_availability.js?v=20260930-world-tz";
 import {
@@ -474,7 +474,7 @@ function render(s) {
           <ul class="step-todo">
             <li>10-minute match, injuries off.</li>
             <li>Film friendly 5 from settings through to the ratings.</li>
-            <li>Staff tick these on the open recording:</li>
+            <li>Staff check these on the submitted recording:</li>
           </ul>
           <ul class="req">${recordingItems}</ul>
         </div>
@@ -482,7 +482,7 @@ function render(s) {
       </div>
     </section>
     <section class="${stepClass(4, approved, !approved)}">
-      <div class="step-head"><span class="step-no">4</span><h2>The waiting list</h2>${
+      <div class="step-head"><span class="step-no">4</span><h2>Join the waiting list</h2>${
         approved ? pill(true, false) : `<span class="pill">After the film</span>`
       }</div>
       <div class="step-body">
