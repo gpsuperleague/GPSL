@@ -14,16 +14,15 @@
     .qual-steps {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      border: 1px solid #3a3a3a;
-      border-radius: 10px;
-      overflow: hidden;
-      background: #3a3a3a;
-      gap: 1px;
+      gap: 10px;
+      border: 0;
+      background: transparent;
+      overflow: visible;
     }
     .step {
       margin: 0;
-      border: 0;
-      border-radius: 0;
+      border: 1px solid #333;
+      border-radius: 12px;
       padding: 16px 16px 18px;
       background: #161616;
       display: flex;
@@ -31,14 +30,30 @@
       min-width: 0;
       min-height: 100%;
       box-sizing: border-box;
+      position: relative;
+      transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
     }
-    .step.current { box-shadow: inset 0 3px 0 #ff9900; }
-    .step.locked { background: #141414; }
+    .step.current {
+      border: 3px solid #ff9900;
+      background:
+        radial-gradient(ellipse at top, rgba(255, 153, 0, 0.16), transparent 55%),
+        linear-gradient(180deg, #2a1c0c 0%, #1a1610 42%, #151515 100%);
+      box-shadow:
+        0 0 0 1px rgba(255, 153, 0, 0.35),
+        0 10px 28px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 204, 102, 0.12);
+      z-index: 1;
+    }
+    .step.done {
+      border-color: #3f4a3a;
+      background: linear-gradient(180deg, #171c17 0%, #141614 100%);
+    }
+    .step.locked { background: #121212; border-color: #2a2a2a; }
     .step.locked .step-body { opacity: 0.72; }
     .step-head {
       display: grid;
       grid-template-columns: 28px minmax(0, 1fr) auto;
-      align-items: center;
+      align-items: start;
       gap: 8px;
       min-height: 32px;
       margin: 0 0 12px;
@@ -53,23 +68,81 @@
       place-items: center;
       font-size: 13px;
       font-weight: 700;
+      flex-shrink: 0;
     }
-    .step.done .step-no { background: #ff9900; color: #111; }
+    .step.done .step-no { background: #6d8f5a; border-color: #6d8f5a; color: #111; }
+    .step.current .step-no {
+      background: #ff9900;
+      border-color: #ffcc66;
+      color: #111;
+      box-shadow: 0 0 12px rgba(255, 153, 0, 0.45);
+    }
     .step.locked .step-no { border-color: #555; color: #888; }
     .step h2 { margin: 0; font-size: 15px; line-height: 1.25; color: #ffcc66; }
+    .step.current h2 { color: #ffe099; }
     .step-body { flex: 1 1 auto; }
     .step-actions { margin-top: auto; padding-top: 14px; }
     .step p, .step li { color: #ccc; font-size: 13px; line-height: 1.45; margin: 0 0 8px; }
     .step a { color: #ffcc66; text-decoration: underline; text-underline-offset: 2px; }
+    .step-todo {
+      list-style: disc;
+      margin: 0 0 12px;
+      padding-left: 18px;
+    }
+    .step-todo li { margin: 0 0 7px; }
+    .step-todo li:last-child { margin-bottom: 0; }
     .step .pill {
       font-size: 11px;
       letter-spacing: 0.04em;
       text-transform: uppercase;
       color: #888;
       white-space: nowrap;
+      align-self: center;
     }
+    .step.current .pill { color: #ffcc66; font-weight: 700; }
     .step.done .pill { color: #8d8; }
-    .step.current .pill { color: #ffcc66; }
+    .wax-stamp {
+      position: relative;
+      width: 54px;
+      height: 54px;
+      margin: -4px -2px 0 0;
+      display: grid;
+      place-items: center;
+      transform: rotate(-14deg);
+      flex-shrink: 0;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+    }
+    .wax-stamp::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 32% 28%, #c45a4a 0%, #8b1e1e 42%, #5c1010 78%, #3a0808 100%);
+      box-shadow:
+        inset 0 0 0 2px rgba(255, 210, 160, 0.22),
+        inset 0 -6px 10px rgba(0, 0, 0, 0.35),
+        inset 0 4px 6px rgba(255, 255, 255, 0.08);
+    }
+    .wax-stamp::after {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(255, 214, 160, 0.45);
+      opacity: 0.9;
+    }
+    .wax-stamp .wax-text {
+      position: relative;
+      z-index: 1;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #f3d9a4;
+      text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+      line-height: 1;
+    }
     label { display: grid; gap: 4px; font-size: 13px; color: #bbb; margin: 0 0 8px; }
     #saveTagBtn { margin: 0 0 12px; }
     .bring-in-block {
@@ -343,6 +416,17 @@
       .qual-steps { grid-template-columns: 1fr; }
       .qual-guides { grid-template-columns: 1fr; }
     }
+    @media (max-width: 720px) {
+      .qual-steps { gap: 12px; }
+      .step.current {
+        border-width: 3px;
+        box-shadow:
+          0 0 0 1px rgba(255, 153, 0, 0.4),
+          0 8px 20px rgba(0, 0, 0, 0.4);
+      }
+      .wax-stamp { width: 48px; height: 48px; }
+      .wax-stamp .wax-text { font-size: 10px; }
+    }
   </style>
 </head>
 <body>
@@ -376,6 +460,6 @@
     <div id="steps"></div>
     <div id="status"></div>
   </main>
-  <script type="module" src="qualifying.js?v=20261205-how-found-vis"></script>
+  <script type="module" src="qualifying.js?v=20261205-qual-stamp"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@ import {
   initGlobal,
   isGpslAdminUser,
   fetchIsGpslModUser,
-} from "./global.js?v=20261205-how-found-vis";
+} from "./global.js?v=20261205-qual-stamp";
 import { getAuthUser } from "./supabase_client.js";
 import { mountAvailabilityPanel } from "./owner_availability.js?v=20260930-world-tz";
 import {
@@ -138,7 +138,9 @@ function availabilityLines(ctx) {
 }
 
 function pill(done, locked) {
-  if (done) return `<span class="pill">Done</span>`;
+  if (done) {
+    return `<span class="wax-stamp" aria-label="Completed"><span class="wax-text">DONE</span></span>`;
+  }
   if (locked) return `<span class="pill">Locked</span>`;
   return `<span class="pill">To do</span>`;
 }
@@ -204,27 +206,44 @@ function render(s) {
   const videoDue = formatWhen(s.video_deadline);
   const restarted = Number(s.qualifying_resets) > 0;
   const friendlyDeadline = friendlyDue
-    ? `<p>All five have to be registered by <b>${escapeHtml(friendlyDue)}</b>. ${
-        restarted
-          ? "The previous attempt ran out, so these 7 days started again."
-          : "That is 7 days from the account being created."
-      } Short of five, these results clear and the 7 days start again.</p>`
+    ? `<ul class="step-todo">
+         <li>All five have to be registered by <b>${escapeHtml(friendlyDue)}</b>.</li>
+         <li>${
+           restarted
+             ? "The previous attempt ran out, so these 7 days started again."
+             : "That is 7 days from the account being created."
+         }</li>
+         <li>Short of five, these results clear and the 7 days start again.</li>
+       </ul>`
     : "";
   const videoDeadline =
     videoDue && !approved
-      ? `<p>Post the film by <b>${escapeHtml(videoDue)}</b>. That is 72 hours after the 7-day deadline, once the five results are in. After that the five clear and you start again.</p>`
+      ? `<ul class="step-todo">
+           <li>Post the film by <b>${escapeHtml(videoDue)}</b>.</li>
+           <li>That is 72 hours after the 7-day deadline, once the five results are in.</li>
+           <li>After that the five clear and you start again.</li>
+         </ul>`
       : "";
   const code = escapeHtml(s.upload_code || "");
   const codeBlock = `<p class="friendly-sub">Your recording code</p><p class="recording-code">${code}</p>`;
   const videoBlock = approved
-    ? `${codeBlock}<p>Approved. You are on the waiting list.</p>${videoLink}`
+    ? `${codeBlock}<ul class="step-todo"><li>Approved. You are on the waiting list.</li></ul>${videoLink}`
     : open
-      ? `${codeBlock}<p>Staff have this code and the film. The alert is on the admin desk.</p>${videoLink}`
+      ? `${codeBlock}<ul class="step-todo"><li>Staff have this code and the film.</li><li>The alert is on the admin desk.</li></ul>${videoLink}`
       : `${codeBlock}
-         <p>That code is yours. Post it in ${channelLink(s.video_channel, VIDEOS_CHANNEL_URL)} as the label of the film link: the code in square brackets, then your YouTube or MEGA address in round brackets. The scan matches this code to you, and only from the Discord account on your profile. Staff get an alert with the film link.</p>
+         <ul class="step-todo">
+           <li>Post it in ${channelLink(s.video_channel, VIDEOS_CHANNEL_URL)} as: <span class="code">[code] (film link)</span>.</li>
+           <li>Use square brackets for the code, round brackets for the YouTube or MEGA address.</li>
+           <li>Post only from the Discord account on your profile — that is what the scan matches.</li>
+           <li>Staff get an alert with the film link.</li>
+         </ul>
          ${
            rejected
-             ? `<p>Last video was sent back.<br>${escapeHtml(s.video?.review_note || "")}</p><p>The five you already logged still count. The code above is the new one. Post that with the new film.</p>`
+             ? `<ul class="step-todo">
+                  <li>Last video was sent back: ${escapeHtml(s.video?.review_note || "")}</li>
+                  <li>The five you already logged still count.</li>
+                  <li>The code above is the new one — post that with the new film.</li>
+                </ul>`
              : ""
          }`;
 
@@ -251,12 +270,13 @@ function render(s) {
   const seasonTitle = s.handpick_club || inSeason ? "Handpick" : "Club auction";
   const guide = (href, label) => (approved ? `<a href="${href}">${label}</a>` : label);
   const seasonBody = s.handpick_club && !inSeason
-    ? `<p>You can take <b>${escapeHtml(s.handpick_club)}</b> until ${escapeHtml(
-        s.handpick_due_at
-          ? new Date(s.handpick_due_at).toLocaleString("en-GB")
-          : "the deadline"
-      )}. After that the offer closes and you stay on the waiting list.</p>
-       <ul class="req">
+    ? `<ul class="step-todo">
+         <li>You can take <b>${escapeHtml(s.handpick_club)}</b> until ${escapeHtml(
+           s.handpick_due_at
+             ? new Date(s.handpick_due_at).toLocaleString("en-GB")
+             : "the deadline"
+         )}.</li>
+         <li>After that the offer closes and you stay on the waiting list.</li>
          <li>You keep the club's cash. The old squad is released.</li>
          <li>In ${guide("GPDB.html", "GPDB")}, tick free agents. A tick is not a signing.</li>
          <li>${guide("handpick_squad.html", "Handpick Squad")} has to be green: squad size, home-grown, under-21s, a goalkeeper, the star cap, and the cash.</li>
@@ -265,32 +285,40 @@ function render(s) {
        </ul>`
     : inSeason
       ? approved
-        ? `<p>Pick an empty club in a division. You keep its cash. The old squad is released, then you handpick.</p>
+        ? `<ul class="step-todo">
+             <li>Pick an empty club in a division.</li>
+             <li>You keep its cash. The old squad is released, then you handpick.</li>
+           </ul>
            <p><button type="button" class="button" id="chooseClubBtn" data-href="waiting_list.html#wlClaimCard">Choose a club</button></p>
-           <ul class="req">
+           <ul class="step-todo">
              <li>In ${guide("GPDB.html", "GPDB")}, tick free agents. Check the player is still in eFootball. A tick is not a signing.</li>
              <li>${guide("handpick_squad.html", "Handpick Squad")} has to be green: squad size, home-grown, under-21s, a goalkeeper, the star cap, and the cash.</li>
              <li>In ${guide("MGDB.html", "MGDB")}, tick one manager.</li>
              <li>Submit the squad and the manager together. The fees leave when staff approve.</li>
            </ul>`
-        : `<p>When this opens, Choose a club takes you to the empty clubs in a division. You keep the cash. The old squad is released, then you handpick.</p>
-           <ul class="req">
+        : `<ul class="step-todo">
+             <li>When this opens, Choose a club takes you to the empty clubs in a division.</li>
+             <li>You keep the cash. The old squad is released, then you handpick.</li>
              <li>In GPDB, tick free agents. Check the player is still in eFootball. A tick is not a signing.</li>
              <li>Handpick Squad has to be green: squad size, home-grown, under-21s, a goalkeeper, the star cap, and the cash.</li>
              <li>In MGDB, tick one manager.</li>
              <li>Submit the squad and the manager together. Staff approve. The fees leave then.</li>
            </ul>`
       : approved
-        ? `<p>Between seasons you are on the next club auction. The waiting list still shows your place.</p>
+        ? `<ul class="step-todo">
+             <li>Between seasons you are on the next club auction.</li>
+             <li>The waiting list still shows your place.</li>
+           </ul>
            <p><button type="button" class="button" id="chooseClubBtn" data-href="waiting_list.html">Waiting list</button></p>
-           <ul class="req">
+           <ul class="step-todo">
              <li>On ${guide("club_database.html", "Club Database")}, mark a first club and a backup.</li>
              <li>On ${guide("club_auction.html", "Club auction")}, bid only when that auction is open.</li>
              <li>The bid pays for the club and the stadium. What is left is your balance.</li>
              <li>Squad and manager then come through the drafts.</li>
            </ul>`
-        : `<p>Between seasons the door is the club auction. When this opens you are added to the next one, with a link through to the waiting list.</p>
-           <ul class="req">
+        : `<ul class="step-todo">
+             <li>Between seasons the door is the club auction.</li>
+             <li>When this opens you are added to the next one.</li>
              <li>On Club Database, mark a first club and a backup.</li>
              <li>The bid pays for the club and the stadium. What is left is your balance.</li>
              <li>Squad and manager then come through the drafts.</li>
@@ -305,8 +333,7 @@ function render(s) {
         `<li><span class="score">${escapeHtml(p.scoreline || "")}</span></li>`
     )
     .join("");
-  const submitted = open || approved;
-  const current = !step1 ? 1 : !step2 ? 2 : !submitted ? 3 : !approved ? 3 : 5;
+  const current = !step1 ? 1 : !step2 ? 2 : !approved ? 3 : 5;
   const stepClass = (n, done, locked) =>
     `step${done ? " done" : ""}${locked ? " locked" : ""}${current === n && !done ? " current" : ""}`;
 
@@ -315,14 +342,21 @@ function render(s) {
     <section class="${stepClass(1, step1, false)}">
       <div class="step-head"><span class="step-no">1</span><h2>Who you are</h2>${pill(step1, false)}</div>
       <div class="step-body">
-        <p>Set the tag people will see, and the days and times you can play. Both are required before the friendlies unlock.</p>
+        <ul class="step-todo">
+          <li>Set your owner tag (letters and numbers only).</li>
+          <li>Save the days and times you can play in the panel under this row.</li>
+          <li>Optional: say how you found GPSL. Friend recommended unlocks their bring-in reward.</li>
+        </ul>
         <label>Owner tag
           <input id="tagInput" type="text" maxlength="32" value="${escapeHtml(s.owner_tag || "")}">
         </label>
         <button type="button" class="button" id="saveTagBtn">Save tag</button>
         <div id="howFoundBlock" class="bring-in-block">
           <p class="friendly-sub"><b>How did you find GPSL?</b></p>
-          <p>Optional, but set it before you take a club. Friend recommended unlocks the bring-in reward for them.</p>
+          <ul class="step-todo">
+            <li>Pick Reddit, Discord, Friend recommended, or Other.</li>
+            <li>If a friend recommended you, choose their tag before you take a club.</li>
+          </ul>
           <label>Choose one
             <select id="howFoundSelect">
               <option value="">Choose…</option>
@@ -333,7 +367,7 @@ function render(s) {
             </select>
           </label>
           <div id="friendPickWrap" hidden>
-            <p>Pick the member or owner who recommended you. If you take a club and stay through one full GPSL season, they get ₿10,000 owner credits.</p>
+            <p>If you take a club and stay through one full GPSL season, they get ₿10,000 owner credits.</p>
             <label>Who recommended you?
               <select id="bringerSelect">
                 <option value="">Loading members…</option>
@@ -359,7 +393,12 @@ function render(s) {
           <div><b>${left}</b><span>${left === 1 ? "fixture left" : "fixtures left"}</span></div>
         </div>
         <div class="friendly-pips">${pips}</div>
-        <p>In ${channelLink(s.friendly_channel, FRIENDLIES_CHANNEL_URL)}, both of you post the same line: your tag, the score, their tag. Example: <span class="code">${escapeHtml(tagShown)} 2-1 THEIRTAG</span>. The other owner's matching post is what registers it. Friendly 5 is the one you film.</p>
+        <ul class="step-todo">
+          <li>Play five friendlies in ${channelLink(s.friendly_channel, FRIENDLIES_CHANNEL_URL)}.</li>
+          <li>Both of you post the same line: <span class="code">${escapeHtml(tagShown)} 2-1 THEIRTAG</span>.</li>
+          <li>Their matching post is what registers it.</li>
+          <li>Friendly 5 is the one you film.</li>
+        </ul>
         ${friendlyDeadline}
         ${
           step1 && !tagOk
@@ -374,11 +413,11 @@ function render(s) {
         }
       </div>
     </section>
-    <section class="${stepClass(3, submitted, false)}">
+    <section class="${stepClass(3, approved, !step2)}">
       <div class="step-head"><span class="step-no">3</span><h2>Record friendly 5</h2>${
         open && !approved
           ? `<span class="pill">With staff</span>`
-          : submitted
+          : approved
             ? pill(true, false)
             : step2
               ? pill(false, false)
@@ -387,18 +426,31 @@ function render(s) {
       <div class="step-body">
         ${recordCallout}
         ${videoDeadline}
-        <p>10-minute match, injuries off. Staff tick these on the open recording:</p>
+        <ul class="step-todo">
+          <li>10-minute match, injuries off.</li>
+          <li>Film friendly 5 from settings through to the ratings.</li>
+          <li>Staff tick these on the open recording:</li>
+        </ul>
         <ul class="req">${recordingItems}</ul>
         ${videoBlock}
       </div>
     </section>
     <section class="${stepClass(4, approved, !approved)}">
-      <div class="step-head"><span class="step-no">4</span><h2>The waiting list</h2>${approved ? `<span class="pill">On the list</span>` : `<span class="pill">After the film</span>`}</div>
+      <div class="step-head"><span class="step-no">4</span><h2>The waiting list</h2>${
+        approved ? pill(true, false) : `<span class="pill">After the film</span>`
+      }</div>
       <div class="step-body">
         ${
           approved
-            ? `<p>The recording is approved. This is your place in the queue. The club is the next step.</p>${waitingHtml}`
-            : `<p>This opens when the recording is approved. Until then this account is not on the waiting list.</p>`
+            ? `<ul class="step-todo">
+                 <li>Recording approved — you are on the waiting list.</li>
+                 <li>Your place in the queue is below.</li>
+                 <li>Next step is the club.</li>
+               </ul>${waitingHtml}`
+            : `<ul class="step-todo">
+                 <li>This opens when the recording is approved.</li>
+                 <li>Until then this account is not on the waiting list.</li>
+               </ul>`
         }
       </div>
     </section>
