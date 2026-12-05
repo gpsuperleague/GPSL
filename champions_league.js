@@ -182,11 +182,15 @@ function renderHow() {
     </div>
     <div class="cl-how-block">
       <h3>Format</h3>
-      <p>Seeded from your current GPSL league form. Super League and Championship sit on one ladder. With 8 or more clubs the field splits into two pots. Each club plays three from its own pot and three from the other, all different opponents, three home and three away. With 4 clubs everyone plays everyone home and away. With 6 or 7 it is a single round-robin. One table. Matches are arranged on the site through the usual fixture schedule page.</p>
+      <p>Seeded from your current GPSL league form. Super League and Championship sit on one ladder. With 8 or more clubs the field splits into two pots. Each club plays three from its own pot and three from the other, all different opponents, three home and three away. With 4 clubs everyone plays everyone home and away. With 6 or 7 it is a single round-robin. One table.</p>
+    </div>
+    <div class="cl-how-block">
+      <h3>Arranging and Match Day</h3>
+      <p>Same rules as the GPSL league: either club can propose a kick-off on the fixture schedule page, accept or counter, check in, and enter the result on Match Day. The only difference is recording — match video is not required. This cup runs on trust.</p>
     </div>
     <div class="cl-how-block">
       <h3>Dates</h3>
-      <p>Six matches: ${escapeHtml(from)} to ${escapeHtml(swissEnd)}. Knockout finished by ${escapeHtml(knockEnd)}.</p>
+      <p>League phase: ${escapeHtml(from)} to ${escapeHtml(swissEnd)}. Knockout finished by ${escapeHtml(knockEnd)}.</p>
     </div>
     <div class="cl-how-block">
       <h3>Knockout</h3>

@@ -1190,11 +1190,17 @@ function infoChipsHtml(items, extraClass = "") {
   return `<div class="${cls}">${chips}</div>`;
 }
 
+function isHolidayTrustCup(f = ctx?.fixture) {
+  const code = String(f?.cup_code || "").toLowerCase();
+  return code === "champions_league" || code === "europa_league";
+}
+
 function playReportPanelHtml(f) {
   const pr = ctx?.play_report;
   if (!pr || pr.available === false) return "";
   const mine = pr.my_report;
   if (!pr.can_report && !mine) return "";
+  const trustCup = isHolidayTrustCup(f);
 
   let body = "";
   if (mine?.status === "open") {
@@ -1203,10 +1209,14 @@ function playReportPanelHtml(f) {
     body = `<p class="meta">Admin upheld your no-show report.</p>`;
   } else if (pr.can_report) {
     body = `<p class="meta">Report the other club for not turning up. This works whether or not they checked in. Admin reviews it. If they missed check-in, that fine already stands and is not charged again. If they checked in, the ₿500k and season strike land only when admin upholds the report.</p>
-      <p class="meta">If the match was still played, add the video link. You can enter the result without waiting for admin. If neither club played, skip this and pick a new time.</p>
+      ${
+        trustCup
+          ? `<p class="meta">Holiday cup — match video is not required. This competition runs on trust. You can enter the result without waiting for admin. If neither club played, skip this and pick a new time.</p>`
+          : `<p class="meta">If the match was still played, add the video link. You can enter the result without waiting for admin. If neither club played, skip this and pick a new time.</p>
       <label class="already-played-video">Match video link, if you played
         <input type="url" id="playReportVideo" placeholder="https://youtube.com/… or https://mega.nz/…" />
-      </label>
+      </label>`
+      }
       <div class="actions">
         <button type="button" id="reportNoShowPlayedBtn" class="button">They did not turn up — we played</button>
         <button type="button" id="reportNoShowBtn" class="button secondary">They did not turn up</button>
@@ -1225,12 +1235,15 @@ function wirePlayReportButtons() {
   const plainBtn = document.getElementById("reportNoShowBtn");
   const send = async (matchPlayed) => {
     const videoUrl = document.getElementById("playReportVideo")?.value || "";
-    if (matchPlayed && !videoUrl.trim()) {
+    const trustCup = isHolidayTrustCup();
+    if (matchPlayed && !trustCup && !videoUrl.trim()) {
       setStatus("Add the match video link. Admin uses it as proof the match was played.", true);
       return;
     }
     const label = matchPlayed
-      ? "Report them for not turning up, and send the video?\n\nAdmin reviews it before any extra strike. You can still enter the result."
+      ? trustCup
+        ? "Report them for not turning up?\n\nHoliday cup — no match video needed. Admin reviews it before any extra strike. You can still enter the result."
+        : "Report them for not turning up, and send the video?\n\nAdmin reviews it before any extra strike. You can still enter the result."
       : "Report them for not turning up?\n\nAdmin reviews it before any extra strike. If the match was not played, pick a new time.";
     if (!confirm(label)) return;
     if (playedBtn) playedBtn.disabled = true;
@@ -1271,24 +1284,27 @@ function alreadyPlayedPanelHtml() {
       : `<span class="info-chip info-chip-wait"><b>Opponent confirmed</b> — confirm if you played too</span>`
     : "";
 
+  const trustCup = isHolidayTrustCup();
   return `
     <div class="panel already-played-bar">
       <h2>Already played?</h2>
       <div class="info-chips">
         <span class="info-chip">Played before arrangement finished</span>
         <span class="info-chip">One club files it</span>
-        <span class="info-chip">Match video required</span>
+        <span class="info-chip">${trustCup ? "No match video — trust" : "Match video required"}</span>
         <span class="info-chip">₿500k fine each</span>
         <span class="info-chip info-chip-lines"><span>1 season strike</span><span>5th adds ₿1m</span></span>
         <span class="info-chip">Match Day unlocks for result + stats</span>
         ${statusChip}
       </div>
       ${
-        ap.can_press
+        ap.can_press && !trustCup
           ? `<label class="already-played-video">Match video link
               <input type="url" id="alreadyPlayedVideo" placeholder="https://youtube.com/… or https://mega.nz/…" />
             </label>`
-          : ""
+          : trustCup && ap.can_press
+            ? `<p class="meta">Holiday cup — match video is not required. This competition runs on trust.</p>`
+            : ""
       }
       ${actions ? `<div class="actions">${actions}</div>` : ""}
     </div>`;
@@ -1298,15 +1314,18 @@ function wireAlreadyPlayedButtons() {
   const pressBtn = document.getElementById("alreadyPlayedBtn");
   if (pressBtn) {
     pressBtn.onclick = async () => {
+      const trustCup = isHolidayTrustCup();
       if (
         !confirm(
-          "File Already played?\n\nThis charges both clubs now:\n• ₿500k fine each\n• 1 season strike each\n• Match Day unlocks for the result\n\nAdmin can see the video link.\n\nContinue?"
+          trustCup
+            ? "File Already played?\n\nThis charges both clubs now:\n• ₿500k fine each\n• 1 season strike each\n• Match Day unlocks for the result\n\nHoliday cup — no match video needed.\n\nContinue?"
+            : "File Already played?\n\nThis charges both clubs now:\n• ₿500k fine each\n• 1 season strike each\n• Match Day unlocks for the result\n\nAdmin can see the video link.\n\nContinue?"
         )
       ) {
         return;
       }
       const videoUrl = document.getElementById("alreadyPlayedVideo")?.value || "";
-      if (!videoUrl.trim()) {
+      if (!trustCup && !videoUrl.trim()) {
         setStatus("Add the match video link first.", true);
         return;
       }
