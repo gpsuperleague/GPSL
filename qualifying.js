@@ -3,7 +3,7 @@ import {
   initGlobal,
   isGpslAdminUser,
   fetchIsGpslModUser,
-} from "./global.js?v=20261205-step1-bullets";
+} from "./global.js?v=20261205-at-tags";
 import { getAuthUser } from "./supabase_client.js";
 import { mountAvailabilityPanel } from "./owner_availability.js?v=20260930-world-tz";
 import {
@@ -400,7 +400,7 @@ function render(s) {
         <div class="friendly-pips">${pips}</div>
         <ul class="step-todo">
           <li>Play five friendlies in ${channelLink(s.friendly_channel, FRIENDLIES_CHANNEL_URL)}.</li>
-          <li>Both of you post the same line: <span class="code">${escapeHtml(tagShown)} 2-1 THEIRTAG</span>.</li>
+          <li>Both of you post the same line: <span class="code">@${escapeHtml(tagShown)} 2-1 @THEIRTAG</span>.</li>
           <li>Their matching post is what registers it.</li>
           <li>Friendly 5 is the one you film.</li>
         </ul>
