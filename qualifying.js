@@ -3,7 +3,7 @@ import {
   initGlobal,
   isGpslAdminUser,
   fetchIsGpslModUser,
-} from "./global.js?v=20261205-qual-journey";
+} from "./global.js?v=20261205-how-found";
 import { getAuthUser } from "./supabase_client.js";
 import { mountAvailabilityPanel } from "./owner_availability.js?v=20260930-world-tz";
 import {
@@ -320,6 +320,28 @@ function render(s) {
           <input id="tagInput" type="text" maxlength="32" value="${escapeHtml(s.owner_tag || "")}">
         </label>
         <button type="button" class="button" id="saveTagBtn">Save tag</button>
+        <div id="howFoundBlock" class="bring-in-block">
+          <p class="friendly-sub">How did you find GPSL?</p>
+          <label>Source
+            <select id="howFoundSelect">
+              <option value="">Choose…</option>
+              <option value="reddit">Reddit</option>
+              <option value="discord">Discord</option>
+              <option value="friend">Friend recommended</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+          <div id="friendPickWrap" hidden>
+            <p>If a friend recommended you, pick them here — before you take a club. After you stay a full season they get ₿10,000 owner credits.</p>
+            <label>Who recommended you?
+              <select id="bringerSelect">
+                <option value="">Loading members…</option>
+              </select>
+            </label>
+          </div>
+          <button type="button" class="button secondary" id="saveHowFoundBtn">Save</button>
+          <p id="howFoundStatus" class="friendly-sub" role="status"></p>
+        </div>
         ${
           times.length
             ? `<p class="friendly-sub">When you can play${tz ? ` · ${escapeHtml(tz)}` : ""}</p>
@@ -403,6 +425,10 @@ function render(s) {
 
   if (!staffMode) {
     document.getElementById("saveTagBtn").onclick = saveTag;
+    const howSel = document.getElementById("howFoundSelect");
+    if (howSel) howSel.onchange = onHowFoundChange;
+    const howBtn = document.getElementById("saveHowFoundBtn");
+    if (howBtn) howBtn.onclick = saveHowFound;
     const resetBtn = document.getElementById("resetAttemptBtn");
     if (resetBtn) resetBtn.onclick = resetAttempt;
     const chooseBtn = document.getElementById("chooseClubBtn");
@@ -411,6 +437,10 @@ function render(s) {
         window.location.assign(chooseBtn.getAttribute("data-href") || "waiting_list.html");
       };
     }
+    paintHowFoundBlock();
+  } else {
+    const block = document.getElementById("howFoundBlock");
+    if (block) block.hidden = true;
   }
   const youRow = document.querySelector(".wl-queue .you");
   if (youRow?.parentElement) {
@@ -590,6 +620,133 @@ async function saveTag() {
   }
   setStatus("Tag saved.", true);
   await refresh();
+}
+
+function setHowFoundStatus(msg, isError = false) {
+  const el = document.getElementById("howFoundStatus");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.style.color = isError ? "#ff9a9a" : "";
+}
+
+function onHowFoundChange() {
+  const src = document.getElementById("howFoundSelect")?.value || "";
+  const wrap = document.getElementById("friendPickWrap");
+  if (wrap) wrap.hidden = src !== "friend";
+  if (src === "friend") loadBringerOptions();
+}
+
+async function loadBringerOptions(selectedTag = "") {
+  const sel = document.getElementById("bringerSelect");
+  if (!sel) return;
+  if (sel.dataset.loaded === "1" && !selectedTag) return;
+  try {
+    const { data, error } = await supabase.rpc("owner_referral_bringer_options");
+    if (error) throw error;
+    const rows = Array.isArray(data) ? data : [];
+    sel.innerHTML =
+      `<option value="">Pick a member / owner…</option>` +
+      rows
+        .map((r) => {
+          const tag = r?.tag || r;
+          return `<option value="${escapeHtml(tag)}"${
+            selectedTag && selectedTag === tag ? " selected" : ""
+          }>${escapeHtml(tag)}</option>`;
+        })
+        .join("");
+    sel.dataset.loaded = "1";
+    if (selectedTag) sel.value = selectedTag;
+  } catch (err) {
+    sel.innerHTML = `<option value="">Could not load list</option>`;
+    setHowFoundStatus(err?.message || "Could not load members.", true);
+  }
+}
+
+async function paintHowFoundBlock() {
+  const block = document.getElementById("howFoundBlock");
+  const srcSel = document.getElementById("howFoundSelect");
+  const btn = document.getElementById("saveHowFoundBtn");
+  if (!block || !srcSel) return;
+  try {
+    const { data, error } = await supabase.rpc("owner_how_found_get");
+    if (error) throw error;
+    if (!data?.ok) return;
+    const src = data.how_found || "";
+    srcSel.value = src;
+    const nom = data.nomination || {};
+    const friendTag = nom.named ? nom.brought_by_tag || "" : "";
+    onHowFoundChange();
+    if (src === "friend" || friendTag) {
+      await loadBringerOptions(friendTag);
+      const wrap = document.getElementById("friendPickWrap");
+      if (wrap) wrap.hidden = false;
+      if (srcSel && !srcSel.value) srcSel.value = "friend";
+    }
+    if (!data.can_edit) {
+      srcSel.disabled = true;
+      const bringer = document.getElementById("bringerSelect");
+      if (bringer) bringer.disabled = true;
+      if (btn) btn.hidden = true;
+      setHowFoundStatus(
+        friendTag
+          ? `Saved · friend recommended by ${friendTag}. Locked after taking a club.`
+          : src
+            ? `Saved · ${src}. Locked after taking a club.`
+            : "Locked after taking a club."
+      );
+      return;
+    }
+    if (nom.named) {
+      setHowFoundStatus(
+        `Saved · friend recommended by ${nom.brought_by_tag || "them"}.`
+      );
+    } else if (src) {
+      setHowFoundStatus(`Saved · ${src}.`);
+    }
+  } catch (err) {
+    setHowFoundStatus(err?.message || "Could not load.", true);
+  }
+}
+
+async function saveHowFound() {
+  const src = document.getElementById("howFoundSelect")?.value || "";
+  if (!src) {
+    setHowFoundStatus("Pick how you found GPSL.", true);
+    return;
+  }
+  const friendTag =
+    src === "friend"
+      ? document.getElementById("bringerSelect")?.value?.trim() || ""
+      : "";
+  if (src === "friend" && !friendTag) {
+    setHowFoundStatus("Pick who recommended you.", true);
+    return;
+  }
+  const btn = document.getElementById("saveHowFoundBtn");
+  if (btn) btn.disabled = true;
+  setHowFoundStatus("Saving…");
+  try {
+    const { data, error } = await supabase.rpc("owner_how_found_set", {
+      p_source: src,
+      p_brought_by_tag: friendTag || null,
+    });
+    if (error) throw error;
+    const nom = data?.nomination;
+    if (src === "friend" && nom?.brought_by_tag) {
+      setHowFoundStatus(
+        `Saved — ${nom.brought_by_tag} will get ₿${Number(
+          data?.reward || 10000
+        ).toLocaleString("en-GB")} after you take a club and stay a full season.`
+      );
+    } else {
+      setHowFoundStatus("Saved.");
+    }
+    await paintHowFoundBlock();
+  } catch (err) {
+    setHowFoundStatus(err?.message || "Could not save.", true);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 async function mountAvailability() {

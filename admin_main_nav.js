@@ -594,7 +594,7 @@ export const ADMIN_MAIN_NAV = [
           "admin_owner_referrals.html",
           null,
           null,
-          "Track owner referrals. Settle a finished season to pay ₿10,000 owner credits when the recruit stayed a full season."
+          "Incoming owners name who brought them in on Qualifying. Settle a finished season to pay ₿10,000 owner credits when they stayed a full season."
         ),
       ]),
       group("Finances", [

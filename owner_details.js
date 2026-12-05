@@ -834,7 +834,7 @@ function renderBringInList(rows, reward) {
   if (!list) return;
   if (!rows?.length) {
     list.innerHTML =
-      '<p class="holiday-empty">Nobody named yet. Enter their Discord tag when they join.</p>';
+      '<p class="holiday-empty">Nobody has named you yet. They pick you on Qualifying → Who you are.</p>';
     return;
   }
   list.innerHTML = rows
@@ -889,9 +889,9 @@ async function refreshBringInSection() {
   const open = rows.filter((r) => r.status !== "paid" && r.status !== "left_early").length;
   if (summary) {
     if (!rows.length) {
-      summary.textContent = `Bring someone in — ${formatBringInMoney(reward)} after a full season.`;
+      summary.textContent = `They name you on Qualifying — ${formatBringInMoney(reward)} after a full season.`;
     } else {
-      summary.textContent = `${rows.length} named · ${open} in progress · ${paid} paid (${formatBringInMoney(reward)} each).`;
+      summary.textContent = `${rows.length} named you · ${open} in progress · ${paid} paid (${formatBringInMoney(reward)} each).`;
     }
   }
   renderBringInList(rows, reward);
@@ -905,33 +905,6 @@ function wireBringIn() {
     const show = panel.hidden;
     panel.hidden = !show;
     btn.setAttribute("aria-expanded", show ? "true" : "false");
-    if (show) document.getElementById("bringInTagInput")?.focus();
-  });
-
-  document.getElementById("bringInNominateBtn")?.addEventListener("click", async () => {
-    const input = document.getElementById("bringInTagInput");
-    const tag = (input?.value || "").trim();
-    if (!tag) {
-      setBringInHint("Enter the new owner’s Discord tag.", true);
-      return;
-    }
-    const nominateBtn = document.getElementById("bringInNominateBtn");
-    if (nominateBtn) nominateBtn.disabled = true;
-    setBringInHint("Saving…");
-    try {
-      const { data, error } = await supabase.rpc("owner_referral_nominate", {
-        p_new_owner_tag: tag,
-      });
-      if (error) throw error;
-      if (input) input.value = "";
-      const named = data?.new_owner_tag || tag;
-      setBringInHint(`Named ${named}. Reward ${formatBringInMoney(data?.reward)} after a full season.`);
-      await refreshBringInSection();
-    } catch (err) {
-      setBringInHint(err?.message || "Could not name that owner.", true);
-    } finally {
-      if (nominateBtn) nominateBtn.disabled = false;
-    }
   });
 }
 

@@ -3,7 +3,7 @@ import {
   primeAdminPageChrome,
   setStatus as setStatusEl,
   supabase,
-} from "./admin_common.js?v=20261205-bring-in";
+} from "./admin_common.js?v=20261205-bring-in-flip";
 
 primeAdminPageChrome();
 

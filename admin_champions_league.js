@@ -1,4 +1,4 @@
-import { initAdminPage, primeAdminPageChrome, supabase, whenDomReady } from "./admin_common.js?v=20261204-champions-league";
+import { initAdminPage, primeAdminPageChrome, supabase, whenDomReady } from "./admin_common.js?v=20261205-how-found";
 
 primeAdminPageChrome();
 
@@ -32,10 +32,21 @@ function render() {
   const drawn = board?.status === "drawn" || board?.status === "complete";
   const apps = board?.applications || [];
   const pending = apps.filter((row) => row.status === "pending").length;
+  const closeAt = board?.entry_closes_at
+    ? new Date(board.entry_closes_at).toLocaleString("en-GB", {
+        timeZone: "Europe/London",
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "Wed 16 Dec, 19:00";
   document.getElementById("summary").textContent =
     `${board?.joined || 0} of ${board?.entry_cap || 0} clubs chosen. ` +
     `${pending} pending application${pending === 1 ? "" : "s"}. ` +
-    `Applications are ${board?.entry_open ? "open" : "closed"}. ` +
+    `Applications are ${board?.entry_open ? "open" : "closed"} ` +
+    `(cutoff ${closeAt} UK). ` +
     `Status: ${board?.status || "setup"}.`;
   document.getElementById("draw").disabled = drawn;
   document.getElementById("openEntry").disabled = drawn;

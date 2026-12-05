@@ -126,7 +126,10 @@ function renderField() {
   const host = document.getElementById("field");
   const count = rows.length;
   if (!rows.length) {
-    host.innerHTML = `<p class="cl-note">${board.joined || 0} of ${board.entry_cap} authentic clubs chosen. Applications ${board.entry_open ? "are open" : "are closed"}.</p>
+    const closeNote = board.entry_closes_at
+      ? ` Applications close ${ukWhen(board.entry_closes_at)} UK.`
+      : "";
+    host.innerHTML = `<p class="cl-note">${board.joined || 0} of ${board.entry_cap} authentic clubs chosen. Applications ${board.entry_open ? "are open" : "are closed"}.${closeNote}</p>
       <div class="cl-example">${exampleBadge()}<table class="cl-table"><thead><tr><th>Seed</th><th>Pot</th><th>Club</th><th>Player</th></tr></thead><tbody>
       ${["Liverpool", "Arsenal", "Real Madrid", "Dortmund", "PSG", "Ajax", "Inter", "Benfica"].map((name, i) => `<tr><td data-label="Seed">${i + 1}</td><td data-label="Pot">${i < 4 ? "1" : "2"}</td><td data-label="Club">${name}</td><td data-label="Player">Owner tag</td></tr>`).join("")}
       </tbody></table></div>`;
@@ -178,7 +181,7 @@ function renderHow() {
   host.innerHTML = `
     <div class="cl-how-block">
       <h3>Entry</h3>
-      <p>Separate from GPSL clubs. Apply, get approved, then pick an authentic eFootball club. First approved, first pick. Field size is even, up to ${escapeHtml(board.entry_cap)}.</p>
+      <p>Separate from GPSL clubs. Apply, get approved, then pick an authentic eFootball club. First approved, first pick. Field size is even, up to ${escapeHtml(board.entry_cap)}. Applications close <b>${escapeHtml(board.entry_closes_at ? ukWhen(board.entry_closes_at) : "Wed 16 Dec, 19:00")} UK</b>. Draw is after that on 16 Dec, in time for fixtures from 17 Dec.</p>
     </div>
     <div class="cl-how-block">
       <h3>Format</h3>
@@ -190,7 +193,7 @@ function renderHow() {
     </div>
     <div class="cl-how-block">
       <h3>Dates</h3>
-      <p>League phase: ${escapeHtml(from)} to ${escapeHtml(swissEnd)}. Knockout finished by ${escapeHtml(knockEnd)}.</p>
+      <p>Entry closes 16 Dec, 19:00 UK. Draw after that on the 16th. League phase: ${escapeHtml(from)} to ${escapeHtml(swissEnd)}. Knockout finished by ${escapeHtml(knockEnd)}.</p>
     </div>
     <div class="cl-how-block">
       <h3>Knockout</h3>
@@ -248,7 +251,13 @@ function renderActions() {
   else if (app?.status === "approved") setStatus("Approved. Choose your authentic club.");
   else if (app?.status === "pending") setStatus("Application pending approval.");
   else if (app?.status === "rejected") setStatus("Application was not approved.");
-  else if (!board.entry_open && board.status !== "drawn") setStatus("Applications are closed.");
+  else if (!board.entry_open && board.status !== "drawn") {
+    setStatus(
+      board.entry_closes_at && new Date(board.entry_closes_at) <= new Date()
+        ? `Applications closed at ${ukWhen(board.entry_closes_at)} UK.`
+        : "Applications are closed."
+    );
+  }
   else setStatus("");
 }
 
