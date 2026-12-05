@@ -1,0 +1,109 @@
+<script>window.CURRENT_PAGE = "champions_league_draw";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Winter Champions League draw — GPSL</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="champions_league_draw.css?v=20261205-cl-ceremony">
+  <style>html,body{margin:0;background:#0a0c0a;color:#ddd}</style>
+</head>
+<body class="cl-draw-page">
+  <div id="nav"></div>
+  <div class="cl-draw-wrap">
+    <h1>Winter Champions League draw</h1>
+    <p class="cl-draw-meta" id="drawMeta">
+      Separate from GPSL cups. Glass pots, league seeds, then the fixtures. Test mode writes nothing.
+    </p>
+
+    <div class="cl-draw-controls">
+      <label>
+        Mode
+        <select id="modeSelect">
+          <option value="test">Test — current field</option>
+          <option value="sim4">Test — simulate 4</option>
+          <option value="sim6">Test — simulate 6</option>
+          <option value="sim8">Test — simulate 8</option>
+          <option value="sim10">Test — simulate 10</option>
+          <option value="sim12">Test — simulate 12</option>
+          <option value="sim16">Test — simulate 16</option>
+          <option value="commit">Live field — then confirm save</option>
+        </select>
+      </label>
+      <div class="cl-draw-speed" id="speedBar" title="Animation speed">
+        <span style="font-size:12px;color:#888;margin-right:4px;">Speed</span>
+        <button type="button" data-speed="4">¼×</button>
+        <button type="button" data-speed="2">½×</button>
+        <button type="button" data-speed="1" class="active">1×</button>
+        <button type="button" data-speed="0.35">3×</button>
+        <button type="button" data-speed="0.08">Fast</button>
+      </div>
+      <button type="button" class="button" id="startBtn">Start ceremony</button>
+      <button type="button" class="button secondary" id="commitBtn" hidden>Confirm &amp; save fixtures</button>
+      <a class="button secondary" href="admin_champions_league.html">Back to admin</a>
+      <a class="button secondary" href="champions_league.html">Cup page</a>
+    </div>
+    <div id="drawStatus" class="cl-draw-status"></div>
+
+    <div class="cl-draw-layout">
+      <div class="cl-draw-stage">
+        <div class="cl-draw-pots" id="potsRow">
+          <div class="cl-draw-pot" id="pot1Wrap" hidden>
+            <div class="cl-draw-pot-label">Pot 1 · top seeds</div>
+            <div class="cl-draw-glass" id="bowl1">
+              <div class="cl-draw-glass-rim"></div>
+              <div class="cl-draw-glass-highlight"></div>
+              <div class="cl-draw-glass-body">
+                <div class="cl-draw-ball-pit" id="ballPit1"></div>
+              </div>
+              <div class="cl-draw-bowl-exit"></div>
+              <div class="cl-draw-glass-foot"></div>
+              <div class="cl-draw-glass-base"></div>
+            </div>
+          </div>
+          <div class="cl-draw-pot" id="pot2Wrap" hidden>
+            <div class="cl-draw-pot-label">Pot 2 · bottom seeds</div>
+            <div class="cl-draw-glass" id="bowl2">
+              <div class="cl-draw-glass-rim"></div>
+              <div class="cl-draw-glass-highlight"></div>
+              <div class="cl-draw-glass-body">
+                <div class="cl-draw-ball-pit" id="ballPit2"></div>
+              </div>
+              <div class="cl-draw-bowl-exit"></div>
+              <div class="cl-draw-glass-foot"></div>
+              <div class="cl-draw-glass-base"></div>
+            </div>
+          </div>
+          <div class="cl-draw-pot" id="potSingleWrap" hidden>
+            <div class="cl-draw-pot-label">Draw bowl</div>
+            <div class="cl-draw-glass" id="bowlSingle">
+              <div class="cl-draw-glass-rim"></div>
+              <div class="cl-draw-glass-highlight"></div>
+              <div class="cl-draw-glass-body">
+                <div class="cl-draw-ball-pit" id="ballPitSingle"></div>
+              </div>
+              <div class="cl-draw-bowl-exit"></div>
+              <div class="cl-draw-glass-foot"></div>
+              <div class="cl-draw-glass-base"></div>
+            </div>
+          </div>
+        </div>
+        <div class="cl-draw-announce" id="announce">
+          <div class="phase" id="announcePhase">Ready</div>
+          <div class="headline" id="announceHeadline">Choose a mode and start the ceremony</div>
+          <div class="sub" id="announceSub">Not the GPSL cup draw — winter authentic clubs only.</div>
+        </div>
+      </div>
+
+      <div class="cl-draw-panel">
+        <h2>Draw board</h2>
+        <div id="seedList"></div>
+        <div id="resultsList"></div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="champions_league_draw.js?v=20261205-cl-ceremony"></script>
+</body>
+</html>

@@ -45,28 +45,32 @@
         <button type="button" id="openEntry" class="primary">Open applications</button>
         <button type="button" id="closeEntry">Close applications</button>
         <button type="button" id="invite">Send invites</button>
-        <button type="button" id="draw" class="primary">Draw league phase</button>
+        <button type="button" id="draw" class="primary">Draw ceremony (live)</button>
       </div>
       <div class="cl-row" style="margin-top:8px">
-        <label for="testDrawSize">Test draw</label>
+        <label for="testDrawSize">Draw ceremony</label>
         <select id="testDrawSize">
-          <option value="">Current field</option>
-          <option value="4">Simulate 4</option>
-          <option value="6">Simulate 6</option>
-          <option value="8">Simulate 8</option>
-          <option value="10">Simulate 10</option>
-          <option value="12">Simulate 12</option>
-          <option value="16">Simulate 16</option>
+          <option value="">Test · current field</option>
+          <option value="4">Test · simulate 4</option>
+          <option value="6">Test · simulate 6</option>
+          <option value="8">Test · simulate 8</option>
+          <option value="10">Test · simulate 10</option>
+          <option value="12">Test · simulate 12</option>
+          <option value="16">Test · simulate 16</option>
+          <option value="commit">Live field · ceremony then save</option>
         </select>
-        <button type="button" id="testDraw">Run test draw</button>
+        <button type="button" id="testDraw">Open glass-pot ceremony</button>
       </div>
       <p id="summary" class="cl-lead"></p>
       <ul id="applications" class="cl-list"></ul>
     </section>
     <section class="cl-panel">
-      <h2>Test draw preview</h2>
-      <p class="cl-lead">Does not write fixtures and does not mark the cup drawn. Real arranging matches the GPSL league: either side proposes on the schedule page inside the December league-phase window (17–26 Dec UK), then Match Day as usual. Match video is not required — trust only.</p>
-      <div id="testDrawOut" class="cl-lead">No test draw yet.</div>
+      <h2>Draw ceremony</h2>
+      <p class="cl-lead">
+        Separate from the GPSL cup bowl page. Winter cup only: glass pots, seeds in Pot 1 / Pot 2, then fixtures drawn out.
+        Test modes write nothing. Live field runs the ceremony then you confirm to save.
+        Arranging matches the GPSL league; match video is not required for <b>this winter cup only</b>.
+      </p>
     </section>
     <section class="cl-panel">
       <h2>Clubs in the field</h2>
@@ -103,6 +107,6 @@
     </section>
     <p class="cl-lead"><a href="champions_league.html">Open the Champions League page</a></p>
   </main>
-  <script type="module" src="admin_champions_league.js?v=20261205-cl-trust"></script>
+  <script type="module" src="admin_champions_league.js?v=20261205-cl-ceremony"></script>
 </body>
 </html>

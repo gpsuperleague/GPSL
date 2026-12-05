@@ -159,95 +159,22 @@ document.getElementById("invite").addEventListener("click", () => {
   run("champions_league_admin_invite", {}, "Invites sent.");
 });
 document.getElementById("draw").addEventListener("click", () => {
-  if (
-    !window.confirm(
-      "Draw the league-phase fixtures now? Seeds use current Super League and Championship form. With 8+ clubs the field splits into two pots."
-    )
-  ) {
-    return;
-  }
-  run("champions_league_admin_draw", {}, "League-phase fixtures drawn.");
+  window.location.assign("champions_league_draw.html?commit=1&autostart=1");
 });
 
-function ruleLabel(rule) {
-  return (
-    {
-      home_and_away_all: "4 clubs — home and away vs everyone",
-      single_round_robin: "Under 8 — single round-robin",
-      pots_3_and_3: "Pots — 3 from own pot, 3 from the other",
-      pots_2_and_4: "Pots — 2 from own pot, 4 from the other",
-    }[rule] || rule || "—"
-  );
-}
-
-function renderTestDraw(data) {
-  const host = document.getElementById("testDrawOut");
-  if (!host) return;
-  if (!data?.ok) {
-    host.textContent = "No test draw yet.";
-    return;
-  }
-  const seeds = Array.isArray(data.seeds) ? data.seeds : [];
-  const fixtures = Array.isArray(data.fixtures) ? data.fixtures : [];
-  host.innerHTML = `
-    <p><b>${data.simulate ? "Simulated" : "Current field"}</b> · ${escapeHtml(
-      String(data.clubs)
-    )} clubs · ${escapeHtml(String(data.games_each))} games each · ${escapeHtml(
-      String(data.matches)
-    )} fixtures · ${escapeHtml(ruleLabel(data.rule))}</p>
-    <p>${escapeHtml(data.note || "Test only.")}</p>
-    <h3 style="color:#e8eef8;font-size:14px;margin:12px 0 6px">Seeds</h3>
-    <table class="cl-test-table"><thead><tr><th>Seed</th><th>Pot</th><th>Club</th><th>Owner</th><th>GPSL</th></tr></thead>
-    <tbody>${seeds
-      .map(
-        (row) => `<tr>
-        <td>${escapeHtml(row.seed)}</td>
-        <td>${escapeHtml(row.pot ?? "—")}</td>
-        <td>${escapeHtml(row.name || row.club)}</td>
-        <td>${escapeHtml(row.owner_tag || "—")}</td>
-        <td>${escapeHtml(
-          row.division
-            ? `${row.division} ${row.place ?? ""}${row.pts != null ? ` · ${row.pts} pts` : ""}`
-            : row.place != null
-              ? `place ${row.place}`
-              : "—"
-        )}</td>
-      </tr>`
-      )
-      .join("")}</tbody></table>
-    <h3 style="color:#e8eef8;font-size:14px;margin:12px 0 6px">Fixtures</h3>
-    <table class="cl-test-table"><thead><tr><th>R</th><th>M</th><th>Home</th><th>Away</th></tr></thead>
-    <tbody>${fixtures
-      .map(
-        (row) => `<tr>
-        <td>${escapeHtml(row.round)}</td>
-        <td>${escapeHtml(row.match)}</td>
-        <td>${escapeHtml(row.home_name || row.home)}</td>
-        <td>${escapeHtml(row.away_name || row.away)}</td>
-      </tr>`
-      )
-      .join("")}</tbody></table>`;
-}
-
-async function runTestDraw() {
-  const sizeRaw = document.getElementById("testDrawSize")?.value || "";
-  const args = sizeRaw ? { p_simulate_count: Number(sizeRaw) } : {};
-  setStatus(sizeRaw ? `Simulating ${sizeRaw}…` : "Testing current field…");
-  const { data, error } = await supabase.rpc("champions_league_admin_test_draw", args);
-  if (error) {
-    setStatus(error.message || "Test draw failed.", false);
-    return;
-  }
-  renderTestDraw(data);
-  setStatus(
-    data?.simulate
-      ? `Test draw ready — simulated ${data.clubs} clubs.`
-      : `Test draw ready — current field (${data?.clubs || 0} clubs).`
-  );
-}
-
 document.getElementById("testDraw").addEventListener("click", () => {
-  runTestDraw();
+  const sizeRaw = document.getElementById("testDrawSize")?.value || "";
+  if (sizeRaw === "commit") {
+    window.location.assign("champions_league_draw.html?commit=1&autostart=1");
+    return;
+  }
+  if (sizeRaw) {
+    window.location.assign(
+      `champions_league_draw.html?test=1&size=${encodeURIComponent(sizeRaw)}&autostart=1`
+    );
+    return;
+  }
+  window.location.assign("champions_league_draw.html?test=1&autostart=1");
 });
 
 async function uploadMusic() {

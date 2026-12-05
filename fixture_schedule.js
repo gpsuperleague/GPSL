@@ -1211,7 +1211,7 @@ function playReportPanelHtml(f) {
     body = `<p class="meta">Report the other club for not turning up. This works whether or not they checked in. Admin reviews it. If they missed check-in, that fine already stands and is not charged again. If they checked in, the ₿500k and season strike land only when admin upholds the report.</p>
       ${
         trustCup
-          ? `<p class="meta">Holiday cup — match video is not required. This competition runs on trust. You can enter the result without waiting for admin. If neither club played, skip this and pick a new time.</p>`
+          ? `<p class="meta">Winter Champions League / Europa only — match video is not required (trust). GPSL league and other cups still need a recording. You can enter the result without waiting for admin. If neither club played, skip this and pick a new time.</p>`
           : `<p class="meta">If the match was still played, add the video link. You can enter the result without waiting for admin. If neither club played, skip this and pick a new time.</p>
       <label class="already-played-video">Match video link, if you played
         <input type="url" id="playReportVideo" placeholder="https://youtube.com/… or https://mega.nz/…" />
@@ -1242,7 +1242,7 @@ function wirePlayReportButtons() {
     }
     const label = matchPlayed
       ? trustCup
-        ? "Report them for not turning up?\n\nHoliday cup — no match video needed. Admin reviews it before any extra strike. You can still enter the result."
+        ? "Report them for not turning up?\n\nWinter cup only — no match video needed. Admin reviews it before any extra strike. You can still enter the result."
         : "Report them for not turning up, and send the video?\n\nAdmin reviews it before any extra strike. You can still enter the result."
       : "Report them for not turning up?\n\nAdmin reviews it before any extra strike. If the match was not played, pick a new time.";
     if (!confirm(label)) return;
@@ -1291,7 +1291,7 @@ function alreadyPlayedPanelHtml() {
       <div class="info-chips">
         <span class="info-chip">Played before arrangement finished</span>
         <span class="info-chip">One club files it</span>
-        <span class="info-chip">${trustCup ? "No match video — trust" : "Match video required"}</span>
+        <span class="info-chip">${trustCup ? "Winter cup — no video (trust)" : "Match video required"}</span>
         <span class="info-chip">₿500k fine each</span>
         <span class="info-chip info-chip-lines"><span>1 season strike</span><span>5th adds ₿1m</span></span>
         <span class="info-chip">Match Day unlocks for result + stats</span>
@@ -1303,7 +1303,7 @@ function alreadyPlayedPanelHtml() {
               <input type="url" id="alreadyPlayedVideo" placeholder="https://youtube.com/… or https://mega.nz/…" />
             </label>`
           : trustCup && ap.can_press
-            ? `<p class="meta">Holiday cup — match video is not required. This competition runs on trust.</p>`
+            ? `<p class="meta">Winter Champions League / Europa only — match video is not required (trust). Not GPSL league or other cups.</p>`
             : ""
       }
       ${actions ? `<div class="actions">${actions}</div>` : ""}
@@ -1318,7 +1318,7 @@ function wireAlreadyPlayedButtons() {
       if (
         !confirm(
           trustCup
-            ? "File Already played?\n\nThis charges both clubs now:\n• ₿500k fine each\n• 1 season strike each\n• Match Day unlocks for the result\n\nHoliday cup — no match video needed.\n\nContinue?"
+            ? "File Already played?\n\nThis charges both clubs now:\n• ₿500k fine each\n• 1 season strike each\n• Match Day unlocks for the result\n\nWinter cup only — no match video needed.\n\nContinue?"
             : "File Already played?\n\nThis charges both clubs now:\n• ₿500k fine each\n• 1 season strike each\n• Match Day unlocks for the result\n\nAdmin can see the video link.\n\nContinue?"
         )
       ) {

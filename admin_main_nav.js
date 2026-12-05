@@ -221,7 +221,7 @@ export const ADMIN_MAIN_NAV = [
         "Champions League",
         "admin_champions_league.html",
         null,
-        "December break cup. Open entry, invite owners, and draw from league-seeded pots."
+        "December break cup. Open entry, invite owners, and run the glass-pot draw ceremony (separate from GPSL cups)."
       ),
     ],
   },

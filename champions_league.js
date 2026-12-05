@@ -186,7 +186,7 @@ function renderHow() {
     </div>
     <div class="cl-how-block">
       <h3>Arranging and Match Day</h3>
-      <p>Same rules as the GPSL league: either club can propose a kick-off on the fixture schedule page, accept or counter, check in, and enter the result on Match Day. The only difference is recording — match video is not required. This cup runs on trust.</p>
+      <p>Same arranging and Match Day rules as the GPSL league: either club can propose a kick-off on the fixture schedule page, accept or counter, check in, and enter the result. For <b>this winter cup only</b>, match video is not required — it runs on trust. GPSL league and the other cups still need recordings as usual.</p>
     </div>
     <div class="cl-how-block">
       <h3>Dates</h3>
