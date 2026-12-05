@@ -465,8 +465,8 @@ export function fixtureExpiryWarnings(fixture, nowMs = Date.now()) {
     if (unlockMs - nowMs <= WARN_48H) {
       operational = {
         kind: "propose",
-        text: `No kick-off proposed. None by ${whenUnlock} is a strike: ₿500,000.`,
-        title: "Home has not proposed. No proposal when this month opens is a strike: ₿500,000. Each later lock with still no proposal is another strike.",
+        text: `No kick-off proposed. Either club can propose. None by the play-month lock is a ₿500k strike on both clubs.`,
+        title: "Either club can propose. No proposal by the end of the play month is a ₿500k strike on both clubs. Each later lock with still no proposal is another.",
       };
     }
   }

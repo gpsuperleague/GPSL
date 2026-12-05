@@ -228,7 +228,7 @@ export const SECTION_MATCH_SCHEDULING = {
       type: "ul",
       items: [
         `<b>1.</b> Set your weekly availability on <a href="owner_details.html">Owner Details</a> (and keep GPSL match system ON unless you want the manual lane).`,
-        `<b>2.</b> <b>League:</b> home proposes first, in the month before the match. After that month locks, away can open it if nothing is waiting on a reply. <b>Cups:</b> either club can propose from when the round month opens. The other club accepts or counters. If nobody proposes, the strike stays on the home club.`,
+        `<b>2.</b> Either club can propose a kick-off. The other club accepts or counters. If nobody has proposed by the end of the play month (cups: end of the play window), both clubs take a no-proposal strike.`,
         `<b>3.</b> Save your Match Day squad, then both <b>check in</b> (10 minutes before to 10 minutes after kick-off) and enter the result on Match Day.`,
         `<b>4.</b> If the month ends and the game still isn’t played, it becomes <b>catch-up</b> — you can still play it later. It is <b>not</b> an automatic 3–0 (unless there was a recorded no-show).`,
       ],
@@ -275,8 +275,8 @@ export const SECTION_MATCH_SCHEDULING = {
     {
       type: "ul",
       items: [
-        `<b>Home proposes first</b>, in the month before the match — pick a kick-off from times free for <b>both</b> clubs (each owner’s local availability, matched as world time).`,
-        `<b>Cups:</b> either club can propose the kick-off from when the round month opens. If nobody has proposed when that month locks, the strike is on the home club, and each later lock is another until someone proposes. A proposal from either club stops further no-proposal strikes.`,
+        `<b>Either club can propose</b> — pick a kick-off from times free for <b>both</b> clubs (each owner’s local availability, matched as world time).`,
+        `If nobody has proposed by the end of the play month (cups: end of the play window), both clubs take a no-proposal strike, and each later lock is another until someone proposes. A proposal from either club stops further no-proposal strikes.`,
         `Away gets an <a href="inbox.html">Inbox</a> message — <b>Accept</b> or <b>counter</b> with their own slot.`,
         `You can’t double-book a 30-minute slot already agreed or pending for either club.`,
         `You can agree on <b>Discord</b> anytime — then use <b>We agreed on Discord — lock this kick-off</b> on the schedule page so both clubs confirm (reply clocks keep running until locked).`,
@@ -310,7 +310,7 @@ export const SECTION_MATCH_SCHEDULING = {
       type: "ul",
       items: [
         `<b>Home should propose in the month before</b> the fixture’s play month (e.g. September fixture → propose before August locks). You may propose as early as you like once fixtures exist.`,
-        `<b>No home proposal</b> by a lock → one <b>strike</b> (<b>₿500k</b>), repeating each later lock until someone proposes. League: that starts at the lock before the play month. Cups: the tie is drawn when the round month opens, so either club can propose from then. The first strike, if nobody has proposed, is that month’s lock and it stays on the home club. Three strikes on that fixture forfeits it and adds <b>₿1m</b>. A proposal from either club stops the sequence. Suppressed while home is on a booked holiday.`,
+        `<b>No proposal</b> by a lock → both clubs take one <b>strike</b> (<b>₿500k</b> each), repeating each later lock until someone proposes. League: first at the end of the play month. Cups: end of the play window. Three strikes on that fixture forfeits it and adds <b>₿1m</b>. A proposal from either club stops the sequence. Suppressed while a club is on a booked holiday.`,
         `<b>Cups</b> are arranged in the round month. The following month is still there to play the tie (May cups: no extra month). A new owner does not add a month beyond that. A holiday that runs past that deadline keeps the tie open through the GPSL month they return into. A vacant club is still a walkover when the round month locks. An overdue cup, one whose round month has already locked, is arranged and played before other fixtures.`,
         `<b>Reply</b> — 48 hours, league and cup, and that clock can cross a month lock. Missing it is a <b>strike</b> (<b>₿500k</b>). Still silent at the next lock is another strike. The proposal stays open.`,
         `<b>League play window</b>: scheduled month <b>+ 2</b> (August → end of October). <b>Cups</b>: scheduled month <b>+ 1</b> (May cups: no extra month).`,
@@ -345,7 +345,7 @@ export const SECTION_MATCH_SCHEDULING = {
     {
       type: "ul",
       items: [
-        `<b>₿500k</b> — each strike. One strike per lock while nobody has proposed, until someone does. It is charged to the home club. League starts at the lock before the play month; after that lock, away can open the match. Cups start at the round-month lock; either club can propose from when that month opens.`,
+        `<b>₿500k</b> — each strike. One strike per club per lock while nobody has proposed, until someone does. League: end of the play month. Cups: end of the play window. Either club can propose at any time.`,
         `<b>₿1m + forfeit</b> — 3 strikes on the same fixture.`,
         `<b>₿1m</b> — every 5th season strike (5, 10, 15…), on top of that strike’s ₿500k.`,
         `<b>Reply strike</b> — league and cup: missing the 48-hour reply is ₿500k and a strike. Still silent at the next lock is another.`,

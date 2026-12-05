@@ -29,7 +29,7 @@ export const SECTION_DISCIPLINE = {
       type: "ul",
       items: [
         `<b>GPSL month</b> — Thursday <b>19:00 UK</b> → next Thursday 19:00 UK. Month lock is when many automatic fines and window checks run.`,
-        `<b>Home propose</b> — arrange a kick-off <b>before the prior month locks</b> (e.g. September game → propose before August ends). Last <b>48 hours</b> before the play month opens = late band.`,
+        `<b>Propose</b> — either club can propose a kick-off. If nobody has by the end of the play month (cups: end of the play window), both clubs take a no-proposal strike.`,
         `<b>Reply / counter</b> — <b>48 hours</b>. That clock can cross a GPSL month. A missed league reply is a strike (<b>₿500k</b>).`,
         `<b>Check-in</b> — from <b>10 minutes before</b> agreed kick-off until <b>10 minutes after</b>.`,
         `<b>Match video</b> — post your YouTube link after the match; missing-video money fine + points ladder start after <b>the month you played in locks + grace</b> (default <b>72 hours</b>). Catch-up / holiday-delayed games use that later month, not the original fixture month.`,
@@ -50,7 +50,7 @@ export const SECTION_DISCIPLINE = {
     {
       type: "ul",
       items: [
-        `<b>₿500k strike</b> — nobody has proposed by a month lock (repeats each later lock until someone proposes). The strike stays on the home club. League: the lock before the play month; after that lock, away can open the match. Cups: the round-month lock; either club can propose from when that month opens. <b>3</b> strikes on that fixture → <b>₿1m</b> and the match is forfeited. A proposal from either club stops further no-proposal strikes. Suppressed while home is on a booked holiday.`,
+        `<b>₿500k strike</b> — nobody has proposed by a play lock (repeats each later lock until someone proposes). Both clubs are charged. League: end of the play month. Cups: end of the play window. Either club can propose at any time. <b>3</b> strikes on that fixture → <b>₿1m</b> and the match is forfeited. A proposal from either club stops further no-proposal strikes. Suppressed while a club is on a booked holiday.`,
         `<b>₿500k strike</b> — missed reply, league and cup. 48 hours, and that clock can cross a month lock. Still silent at the next lock is another strike. The proposal stays open.`,
         `<b>₿2.5m + 3–0</b> — one-sided no-show recorded, match still unfinished at month lock.`,
         `<b>₿3m + 3–0</b> — emergency drop (&lt;24h before KO) with no season allowance left (2 per season).`,
