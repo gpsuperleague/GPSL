@@ -1,2 +1,2 @@
 /** Bump when shipping cache-sensitive global/nav assets. */
-export const APP_VERSION = "20261205-video-post";
+export const APP_VERSION = "20261205-rec-check";

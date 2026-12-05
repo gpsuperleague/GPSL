@@ -3,7 +3,7 @@ import {
   initGlobal,
   isGpslAdminUser,
   fetchIsGpslModUser,
-} from "./global.js?v=20261205-video-post";
+} from "./global.js?v=20261205-rec-check";
 import { getAuthUser } from "./supabase_client.js";
 import { mountAvailabilityPanel } from "./owner_availability.js?v=20260930-world-tz";
 import {
@@ -447,12 +447,15 @@ function render(s) {
       <div class="step-body">
         ${recordCallout}
         ${videoDeadline}
-        <ul class="step-todo">
-          <li>10-minute match, injuries off.</li>
-          <li>Film friendly 5 from settings through to the ratings.</li>
-          <li>Staff tick these on the open recording:</li>
-        </ul>
-        <ul class="req">${recordingItems}</ul>
+        <div class="bring-in-block">
+          <p class="friendly-sub"><b>Recording checklist</b></p>
+          <ul class="step-todo">
+            <li>10-minute match, injuries off.</li>
+            <li>Film friendly 5 from settings through to the ratings.</li>
+            <li>Staff tick these on the open recording:</li>
+          </ul>
+          <ul class="req">${recordingItems}</ul>
+        </div>
         ${videoBlock}
       </div>
     </section>
