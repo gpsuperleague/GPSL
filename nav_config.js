@@ -1,6 +1,6 @@
 /** GPSL top navigation — single source of links (pages unchanged). */
 
-import { APP_VERSION } from "./app_version.js?v=20261204-cl-member";
+import { APP_VERSION } from "./app_version.js?v=20261205-qual-journey";
 
 /** Bumped when admin nav structure changes — keeps dynamic import cache fresh. */
 export const NAV_CONFIG_VERSION = APP_VERSION;
