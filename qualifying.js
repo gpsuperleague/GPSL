@@ -3,7 +3,7 @@ import {
   initGlobal,
   isGpslAdminUser,
   fetchIsGpslModUser,
-} from "./global.js?v=20261205-at-tags";
+} from "./global.js?v=20261205-video-post";
 import { getAuthUser } from "./supabase_client.js";
 import { mountAvailabilityPanel } from "./owner_availability.js?v=20260930-world-tz";
 import {
@@ -226,17 +226,32 @@ function render(s) {
       : "";
   const code = escapeHtml(s.upload_code || "");
   const codeBlock = `<p class="friendly-sub">Your recording code</p><p class="recording-code">${code}</p>`;
+  const videoForm = step2
+    ? `<div class="video-submit">
+         <p class="friendly-sub"><b>Post your recording</b></p>
+         <ul class="step-todo">
+           <li>Paste a YouTube or MEGA link below.</li>
+           <li>Staff get an alert with the film link.</li>
+           <li>Or post in ${channelLink(s.video_channel, VIDEOS_CHANNEL_URL)} as <span class="code">[${code}] (film link)</span> from the Discord on your profile.</li>
+         </ul>
+         <label>Film URL
+           <input id="qualVideoUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/… or https://mega.nz/…">
+         </label>
+         <button type="button" class="button" id="submitQualVideoBtn">Post recording</button>
+         <p id="qualVideoStatus" class="friendly-sub" role="status"></p>
+       </div>`
+    : `<ul class="step-todo">
+         <li>This unlocks when all five friendlies are registered.</li>
+         <li>Then paste a YouTube or MEGA link here, or post it in ${channelLink(
+           s.video_channel,
+           VIDEOS_CHANNEL_URL
+         )}.</li>
+       </ul>`;
   const videoBlock = approved
     ? `${codeBlock}<ul class="step-todo"><li>Approved. You are on the waiting list.</li></ul>${videoLink}`
     : open
       ? `${codeBlock}<ul class="step-todo"><li>Staff have this code and the film.</li><li>The alert is on the admin desk.</li></ul>${videoLink}`
       : `${codeBlock}
-         <ul class="step-todo">
-           <li>Post it in ${channelLink(s.video_channel, VIDEOS_CHANNEL_URL)} as: <span class="code">[code] (film link)</span>.</li>
-           <li>Use square brackets for the code, round brackets for the YouTube or MEGA address.</li>
-           <li>Post only from the Discord account on your profile — that is what the scan matches.</li>
-           <li>Staff get an alert with the film link.</li>
-         </ul>
          ${
            rejected
              ? `<ul class="step-todo">
@@ -245,7 +260,8 @@ function render(s) {
                   <li>The code above is the new one — post that with the new film.</li>
                 </ul>`
              : ""
-         }`;
+         }
+         ${videoForm}`;
 
   const queueRows = Array.isArray(waitingList?.rows) ? waitingList.rows : [];
   const myPlace = Number(waitingList?.my_position) || 0;
@@ -497,6 +513,8 @@ function render(s) {
         window.location.assign(chooseBtn.getAttribute("data-href") || "waiting_list.html");
       };
     }
+    const videoBtn = document.getElementById("submitQualVideoBtn");
+    if (videoBtn) videoBtn.onclick = submitQualVideo;
     paintHowFoundBlock();
   } else {
     const howBtn = document.getElementById("saveHowFoundBtn");
@@ -504,6 +522,10 @@ function render(s) {
     if (howSel) howSel.disabled = true;
     const bringer = document.getElementById("bringerSelect");
     if (bringer) bringer.disabled = true;
+    const videoBtn = document.getElementById("submitQualVideoBtn");
+    if (videoBtn) videoBtn.disabled = true;
+    const videoUrl = document.getElementById("qualVideoUrl");
+    if (videoUrl) videoUrl.disabled = true;
   }
   const youRow = document.querySelector(".wl-queue .you");
   if (youRow?.parentElement) {
@@ -683,6 +705,37 @@ async function saveTag() {
   }
   setStatus("Tag saved.", true);
   await refresh();
+}
+
+function setQualVideoStatus(msg, isError = false) {
+  const el = document.getElementById("qualVideoStatus");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.style.color = isError ? "#f88" : "#9c9";
+}
+
+async function submitQualVideo() {
+  const url = document.getElementById("qualVideoUrl")?.value?.trim() || "";
+  if (!url) {
+    setQualVideoStatus("Paste a YouTube or MEGA link.", true);
+    return;
+  }
+  const btn = document.getElementById("submitQualVideoBtn");
+  if (btn) btn.disabled = true;
+  setQualVideoStatus("Posting recording…");
+  try {
+    const { data, error } = await supabase.rpc("owner_qualifying_submit_video", {
+      p_video_url: url,
+    });
+    if (error) throw error;
+    state = data;
+    setQualVideoStatus("Posted. Staff have the film.");
+    setStatus("Recording posted for review.", true);
+    await refresh();
+  } catch (err) {
+    setQualVideoStatus(err?.message || "Could not post the recording.", true);
+    if (btn) btn.disabled = false;
+  }
 }
 
 function setHowFoundStatus(msg, isError = false) {
