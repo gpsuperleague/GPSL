@@ -3,7 +3,7 @@ import {
   initGlobal,
   isGpslAdminUser,
   fetchIsGpslModUser,
-} from "./global.js?v=20261205-qual-resources";
+} from "./global.js?v=20261205-staff-note";
 import { getAuthUser } from "./supabase_client.js";
 import { mountAvailabilityPanel } from "./owner_availability.js?v=20260930-world-tz";
 import {
@@ -347,6 +347,7 @@ function render(s) {
           <li>Save the days and times you can play in the panel under this row.</li>
           <li>Optional: say how you found GPSL. Friend recommended unlocks their bring-in reward.</li>
         </ul>
+        <p class="friendly-sub"><b>Set (confirm) owner tag</b></p>
         <label>Owner tag
           <input id="tagInput" type="text" maxlength="32" value="${escapeHtml(s.owner_tag || "")}">
         </label>
@@ -499,7 +500,6 @@ function render(s) {
     if (howSel) howSel.disabled = true;
     const bringer = document.getElementById("bringerSelect");
     if (bringer) bringer.disabled = true;
-    setHowFoundStatus("Staff preview — the recruit sets this on their own Qualifying.");
   }
   const youRow = document.querySelector(".wl-queue .you");
   if (youRow?.parentElement) {
