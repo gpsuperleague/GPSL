@@ -15,7 +15,7 @@ import {
   isVisitorUser,
   isVisitorAllowedPage,
   visitorHome,
-} from "./member_access.js?v=20261204-cl-member";
+} from "./member_access.js?v=20261205-qual-journey";
 
 function isAdminPath() {
   const p = (window.location.pathname || "").toLowerCase();
@@ -141,4 +141,4 @@ export {
   isMemberAllowedPage,
   isClubOwnerPage,
   normalizePageId,
-} from "./member_access.js?v=20261204-cl-member";
+} from "./member_access.js?v=20261205-qual-journey";
