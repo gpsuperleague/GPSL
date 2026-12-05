@@ -682,11 +682,11 @@ export const ADMIN_MAIN_NAV = [
           "Review a club reporting the other for not turning up. Uphold applies ₿500k and a strike unless that kick-off was already fined. Already played videos are listed too."
         ),
         L(
-          "Qualifying videos",
+          "Qualifying",
           "admin_qualifying.html",
           null,
           null,
-          "See which qualifying stage each new member is on, review recordings, and name a handpick club."
+          "See each new member's five-step journey, review recordings, and name a handpick club. Yellow Qualifying chip while anyone is still in the pipeline."
         ),
         L(
           "Network incidents",

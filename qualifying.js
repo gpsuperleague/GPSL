@@ -1,4 +1,9 @@
-import { supabase, initGlobal } from "./global.js?v=20261204-cl-member";
+import {
+  supabase,
+  initGlobal,
+  isGpslAdminUser,
+  fetchIsGpslModUser,
+} from "./global.js?v=20261205-qual-journey";
 import { getAuthUser } from "./supabase_client.js";
 import { mountAvailabilityPanel } from "./owner_availability.js?v=20260930-world-tz";
 import {
@@ -30,10 +35,22 @@ function formatWhen(iso) {
   });
 }
 
+function previewOwnerFromUrl() {
+  try {
+    const id = new URLSearchParams(window.location.search).get("owner");
+    return id && /^[0-9a-f-]{36}$/i.test(id) ? id : "";
+  } catch {
+    return "";
+  }
+}
+
 let state = null;
 let avail = null;
 let intakeMode = "pre_season";
 let waitingList = null;
+let staffMode = false;
+let staffPreviewOwnerId = "";
+let staffRoster = [];
 
 const FRIENDLIES_CHANNEL_URL =
   "https://discord.com/channels/1483974134361886802/1572203558500311040";
@@ -384,20 +401,65 @@ function render(s) {
       <div id="availRoot"></div>
     </section>`;
 
-  document.getElementById("saveTagBtn").onclick = saveTag;
-  const resetBtn = document.getElementById("resetAttemptBtn");
-  if (resetBtn) resetBtn.onclick = resetAttempt;
-  const chooseBtn = document.getElementById("chooseClubBtn");
-  if (chooseBtn) {
-    chooseBtn.onclick = () => {
-      window.location.assign(chooseBtn.getAttribute("data-href") || "waiting_list.html");
-    };
+  if (!staffMode) {
+    document.getElementById("saveTagBtn").onclick = saveTag;
+    const resetBtn = document.getElementById("resetAttemptBtn");
+    if (resetBtn) resetBtn.onclick = resetAttempt;
+    const chooseBtn = document.getElementById("chooseClubBtn");
+    if (chooseBtn) {
+      chooseBtn.onclick = () => {
+        window.location.assign(chooseBtn.getAttribute("data-href") || "waiting_list.html");
+      };
+    }
   }
   const youRow = document.querySelector(".wl-queue .you");
   if (youRow?.parentElement) {
     youRow.parentElement.scrollTop = Math.max(0, youRow.offsetTop - 36);
   }
-  mountAvailability();
+  if (!staffMode) mountAvailability();
+}
+
+function renderStaffBanner() {
+  const box = document.getElementById("staffBanner");
+  if (!box) return;
+  if (!staffMode) {
+    box.hidden = true;
+    box.innerHTML = "";
+    document.body.classList.remove("staff-preview");
+    return;
+  }
+  document.body.classList.add("staff-preview");
+  box.hidden = false;
+  const options = staffRoster
+    .map((r) => {
+      const selected = r.owner_id === staffPreviewOwnerId ? " selected" : "";
+      return `<option value="${escapeHtml(r.owner_id)}"${selected}>${escapeHtml(
+        r.owner_tag || "—"
+      )} · ${escapeHtml(r.stage || "")}</option>`;
+    })
+    .join("");
+  const who = state?.owner_tag
+    ? `Showing <b>${escapeHtml(state.owner_tag)}</b>’s journey — read only.`
+    : "Pick a member to see the same five steps they see.";
+  box.innerHTML = `<div class="staff-banner">
+      <div>${who} Board: <a href="admin_qualifying.html">Qualifying</a>.</div>
+      <label>Member
+        <select id="staffOwnerSelect">
+          <option value="">Choose…</option>
+          ${options}
+        </select>
+      </label>
+    </div>`;
+  const sel = document.getElementById("staffOwnerSelect");
+  if (sel) {
+    sel.onchange = () => {
+      const id = sel.value;
+      const url = new URL(window.location.href);
+      if (id) url.searchParams.set("owner", id);
+      else url.searchParams.delete("owner");
+      window.location.assign(url.pathname + url.search);
+    };
+  }
 }
 
 function setStatus(text, ok) {
@@ -406,7 +468,69 @@ function setStatus(text, ok) {
   el.style.color = ok === false ? "#f88" : "#9c9";
 }
 
+async function loadStaffRoster() {
+  const { data, error } = await supabase.rpc("admin_qualifying_progress");
+  if (error) {
+    staffRoster = [];
+    return;
+  }
+  staffRoster = Array.isArray(data) ? data : [];
+}
+
 async function refresh() {
+  staffPreviewOwnerId = previewOwnerFromUrl();
+  try {
+    const { data: mode } = await supabase.rpc("gpsl_owner_intake_mode");
+    intakeMode = mode === "mid_season" ? "mid_season" : "pre_season";
+  } catch {
+    intakeMode = "pre_season";
+  }
+
+  if (staffMode) {
+    await loadStaffRoster();
+    if (staffPreviewOwnerId) {
+      const { data, error } = await supabase.rpc("admin_qualifying_owner_state", {
+        p_owner_id: staffPreviewOwnerId,
+      });
+      if (error) {
+        setStatus(error.message, false);
+        renderStaffBanner();
+        return;
+      }
+      if (!data?.subject) {
+        state = data;
+        renderStaffBanner();
+        document.getElementById("steps").innerHTML =
+          `<p>That account is not on the qualifying journey.</p>`;
+        return;
+      }
+      state = data;
+      avail = {
+        timezone: "",
+        weekly_slots: [],
+      };
+      waitingList = null;
+      if (data.video_approved) {
+        try {
+          const { data: list, error: listError } = await supabase.rpc("waiting_list_public");
+          waitingList = listError ? null : list;
+        } catch {
+          waitingList = null;
+        }
+      }
+      renderStaffBanner();
+      render(data);
+      return;
+    }
+    state = null;
+    renderStaffBanner();
+    document.getElementById("steps").innerHTML =
+      staffRoster.length
+        ? `<p>Choose a member above to open their five-step journey on this page.</p>`
+        : `<p>Nobody is in qualifying right now.</p><p><a href="admin_qualifying.html">Qualifying board</a></p>`;
+    return;
+  }
+
   const { data, error } = await supabase.rpc("owner_qualifying_state");
   if (error) {
     setStatus(error.message, false);
@@ -428,19 +552,11 @@ async function refresh() {
   } catch {
     waitingList = null;
   }
-  try {
-    const { data: mode } = await supabase.rpc("gpsl_owner_intake_mode");
-    intakeMode = mode === "mid_season" ? "mid_season" : "pre_season";
-  } catch {
-    intakeMode = "pre_season";
-  }
+  renderStaffBanner();
   if (!data?.subject) {
     document.getElementById("steps").innerHTML =
       `<p>This account joined before qualifying. Use the waiting list.</p><p><a href="waiting_list.html">Waiting list</a></p>`;
     return;
-  }
-  if (data.video_approved === false && data.subject) {
-    /* stay */
   }
   render(data);
 }
@@ -504,5 +620,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     window.location = "login.html";
     return;
   }
+  staffMode = isGpslAdminUser(user) || (await fetchIsGpslModUser());
   await refresh();
 });

@@ -290,6 +290,33 @@
     .qual-avail > p { color: #ccc; font-size: 13px; line-height: 1.45; margin: 0 0 8px; }
     #status { margin-top: 12px; white-space: pre-wrap; }
     button.button.secondary { background: #444; color: #ddd; }
+    .staff-banner {
+      margin: 0 0 16px;
+      padding: 12px 14px;
+      border: 1px solid #c9a227;
+      border-radius: 8px;
+      background: #2a2418;
+      color: #ffcc66;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .staff-banner a { color: #ffe099; }
+    .staff-banner label { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; color: #ddd; }
+    .staff-banner select {
+      min-width: 220px;
+      padding: 7px 9px;
+      background: #1a1a1a;
+      border: 1px solid #555;
+      color: #eee;
+      border-radius: 4px;
+    }
+    body.staff-preview .step-actions,
+    body.staff-preview #saveTagBtn,
+    body.staff-preview #resetAttemptBtn,
+    body.staff-preview #chooseClubBtn,
+    body.staff-preview .qual-avail,
+    body.staff-preview .qual-reset { display: none !important; }
+    body.staff-preview #tagInput { pointer-events: none; opacity: 0.85; }
     @media (max-width: 1100px) {
       .qual-steps { grid-template-columns: 1fr; }
       .qual-guides { grid-template-columns: 1fr; }
@@ -300,6 +327,7 @@
   <div id="nav"></div>
   <main>
     <h1>Become an owner</h1>
+    <div id="staffBanner" hidden></div>
     <p class="lead" id="lead">Five steps. Each one unlocks the next. A club stays closed until the video is approved. During the season you then pick an empty club. Between seasons you join the next auction.</p>
     <nav class="qual-guides" aria-label="Guides">
       <a href="https://discord.com/channels/1483974134361886802/1572203558500311040" target="_blank" rel="noopener">
@@ -326,6 +354,6 @@
     <div id="steps"></div>
     <div id="status"></div>
   </main>
-  <script type="module" src="qualifying.js?v=20261204-cl-member"></script>
+  <script type="module" src="qualifying.js?v=20261205-qual-journey"></script>
 </body>
 </html>

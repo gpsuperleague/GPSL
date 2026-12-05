@@ -16,6 +16,32 @@ const TICKS = [
   ["recording", "Recording runs from the settings through to the ratings"],
 ];
 
+const JOURNEY = [
+  { key: "who_you_are", label: "1 Who you are" },
+  { key: "friendlies", label: "2 Friendlies" },
+  { key: "record", label: "3 Record", also: ["with_staff"] },
+  { key: "waiting_list", label: "4 Waiting list" },
+  { key: "handpick", label: "5 Club" },
+];
+
+const STAGE_ORDER = {
+  who_you_are: 1,
+  friendlies: 2,
+  record: 3,
+  with_staff: 3,
+  waiting_list: 4,
+  handpick: 5,
+};
+
+const STAGE_LABEL = {
+  who_you_are: "Who you are",
+  friendlies: "Five friendlies",
+  record: "Record friendly 5",
+  with_staff: "With staff",
+  waiting_list: "Waiting list",
+  handpick: "Handpick",
+};
+
 function escapeHtml(s) {
   return String(s ?? "")
     .replace(/&/g, "&amp;")
@@ -31,20 +57,20 @@ function checklistHtml(id) {
   ).join("");
 }
 
-const STAGE_LABEL = {
-  who_you_are: "Who you are",
-  friendlies: "Five friendlies",
-  record: "Record friendly 5",
-  with_staff: "With staff",
-  waiting_list: "Waiting list",
-  handpick: "Handpick",
-};
-
 function when(iso) {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   return d.toLocaleString("en-GB");
+}
+
+function journeyHtml(stage) {
+  const cur = STAGE_ORDER[stage] || 1;
+  return `<div class="q-journey" aria-label="Qualifying journey">${JOURNEY.map((step) => {
+    const n = STAGE_ORDER[step.key];
+    const cls = n < cur ? "done" : n === cur ? "current" : "";
+    return `<span class="${cls}">${escapeHtml(step.label)}</span>`;
+  }).join("")}</div>`;
 }
 
 function progressDetail(r) {
@@ -91,13 +117,15 @@ async function loadProgress() {
     return { error: null, count: 0 };
   }
   box.innerHTML = `<table class="q-board">
-    <thead><tr><th>Owner</th><th>Stage</th><th>Where</th></tr></thead>
+    <thead><tr><th>Owner</th><th>Stage</th><th>Journey</th><th>Where</th><th></th></tr></thead>
     <tbody>${rows
       .map(
         (r) => `<tr>
           <td>${escapeHtml(r.owner_tag || "—")}</td>
           <td><span class="q-stage ${escapeHtml(r.stage)}">${escapeHtml(STAGE_LABEL[r.stage] || r.stage)}</span></td>
+          <td>${journeyHtml(r.stage)}</td>
           <td>${escapeHtml(progressDetail(r))}</td>
+          <td><a class="button secondary" href="qualifying.html?owner=${encodeURIComponent(r.owner_id)}">Their journey</a></td>
         </tr>`
       )
       .join("")}</tbody>
@@ -137,6 +165,7 @@ async function loadQueue() {
         <p class="note">${escapeHtml(r.status)} · ${Number(r.friendly_count) || 0} friendlies logged · ${escapeHtml(
           new Date(r.created_at).toLocaleString("en-GB")
         )}${r.handpick_club ? ` · handpick ${escapeHtml(r.handpick_club)} until ${escapeHtml(due)}` : ""}</p>
+        <p><a href="qualifying.html?owner=${encodeURIComponent(r.owner_id)}">Their journey</a></p>
         ${
           /^https:\/\//i.test(String(r.video_url || ""))
             ? `<p><a href="${escapeHtml(r.video_url)}" target="_blank" rel="noopener">Open recording</a></p>`

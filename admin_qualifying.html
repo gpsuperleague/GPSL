@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <style>html,body{background:#111;color:#ddd;margin:0}</style>
-  <title>Qualifying videos — GPSL Admin</title>
+  <title>Qualifying — GPSL Admin</title>
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
   <link rel="stylesheet" href="admin.css">
@@ -21,20 +21,46 @@
     .q-stage { display:inline-block; padding:2px 8px; border-radius:999px; background:#2a2418; color:#ffcc66; font-weight:700; }
     .q-stage.with_staff { background:#3a2a00; color:#ffcc33; }
     .q-stage.waiting_list, .q-stage.handpick { background:#143214; color:#b6f5b6; }
+    .q-journey {
+      display:grid;
+      grid-template-columns:repeat(5, minmax(0, 1fr));
+      gap:4px;
+      margin:6px 0 2px;
+      max-width:520px;
+    }
+    .q-journey span {
+      display:block;
+      text-align:center;
+      font-size:10px;
+      letter-spacing:0.03em;
+      text-transform:uppercase;
+      padding:5px 4px;
+      border-radius:4px;
+      background:#1a1a1a;
+      border:1px solid #333;
+      color:#777;
+      line-height:1.2;
+    }
+    .q-journey span.done { background:#1e2a1e; border-color:#2f5a2f; color:#b6f5b6; }
+    .q-journey span.current { background:#3a2a00; border-color:#c9a227; color:#ffcc66; font-weight:700; }
     h2.section { color:#ffcc66; font-size:16px; margin:18px 0 8px; }
     button.button.secondary { background:#444; color:#ddd; }
     input[type="text"] { padding:7px 9px; background:#1a1a1a; border:1px solid #333; color:#eee; border-radius:4px; }
     #status { margin-top:10px; white-space:pre-wrap; }
+    @media (max-width: 720px) {
+      .q-journey { grid-template-columns:1fr; max-width:none; }
+      .q-board { display:block; overflow-x:auto; }
+    }
   </style>
 </head>
 <body class="admin-page">
   <div id="nav"></div>
-  <h1 class="admin-title">Qualifying videos</h1>
+  <h1 class="admin-title">Qualifying</h1>
   <div class="card">
     <p class="note">
-      New accounts only. The same journey, including friendlies played, is on <a href="admin_staff_hub.html#owners">Season owner board</a>. <b>Where they are</b> here is the same stage each member sees on their qualifying page.
-      Tick the matchday card on the recording in <b>𝐐𝐮𝐚𝐥𝐢𝐟𝐲𝐢𝐧𝐠-𝐕𝐢𝐝𝐞𝐨𝐬</b>.
-      Approve puts them on the waiting list. Name one club if they are handpicking. They have 7 days to take it.
+      Same yellow chip as Handpick while anyone is still in the pipeline. <b>Where they are</b> is the five-step journey each member sees on
+      <a href="qualifying.html">qualifying</a>. Open <b>Their journey</b> to view that page as theirs. Tick the matchday card on the recording in
+      <b>𝐐𝐮𝐚𝐥𝐢𝐟𝐲𝐢𝐧𝐠-𝐕𝐢𝐝𝐞𝐨𝐬</b>. Approve puts them on the waiting list. Name one club if they are handpicking. They have 7 days to take it.
     </p>
     <h2 class="section">Where they are</h2>
     <div id="progress"></div>
@@ -42,6 +68,6 @@
     <div id="list" class="q-list"></div>
     <div id="status"></div>
   </div>
-  <script type="module" src="admin_qualifying.js?v=20261123-qualifying-stages"></script>
+  <script type="module" src="admin_qualifying.js?v=20261205-qual-journey"></script>
 </body>
 </html>

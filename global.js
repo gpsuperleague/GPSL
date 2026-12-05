@@ -3173,6 +3173,20 @@ export async function buildNav() {
     handpickProcessActive = true;
   }
 
+  /** True when any account is still in qualifying (no club yet). Admin/mod nav gate. */
+  let qualifyingProcessActive = false;
+  if (isGpslAdminNav || isGpslModOnlyNav) {
+    try {
+      const { data: qActive } = await supabase.rpc("admin_qualifying_anyone_active");
+      qualifyingProcessActive = qActive === true;
+    } catch (qNavErr) {
+      console.warn("Nav qualifying process check skipped:", qNavErr);
+    }
+  }
+  if (pathNorm === "admin_qualifying.html" || pathNorm === "qualifying.html") {
+    if (isGpslAdminNav || isGpslModOnlyNav) qualifyingProcessActive = true;
+  }
+
   let registrySelf = null;
   try {
     const { data: reg } = await supabase.rpc("owner_registry_get_self");
@@ -3589,6 +3603,19 @@ export async function buildNav() {
       `style="color:#111;background:#e8c84a;font-weight:800;white-space:nowrap;` +
       `padding:4px 10px;border-radius:4px;border:1px solid #c9a227;">` +
       `${hpLabel}</a>`;
+  }
+  const qualifyingNavVisible =
+    (isGpslAdminNav || isGpslModOnlyNav) && qualifyingProcessActive;
+  if (qualifyingNavVisible) {
+    const qActive =
+      pathNorm === "admin_qualifying.html" || pathNorm === "qualifying.html";
+    html +=
+      `<a href="admin_qualifying.html" ` +
+      `class="nav-shortcut nav-shortcut-qualifying${qActive ? " active" : ""}" ` +
+      `title="Qualifying in progress — see each member's stage and review films" ` +
+      `style="color:#111;background:#e8c84a;font-weight:800;white-space:nowrap;` +
+      `padding:4px 10px;border-radius:4px;border:1px solid #c9a227;">` +
+      `Qualifying ●</a>`;
   }
   if (!isPreClubOwner && !isVisitorNav) {
   html += renderNavInboxLink(inboxActive, unread);
