@@ -3,7 +3,7 @@ import {
   initGlobal,
   isGpslAdminUser,
   fetchIsGpslModUser,
-} from "./global.js?v=20261205-staff-note";
+} from "./global.js?v=20261205-play5";
 import { getAuthUser } from "./supabase_client.js";
 import { mountAvailabilityPanel } from "./owner_availability.js?v=20260930-world-tz";
 import {
@@ -387,7 +387,7 @@ function render(s) {
       </div>
     </section>
     <section class="${stepClass(2, step2, !step1)}">
-      <div class="step-head"><span class="step-no">2</span><h2>Five friendlies</h2>${pill(step2, !step1)}</div>
+      <div class="step-head"><span class="step-no">2</span><h2>Play 5 friendlies</h2>${pill(step2, !step1)}</div>
       <div class="step-body">
         <div class="friendly-tally" aria-label="${count} registered, ${left} ${left === 1 ? "fixture" : "fixtures"} left">
           <div><b style="color:${tallyColor}">${count}</b><span>registered</span></div>
