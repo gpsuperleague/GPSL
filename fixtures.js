@@ -84,6 +84,8 @@ let seasonClubs = [];
 let clubFilter = "";
 /** "" all months, or a GPSL month key (june … playoffs). */
 let monthFilter = "";
+/** "" all, "played", or "unplayed". */
+let playFilter = "";
 let canReportMatchVideos = false;
 let videoAdmin = false;
 let currentDivision = "superleague";
@@ -591,6 +593,16 @@ function applyLeagueMonthFilter(fixtures) {
   return fixtures.filter((f) => monthKey(f.gpsl_month) === key);
 }
 
+function fixtureIsPlayed(f) {
+  return f?.played === true || String(f?.status || "").toLowerCase() === "played";
+}
+
+function applyLeaguePlayFilter(fixtures) {
+  if (playFilter === "played") return fixtures.filter((f) => fixtureIsPlayed(f));
+  if (playFilter === "unplayed") return fixtures.filter((f) => !fixtureIsPlayed(f));
+  return fixtures;
+}
+
 function renderDivisionToolbar() {
   const bar = document.getElementById("divisionToolbar");
   bar.innerHTML = "";
@@ -721,6 +733,31 @@ function renderDivisionToolbar() {
   };
   monthLabel.appendChild(monthSel);
   bar.appendChild(monthLabel);
+
+  const playLabel = document.createElement("label");
+  playLabel.className = "fixture-filter";
+  playLabel.htmlFor = "fixturePlayFilter";
+  playLabel.textContent = "Matches";
+  const playSel = document.createElement("select");
+  playSel.id = "fixturePlayFilter";
+  playSel.title = "Show every match, only results already in, or matches still to play.";
+  for (const [value, text] of [
+    ["", "Played and unplayed"],
+    ["played", "Played"],
+    ["unplayed", "Unplayed"],
+  ]) {
+    const opt = document.createElement("option");
+    opt.value = value;
+    opt.textContent = text;
+    playSel.appendChild(opt);
+  }
+  playSel.value = playFilter;
+  playSel.onchange = () => {
+    playFilter = playSel.value;
+    renderFixtures();
+  };
+  playLabel.appendChild(playSel);
+  bar.appendChild(playLabel);
 }
 
 function renderCupFixtures() {
@@ -827,7 +864,8 @@ function renderFixtures() {
 
   const divisionFixtures = allFixtures.filter((f) => f.division === currentDivision);
   const clubFixtures = applyLeagueClubFilter(divisionFixtures);
-  const fixtures = applyLeagueMonthFilter(clubFixtures);
+  const monthFixtures = applyLeagueMonthFilter(clubFixtures);
+  const fixtures = applyLeaguePlayFilter(monthFixtures);
 
   if (!fixtures.length) {
     if (!divisionFixtures.length) {
@@ -838,7 +876,13 @@ function renderFixtures() {
     const p = document.createElement("p");
     p.className = "empty";
     const monthName = GPSL_MONTH_LABELS[monthKey(monthFilter)] || monthFilter;
-    if (clubFilter && monthFilter) {
+    const clubBit = clubFilter ? ` for ${selectedClubName()}` : "";
+    const monthBit = monthFilter ? ` in ${monthName}` : "";
+    if (playFilter === "played") {
+      p.textContent = `No played league matches${clubBit}${monthBit} in this division.`;
+    } else if (playFilter === "unplayed") {
+      p.textContent = `No unplayed league matches${clubBit}${monthBit} in this division.`;
+    } else if (clubFilter && monthFilter) {
       p.textContent = `No ${monthName} league matches for ${selectedClubName()} in this division.`;
     } else if (clubFilter) {
       p.textContent = `No league matches for ${selectedClubName()} in this division.`;
