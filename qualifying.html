@@ -10,7 +10,21 @@
   <style>
     main { max-width: 1280px; margin: 0 auto; padding: 24px 16px 64px; box-sizing: border-box; }
     h1 { color: #ffcc66; font-size: 28px; margin: 0 0 8px; }
-    .lead { color: #aaa; line-height: 1.5; margin: 0 0 20px; }
+    .lead { color: #aaa; line-height: 1.5; margin: 0 0 16px; }
+    .qual-steps-block { margin: 0 0 28px; }
+    .qual-steps-heading {
+      margin: 0 0 12px;
+      font-size: 20px;
+      line-height: 1.2;
+      color: #ffe099;
+      letter-spacing: 0.01em;
+    }
+    .qual-steps-sub {
+      margin: -6px 0 14px;
+      color: #aaa;
+      font-size: 13px;
+      line-height: 1.4;
+    }
     .qual-steps {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -302,37 +316,50 @@
       text-transform: uppercase;
       color: #8d8;
     }
+    .qual-resources {
+      margin: 8px 0 0;
+    }
+    .qual-resources-heading {
+      margin: 0 0 8px;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #888;
+      font-weight: 700;
+    }
     .qual-guides {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 1px;
-      margin: 0 0 12px;
-      border: 1px solid #3a3a3a;
-      border-radius: 10px;
+      margin: 0;
+      border: 1px solid #2e2e2e;
+      border-radius: 8px;
       overflow: hidden;
-      background: #3a3a3a;
+      background: #2e2e2e;
     }
     .qual-guides a {
       display: block;
-      background: #161616;
-      color: #ddd;
+      background: #141414;
+      color: #bbb;
       text-decoration: none;
-      padding: 14px 16px 16px;
-      font-size: 13px;
-      line-height: 1.45;
+      padding: 10px 12px 11px;
+      font-size: 12px;
+      line-height: 1.35;
+      min-width: 0;
     }
-    .qual-guides a:hover { background: #1c1c1c; }
-    .qual-guides a.span-2 { grid-column: 1 / -1; }
+    .qual-guides a:hover { background: #1a1a1a; color: #ddd; }
+    .qual-guides a.span-2 { grid-column: auto; }
     .qual-guide-title {
-      display: inline-block;
-      color: #ffcc66;
-      font-size: 15px;
+      display: block;
+      color: #e6b84d;
+      font-size: 13px;
       font-weight: 700;
       text-decoration: underline;
-      text-underline-offset: 3px;
+      text-underline-offset: 2px;
+      margin: 0 0 4px;
     }
     a[target="_blank"] .qual-guide-title::after { content: " ↗"; font-weight: 400; }
-    .qual-guide-note { display: block; margin-top: 6px; color: #bbb; }
+    .qual-guide-note { display: block; color: #8f8f8f; font-size: 11px; line-height: 1.35; }
     .req { list-style: disc; margin: 0 0 8px; padding-left: 16px; }
     .req li { margin: 0 0 6px; }
     .avail-summary { list-style: none; padding: 0; margin: 0 0 8px; }
@@ -414,10 +441,12 @@
     body.staff-preview #tagInput { pointer-events: none; opacity: 0.85; }
     @media (max-width: 1100px) {
       .qual-steps { grid-template-columns: 1fr; }
-      .qual-guides { grid-template-columns: 1fr; }
+      .qual-guides { grid-template-columns: 1fr 1fr; }
+      .qual-guides a.span-2 { grid-column: 1 / -1; }
     }
     @media (max-width: 720px) {
       .qual-steps { gap: 12px; }
+      .qual-steps-heading { font-size: 18px; }
       .step.current {
         border-width: 3px;
         box-shadow:
@@ -426,6 +455,9 @@
       }
       .wax-stamp { width: 48px; height: 48px; }
       .wax-stamp .wax-text { font-size: 10px; }
+      .qual-guides { grid-template-columns: 1fr; }
+      .qual-guides a.span-2 { grid-column: auto; }
+      .qual-guides a { padding: 9px 12px; }
     }
   </style>
 </head>
@@ -435,31 +467,38 @@
     <h1>Become an owner</h1>
     <div id="staffBanner" hidden></div>
     <p class="lead" id="lead">Five steps. Each one unlocks the next. A club stays closed until the video is approved. During the season you then pick an empty club. Between seasons you join the next auction.</p>
-    <nav class="qual-guides" aria-label="Guides">
-      <a href="https://discord.com/channels/1483974134361886802/1572203558500311040" target="_blank" rel="noopener">
-        <span class="qual-guide-title">Qualifying friendlies</span>
-        <span class="qual-guide-note">Post each friendly here. Both of you send the same line: your tag, the score, their tag. Example: YOURTAG 2-1 THEIRTAG. The other owner's matching post is what registers it. Five within 7 days.</span>
-      </a>
-      <a href="https://discord.com/channels/1483974134361886802/1572211108230463639" target="_blank" rel="noopener">
-        <span class="qual-guide-title">Qualifying videos</span>
-        <span class="qual-guide-note">Post the film of friendly 5 here. Your recording code goes in square brackets, then the YouTube or MEGA address in round brackets. Use the Discord account saved on your profile.</span>
-      </a>
-      <a class="span-2" href="https://discord.com/channels/1483974134361886802/1536360993368580136" target="_blank" rel="noopener">
-        <span class="qual-guide-title">Q&amp;A</span>
-        <span class="qual-guide-note">Questions about qualifying go here, not in the friendlies or videos channels. Start a new thread. Write the question in the first message and tag staff, so the people who answer see it.</span>
-      </a>
-      <a href="getting_started.html">
-        <span class="qual-guide-title">Beginner's guide</span>
-        <span class="qual-guide-note">The short version of joining, handpick, money, and match day. Read it before you take a club.</span>
-      </a>
-      <a href="learning_gpsl.html">
-        <span class="qual-guide-title">GPSL handbook</span>
-        <span class="qual-guide-note">The full rules: arranging, fines, videos, and discipline. Open it when a step on this page is not enough.</span>
-      </a>
-    </nav>
-    <div id="steps"></div>
+    <section class="qual-steps-block" aria-labelledby="qualStepsHeading">
+      <h2 class="qual-steps-heading" id="qualStepsHeading">Steps to qualify</h2>
+      <p class="qual-steps-sub">Work left to right. The highlighted step is where you are now.</p>
+      <div id="steps"></div>
+    </section>
+    <section class="qual-resources" aria-labelledby="qualResourcesHeading">
+      <h2 class="qual-resources-heading" id="qualResourcesHeading">Useful resources</h2>
+      <nav class="qual-guides" aria-label="Useful resources">
+        <a href="https://discord.com/channels/1483974134361886802/1572203558500311040" target="_blank" rel="noopener">
+          <span class="qual-guide-title">Qualifying friendlies</span>
+          <span class="qual-guide-note">Post matching score lines. Five within 7 days.</span>
+        </a>
+        <a href="https://discord.com/channels/1483974134361886802/1572211108230463639" target="_blank" rel="noopener">
+          <span class="qual-guide-title">Qualifying videos</span>
+          <span class="qual-guide-note">Film of friendly 5 with your recording code.</span>
+        </a>
+        <a class="span-2" href="https://discord.com/channels/1483974134361886802/1536360993368580136" target="_blank" rel="noopener">
+          <span class="qual-guide-title">Q&amp;A</span>
+          <span class="qual-guide-note">Ask here — not in friendlies or videos.</span>
+        </a>
+        <a href="getting_started.html">
+          <span class="qual-guide-title">Beginner's guide</span>
+          <span class="qual-guide-note">Short version before you take a club.</span>
+        </a>
+        <a href="learning_gpsl.html">
+          <span class="qual-guide-title">GPSL handbook</span>
+          <span class="qual-guide-note">Full rules when a step is not enough.</span>
+        </a>
+      </nav>
+    </section>
     <div id="status"></div>
   </main>
-  <script type="module" src="qualifying.js?v=20261205-qual-stamp"></script>
+  <script type="module" src="qualifying.js?v=20261205-qual-resources"></script>
 </body>
 </html>
