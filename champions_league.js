@@ -116,19 +116,26 @@ function renderTies(list, hostId) {
   }).join("");
 }
 
+function potLabel(seed, count) {
+  if (!seed || !count || count < 8) return "—";
+  return seed <= count / 2 ? "1" : "2";
+}
+
 function renderField() {
   const rows = board.entries || [];
   const host = document.getElementById("field");
+  const count = rows.length;
   if (!rows.length) {
     host.innerHTML = `<p class="cl-note">${board.joined || 0} of ${board.entry_cap} authentic clubs chosen. Applications ${board.entry_open ? "are open" : "are closed"}.</p>
-      <div class="cl-example">${exampleBadge()}<table class="cl-table"><thead><tr><th>Seed</th><th>Club</th><th>Player</th></tr></thead><tbody>
-      ${["Liverpool", "Arsenal", "Real Madrid", "Dortmund", "PSG", "Ajax"].map((name, i) => `<tr><td data-label="Seed">${i + 1}</td><td data-label="Club">${name}</td><td data-label="Player">Owner tag</td></tr>`).join("")}
+      <div class="cl-example">${exampleBadge()}<table class="cl-table"><thead><tr><th>Seed</th><th>Pot</th><th>Club</th><th>Player</th></tr></thead><tbody>
+      ${["Liverpool", "Arsenal", "Real Madrid", "Dortmund", "PSG", "Ajax", "Inter", "Benfica"].map((name, i) => `<tr><td data-label="Seed">${i + 1}</td><td data-label="Pot">${i < 4 ? "1" : "2"}</td><td data-label="Club">${name}</td><td data-label="Player">Owner tag</td></tr>`).join("")}
       </tbody></table></div>`;
     return;
   }
-  host.innerHTML = `<table class="cl-table"><thead><tr><th>Seed</th><th>Club</th><th>Player</th></tr></thead><tbody>
+  host.innerHTML = `<table class="cl-table"><thead><tr><th>Seed</th><th>Pot</th><th>Club</th><th>Player</th></tr></thead><tbody>
     ${rows.map((row) => `<tr>
       <td data-label="Seed">${row.seed ?? "—"}</td>
+      <td data-label="Pot">${potLabel(row.seed, count)}</td>
       <td data-label="Club">${escapeHtml(row.name || row.club)}</td>
       <td data-label="Player">${escapeHtml(row.owner_tag || "—")}</td>
     </tr>`).join("")}
@@ -175,7 +182,7 @@ function renderHow() {
     </div>
     <div class="cl-how-block">
       <h3>Format</h3>
-      <p>Six matches each. Seeds follow the order clubs were chosen. One table. Matches are arranged on the site through the usual fixture schedule page.</p>
+      <p>Seeded from your current GPSL league form. Super League and Championship sit on one ladder. With 8 or more clubs the field splits into two pots. Each club plays three from its own pot and three from the other, all different opponents, three home and three away. With 4 clubs everyone plays everyone home and away. With 6 or 7 it is a single round-robin. One table. Matches are arranged on the site through the usual fixture schedule page.</p>
     </div>
     <div class="cl-how-block">
       <h3>Dates</h3>
