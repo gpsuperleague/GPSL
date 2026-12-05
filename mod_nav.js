@@ -31,6 +31,7 @@ export const MOD_NAV_SECTION = {
     L("Discord join order", "admin_owners_discord.html"),
     L("Set Owner Tag", "admin_owners_tag.html"),
     L("Owner holidays", "admin_owner_holidays.html"),
+    L("Bring in an owner", "admin_owner_referrals.html"),
     L("Remove Natter", "admin_natter.html"),
 
     H("Discord & media"),

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" class="admin-root">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>html,body{background:#111;color:#ddd;margin:0}</style>
+  <title>Bring in an owner — GPSL Admin</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="admin.css">
+  <style>
+    .ref-note { font-size:13px; color:#aaa; line-height:1.5; margin-bottom:14px; max-width:980px; }
+    .ref-bar { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-bottom:14px; }
+    .ref-bar label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:#aaa; }
+    .ref-bar select {
+      min-width:220px; padding:7px 10px; background:#111; color:#eee;
+      border:1px solid #444; border-radius:5px;
+    }
+    .ref-kpis { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; margin-bottom:16px; max-width:720px; }
+    .ref-kpi { background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:12px 14px; }
+    .ref-kpi .v { font-size:22px; color:#fff; font-weight:bold; }
+    .ref-kpi .l { font-size:12px; color:#999; margin-top:2px; }
+    .ref-table { width:100%; border-collapse:collapse; font-size:13px; }
+    .ref-table th, .ref-table td {
+      padding:7px 8px; border-bottom:1px solid #2a2a2a; text-align:left; vertical-align:top;
+    }
+    .ref-table th { color:#9a9a9a; font-size:11.5px; text-transform:uppercase; letter-spacing:.03em; }
+    .ref-status { font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:#bbb; }
+    .ref-status--paid { color:#8fe0a0; }
+    .ref-status--has_club { color:#ffd27a; }
+    .ref-status--left_early { color:#ff9a9a; }
+    .ref-status--named { color:#9ec5ff; }
+    .ref-muted { color:#777; font-size:12px; }
+  </style>
+</head>
+<body class="admin-page">
+  <div id="nav"></div>
+  <h1 class="admin-title">Bring in an owner</h1>
+  <div id="adminLayout">
+    <div class="admin-main" id="adminMain">
+      <p class="ref-note">
+        Owners name a recruit on <a href="owner_details.html" style="color:#ff9900">Owner Details</a>
+        before that person takes a club. When the recruit stays through the qualifying
+        <b>full season</b>, settle that season here to pay <b>₿10,000</b> owner credits to the nominator
+        (personal wallet). Mid-season joins wait for the next full season.
+        SQL: <code>owner_referral_reward_20261205.sql</code>
+      </p>
+
+      <div class="ref-bar">
+        <label>
+          Season to settle
+          <select id="refSeasonSelect">
+            <option value="">Loading…</option>
+          </select>
+        </label>
+        <button type="button" class="button" id="refSettleBtn">Settle season rewards</button>
+        <button type="button" class="button secondary" id="refRefreshBtn">Refresh</button>
+      </div>
+      <div id="pageStatus" class="status-line"></div>
+
+      <div class="ref-kpis" id="refKpis" hidden>
+        <div class="ref-kpi"><div class="v" id="kpiNamed">0</div><div class="l">Named</div></div>
+        <div class="ref-kpi"><div class="v" id="kpiClub">0</div><div class="l">Has a club</div></div>
+        <div class="ref-kpi"><div class="v" id="kpiLeft">0</div><div class="l">Left early</div></div>
+        <div class="ref-kpi"><div class="v" id="kpiPaid">0</div><div class="l">Paid</div></div>
+      </div>
+
+      <div class="card">
+        <h2>All bring-ins</h2>
+        <div style="overflow-x:auto;">
+          <table class="ref-table">
+            <thead>
+              <tr>
+                <th>Brought by</th>
+                <th>New owner</th>
+                <th>Club</th>
+                <th>Season that counts</th>
+                <th>Named</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="refBody">
+              <tr><td colspan="6">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="admin_owner_referrals.js?v=20261205-bring-in"></script>
+</body>
+</html>

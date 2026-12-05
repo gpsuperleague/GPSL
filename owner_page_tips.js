@@ -131,7 +131,7 @@ export const DRAFT_TIPS = {
 
 export const OWNER_DETAILS_TIPS = {
   page:
-    "Your owner account: login, Discord tag, profile badge, weekly match availability, and holiday booking. Club kits and theme stay on Club Details.",
+    "Your owner account: login, Discord tag, profile badge, weekly match availability, holiday booking, and bring-in rewards. Club kits and theme stay on Club Details.",
   availability:
     "Weekly free slots (30-minute blocks, UK time) used when proposing or responding to fixture times. Holidays overlay as unavailable — set your timezone for accurate proposals.",
   holiday:
@@ -253,7 +253,7 @@ export const CLUB_DETAILS_TIPS = {
   nation:
     "Club home nation — home-grown (HG) players must match this nationality (≥8 required on Squad).",
   ownerDetails:
-    "Login email, password, Discord tag, profile badge, weekly match availability, and holiday booking.",
+    "Login email, password, Discord tag, profile badge, weekly match availability, holiday booking, and bring-in rewards.",
   natter:
     "One GPSL-month club news post. It appears in next month’s GPSL Sport broadcast.",
   challenges:

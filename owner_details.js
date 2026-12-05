@@ -806,6 +806,135 @@ function setSeasonAbsenceHint(msg, isError = false) {
   el.classList.toggle("is-error", isError);
 }
 
+function setBringInHint(msg, isError = false) {
+  const el = document.getElementById("bringInHint");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.classList.toggle("is-error", isError);
+}
+
+function bringInStatusLabel(row) {
+  if (row.status === "paid") return "Paid";
+  if (row.status === "left_early") return "Left early";
+  if (row.status === "has_club") {
+    if (row.awaits_next_season) return "Has a club · next season";
+    return "Has a club";
+  }
+  return "Named";
+}
+
+function formatBringInMoney(n) {
+  const v = Number(n);
+  if (!Number.isFinite(v)) return "₿10,000";
+  return `₿${v.toLocaleString("en-GB", { maximumFractionDigits: 0 })}`;
+}
+
+function renderBringInList(rows, reward) {
+  const list = document.getElementById("bringInList");
+  if (!list) return;
+  if (!rows?.length) {
+    list.innerHTML =
+      '<p class="holiday-empty">Nobody named yet. Enter their Discord tag when they join.</p>';
+    return;
+  }
+  list.innerHTML = rows
+    .map((r) => {
+      const season =
+        r.qualifying_season_label ||
+        (r.awaits_next_season ? "Next full season" : "—");
+      const clubBit = r.club
+        ? `${escapeHtml(r.club)}${r.still_has_club === false ? " (left)" : ""}`
+        : "No club yet";
+      const paid =
+        r.status === "paid"
+          ? ` · ${formatBringInMoney(r.paid_amount ?? reward)} paid`
+          : "";
+      return `
+        <div class="holiday-item">
+          <div class="holiday-item-dates">
+            <strong>${escapeHtml(r.new_owner_tag || "Owner")}</strong>
+            <span class="holiday-item-meta"> · ${clubBit}</span>
+            <span class="holiday-item-meta"> · Season: ${escapeHtml(season)}${paid}</span>
+          </div>
+          <span class="holiday-status">${escapeHtml(bringInStatusLabel(r))}</span>
+        </div>`;
+    })
+    .join("");
+}
+
+function escapeHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+async function refreshBringInSection() {
+  const summary = document.getElementById("bringInSummary");
+  const { data, error } = await supabase.rpc("owner_referral_list_mine");
+  if (error) {
+    if (summary) summary.textContent = "Could not load bring-in list.";
+    setBringInHint(error.message || "Could not load.", true);
+    return;
+  }
+  const payload = data && typeof data === "object" ? data : {};
+  if (payload.ok === false) {
+    if (summary) summary.textContent = "Sign in to track bring-ins.";
+    return;
+  }
+  const rows = Array.isArray(payload.rows) ? payload.rows : [];
+  const reward = payload.reward ?? 10000;
+  const paid = rows.filter((r) => r.status === "paid").length;
+  const open = rows.filter((r) => r.status !== "paid" && r.status !== "left_early").length;
+  if (summary) {
+    if (!rows.length) {
+      summary.textContent = `Bring someone in — ${formatBringInMoney(reward)} after a full season.`;
+    } else {
+      summary.textContent = `${rows.length} named · ${open} in progress · ${paid} paid (${formatBringInMoney(reward)} each).`;
+    }
+  }
+  renderBringInList(rows, reward);
+}
+
+function wireBringIn() {
+  const btn = document.getElementById("toggleBringInBtn");
+  const panel = document.getElementById("bringInExpand");
+  btn?.addEventListener("click", () => {
+    if (!panel) return;
+    const show = panel.hidden;
+    panel.hidden = !show;
+    btn.setAttribute("aria-expanded", show ? "true" : "false");
+    if (show) document.getElementById("bringInTagInput")?.focus();
+  });
+
+  document.getElementById("bringInNominateBtn")?.addEventListener("click", async () => {
+    const input = document.getElementById("bringInTagInput");
+    const tag = (input?.value || "").trim();
+    if (!tag) {
+      setBringInHint("Enter the new owner’s Discord tag.", true);
+      return;
+    }
+    const nominateBtn = document.getElementById("bringInNominateBtn");
+    if (nominateBtn) nominateBtn.disabled = true;
+    setBringInHint("Saving…");
+    try {
+      const { data, error } = await supabase.rpc("owner_referral_nominate", {
+        p_new_owner_tag: tag,
+      });
+      if (error) throw error;
+      if (input) input.value = "";
+      const named = data?.new_owner_tag || tag;
+      setBringInHint(`Named ${named}. Reward ${formatBringInMoney(data?.reward)} after a full season.`);
+      await refreshBringInSection();
+    } catch (err) {
+      setBringInHint(err?.message || "Could not name that owner.", true);
+    } finally {
+      if (nominateBtn) nominateBtn.disabled = false;
+    }
+  });
+}
+
 function matchSystemIsOn(el) {
   if (!el) return true;
   return el.getAttribute("aria-checked") !== "false";
@@ -1293,10 +1422,12 @@ async function initOwnerDetailsPage() {
   wireHolidayExpandToggle();
   wireMatchSystem();
   wireSeasonAbsence();
+  wireBringIn();
   wireAvailabilityPanel();
   await refreshHolidaySection();
   await refreshMatchSystemSection();
   await refreshSeasonAbsenceSection();
+  await refreshBringInSection();
 }
 
 initOwnerDetailsPage().catch((err) => {

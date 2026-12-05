@@ -737,9 +737,9 @@
   <div id="staffClubPickerHost"></div>
 
   <div class="page-container">
-    <h1 class="gpsl-has-tip" data-gpsl-tip="Your owner account: login, Discord tag, profile badge, weekly match availability, and holiday booking. Club kits and theme stay on Club Details." tabindex="0">Owner Details</h1>
+    <h1 class="gpsl-has-tip" data-gpsl-tip="Your owner account: login, Discord tag, profile badge, weekly match availability, holiday booking, and bring-in rewards. Club kits and theme stay on Club Details." tabindex="0">Owner Details</h1>
     <p class="page-intro">
-      Login, Discord tag, profile badge, match availability, and holiday booking.
+      Login, Discord tag, profile badge, match availability, holiday booking, and bring-in rewards.
       Club identity, kits, and theme stay on
       <a href="club_details.html" class="owner-detail-link">Club Details</a>.
     </p>
@@ -901,6 +901,20 @@
             Details
           </button>
         </div>
+
+        <div class="owner-detail-cell owner-detail-cell--wide gpsl-has-tip" id="bringInCell" data-gpsl-tip="Name a new owner when they join. If they take a club and stay through one full GPSL season, you get ₿10,000 owner credits (personal wallet). Mid-season joins need the next full season. Name them before they take a club." tabindex="0">
+          <span class="owner-detail-label">Bring in an owner</span>
+          <p id="bringInSummary" class="owner-detail-summary">Loading…</p>
+          <button
+            type="button"
+            class="owner-detail-link"
+            id="toggleBringInBtn"
+            aria-expanded="false"
+            aria-controls="bringInExpand"
+          >
+            Name someone
+          </button>
+        </div>
       </div>
 
       <div class="club-account-expand" id="matchSystemExpand" hidden>
@@ -959,6 +973,35 @@
           <button type="button" id="requestSeasonAbsenceBtn" class="small-btn" hidden>Request season absence</button>
           <button type="button" id="returnSeasonAbsenceBtn" class="small-btn" hidden>Return early (unfreeze)</button>
         </div>
+      </div>
+
+      <div class="club-account-expand" id="bringInExpand" hidden>
+        <h3 class="club-account-expand-title">Bring in an owner</h3>
+        <p class="account-hint">
+          Name a new owner by Discord tag when they join. If they take a club and are still a club owner
+          at the end of <b>one full GPSL season</b>, you receive <b>₿10,000</b> owner credits in your
+          personal wallet (not club cash). Paid once, when that season ends.
+          A mid-season join does not count — the next full season does. Someone who already owned a club
+          does not count. Name them <b>before</b> they take a club; it cannot be added afterwards.
+        </p>
+        <p id="bringInHint" class="owner-tag-hint" role="status"></p>
+        <div class="holiday-book-form">
+          <div class="holiday-date-row" style="align-items:flex-end;">
+            <label style="flex:1 1 220px;">
+              New owner’s Discord tag
+              <input
+                type="text"
+                id="bringInTagInput"
+                maxlength="64"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Exact Discord username"
+              />
+            </label>
+            <button type="button" id="bringInNominateBtn" class="small-btn">Name them</button>
+          </div>
+        </div>
+        <div id="bringInList" class="holiday-list" aria-live="polite"></div>
       </div>
 
       <div class="club-account-expand" id="holidayBookingExpand" hidden>
@@ -1051,6 +1094,6 @@
       if (howto && !howto.contains(e.target)) howto.removeAttribute("open");
     });
   </script>
-  <script type="module" src="owner_details.js?v=20261126-no-past-holiday"></script>
+  <script type="module" src="owner_details.js?v=20261205-bring-in"></script>
 </body>
 </html>

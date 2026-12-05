@@ -589,6 +589,13 @@ export const ADMIN_MAIN_NAV = [
           null,
           "Freeze an owned club for a season: awarded fixtures, frozen finances/loans, manager released. 1 in 4 seasons."
         ),
+        L(
+          "Bring in an owner",
+          "admin_owner_referrals.html",
+          null,
+          null,
+          "Track owner referrals. Settle a finished season to pay ₿10,000 owner credits when the recruit stayed a full season."
+        ),
       ]),
       group("Finances", [
         L(
