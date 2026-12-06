@@ -102,17 +102,17 @@ export function renderBankLedger(rows, financeEntryLabel) {
       const club = r.club_name || r.club_short_name || "—";
       return `
         <tr>
-          <td>${new Date(r.created_at).toLocaleString("en-GB")}</td>
-          <td>${financeEntryLabel(r.entry_type)}</td>
-          <td>${club}</td>
-          <td class="${isIn ? "money-in" : "money-out"}">${isIn ? "+" : "−"}${formatMoney(Math.abs(amt))}</td>
-          <td>${r.description || ""}</td>
+          <td class="bank-when">${new Date(r.created_at).toLocaleString("en-GB")}</td>
+          <td class="bank-type">${financeEntryLabel(r.entry_type)}</td>
+          <td class="bank-club">${club}</td>
+          <td class="bank-amt ${isIn ? "money-in" : "money-out"}">${isIn ? "+" : "−"}${formatMoney(Math.abs(amt))}</td>
+          <td class="bank-detail">${r.description || ""}</td>
         </tr>`;
     })
     .join("");
 
   tableEl.innerHTML = `
-    <table class="bank-table">
+    <table class="bank-table bank-ledger">
       <thead>
         <tr>
           <th>When</th>
@@ -144,7 +144,7 @@ export function renderLeagueLoans(rows, myShortName) {
   });
 
   el.innerHTML = `
-    <table class="bank-table">
+    <table class="bank-table bank-loans">
       <thead>
         <tr>
           <th>Club</th>
@@ -175,22 +175,22 @@ export function renderLeagueLoans(rows, myShortName) {
               new Date(l.created_at).toLocaleDateString("en-GB");
             return `
           <tr class="${mine ? "row-mine" : ""}">
-            <td>${l.club_name || l.club_short_name}${mine ? " <em>(you)</em>" : ""}</td>
-            <td>#${l.id}</td>
-            <td class="${statusCls}">${l.status}</td>
-            <td>${formatMoney(l.principal_drawn)}</td>
-            <td class="owing">${
+            <td class="loan-club">${l.club_name || l.club_short_name}${mine ? " <em>(you)</em>" : ""}</td>
+            <td class="loan-id">#${l.id}</td>
+            <td class="loan-status ${statusCls}">${l.status}</td>
+            <td class="loan-drawn">${formatMoney(l.principal_drawn)}</td>
+            <td class="loan-principal owing">${
               l.status === "active"
                 ? formatMoney(l.outstanding_principal)
                 : "—"
             }</td>
-            <td>${formatMoney(interestTotal)}</td>
-            <td>${
+            <td class="loan-int-total">${formatMoney(interestTotal)}</td>
+            <td class="loan-int-left">${
               l.status === "active" ? formatMoney(interestLeft) : "—"
             }</td>
-            <td>${l.repayment_months || 20} mo</td>
-            <td>${Number(l.interest_rate_pct || 0).toFixed(1)}%</td>
-            <td>${fromLabel}</td>
+            <td class="loan-term">${l.repayment_months || 20} mo</td>
+            <td class="loan-rate">${Number(l.interest_rate_pct || 0).toFixed(1)}%</td>
+            <td class="loan-from">${fromLabel}</td>
           </tr>`;
           })
           .join("")}

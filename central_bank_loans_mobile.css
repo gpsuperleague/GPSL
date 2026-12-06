@@ -1,0 +1,140 @@
+/* GPSL Central Bank league loans, phone portrait only. A wide window keeps the ten-column loan table. */
+
+@media (max-width: 720px) {
+  body.bank-page .bank-hero {
+    gap: 12px;
+    padding: 16px 10px 14px;
+  }
+
+  body.bank-page .bank-welcome,
+  body.bank-page .bank-hero h1,
+  body.bank-page .bank-tagline,
+  body.bank-page .bank-intro,
+  body.bank-page .bank-panel h2 {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  body.bank-page .bank-hero-stats {
+    justify-content: stretch;
+  }
+
+  body.bank-page .bank-stat {
+    flex: 1 1 calc(50% - 12px);
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  body.bank-page .bank-main.page-container {
+    width: 100%;
+    max-width: none;
+    margin: 8px 0 28px;
+    padding: 0 10px;
+    box-sizing: border-box;
+  }
+
+  body.bank-page .bank-section-nav {
+    margin: 12px 0;
+    gap: 6px;
+  }
+
+  body.bank-page .bank-section-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 14px;
+    box-sizing: border-box;
+  }
+
+  body.bank-page .bank-panel {
+    padding: 14px 12px 16px;
+  }
+
+  body.bank-page #leagueLoansTable {
+    overflow: visible;
+  }
+
+  body.bank-page table.bank-loans,
+  body.bank-page table.bank-loans tbody {
+    display: block;
+    width: 100%;
+  }
+
+  body.bank-page table.bank-loans thead {
+    display: none;
+  }
+
+  body.bank-page table.bank-loans tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 10px;
+    margin: 0 0 10px;
+    padding: 12px;
+    border: 1px solid #4a4030;
+    border-radius: 8px;
+    background: #16161e;
+    box-sizing: border-box;
+  }
+
+  body.bank-page table.bank-loans tbody tr.row-mine {
+    background: rgba(201, 162, 39, 0.1);
+    border-color: #6a5a30;
+  }
+
+  body.bank-page table.bank-loans tbody tr td {
+    display: block;
+    width: auto;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+    background: transparent;
+    overflow-wrap: break-word;
+  }
+
+  body.bank-page table.bank-loans td.loan-club {
+    grid-column: 1 / -1;
+    font-size: 16px;
+    color: #f0e6c8;
+  }
+
+  body.bank-page table.bank-loans td.loan-from {
+    grid-column: 1 / -1;
+  }
+
+  body.bank-page table.bank-loans td.loan-club::before,
+  body.bank-page table.bank-loans td.loan-id::before,
+  body.bank-page table.bank-loans td.loan-status::before,
+  body.bank-page table.bank-loans td.loan-drawn::before,
+  body.bank-page table.bank-loans td.loan-principal::before,
+  body.bank-page table.bank-loans td.loan-int-total::before,
+  body.bank-page table.bank-loans td.loan-int-left::before,
+  body.bank-page table.bank-loans td.loan-term::before,
+  body.bank-page table.bank-loans td.loan-rate::before,
+  body.bank-page table.bank-loans td.loan-from::before {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 10px;
+    font-weight: normal;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #9a8a5a;
+  }
+
+  body.bank-page table.bank-loans td.loan-club::before { content: "Club"; }
+  body.bank-page table.bank-loans td.loan-id::before { content: "Loan"; }
+  body.bank-page table.bank-loans td.loan-status::before { content: "Status"; }
+  body.bank-page table.bank-loans td.loan-drawn::before { content: "Drawn"; }
+  body.bank-page table.bank-loans td.loan-principal::before { content: "Principal left"; }
+  body.bank-page table.bank-loans td.loan-int-total::before { content: "Interest (full term)"; }
+  body.bank-page table.bank-loans td.loan-int-left::before { content: "Interest left"; }
+  body.bank-page table.bank-loans td.loan-term::before { content: "Term"; }
+  body.bank-page table.bank-loans td.loan-rate::before { content: "Rate"; }
+  body.bank-page table.bank-loans td.loan-from::before { content: "From"; }
+
+  body.bank-page table.bank-loans td.loan-principal {
+    font-size: 16px;
+  }
+}

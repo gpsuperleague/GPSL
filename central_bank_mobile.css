@@ -1,0 +1,165 @@
+/* GPSL Central Bank balance, phone portrait only. A wide window keeps the treasury grid and ledger table. */
+
+@media (max-width: 720px) {
+  body.bank-page .bank-hero {
+    gap: 12px;
+    padding: 16px 10px 14px;
+    text-align: center;
+    grid-template-columns: 1fr;
+  }
+
+  body.bank-page .bank-svg {
+    max-width: 240px;
+    margin: 0 auto;
+    display: block;
+  }
+
+  body.bank-page .bank-welcome,
+  body.bank-page .bank-hero h1,
+  body.bank-page .bank-tagline,
+  body.bank-page .bank-intro,
+  body.bank-page .bank-hint,
+  body.bank-page .bank-panel h2,
+  body.bank-page .bank-panel h3 {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  body.bank-page .bank-hero-stats {
+    justify-content: stretch;
+  }
+
+  body.bank-page .bank-stat {
+    flex: 1 1 calc(50% - 12px);
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  body.bank-page .bank-main.page-container {
+    width: 100%;
+    max-width: none;
+    margin: 8px 0 28px;
+    padding: 0 10px;
+    box-sizing: border-box;
+  }
+
+  body.bank-page .bank-section-nav {
+    margin: 12px 0;
+    gap: 6px;
+  }
+
+  body.bank-page .bank-section-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 14px;
+    box-sizing: border-box;
+  }
+
+  body.bank-page .bank-panel {
+    padding: 14px 12px 16px;
+  }
+
+  body.bank-page .treasury-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  body.bank-page .treasury-split {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  body.bank-page .treasury-total {
+    font-size: 20px;
+    overflow-wrap: anywhere;
+  }
+
+  body.bank-page #bankLedgerTable {
+    overflow: visible;
+  }
+
+  body.bank-page table.bank-ledger,
+  body.bank-page table.bank-ledger tbody {
+    display: block;
+    width: 100%;
+  }
+
+  body.bank-page table.bank-ledger thead {
+    display: none;
+  }
+
+  body.bank-page table.bank-ledger tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 10px;
+    margin: 0 0 10px;
+    padding: 12px;
+    border: 1px solid #4a4030;
+    border-radius: 8px;
+    background: #16161e;
+    box-sizing: border-box;
+  }
+
+  body.bank-page table.bank-ledger tbody tr td {
+    display: block;
+    width: auto;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+    background: transparent;
+    overflow-wrap: break-word;
+  }
+
+  body.bank-page table.bank-ledger td.bank-when,
+  body.bank-page table.bank-ledger td.bank-detail {
+    grid-column: 1 / -1;
+  }
+
+  body.bank-page table.bank-ledger td.bank-when {
+    font-size: 12px;
+    color: #9a8a5a;
+  }
+
+  body.bank-page table.bank-ledger td.bank-type {
+    font-size: 15px;
+    color: #eee;
+  }
+
+  body.bank-page table.bank-ledger td.bank-club {
+    font-size: 14px;
+    color: #ccc;
+  }
+
+  body.bank-page table.bank-ledger td.bank-amt {
+    grid-column: 1 / -1;
+    text-align: left !important;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  body.bank-page table.bank-ledger td.bank-type::before,
+  body.bank-page table.bank-ledger td.bank-club::before,
+  body.bank-page table.bank-ledger td.bank-amt::before,
+  body.bank-page table.bank-ledger td.bank-detail::before {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 10px;
+    font-weight: normal;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #9a8a5a;
+  }
+
+  body.bank-page table.bank-ledger td.bank-type::before { content: "Type"; }
+  body.bank-page table.bank-ledger td.bank-club::before { content: "Club"; }
+  body.bank-page table.bank-ledger td.bank-amt::before { content: "Amount"; }
+  body.bank-page table.bank-ledger td.bank-detail::before { content: "Detail"; }
+
+  body.bank-page table.bank-ledger td.bank-detail:empty {
+    display: none;
+  }
+}

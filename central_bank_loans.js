@@ -4,7 +4,7 @@ import {
   renderBankSubnav,
   renderHeroStats,
   renderLeagueLoans,
-} from "./central_bank_common.js?v=20260720-loan-20mo";
+} from "./central_bank_common.js?v=20261206-portrait";
 import { loadGpslBankPublic, loadLeagueLoans } from "./competition.js";
 import { renderCentralBankLoansIntro } from "./central_bank_loans_rules.js";
 
