@@ -1,6 +1,9 @@
 /** Welcome pack copy + Discord DM / Great Hall helpers. */
 
 export const GPSL_SITE = "https://gpsuperleague.github.io/GPSL";
+export const GPSL_LOGO =
+  "https://gpsuperleague.github.io/GPSL/images/League/Logos/GPSL_logo.png";
+export const GPSL_ORANGE = 0xff9900;
 
 export type WelcomePackAudience = "visitor" | "member";
 
@@ -24,49 +27,88 @@ function packContext(ctx: WelcomePackContext | WelcomePackAudience = "visitor"):
   return typeof ctx === "string" ? { audience: ctx } : ctx || {};
 }
 
-/** One Discord message. Must stay within 2000 including "Hey <@id>". */
-export function welcomePackParts(ctx: WelcomePackContext | WelcomePackAudience = "visitor"): string[] {
+const FRIENDLIES = "［𝐆𝐏𝐒𝐋］𝐐𝐮𝐚𝐥𝐢𝐟𝐲𝐢𝐧𝐠-𝐅𝐫𝐢𝐞𝐧𝐝𝐥𝐢𝐞𝐬";
+const VIDEOS = "𝐐𝐮𝐚𝐥𝐢𝐟𝐲𝐢𝐧𝐠-𝐕𝐢𝐝𝐞𝐨𝐬";
+const QA_CHANNEL =
+  "https://discord.com/channels/1483974134361886802/1536360993368580136";
+
+/** Structured pack used for embeds (and plain-text fallback). */
+export function welcomePackSections(
+  ctx: WelcomePackContext | WelcomePackAudience = "visitor"
+): {
+  who: string;
+  door: string;
+  looking: string;
+  help: string;
+  stages: Array<{ name: string; value: string }>;
+  club: string;
+  roles: string;
+} {
   const opts = packContext(ctx);
   const audience = opts.audience || "visitor";
-  const friendlies = "［𝐆𝐏𝐒𝐋］𝐐𝐮𝐚𝐥𝐢𝐟𝐲𝐢𝐧𝐠-𝐅𝐫𝐢𝐞𝐧𝐝𝐥𝐢𝐞𝐬";
-  const videos = "𝐐𝐮𝐚𝐥𝐢𝐟𝐲𝐢𝐧𝐠-𝐕𝐢𝐝𝐞𝐨𝐬";
   const who =
     audience === "member"
       ? "You have a **GPSL account** and no club yet."
-      : "You're a Discord **Visitor**.";
+      : "You're a Discord **Visitor** — pull up a chair in the Great Hall.";
   const door =
     audience === "member"
       ? `**Your account.** ${link("Open qualifying", "qualifying.html")}. A club stays closed until the stages below are done.`
       : `**Want a club?** ${link("Apply to join GPSL", "join_gpsl.html")}. Qualifying opens. A club stays closed until the stages below are done.`;
 
-  const body = [
-    `**Welcome to the GPSL.** ${who}`,
-    "",
-    `**Just looking?** ${link("Sign in as Visitor", "login.html")} — tables, cups, auctions, transfer market.`,
-    `**Need help?** ${link("Beginner's guide", "getting_started.html")} · ${link("GPSL handbook", "learning_gpsl.html")} · ask in [Q&A](https://discord.com/channels/1483974134361886802/1536360993368580136).`,
-    "",
+  return {
+    who,
     door,
+    looking: `**Just looking?** ${link("Sign in as Visitor", "login.html")} — tables, cups, auctions, transfer market.`,
+    help: `**Need help?** ${link("Beginner's guide", "getting_started.html")} · ${link("GPSL handbook", "learning_gpsl.html")} · ask in [Q&A](${QA_CHANNEL}).`,
+    stages: [
+      {
+        name: "Stage 1 — Tag & availability",
+        value:
+          "Tag, timezone, and when you can play. Both saved, or nothing else unlocks.",
+      },
+      {
+        name: "Stage 2 — Five friendlies",
+        value: `Log them in ${FRIENDLIES}. Any club, any players, PA3 or PA4. Five within 7 days of joining the GPSL site.`,
+      },
+      {
+        name: "Stage 3 — Film the last match",
+        value: [
+          `Post your page code with the film in ${VIDEOS} within 72 hours of day 7. Staff tick the card. A fail returns only the video.`,
+          "Show clearly: All Pre-Match settings (injuries off) · PA3/PA4 & advanced skill · manager, formation, squad + subs · blank instructions · Fluid formations · no dragging · scoreboard, HUD, ratings.",
+        ].join("\n"),
+      },
+      {
+        name: "Stage 4 — Waiting list",
+        value: [
+          "An approved video puts you on the list.",
+          "**In season:** pick a vacant division club (7 days). Keep the cash. GPDB players, one MGDB manager, Handpick green.",
+          "**Between seasons:** club auction if an admin invites you. First club + backup. Bid only if invited.",
+        ].join("\n"),
+      },
+    ],
+    club:
+      "Agree kick-offs. Check in from 10 min before to 10 min after. Record the match, post the video, enter the result. Locks Thursday 7pm UK. Fines come off when they happen. August squad 24–28. Star cap 3 Super League, 2 Championship.",
+    roles:
+      "**Visitor** no account · **Member** qualifying, then the list · **Owner** has a club. Do not wait for a fine.",
+  };
+}
+
+/** Plain-text pack (fallback / previews). */
+export function welcomePackParts(ctx: WelcomePackContext | WelcomePackAudience = "visitor"): string[] {
+  const s = welcomePackSections(ctx);
+  const body = [
+    `**Welcome to the GPSL.** ${s.who}`,
     "",
-    "*Stage 1* — **Tag and availability**",
-    "Tag, timezone, and when you can play. Both saved, or nothing else unlocks.",
+    s.looking,
+    s.help,
     "",
-    "*Stage 2* — **Five friendlies**",
-    `Log them in ${friendlies}. Any club, any players, PA3 or PA4. Five within 7 days of joining the GPSL site.`,
+    s.door,
     "",
-    "*Stage 3* — **Film the last match**",
-    `Post your page code with the film in ${videos} within 72 hours of day 7. Staff tick the card. A fail returns only the video.`,
-    "Clearly shown: All Pre-Match settings, default with injuries off | PA3/PA4 & advanced skill | Manager, subtactic formation, squad (with subs), blank instructions, Fluid formations, no dragging, scoreboard, HUD, ratings.",
-    "",
-    "*Stage 4* — **Waiting list**",
-    "An approved video puts you on the list.",
-    "**In season:** pick a vacant division club. 7 days. Keep the cash. GPDB players, one MGDB manager, Handpick green.",
-    "**Between seasons:** club auction, if an admin invites you. First club and a backup. Bid only if invited.",
-    "",
+    ...s.stages.flatMap((st) => [`*${st.name}*`, st.value, ""]),
     "**Your club**",
-    "Agree kick-offs. Check in from 10 min before to 10 min after. Record the match, post the video, enter the result. Locks Thursday 7pm UK. Fines come off when they happen. August squad 24–28. Star cap 3 Super League, 2 Championship.",
+    s.club,
     "",
-    "**Roles** — **Visitor** no account · **Member** qualifying, then the list · **Owner** has a club.",
-    "Do not wait for a fine.",
+    `**Roles** — ${s.roles}`,
   ].join("\n");
 
   return [body];
@@ -74,6 +116,44 @@ export function welcomePackParts(ctx: WelcomePackContext | WelcomePackAudience =
 
 export function welcomePackBody(ctx: WelcomePackContext | WelcomePackAudience = "visitor"): string {
   return welcomePackParts(ctx).join("\n\n");
+}
+
+/** GPSL-themed Discord embed for DM + Great Hall. */
+export function welcomePackEmbed(
+  ctx: WelcomePackContext | WelcomePackAudience = "visitor"
+): Record<string, unknown> {
+  const s = welcomePackSections(ctx);
+  return {
+    // Logo left of brand line (Discord author icon slot only).
+    author: {
+      name: "GP Super League",
+      icon_url: GPSL_LOGO,
+      url: GPSL_SITE,
+    },
+    title: "Welcome to the Great Hall",
+    description: [s.who, "", s.looking, s.help, "", s.door].join("\n").slice(0, 4096),
+    color: GPSL_ORANGE,
+    fields: [
+      ...s.stages.map((st) => ({
+        name: st.name.slice(0, 256),
+        value: st.value.slice(0, 1024),
+        inline: false,
+      })),
+      {
+        name: "Your club",
+        value: s.club.slice(0, 1024),
+        inline: false,
+      },
+      {
+        name: "Roles",
+        value: s.roles.slice(0, 1024),
+        inline: false,
+      },
+    ],
+    footer: { text: "GPSL · Qualifying & arrivals" },
+    timestamp: new Date().toISOString(),
+    url: `${GPSL_SITE}/getting_started.html`,
+  };
 }
 
 /** Default Visitor copy (static fallback when intake mode unknown). */
@@ -99,6 +179,17 @@ export function welcomePackWithMention(
   ctx: WelcomePackContext | WelcomePackAudience = "visitor"
 ): string {
   return welcomePackMessages(discordUserId, ctx).join("\n\n");
+}
+
+export function welcomeHello(
+  discordUserId: string,
+  forChannel = false
+): string {
+  const id = String(discordUserId || "").trim();
+  if (!id) return forChannel ? "A new arrival steps into the Great Hall." : "Welcome to GPSL.";
+  return forChannel
+    ? `Hey <@${id}> — welcome to the **GP Super League**. The Great Hall is open.`
+    : `Hey <@${id}> — welcome to the **GP Super League**.`;
 }
 
 export async function discordApi(
@@ -237,32 +328,34 @@ export async function listGreatHallCandidates(
   return { resolved_id, from_env: fromEnv, text_channels };
 }
 
-async function postDiscordMessages(
+async function postWelcomeMessage(
   botToken: string,
   channelId: string,
-  parts: string[],
-  discordUserId: string
+  discordUserId: string,
+  opts: {
+    content: string;
+    embed?: Record<string, unknown>;
+  }
 ): Promise<{ ok: boolean; error?: string; message_id?: string }> {
-  const errors: string[] = [];
-  let messageId = "";
-  for (let i = 0; i < parts.length; i++) {
-    const msg = await discordApi(botToken, `/channels/${channelId}/messages`, {
-      method: "POST",
-      body: JSON.stringify({
-        content: parts[i],
-        allowed_mentions: { parse: [], users: [discordUserId] },
-      }),
-    });
-    if (!msg.ok && msg.status !== 200) {
-      errors.push(`part${i + 1}_${msg.status}: ${msg.text.slice(0, 120)}`);
-      continue;
-    }
-    messageId = String((msg.json as { id?: string })?.id || messageId);
+  const payload: Record<string, unknown> = {
+    content: opts.content.slice(0, 2000),
+    allowed_mentions: { parse: [], users: [discordUserId] },
+  };
+  if (opts.embed) payload.embeds = [opts.embed];
+
+  const msg = await discordApi(botToken, `/channels/${channelId}/messages`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  if (!msg.ok && msg.status !== 200) {
+    return {
+      ok: false,
+      error: `${msg.status}: ${msg.text.slice(0, 160)}`,
+    };
   }
   return {
-    ok: errors.length === 0,
-    error: errors.length ? errors.join(" | ") : undefined,
-    message_id: messageId || undefined,
+    ok: true,
+    message_id: String((msg.json as { id?: string })?.id || "") || undefined,
   };
 }
 
@@ -272,9 +365,6 @@ export async function sendWelcomeDm(
   content?: string,
   ctx: WelcomePackContext | WelcomePackAudience = "visitor"
 ): Promise<{ ok: boolean; channel_id?: string; error?: string }> {
-  const parts = content
-    ? [content]
-    : welcomePackMessages(discordUserId, ctx);
   const dm = await discordApi(botToken, "/users/@me/channels", {
     method: "POST",
     body: JSON.stringify({ recipient_id: discordUserId }),
@@ -292,7 +382,15 @@ export async function sendWelcomeDm(
     return { ok: false, error: "dm_channel_missing" };
   }
 
-  const posted = await postDiscordMessages(botToken, channelId, parts, discordUserId);
+  // Custom content = plain fallback; otherwise branded embed + short hello.
+  const posted = content
+    ? await postWelcomeMessage(botToken, channelId, discordUserId, {
+        content,
+      })
+    : await postWelcomeMessage(botToken, channelId, discordUserId, {
+        content: welcomeHello(discordUserId, false),
+        embed: welcomePackEmbed(ctx),
+      });
   if (!posted.ok) {
     return {
       ok: false,
@@ -328,8 +426,10 @@ export async function sendWelcomeChannel(
     };
   }
 
-  const parts = welcomePackMessages(discordUserId, ctx);
-  const posted = await postDiscordMessages(botToken, resolved, parts, discordUserId);
+  const posted = await postWelcomeMessage(botToken, resolved, discordUserId, {
+    content: welcomeHello(discordUserId, true),
+    embed: welcomePackEmbed(ctx),
+  });
   if (!posted.ok) {
     return {
       ok: false,

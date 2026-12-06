@@ -278,12 +278,44 @@ function resolveOwnerMentions(
   };
 }
 
+const GPSL_ORANGE = 0xff9900;
+const GPSL_SITE = "https://gpsuperleague.github.io/GPSL";
+const GPSL_LOGO =
+  "https://gpsuperleague.github.io/GPSL/images/League/Logos/GPSL_logo.png";
+
+function ownerAlertEmbed(headline: string, body: string) {
+  const lines = String(body || "")
+    .replace(/\r\n/g, "\n")
+    .trim()
+    .split("\n");
+  let link = "";
+  while (lines.length && /^https?:\/\//i.test(lines[lines.length - 1].trim())) {
+    link = lines.pop()!.trim().slice(0, 2048);
+  }
+  const description =
+    lines.join("\n").trim().slice(0, 4000) || "Open GPSL for details.";
+  return {
+    // Logo sits left of the brand line (Discord only allows a small author icon here).
+    author: {
+      name: "GP Super League",
+      icon_url: GPSL_LOGO,
+      url: GPSL_SITE,
+    },
+    title: String(headline || "GPSL alert").slice(0, 256),
+    description,
+    color: GPSL_ORANGE,
+    ...(link ? { url: link } : {}),
+    footer: { text: "GPSL · Owner alert" },
+    timestamp: new Date().toISOString(),
+  };
+}
+
 async function sendOwnerDm(
   botToken: string,
   userId: string,
-  message: string
+  headline: string,
+  body: string
 ): Promise<{ ok: boolean; error?: string }> {
-  const text = message.slice(0, 2000);
   const chRes = await fetch(`${DISCORD_API}/users/@me/channels`, {
     method: "POST",
     headers: {
@@ -298,13 +330,14 @@ async function sendOwnerDm(
   }
   const ch = (await chRes.json()) as { id?: string };
   if (!ch?.id) return { ok: false, error: "dm_channel_missing" };
+  const embed = ownerAlertEmbed(headline, body);
   const msgRes = await fetch(`${DISCORD_API}/channels/${ch.id}/messages`, {
     method: "POST",
     headers: {
       Authorization: `Bot ${botToken}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ content: text }),
+    body: JSON.stringify({ embeds: [embed] }),
   });
   if (!msgRes.ok) {
     const t = await msgRes.text();
@@ -2233,11 +2266,12 @@ Deno.serve(async (req) => {
               "DISCORD_BOT_TOKEN secret missing — owner DM not sent"
             );
           }
-          const dmText = [row.headline || "GPSL", row.body || ""]
-            .filter(Boolean)
-            .join("\n")
-            .slice(0, 1900);
-          const sent = await sendOwnerDm(botToken, uid, dmText);
+          const sent = await sendOwnerDm(
+            botToken,
+            uid,
+            String(row.headline || "GPSL alert"),
+            String(row.body || "")
+          );
           if (!sent.ok) {
             const closed = /50007|Cannot send messages to this user/i.test(
               sent.error || ""
