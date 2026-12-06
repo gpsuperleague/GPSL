@@ -394,7 +394,9 @@ a.trophy-on-shelf.trophy-link:focus-visible {
 .trophy-size-championship .trophy-png { width: 120px; height: 170px; }
 .trophy-size-plate .trophy-png { width: 195px; height: 260px; }
 .trophy-size-league-cup .trophy-png { width: 247px; height: 333px; }
-.trophy-size-premier-challenge .trophy-png { width: 247px; height: 333px; }
+/* Challenge Cup art is near-square and fills the box; League Cup art is wide so
+   the same 247×333 box draws much shorter. Scale so on-shelf height matches. */
+.trophy-size-premier-challenge .trophy-png { width: 161px; height: 165px; }
 .trophy-size-bowl .trophy-png { width: 125px; height: 166px; }
 
 .trophy-cabinet.is-rearranging .trophy-png,
