@@ -1,6 +1,6 @@
 /** GPSL top navigation — single source of links (pages unchanged). */
 
-import { APP_VERSION } from "./app_version.js?v=20261206-challenge-cup";
+import { APP_VERSION } from "./app_version.js?v=20261206-challenge-nav";
 
 /** Bumped when admin nav structure changes — keeps dynamic import cache fresh. */
 export const NAV_CONFIG_VERSION = APP_VERSION;
@@ -241,9 +241,11 @@ export const NAV_SECTIONS = [
         navIcon: "league_cup",
       },
       {
-        href: "champions_league.html",
-        label: "Champions League",
-        page: "champions_league",
+        href: "cups.html?cup=premier_challenge",
+        label: "Challenge Cup",
+        page: "cups",
+        cup: "premier_challenge",
+        navIcon: "premier_challenge",
       },
       {
         href: "world_cup.html",
@@ -252,20 +254,17 @@ export const NAV_SECTIONS = [
         navIcon: "world_cup",
       },
       {
+        href: "champions_league.html",
+        label: "Champions League",
+        page: "champions_league",
+      },
+      {
         href: "cup_records.html",
         label: "Cup Records",
         page: "cup_records",
         navIcon: "stats",
       },
       { heading: true, label: "Prestige Cups" },
-      {
-        href: "cups.html?cup=premier_challenge",
-        label: "Challenge Cup",
-        page: "cups",
-        cup: "premier_challenge",
-        indent: true,
-        navIcon: "premier_challenge",
-      },
       {
         href: "cups.html?cup=super8",
         label: "Super8",

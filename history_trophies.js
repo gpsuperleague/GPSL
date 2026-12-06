@@ -1,6 +1,6 @@
 /** Trophy cabinet — three shelves, eleven places each, overflow in the store room. */
 
-import { TROPHY_IMAGES } from "./trophy_assets.js?v=20261201-championship4";
+import { TROPHY_IMAGES } from "./trophy_assets.js?v=20261206-challenge";
 import { formatSeasonStripLabel } from "./season_transfer_schedule.js";
 
 export const CABINET_SHELF_COUNT = 3;
@@ -40,9 +40,13 @@ export function honourName(honour) {
   if (honour.honour_type === "league_champion") {
     return HONOURS_NAMES[honour.division] || honour.honour_label || "League title";
   }
-  if (honour.honour_type === "cup_winner") {
+  if (honour.honour_type === "cup_winner" || honour.honour_type === "cup_runner_up") {
     const cup = honour.cup_code === "spoon" ? "bowl" : honour.cup_code;
-    return HONOURS_NAMES[cup] || honour.honour_label || "Cup";
+    const base = HONOURS_NAMES[cup] || honour.honour_label || "Cup";
+    if (honour.honour_type === "cup_runner_up") {
+      return honour.honour_label || `${base} runners-up`;
+    }
+    return base;
   }
   return honour.honour_label || "Trophy";
 }
@@ -55,7 +59,7 @@ function honourImage(honour) {
       return TROPHY_IMAGES.championship;
     }
   }
-  if (honour.honour_type === "cup_winner") {
+  if (honour.honour_type === "cup_winner" || honour.honour_type === "cup_runner_up") {
     const cup = honour.cup_code === "spoon" ? "bowl" : honour.cup_code;
     return TROPHY_IMAGES[cup] || "";
   }
@@ -256,6 +260,7 @@ function trophySizeClass(honour) {
     return honour.division === "superleague" ? "trophy-size-superleague" : "trophy-size-championship";
   }
   const cup = honour?.cup_code === "spoon" ? "bowl" : honour?.cup_code;
+  if (cup === "premier_challenge") return "trophy-size-premier-challenge";
   if (cup === "super8") return "trophy-size-super8";
   if (cup === "plate" || cup === "shield") return "trophy-size-plate";
   if (cup === "league_cup") return "trophy-size-league-cup";
@@ -676,6 +681,8 @@ export const TROPHY_CABINET_PREVIEW_SCENARIOS = [
       { honour_type: "league_champion", division: "championship_a", season_label: "3" },
       { honour_type: "cup_winner", cup_code: "league_cup", season_label: "4" },
       { honour_type: "cup_winner", cup_code: "league_cup", season_label: "9" },
+      { honour_type: "cup_winner", cup_code: "premier_challenge", season_label: "2" },
+      { honour_type: "cup_winner", cup_code: "premier_challenge", season_label: "5" },
       { honour_type: "cup_winner", cup_code: "super8", season_label: "6" },
       { honour_type: "cup_winner", cup_code: "super8", season_label: "8" },
       { honour_type: "cup_winner", cup_code: "plate", season_label: "7" },
@@ -688,7 +695,7 @@ export const TROPHY_CABINET_PREVIEW_SCENARIOS = [
     title: "More wins than places — the store room",
     blurb: "Thirty-three trophies fit on the three shelves. The next one waits behind the store-room door until the owner brings it out.",
     honours: [
-      ...["league_cup", "super8", "plate", "shield"].flatMap((cup) =>
+      ...["league_cup", "premier_challenge", "super8", "plate", "shield"].flatMap((cup) =>
         [1, 2, 3, 4, 5, 6, 7].map((season) => ({
           honour_type: "cup_winner",
           cup_code: cup,
