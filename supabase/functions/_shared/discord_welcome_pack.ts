@@ -1,8 +1,9 @@
 /** Welcome pack copy + Discord DM / Great Hall helpers. */
 
 export const GPSL_SITE = "https://gpsuperleague.github.io/GPSL";
-export const GPSL_LOGO =
-  "https://gpsuperleague.github.io/GPSL/images/League/Logos/GPSL_logo.png";
+/** Square badge for Discord author icons (wide wordmark gets crushed). */
+export const GPSL_BADGE =
+  "https://gpsuperleague.github.io/GPSL/images/gp_badge.png";
 export const GPSL_ORANGE = 0xff9900;
 
 export type WelcomePackAudience = "visitor" | "member";
@@ -124,10 +125,10 @@ export function welcomePackEmbed(
 ): Record<string, unknown> {
   const s = welcomePackSections(ctx);
   return {
-    // Logo left of brand line (Discord author icon slot only).
+    // Square badge left of brand line (Discord author icons are tiny squares).
     author: {
       name: "GP Super League",
-      icon_url: GPSL_LOGO,
+      icon_url: GPSL_BADGE,
       url: GPSL_SITE,
     },
     title: "Welcome to the Great Hall",

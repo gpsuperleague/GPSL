@@ -280,8 +280,9 @@ function resolveOwnerMentions(
 
 const GPSL_ORANGE = 0xff9900;
 const GPSL_SITE = "https://gpsuperleague.github.io/GPSL";
-const GPSL_LOGO =
-  "https://gpsuperleague.github.io/GPSL/images/League/Logos/GPSL_logo.png";
+/** Square badge for Discord author icons (wide wordmark gets crushed). */
+const GPSL_BADGE =
+  "https://gpsuperleague.github.io/GPSL/images/gp_badge.png";
 
 function ownerAlertEmbed(headline: string, body: string) {
   const lines = String(body || "")
@@ -295,10 +296,10 @@ function ownerAlertEmbed(headline: string, body: string) {
   const description =
     lines.join("\n").trim().slice(0, 4000) || "Open GPSL for details.";
   return {
-    // Logo sits left of the brand line (Discord only allows a small author icon here).
+    // Square badge left of the brand line (Discord author icons are tiny squares).
     author: {
       name: "GP Super League",
-      icon_url: GPSL_LOGO,
+      icon_url: GPSL_BADGE,
       url: GPSL_SITE,
     },
     title: String(headline || "GPSL alert").slice(0, 256),
@@ -2306,7 +2307,8 @@ Deno.serve(async (req) => {
           settledIds.add(row.id);
           posted += 1;
           postedDms += 1;
-          await sleep(400);
+          // Discord rate-limits DM channel opens; space owner DMs out.
+          await sleep(1500);
           continue;
         }
 
