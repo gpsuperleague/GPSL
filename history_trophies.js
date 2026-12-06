@@ -1,6 +1,6 @@
 /** Trophy cabinet — three shelves, eleven places each, overflow in the store room. */
 
-import { TROPHY_IMAGES } from "./trophy_assets.js?v=20261206-challenge";
+import { TROPHY_IMAGES } from "./trophy_assets.js?v=20261206-wc-holder";
 import { formatSeasonStripLabel } from "./season_transfer_schedule.js";
 
 export const CABINET_SHELF_COUNT = 3;
@@ -17,6 +17,7 @@ const HONOURS_NAMES = {
   shield: "Shield",
   bowl: "Bowl",
   spoon: "Bowl",
+  world_cup: "World Cup",
 };
 
 function esc(text) {
@@ -40,6 +41,9 @@ export function honourName(honour) {
   if (honour.honour_type === "league_champion") {
     return HONOURS_NAMES[honour.division] || honour.honour_label || "League title";
   }
+  if (honour.honour_type === "world_cup_holder") {
+    return HONOURS_NAMES.world_cup || honour.honour_label || "World Cup";
+  }
   if (honour.honour_type === "cup_winner" || honour.honour_type === "cup_runner_up") {
     const cup = honour.cup_code === "spoon" ? "bowl" : honour.cup_code;
     const base = HONOURS_NAMES[cup] || honour.honour_label || "Cup";
@@ -58,6 +62,9 @@ function honourImage(honour) {
     if (honour.division === "championship_a" || honour.division === "championship_b") {
       return TROPHY_IMAGES.championship;
     }
+  }
+  if (honour.honour_type === "world_cup_holder") {
+    return TROPHY_IMAGES.world_cup || "";
   }
   if (honour.honour_type === "cup_winner" || honour.honour_type === "cup_runner_up") {
     const cup = honour.cup_code === "spoon" ? "bowl" : honour.cup_code;
@@ -82,6 +89,9 @@ function compareHonours(a, b) {
 
 /** Build URL to final tables or cup bracket for an archived honour. */
 export function trophyHonourHref(honour) {
+  if (honour?.honour_type === "world_cup_holder") {
+    return "world_cup.html";
+  }
   if (!honour?.season_label) return null;
   const season = encodeURIComponent(honour.season_label);
   if (honour.honour_type === "league_champion" && honour.division) {
@@ -258,6 +268,9 @@ export function relocateHonour(honours, places, key, dest) {
 function trophySizeClass(honour) {
   if (honour?.honour_type === "league_champion") {
     return honour.division === "superleague" ? "trophy-size-superleague" : "trophy-size-championship";
+  }
+  if (honour?.honour_type === "world_cup_holder" || honour?.cup_code === "world_cup") {
+    return "trophy-size-world-cup";
   }
   const cup = honour?.cup_code === "spoon" ? "bowl" : honour?.cup_code;
   if (cup === "premier_challenge") return "trophy-size-premier-challenge";

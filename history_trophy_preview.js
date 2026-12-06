@@ -3,7 +3,7 @@ import {
   renderTrophyCabinet,
   bindTrophyCabinet,
   TROPHY_CABINET_PREVIEW_SCENARIOS,
-} from "./history_trophies.js?v=20261206-challenge";
+} from "./history_trophies.js?v=20261206-wc-holder";
 
 function esc(text) {
   return String(text ?? "")
