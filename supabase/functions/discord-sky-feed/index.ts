@@ -280,9 +280,9 @@ function resolveOwnerMentions(
 
 const GPSL_ORANGE = 0xff9900;
 const GPSL_SITE = "https://gpsuperleague.github.io/GPSL";
-/** Square badge for Discord author icons (wide wordmark gets crushed). */
+/** Square GPSL mark for Discord author icons (wide wordmark gets crushed). */
 const GPSL_BADGE =
-  "https://gpsuperleague.github.io/GPSL/images/gp_badge.png";
+  "https://omyyogfumrjoaweuawjn.supabase.co/storage/v1/object/public/owner-badges/gpsl-icon.png";
 
 function ownerAlertEmbed(headline: string, body: string) {
   const lines = String(body || "")
@@ -1203,6 +1203,74 @@ Deno.serve(async (req) => {
       body = await req.json();
     } catch {
       body = {};
+    }
+
+    if (body?.action === "set_bot_avatar" || body?.action === "set_bot_profile") {
+      if (!botToken) {
+        return jsonResponse(
+          { ok: false, error: "DISCORD_BOT_TOKEN secret missing" },
+          500
+        );
+      }
+      const avatarUrl = String(
+        body?.avatar_url ||
+          "https://omyyogfumrjoaweuawjn.supabase.co/storage/v1/object/public/owner-badges/gpsl-icon.png"
+      ).trim();
+      const imgRes = await fetch(avatarUrl);
+      if (!imgRes.ok) {
+        return jsonResponse(
+          {
+            ok: false,
+            error: `avatar_fetch_${imgRes.status}`,
+            avatar_url: avatarUrl,
+          },
+          500
+        );
+      }
+      const bytes = new Uint8Array(await imgRes.arrayBuffer());
+      let binary = "";
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      const b64 = btoa(binary);
+      const contentType = (imgRes.headers.get("content-type") || "image/png")
+        .split(";")[0]
+        .trim();
+      const patchBody: Record<string, unknown> = {
+        avatar: `data:${contentType};base64,${b64}`,
+      };
+      const wantName = String(body?.username || "").trim();
+      if (wantName) patchBody.username = wantName.slice(0, 32);
+
+      const patch = await fetch(`${DISCORD_API}/users/@me`, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bot ${botToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(patchBody),
+      });
+      const patchText = await patch.text();
+      let patchJson: Record<string, unknown> = {};
+      try {
+        patchJson = patchText ? JSON.parse(patchText) : {};
+      } catch {
+        patchJson = {};
+      }
+      if (!patch.ok) {
+        return jsonResponse(
+          {
+            ok: false,
+            error: `discord_${patch.status}`,
+            detail: patchText.slice(0, 400),
+          },
+          500
+        );
+      }
+      return jsonResponse({
+        ok: true,
+        username: patchJson.username || null,
+        avatar: patchJson.avatar || null,
+        id: patchJson.id || null,
+      });
     }
 
     if (body?.action === "tidy_sport_posts") {

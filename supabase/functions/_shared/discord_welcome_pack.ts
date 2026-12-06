@@ -1,9 +1,9 @@
 /** Welcome pack copy + Discord DM / Great Hall helpers. */
 
 export const GPSL_SITE = "https://gpsuperleague.github.io/GPSL";
-/** Square badge for Discord author icons (wide wordmark gets crushed). */
+/** Square GPSL mark for Discord author icons (wide wordmark gets crushed). */
 export const GPSL_BADGE =
-  "https://gpsuperleague.github.io/GPSL/images/gp_badge.png";
+  "https://omyyogfumrjoaweuawjn.supabase.co/storage/v1/object/public/owner-badges/gpsl-icon.png";
 export const GPSL_ORANGE = 0xff9900;
 
 export type WelcomePackAudience = "visitor" | "member";
