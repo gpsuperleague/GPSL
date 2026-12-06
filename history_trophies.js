@@ -10,6 +10,7 @@ const HONOURS_NAMES = {
   superleague: "Super League",
   championship_a: "Championship A",
   championship_b: "Championship B",
+  premier_challenge: "Challenge Cup",
   league_cup: "League Cup",
   super8: "Super8",
   plate: "Plate",
@@ -83,7 +84,10 @@ export function trophyHonourHref(honour) {
     const div = encodeURIComponent(honour.division);
     return `progress.html?season=${season}&division=${div}`;
   }
-  if (honour.honour_type === "cup_winner" && honour.cup_code) {
+  if (
+    (honour.honour_type === "cup_winner" || honour.honour_type === "cup_runner_up") &&
+    honour.cup_code
+  ) {
     const cup = honour.cup_code === "spoon" ? "bowl" : honour.cup_code;
     return `cups.html?cup=${encodeURIComponent(cup)}&season=${season}`;
   }

@@ -33,7 +33,7 @@ export { supabase, getAuthUser, waitForAuthSession } from "./supabase_client.js"
 applyStoredSiteTheme();
 
 /** Bump when nav/admin chrome changes (cache bust for dynamic imports). */
-import { APP_VERSION } from "./app_version.js?v=20261205-join-wl";
+import { APP_VERSION } from "./app_version.js?v=20261206-challenge-cup";
 
 export const GLOBAL_JS_VERSION = APP_VERSION;
 
@@ -1723,6 +1723,11 @@ const NAV_MENU_ICON_FILES = {
   world_cup: {
     src: "images/trophies/world_cup.png",
     title: "World Cup",
+    trophy: true,
+  },
+  premier_challenge: {
+    src: "images/trophies/premier_challenge.png?v=20261206-challenge",
+    title: "Challenge Cup",
     trophy: true,
   },
   super8: {

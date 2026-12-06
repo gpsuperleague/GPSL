@@ -36,7 +36,10 @@ const LEAGUE_BY_MONTH = {
 
 /** Cup rounds by GPSL month (competition_cup_round_schedule). */
 const CUP_BY_MONTH = {
-  august: [{ cup: "shield", label: "Shield — Last 32" }],
+  august: [
+    { cup: "premier_challenge", label: "Challenge Cup — Final" },
+    { cup: "shield", label: "Shield — Last 32" },
+  ],
   september: [
     { cup: "super8", label: "Super8 — Quarter-final (1st leg)" },
     { cup: "spoon", label: "Spoon — Quarter-final (1st leg)" },

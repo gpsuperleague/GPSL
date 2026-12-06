@@ -588,6 +588,7 @@ function progressHref(marketCode) {
     league_ch_a_champion: "progress.html?division=championship_a",
     league_ch_b_champion: "progress.html?division=championship_b",
     cup_league_cup: "cups.html?cup=league_cup",
+    cup_premier_challenge: "cups.html?cup=premier_challenge",
     cup_super8: "cups.html?cup=super8",
     cup_plate: "cups.html?cup=plate",
     cup_shield: "cups.html?cup=shield",

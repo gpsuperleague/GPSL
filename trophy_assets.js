@@ -5,6 +5,7 @@ export const TROPHY_IMAGES = {
   championship: "images/trophies/championship.png?v=20261201-championship4",
   championship_a: "images/trophies/championship.png?v=20261201-championship4",
   championship_b: "images/trophies/championship.png?v=20261201-championship4",
+  premier_challenge: "images/trophies/premier_challenge.png?v=20261206-challenge",
   super8: "images/trophies/super8.png?v=20261129-super8-base",
   plate: "images/trophies/plate.png?v=20261129-plate",
   shield: "images/trophies/shield.png?v=20261129-shield",
@@ -15,6 +16,7 @@ export const TROPHY_IMAGES = {
 };
 
 export const CUP_THEME_CLASSES = {
+  premier_challenge: "theme-cup-premier-challenge",
   super8: "theme-cup-super8",
   plate: "theme-cup-plate",
   shield: "theme-cup-shield",
@@ -24,6 +26,7 @@ export const CUP_THEME_CLASSES = {
 };
 
 export const CUP_THEME_TAGLINES = {
+  premier_challenge: "Super League champions vs Super8 winners — season opener at Wembley",
   super8: "GPSL elite knockout — Champions League spirit",
   plate: "Mid-table SuperLeague & top Championship — Europa League spirit",
   shield: "Championship mid-tier — Conference League spirit",
@@ -46,6 +49,7 @@ export function applyCupPageTheme(cupCode) {
   const body = document.body;
   if (!body) return;
   body.classList.remove(
+    "theme-cup-premier-challenge",
     "theme-cup-super8",
     "theme-cup-plate",
     "theme-cup-shield",

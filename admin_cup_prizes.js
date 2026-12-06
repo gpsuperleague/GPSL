@@ -53,6 +53,12 @@ function stagesForCup(cup) {
   if (cup === "plate") {
     return [...finals, { value: "r2", label: "Last 16" }, appearance];
   }
+  if (cup === "premier_challenge") {
+    return [
+      { value: "winner", label: "Winner" },
+      { value: "runner_up", label: "Runner-up" },
+    ];
+  }
   if (cup === "super8" || cup === "bowl") {
     return [
       { value: "appearance", label: "Group appearance" },

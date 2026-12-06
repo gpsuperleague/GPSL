@@ -56,6 +56,7 @@ export const SECTION_NAVIGATION = {
         { href: "cups.html?cup=league_cup", label: "League Cup" },
         { href: "world_cup.html", label: "World Cup" },
         { href: "cup_records.html", label: "Cup Records" },
+        { href: "cups.html?cup=premier_challenge", label: "Challenge Cup" },
         { href: "cups.html?cup=super8", label: "Super8" },
         { href: "cups.html?cup=plate", label: "Plate" },
         { href: "cups.html?cup=shield", label: "Shield" },

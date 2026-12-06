@@ -1,6 +1,6 @@
 /** GPSL top navigation — single source of links (pages unchanged). */
 
-import { APP_VERSION } from "./app_version.js?v=20261205-join-wl";
+import { APP_VERSION } from "./app_version.js?v=20261206-challenge-cup";
 
 /** Bumped when admin nav structure changes — keeps dynamic import cache fresh. */
 export const NAV_CONFIG_VERSION = APP_VERSION;
@@ -258,6 +258,14 @@ export const NAV_SECTIONS = [
         navIcon: "stats",
       },
       { heading: true, label: "Prestige Cups" },
+      {
+        href: "cups.html?cup=premier_challenge",
+        label: "Challenge Cup",
+        page: "cups",
+        cup: "premier_challenge",
+        indent: true,
+        navIcon: "premier_challenge",
+      },
       {
         href: "cups.html?cup=super8",
         label: "Super8",

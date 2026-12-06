@@ -114,16 +114,42 @@ async function loadCupByePanel() {
     return;
   }
 
-  const { data, error } = await supabase.rpc("competition_cup_byes_get", {
-    p_season_id: seasonId,
-    p_cup_code: cup,
-  });
+  let data = null;
+  let error = null;
+  if (cup === "premier_challenge") {
+    const detailed = await supabase.rpc("competition_qualify_premier_challenge_detailed", {
+      p_season_id: seasonId,
+    });
+    error = detailed.error;
+    if (!error) {
+      const rows = Array.isArray(detailed.data?.clubs) ? detailed.data.clubs : [];
+      data = {
+        required_byes: 0,
+        ready_to_draw: detailed.data?.ok === true && rows.length >= 2,
+        qualification_season_id: detailed.data?.previous_season_id ?? null,
+        qualification_season_label: null,
+        qualified_details: rows.map((r) => ({
+          club: r.club_short_name,
+          reason: r.reason || "",
+        })),
+      };
+    }
+  } else {
+    const byeRes = await supabase.rpc("competition_cup_byes_get", {
+      p_season_id: seasonId,
+      p_cup_code: cup,
+    });
+    data = byeRes.data;
+    error = byeRes.error;
+  }
 
   if (error) {
     panel.hidden = false;
     document.getElementById("compQualifiersPanel").hidden = true;
     summary.textContent =
-      "Could not load bye requirements — run patches/cup_qualify_from_previous_season.sql in Supabase.";
+      cup === "premier_challenge"
+        ? "Could not load Challenge Cup qualifiers."
+        : "Could not load bye requirements — run patches/cup_qualify_from_previous_season.sql in Supabase.";
     grid.innerHTML = "";
     countEl.textContent = "";
     setStatus("compByeStatus", error.message, false);
@@ -297,12 +323,17 @@ async function drawCompetitionCup() {
           p_player_order: null,
           p_bye_match_nos: null,
         })
-      : await supabase.rpc("competition_draw_prestige_cup", {
-          p_season_id: seasonId,
-          p_cup_code: cup,
-          p_player_order: null,
-          p_bye_match_nos: null,
-        });
+      : cup === "premier_challenge"
+        ? await supabase.rpc("competition_draw_premier_challenge", {
+            p_season_id: seasonId,
+            p_player_order: null,
+          })
+        : await supabase.rpc("competition_draw_prestige_cup", {
+            p_season_id: seasonId,
+            p_cup_code: cup,
+            p_player_order: null,
+            p_bye_match_nos: null,
+          });
 
   if (result.error) {
     setStatus("compCupStatus", "❌ " + result.error.message, false);

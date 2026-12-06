@@ -21,6 +21,7 @@ export function medalKindForHonour(h) {
   }
   const cup = h.cup_code === "spoon" ? "bowl" : h.cup_code;
   const cupAbbrevs = {
+    premier_challenge: h.honour_type === "cup_runner_up" ? "CC*" : "CC",
     league_cup: "LC",
     super8: "S8",
     plate: "PL",
@@ -29,7 +30,7 @@ export function medalKindForHonour(h) {
   };
   return {
     kind: cup || "bowl",
-    abbrev: cupAbbrevs[cup] || "CP",
+    abbrev: cupAbbrevs[cup] || (h.honour_type === "cup_runner_up" ? "RU" : "CP"),
   };
 }
 

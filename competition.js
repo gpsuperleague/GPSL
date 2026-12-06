@@ -94,6 +94,7 @@ export const ACTIVE_DIVISIONS = [
 export const LEAGUE_DIVISIONS = ACTIVE_DIVISIONS;
 
 export const CUP_CODES = [
+  "premier_challenge",
   "super8",
   "plate",
   "shield",
@@ -109,6 +110,7 @@ export const CUP_CODES = [
 ];
 
 export const CUP_LABELS = {
+  premier_challenge: "Challenge Cup",
   super8: "Super8",
   plate: "Plate",
   shield: "Shield",
@@ -127,6 +129,7 @@ export const CUP_LABELS = {
 
 /** Pastel bar colours — matched to GPSL cup nav (Bowl gold · Shield green · Plate orange · Super8 navy). */
 export const PRESTIGE_CUP_BAR_COLORS = {
+  premier_challenge: "#c9a227",
   super8: "#5a7db5",
   plate: "#c98652",
   shield: "#6d9f7a",
@@ -483,6 +486,27 @@ export async function loadCupBracket(supabase, cupCode) {
 }
 
 export async function loadCupQualified(supabase, cupCode) {
+  if (cupCode === "premier_challenge") {
+    const seasonId = (
+      await supabase
+        .from("competition_seasons")
+        .select("id")
+        .eq("status", "active")
+        .order("id", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+    ).data?.id;
+    if (!seasonId) return [];
+    const { data, error } = await supabase.rpc("competition_qualify_premier_challenge", {
+      p_season_id: seasonId,
+    });
+    if (error) {
+      console.error("loadCupQualified premier_challenge:", error);
+      return [];
+    }
+    return Array.isArray(data) ? data : [];
+  }
+
   const { data, error } = await supabase
     .from("competition_cup_qualified_public")
     .select("club_short_name")

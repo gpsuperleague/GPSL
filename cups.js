@@ -133,6 +133,7 @@ function renderToolbar() {
   const bar = document.getElementById("cupToolbar");
   bar.innerHTML = "";
   for (const code of CUP_CODES) {
+    if (String(code).startsWith("po_")) continue;
     const btn = document.createElement("button");
     btn.type = "button";
     btn.textContent = CUP_LABELS[code] || code;

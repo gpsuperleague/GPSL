@@ -139,6 +139,31 @@
   border-color: var(--comp-accent);
 }
 
+.theme-cup-premier-challenge {
+  --comp-accent: #d4af37;
+  --comp-accent-dim: #3a3010;
+  --comp-glow: rgba(212, 175, 55, 0.14);
+}
+
+.theme-cup-premier-challenge .comp-hero {
+  border-color: #5a4a18;
+  background: linear-gradient(135deg, #1a1810 0%, #111 100%);
+  box-shadow: inset 0 0 36px var(--comp-glow);
+}
+
+.theme-cup-premier-challenge h1,
+.theme-cup-premier-challenge .comp-hero-title,
+.theme-cup-premier-challenge .panel h2,
+.theme-cup-premier-challenge .round-title,
+.theme-cup-premier-challenge .toolbar button.active {
+  color: var(--comp-accent);
+}
+
+.theme-cup-premier-challenge .toolbar button.active {
+  background: var(--comp-accent-dim);
+  border-color: var(--comp-accent);
+}
+
 .theme-cup-league-cup {
   --comp-accent: #e04040;
   --comp-accent-dim: #4a1818;
