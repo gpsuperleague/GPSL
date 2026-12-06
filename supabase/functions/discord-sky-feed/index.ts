@@ -612,11 +612,14 @@ async function postWebhook(
   opts?: {
     username?: string;
     content?: string;
+    avatarUrl?: string | null;
     allowedMentions?: { users?: string[]; parse?: string[] };
   }
 ) {
   const payload: Record<string, unknown> = {
     username: opts?.username || "GPSL News",
+    // Per-message avatar so Scheduled / News / etc. show GPSL, not Clyde.
+    avatar_url: opts?.avatarUrl === null ? undefined : (opts?.avatarUrl || GPSL_BADGE),
     embeds,
   };
   if (opts?.content) {
@@ -625,6 +628,8 @@ async function postWebhook(
   if (opts?.allowedMentions) {
     payload.allowed_mentions = opts.allowedMentions;
   }
+  // Discord ignores undefined keys inconsistently — drop empty avatar_url
+  if (!payload.avatar_url) delete payload.avatar_url;
 
   // Discord webhooks are ~5 req / 2s per webhook. Retry 429s instead of failing the queue.
   for (let attempt = 0; attempt < 6; attempt++) {
@@ -1203,6 +1208,105 @@ Deno.serve(async (req) => {
       body = await req.json();
     } catch {
       body = {};
+    }
+
+    if (
+      body?.action === "set_all_webhook_avatars" ||
+      body?.action === "set_webhook_avatars"
+    ) {
+      const avatarUrl = String(
+        body?.avatar_url || GPSL_BADGE
+      ).trim();
+      const imgRes = await fetch(avatarUrl);
+      if (!imgRes.ok) {
+        return jsonResponse(
+          { ok: false, error: `avatar_fetch_${imgRes.status}`, avatar_url: avatarUrl },
+          500
+        );
+      }
+      const bytes = new Uint8Array(await imgRes.arrayBuffer());
+      let binary = "";
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      const b64 = btoa(binary);
+      const contentType = (imgRes.headers.get("content-type") || "image/png")
+        .split(";")[0]
+        .trim();
+      const dataUri = `data:${contentType};base64,${b64}`;
+
+      const webhookUrls = [
+        webhookUrl,
+        resultsWebhookUrl,
+        natterWebhookUrl,
+        notificationsWebhookUrl,
+        tablesWebhookUrl,
+        whosWhoWebhookUrl,
+        clubDirectoryWebhookUrl,
+        scheduledWebhookUrl,
+        intlScheduledWebhookUrl,
+        intlResultsWebhookUrl,
+        intlTablesWebhookUrl,
+        dealsWebhookUrl,
+        contractsWebhookUrl,
+        jobCenterWebhookUrl,
+        nationPickWebhookUrl,
+        friendliesTableWebhookUrl,
+      ]
+        .map((u) => String(u || "").trim())
+        .filter(Boolean);
+
+      const unique = [...new Set(webhookUrls)];
+      const results: Array<Record<string, unknown>> = [];
+
+      for (const url of unique) {
+        const m = url.match(
+          /discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/(\d+)\/([^/?#]+)/i
+        );
+        if (!m) {
+          results.push({ url: url.slice(0, 48), ok: false, error: "bad_webhook_url" });
+          continue;
+        }
+        const patchUrl = `${DISCORD_API}/webhooks/${m[1]}/${m[2]}`;
+        const patch = await fetch(patchUrl, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ avatar: dataUri }),
+        });
+        const text = await patch.text();
+        results.push({
+          webhook_id: m[1],
+          ok: patch.ok,
+          status: patch.status,
+          error: patch.ok ? null : text.slice(0, 180),
+        });
+        await sleep(400);
+      }
+
+      // Also refresh the bot user avatar (DMs / bot-posted channels).
+      let bot: Record<string, unknown> | null = null;
+      if (botToken) {
+        const botPatch = await fetch(`${DISCORD_API}/users/@me`, {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bot ${botToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ avatar: dataUri }),
+        });
+        const botText = await botPatch.text();
+        bot = {
+          ok: botPatch.ok,
+          status: botPatch.status,
+          detail: botPatch.ok ? null : botText.slice(0, 180),
+        };
+      }
+
+      return jsonResponse({
+        ok: results.every((r) => r.ok === true) && (bot ? bot.ok === true : true),
+        avatar_url: avatarUrl,
+        webhooks: results,
+        bot,
+        count: results.length,
+      });
     }
 
     if (body?.action === "set_bot_avatar" || body?.action === "set_bot_profile") {

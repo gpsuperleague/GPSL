@@ -172,6 +172,8 @@ export async function publishClubDirectory(opts: {
   for (let i = 0; i < messages.length; i++) {
     const payload = {
       username: "GPSL Club Directory",
+      avatar_url:
+        "https://omyyogfumrjoaweuawjn.supabase.co/storage/v1/object/public/owner-badges/gpsl-icon.png",
       allowed_mentions: { parse: [] as string[] },
       embeds: messages[i],
     };

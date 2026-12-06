@@ -193,6 +193,8 @@ export async function publishWhosWho(opts: {
 
   const payload = {
     username: "GPSL Who's Who",
+    avatar_url:
+      "https://omyyogfumrjoaweuawjn.supabase.co/storage/v1/object/public/owner-badges/gpsl-icon.png",
     // No content pings — embeds only; never @everyone / user mentions
     allowed_mentions: { parse: [] as string[] },
     embeds,
