@@ -2,7 +2,7 @@ import { supabase, initGlobal } from "./global.js";
 import { initGpslInfoTips } from "./gpsl_info_tips.js";
 import { loadClubsMap, clubWithOwnerHtml, ingameStadiumNoteHtml } from "./clubs_lookup.js?v=20261204-ingame";
 import { formatMoney } from "./competition.js";
-import { renderClubFriendliesRules } from "./club_friendlies_rules.js?v=20261027-month-tabs";
+import { renderClubFriendliesRules } from "./club_friendlies_rules.js?v=20261207-member20k";
 
 let myClub = { short: null };
 /** Opponent ShortName (upper) → { fdr, ranking_fdr, bookies_fdr, bookies_rank, bookies_pool } */
@@ -32,7 +32,18 @@ function resultChip(code, title) {
 }
 
 function opponentShort(row) {
+  const oppKind = row.is_home ? row.right_kind : row.left_kind;
+  if (String(oppKind || "").toLowerCase() === "member") return "";
   return String((row.is_home ? row.club_right : row.club_left) || "").toUpperCase();
+}
+
+function sideLabelHtml(name, short, kind, memberTag, isMine) {
+  const cls = isMine ? "mine" : "";
+  if (String(kind || "").toLowerCase() === "member") {
+    const tag = memberTag || String(name || "").replace(/^Member\s*\((.*)\)$/i, "$1") || "member";
+    return `<span class="${cls}">Member (${escapeHtml(tag)})</span>`;
+  }
+  return `<span class="${cls}">${clubWithOwnerHtml(name, short, "inline")}</span>`;
 }
 
 function difficultyChip(row) {
@@ -84,12 +95,14 @@ function matchLineHtml(row) {
   const leftShort = String(row.club_left || "").toUpperCase();
   const rightShort = String(row.club_right || "").toUpperCase();
   const mine = String(myClub.short || "").toUpperCase();
-  const leftCls = leftShort === mine ? "mine" : "";
-  const rightCls = rightShort === mine ? "mine" : "";
+  const leftKind = String(row.left_kind || "club").toLowerCase();
+  const rightKind = String(row.right_kind || "club").toLowerCase();
+  const leftMine = leftKind === "club" && leftShort === mine;
+  const rightMine = rightKind === "club" && rightShort === mine;
   return `
-    <span class="${leftCls}">${clubWithOwnerHtml(row.club_left_name, row.club_left, "inline")}</span>
+    ${sideLabelHtml(row.club_left_name, row.club_left, leftKind, row.left_member_tag, leftMine)}
     <span style="color:#666;margin:0 4px;">vs</span>
-    <span class="${rightCls}">${clubWithOwnerHtml(row.club_right_name, row.club_right, "inline")}</span>
+    ${sideLabelHtml(row.club_right_name, row.club_right, rightKind, row.right_member_tag, rightMine)}
   `;
 }
 
@@ -117,7 +130,9 @@ function renderConfirmedCard(row) {
         ${payoutBadge(row)}
       </div>
       <div class="friendly-meta">
-        <span><b>Stadium</b> ${escapeHtml(row.stadium || "—")}${ingameStadiumNoteHtml(row.club_left)}</span>
+        <span><b>Stadium</b> ${escapeHtml(row.stadium || "—")}${ingameStadiumNoteHtml(
+          String(row.left_kind || "club").toLowerCase() === "club" ? row.club_left : row.club_right
+        )}</span>
         <span><b>Confirmed</b> ${escapeHtml(formatWhen(row.confirmed_at))}</span>
         <span><b>${row.is_home ? "Home" : "Away"}</b> (scoreline order)</span>
       </div>
@@ -140,9 +155,16 @@ function renderPendingCard(row) {
         ${difficultyChip(row)}
       </div>
       <div class="friendly-meta">
-        <span><b>Stadium</b> ${escapeHtml(row.stadium || "—")}${ingameStadiumNoteHtml(row.club_left)}</span>
+        <span><b>Stadium</b> ${escapeHtml(row.stadium || "—")}${ingameStadiumNoteHtml(
+          String(row.left_kind || "club").toLowerCase() === "club" ? row.club_left : row.club_right
+        )}</span>
         <span><b>Posted</b> ${escapeHtml(formatWhen(row.posted_at))}</span>
-        <span><b>Reporter</b> ${escapeHtml(row.reporter_club_short_name || "—")}</span>
+        <span><b>Reporter</b> ${escapeHtml(
+          row.reporter_club_short_name ||
+            (row.left_kind === "member" || row.right_kind === "member"
+              ? row.left_member_tag || row.right_member_tag || "member"
+              : "—")
+        )}</span>
       </div>
       <p class="pending-note">${escapeHtml(waiting)}</p>
     </div>
@@ -521,7 +543,10 @@ async function loadPage() {
     root.innerHTML = `
       <p class="empty">
         No friendlies yet. Post in Discord <b>#gpsl-friendly-results</b> as
-        <code style="color:var(--gpsl-accent-hover, #ffcc66)">JUB 2 - 2 BEN</code> or <code style="color:var(--gpsl-accent-hover, #ffcc66)">ROS 2 - JUB 3</code>.
+        <code style="color:var(--gpsl-accent-hover, #ffcc66)">JUB 2 - 2 BEN</code>,
+        <code style="color:var(--gpsl-accent-hover, #ffcc66)">ROS 2 - JUB 3</code>,
+        or vs a clubless member
+        <code style="color:var(--gpsl-accent-hover, #ffcc66)">@tag 3 - 0 JUB</code>.
         When your opponent posts the matching scoreline, it appears here.
       </p>`;
     return;

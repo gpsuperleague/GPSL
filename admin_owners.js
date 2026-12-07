@@ -16,6 +16,31 @@ function formatBudgetLabel(n) {
   return `₿${v.toLocaleString("en-GB")}`;
 }
 
+/** Clubless member opening cash cell (650m + friendlies gate). */
+function wlOpeningBudgetCell(row, { hasClub = false } = {}) {
+  if (hasClub) {
+    return `<td class="num" data-friendlies-gate="0"><span class="muted">—</span></td>`;
+  }
+  const gate = Number(row.pending_friendlies_gate);
+  const openingRaw =
+    row.opening_balance != null
+      ? Number(row.opening_balance)
+      : Number(row.pending_starting_balance);
+  const opening = Number.isFinite(openingRaw) && openingRaw > 0
+    ? openingRaw
+    : clubAuctionStartingBalance + (Number.isFinite(gate) ? Math.max(gate, 0) : 0);
+  const gateN = Number.isFinite(gate) ? Math.max(gate, 0) : 0;
+  const tip =
+    gateN > 0
+      ? `Opening on claim: ${formatBudgetLabel(opening)} = ${formatBudgetLabel(clubAuctionStartingBalance)} default + ${formatBudgetLabel(gateN)} member friendlies`
+      : `Opening on claim: ${formatBudgetLabel(opening)} (default starting budget; no member friendlies yet)`;
+  const mark =
+    gateN > 0
+      ? `<span class="tag" style="margin-left:4px;border-color:#3a6;color:#9d9;" title="${escapeWl(tip)}">+F</span>`
+      : "";
+  return `<td class="num" data-friendlies-gate="${gateN}" title="${escapeWl(tip)}">${escapeWl(formatBudgetLabel(opening))}${mark}</td>`;
+}
+
 async function loadClubAuctionConfig() {
   const { data } = await supabase.rpc("club_auction_get_config");
   if (data?.starting_balance > 0) {
@@ -1641,7 +1666,7 @@ const WL_MAIN_GROUPS = [
   { id: "join", label: "Join order", cols: 1 },
   { id: "qualifying", label: "Qualifying", cols: 4 },
   { id: "season2", label: "Season 2", cols: 1 },
-  { id: "season", label: "Season", cols: 2 },
+  { id: "season", label: "Season", cols: 3 },
   { id: "support", label: "Support", cols: 2 },
   { id: "logins", label: "Logins", cols: 5 },
   { id: "fixtures", label: "Fixtures", cols: 4 },
@@ -1653,7 +1678,7 @@ const WL_MAIN_GROUPS = [
 ];
 const WL_MAIN_FILTERS = [
   "skip", "skip", "skip", "values", "values", "values", "values",
-  "s1", "values", "ratio", "skip", "tick", "s2", "tick", "tick",
+  "s1", "values", "ratio", "skip", "tick", "s2", "tick", "tick", "opening",
   "tick", "paid",
   "login", "since", "count", "count", "curlogins",
   "count", "count", "ratio", "count",
@@ -1666,7 +1691,7 @@ const WL_MAIN_FILTERS = [
 
 /** Same widths on the owner board, archived, and visitors, so the columns line up. */
 const WL_BOARD_COL_WIDTHS = [
-  72, 44, 36, 168, 210, 84, 156, 104, 124, 72, 148, 52, 168, 88, 72, 88, 80,
+  72, 44, 36, 168, 210, 84, 156, 104, 124, 72, 148, 52, 168, 88, 72, 100, 88, 80,
   136, 72, 62, 62, 62, 70, 70, 76, 68, 60, 60, 60, 60, 72, 72, 112, 68, 96, 124, 84, 168,
 ];
 
@@ -1720,6 +1745,7 @@ function wlMainBoardHeadHtml({
     `<th class="wl-col-season2" title="Discord check for Season 2. Copy DM fills their tag and a reply deadline one week from when the message is marked sent. You send the DM yourself.">Check</th>` +
     `<th class="wl-col-season" title="Invite to / remove from club draft auction" style="text-align:center;line-height:1.25">${auctionHead}</th>` +
     `<th title="Confirmed for live season" style="text-align:center;line-height:1.25">${liveHead}</th>` +
+    `<th class="num" title="Clubless members: opening club cash on claim (₿650m default + member friendlies gate). Club owners: —">Opening</th>` +
     `<th title="Ko-fi Supporter (manual). Unset keeps perks until month end." style="text-align:center;line-height:1.25">Supporter</th>` +
     `<th title="Supporter months paid in ${escapeWl(paidYear)} — click a cell to tick months" style="text-align:center;line-height:1.25">Paid<br><span style="color:#888;font-weight:normal">${escapeWl(paidYear)}</span></th>` +
     `<th class="wl-col-activity wl-col-login">Last login</th>` +
@@ -1753,7 +1779,7 @@ const WL_ARCHIVED_GROUPS = [
   { id: "owner", label: "Owner", cols: 7 },
   { id: "join", label: "Join order", cols: 1 },
   { id: "season2", label: "Season 2", cols: 1 },
-  { id: "season", label: "Season", cols: 2 },
+  { id: "season", label: "Season", cols: 3 },
   { id: "support", label: "Support", cols: 1 },
   { id: "logins", label: "Logins", cols: 5 },
   { id: "fixtures", label: "Fixtures", cols: 3 },
@@ -1765,7 +1791,7 @@ const WL_ARCHIVED_GROUPS = [
 ];
 const WL_ARCHIVED_FILTERS = [
   "skip", "skip", "skip", "values", "values", "values", "values",
-  "s1", "s2", "tick", "tick",
+  "s1", "s2", "tick", "tick", "opening",
   "tick",
   "login", "since", "count", "count", "curlogins",
   "count", "count", "count",
@@ -1781,6 +1807,7 @@ const WL_FILTER_OPTIONS = {
   count: [["any", "Any"], ["high", "3 or more"], ["none", "None"]],
   curlogins: [["under4", "Under 4"], ["ok", "4 or more"], ["none", "None"]],
   money: [["charged", "Charged"], ["warn", "Warning"], ["clear", "Clear"]],
+  opening: [["friendlies", "Has friendlies income"], ["base", "Base only"], ["none", "None"]],
   ratio: [["done", "All proposed"], ["partial", "Part done"], ["none", "None proposed"], ["empty", "No fixtures"]],
   paid: [["owes", "Owes this month"], ["paid", "Some paid"], ["none", "Nothing paid"]],
   since: [["recent", "This week"], ["older", "Older than a week"], ["never", "Never"]],
@@ -1872,6 +1899,13 @@ function wlCellMatchesFilter(cell, kind, value) {
     if (value === "warn") return lower === "warn";
     if (value === "charged") return text.startsWith("−") || text.startsWith("-");
     return !text || text === "—" || text === "0" || lower === "0";
+  }
+  if (kind === "opening") {
+    const gate = Number(cell?.dataset?.friendliesGate || 0);
+    const has = Number.isFinite(gate) && gate > 0;
+    if (value === "friendlies") return has;
+    if (value === "base") return !has && !!text && text !== "—";
+    return !text || text === "—";
   }
   if (kind === "ratio") {
     if (!text || text === "—") return value === "empty";
@@ -3069,7 +3103,7 @@ async function loadWaitingListAdmin() {
     tableWrap.innerHTML = "<p class='note'>Loading…</p>";
   }
   await loadOwnerHolidayStatusMap({ force: true });
-  const [boardRes, activityRes, timezoneMap, supporterRes, paidRes, fineRes, handpickRes, qualRes, waiverRes, moveRes, season2Res] =
+  const [boardRes, activityRes, timezoneMap, supporterRes, paidRes, fineRes, handpickRes, qualRes, waiverRes, moveRes, season2Res, openingRes] =
     await Promise.all([
       supabase.rpc("waiting_list_admin"),
       fetchOwnerActivityById(),
@@ -3082,11 +3116,34 @@ async function loadWaitingListAdmin() {
       supabase.rpc("admin_owner_qualifying_waiver_map"),
       supabase.rpc("admin_owner_club_move_counts"),
       supabase.rpc("admin_owner_season2_check_map"),
+      supabase.rpc("admin_member_opening_balance_map"),
     ]);
   window.__wlHandpickMap =
     handpickRes.error || !handpickRes.data || typeof handpickRes.data !== "object"
       ? {}
       : handpickRes.data;
+  const openingMap =
+    openingRes.error || !openingRes.data || typeof openingRes.data !== "object"
+      ? {}
+      : openingRes.data;
+  const applyOpeningBalance = (row) => {
+    if (!row?.owner_id || row.has_club) return row;
+    const hit =
+      openingMap[row.owner_id] ||
+      openingMap[String(row.owner_id)] ||
+      null;
+    if (!hit) return row;
+    if (row.opening_balance == null && hit.opening_balance != null) {
+      row.opening_balance = hit.opening_balance;
+    }
+    if (row.pending_friendlies_gate == null && hit.pending_friendlies_gate != null) {
+      row.pending_friendlies_gate = hit.pending_friendlies_gate;
+    }
+    if (row.pending_starting_balance == null && hit.pending_starting_balance != null) {
+      row.pending_starting_balance = hit.pending_starting_balance;
+    }
+    return row;
+  };
   const supporterMap =
     supporterRes.error || !supporterRes.data || typeof supporterRes.data !== "object"
       ? {}
@@ -3220,23 +3277,26 @@ async function loadWaitingListAdmin() {
   for (const row of [...priority, ...invited]) {
     row.qualifying = qualById.get(row.owner_id) || null;
     applyWaiver(row);
+    applyOpeningBalance(row);
   }
   const onBoard = new Set([...priority, ...invited].map((row) => row.owner_id));
   const qualOnly = await mergeSeason1InviteStatus(
     qualList
       .filter((q) => q?.owner_id && !onBoard.has(q.owner_id))
       .map((q) =>
-        withActivity({
-          owner_id: q.owner_id,
-          owner_tag: q.owner_tag,
-          email: q.email || "",
-          status: QUAL_STAGE_LABEL[q.stage] || q.stage || "qualifying",
-          tier: "—",
-          has_club: false,
-          invited_auction: false,
-          qualifying: q,
-          qualifying_only: true,
-        })
+        applyOpeningBalance(
+          withActivity({
+            owner_id: q.owner_id,
+            owner_tag: q.owner_tag,
+            email: q.email || "",
+            status: QUAL_STAGE_LABEL[q.stage] || q.stage || "qualifying",
+            tier: "—",
+            has_club: false,
+            invited_auction: false,
+            qualifying: q,
+            qualifying_only: true,
+          })
+        )
       ).map(applyWaiver)
   );
   const rows = [...priority, ...invited];
@@ -4095,6 +4155,7 @@ async function loadArchivedOwnersSection() {
         <input type="checkbox" class="wl-confirm-season" data-id="${escapeWl(row.owner_id)}" data-which="live"
           title="Confirmed live season" ${liveOn ? "checked" : ""}>
       </td>
+      ${wlOpeningBudgetCell(row, { hasClub: false })}
       <td style="text-align:center">
         <input type="checkbox" class="wl-supporter" data-id="${escapeWl(row.owner_id)}"
           title="${row.supporter_grace_until && !row.is_supporter ? `Grace until ${escapeWl(row.supporter_grace_until)}` : "Ko-fi Supporter"}"
@@ -4268,6 +4329,7 @@ async function loadDiscordVisitorsSection() {
       ${season2CheckCell(checkRow)}
       <td class="wl-col-season" style="text-align:center;color:#555">—</td>
       <td style="text-align:center"><input type="checkbox" disabled title="No GPSL account"></td>
+      ${dashTd}
       <td style="text-align:center"><input type="checkbox" disabled title="No GPSL account"></td>
       ${dashTd}
       <td class="wl-col-activity">${dash}</td>
@@ -4598,6 +4660,8 @@ function renderWaitingListAdminRow(
     row.qualifying ? `${Number(row.qualifying.friendly_count) || 0}/5` : "",
     row.qualifying_waived ? "skip qualifying" : "",
     row.season2_check_status || "",
+    !hasClub && Number(row.pending_friendlies_gate) > 0 ? "friendlies income" : "",
+    !hasClub ? "opening" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -4697,6 +4761,7 @@ function renderWaitingListAdminRow(
       <input type="checkbox" class="wl-confirm-season" data-id="${row.owner_id}" data-which="live"
         title="Confirmed live season" ${liveOn ? "checked" : ""}>
     </td>
+    ${wlOpeningBudgetCell(row, { hasClub })}
     <td style="text-align:center">
       <input type="checkbox" class="wl-supporter" data-id="${row.owner_id}"
         title="${row.supporter_grace_until && !row.is_supporter ? `Grace until ${escapeWl(row.supporter_grace_until)}` : "Ko-fi Supporter"}"

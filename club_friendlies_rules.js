@@ -39,6 +39,15 @@ export function getClubFriendliesRules() {
         ],
       },
       {
+        heading: "Members friendlies",
+        tip: "Clubless GPSL members can post @tag 3-0 CLUB (and the club posts the reverse). Clubs earn ₿20,000 for hosting a member. Members earn ₿5,000 into pending starting funds (max 20/month), released when they claim a club.",
+        items: [
+          "Format: <b>@membertag 3-0 JUB</b> (or reverse). Both sides must post.",
+          "Club earns <b>₿20,000</b> (incentive vs clubless members). Member earns <b>₿5,000</b> toward opening funds (20/month).",
+          "Shown here as <b>Member (tag)</b>. Does not count on the monthly points table.",
+        ],
+      },
+      {
         heading: "Standalone only",
         tip: "Standalone only — no league or cup fixtures, and no player match records from these games.",
         items: [

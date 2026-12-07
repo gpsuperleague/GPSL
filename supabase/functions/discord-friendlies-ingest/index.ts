@@ -54,6 +54,60 @@ function scorelineLooksValid(content: string): boolean {
   );
 }
 
+/** Club↔club or member↔club after mention expand (tags up to 32). */
+function anyFriendlyScorelineLooksValid(content: string): boolean {
+  const c = cleanContent(content);
+  const tok = "[A-Za-z0-9._-]{2,32}";
+  return (
+    new RegExp(`^${tok}\\s+\\d{1,2}\\s*-\\s*\\d{1,2}\\s+${tok}$`).test(c) ||
+    new RegExp(`^${tok}\\s+\\d{1,2}\\s*-\\s*${tok}\\s+\\d{1,2}$`).test(c)
+  );
+}
+
+function expandFriendliesMentions(
+  content: string,
+  byDiscordMember: Map<string, { owner_id: string; tag: string }>
+): string {
+  return content.replace(/<@!?(\d{5,})>/g, (full, id: string) => {
+    const hit = byDiscordMember.get(String(id));
+    return hit?.tag || full;
+  });
+}
+
+type ParsedSides = {
+  left: string;
+  right: string;
+  scoreLeft: number;
+  scoreRight: number;
+};
+
+function parseFriendlySides(content: string): ParsedSides | null {
+  const c = cleanContent(content);
+  const a = c.match(
+    /^([A-Za-z0-9._-]{2,32})\s+(\d{1,2})\s*-\s*(\d{1,2})\s+([A-Za-z0-9._-]{2,32})$/i
+  );
+  if (a) {
+    return {
+      left: a[1],
+      scoreLeft: Number(a[2]),
+      scoreRight: Number(a[3]),
+      right: a[4],
+    };
+  }
+  const b = c.match(
+    /^([A-Za-z0-9._-]{2,32})\s+(\d{1,2})\s*-\s*([A-Za-z0-9._-]{2,32})\s+(\d{1,2})$/i
+  );
+  if (b) {
+    return {
+      left: b[1],
+      scoreLeft: Number(b[2]),
+      right: b[3],
+      scoreRight: Number(b[4]),
+    };
+  }
+  return null;
+}
+
 function usernameTag(u: DiscordUser | undefined): string {
   if (!u?.username) return "";
   if (u.discriminator && u.discriminator !== "0") {
@@ -270,16 +324,22 @@ async function reactMany(
   }
 }
 
+type MemberHit = { owner_id: string; tag: string };
+
 async function buildOwnerTagMap(
   adminClient: ReturnType<typeof createClient>
 ): Promise<{
   byTag: Map<string, string>;
   byDiscordId: Map<string, string>;
   clubShorts: Set<string>;
+  memberByTag: Map<string, MemberHit>;
+  memberByDiscordId: Map<string, MemberHit>;
 }> {
   const byTag = new Map<string, string>();
   const byDiscordId = new Map<string, string>();
   const clubShorts = new Set<string>();
+  const memberByTag = new Map<string, MemberHit>();
+  const memberByDiscordId = new Map<string, MemberHit>();
 
   const { data: clubRows } = await adminClient
     .from("Clubs")
@@ -304,21 +364,47 @@ async function buildOwnerTagMap(
     if (tag) byTag.set(tag, short);
   }
 
+  const tagCounts = new Map<string, number>();
   for (const row of registryRows || []) {
-    if (!row.owner_id) continue;
-    const club = clubByOwner.get(String(row.owner_id));
-    if (!club) continue;
-
-    const tag = String(row.owner_tag || "")
-      .trim()
-      .toLowerCase();
-    if (tag) byTag.set(tag, club);
-
-    const discordId = String(row.discord_user_id || "").trim();
-    if (discordId) byDiscordId.set(discordId, club);
+    const tag = String(row.owner_tag || "").trim().toLowerCase();
+    if (!tag || !row.owner_id) continue;
+    tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
   }
 
-  return { byTag, byDiscordId, clubShorts };
+  for (const row of registryRows || []) {
+    if (!row.owner_id) continue;
+    const ownerId = String(row.owner_id);
+    const club = clubByOwner.get(ownerId);
+    const tagRaw = String(row.owner_tag || "").trim();
+    const tagKey = tagRaw.toLowerCase();
+    const discordId = String(row.discord_user_id || "").trim();
+
+    if (club) {
+      if (tagKey) byTag.set(tagKey, club);
+      if (discordId) byDiscordId.set(discordId, club);
+      continue;
+    }
+
+    // Clubless GPSL accounts — members friendlies opponents / reporters
+    if (tagRaw && tagCounts.get(tagKey) === 1) {
+      const hit = { owner_id: ownerId, tag: tagRaw };
+      memberByTag.set(tagKey, hit);
+      if (discordId) memberByDiscordId.set(discordId, hit);
+    }
+  }
+
+  return { byTag, byDiscordId, clubShorts, memberByTag, memberByDiscordId };
+}
+
+function resolveMemberToken(
+  token: string,
+  clubShorts: Set<string>,
+  memberByTag: Map<string, MemberHit>
+): MemberHit | null {
+  const raw = String(token || "").trim();
+  if (!raw) return null;
+  if (clubShorts.has(raw.toUpperCase())) return null;
+  return memberByTag.get(raw.toLowerCase()) || null;
 }
 
 function authorized(
@@ -804,7 +890,13 @@ Deno.serve(async (req) => {
     }
 
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
-    const { byTag, byDiscordId, clubShorts } = await buildOwnerTagMap(adminClient);
+    const {
+      byTag,
+      byDiscordId,
+      clubShorts,
+      memberByTag,
+      memberByDiscordId,
+    } = await buildOwnerTagMap(adminClient);
     const memberCache = new Map<string, DiscordMember | null>();
 
     const results: Record<string, unknown>[] = [];
@@ -861,13 +953,15 @@ Deno.serve(async (req) => {
         bumpWatermark();
         continue;
       }
-      const content = cleanContent(String(msg.content || ""));
-      if (!content) {
+      const rawContent = cleanContent(String(msg.content || ""));
+      if (!rawContent) {
         empty_content += 1;
         bumpWatermark();
         continue;
       }
-      if (!scorelineLooksValid(content)) {
+
+      const content = expandFriendliesMentions(rawContent, memberByDiscordId);
+      if (!anyFriendlyScorelineLooksValid(content)) {
         skipped_format += 1;
         bumpWatermark();
         continue;
@@ -890,40 +984,137 @@ Deno.serve(async (req) => {
         usernameTag(msg.author),
         msg.author.username || "",
       ];
-      // Prefer Discord snowflake (reliable); then nick/tag / "| MAR" decoration
-      const club =
-        byDiscordId.get(String(msg.author.id)) ||
-        matchClubByTags(byTag, clubShorts, keys);
-      if (!club) {
-        ignored += 1;
-        // Visible ❌ so owners know the post did not register (was silent before)
-        await addReaction(botToken, channelId, msg.id, "❌");
-        results.push({
-          message_id: msg.id,
-          status: "ignored",
-          reason: "No GPSL club for Discord user",
-          content,
-          discord_user: usernameTag(msg.author) || msg.author.username,
-          discord_user_id: msg.author.id,
-          lookup_keys: keys.filter(Boolean),
-          hint:
-            "Link gpsl_owner_registry.discord_user_id, or match owner_tag / nick (including '| MAR' or 'Name - PSG' style).",
-        });
-        // Still advance — re-post needed after linking; don't block the queue
+
+      const sides = parseFriendlySides(content);
+      if (!sides) {
+        skipped_format += 1;
         bumpWatermark();
         continue;
       }
 
-      const { data, error } = await adminClient.rpc(
-        "gpsl_friendlies_ingest_post",
-        {
+      const leftIsClub = clubShorts.has(sides.left.toUpperCase());
+      const rightIsClub = clubShorts.has(sides.right.toUpperCase());
+      const leftMember = leftIsClub
+        ? null
+        : resolveMemberToken(sides.left, clubShorts, memberByTag);
+      const rightMember = rightIsClub
+        ? null
+        : resolveMemberToken(sides.right, clubShorts, memberByTag);
+
+      const isClubVsClub = leftIsClub && rightIsClub;
+      const isMemberVsClub =
+        (leftIsClub && rightMember && !rightIsClub) ||
+        (rightIsClub && leftMember && !leftIsClub);
+
+      // Prefer Discord snowflake (reliable); then nick/tag / "| MAR" decoration
+      const club =
+        byDiscordId.get(String(msg.author.id)) ||
+        matchClubByTags(byTag, clubShorts, keys);
+      const reporterMember =
+        memberByDiscordId.get(String(msg.author.id)) ||
+        (() => {
+          for (const key of keys) {
+            const hit = memberByTag.get(String(key || "").trim().toLowerCase());
+            if (hit) return hit;
+          }
+          return null;
+        })();
+
+      let data: Record<string, unknown> | null = null;
+      let error: { message: string } | null = null;
+      let reporterLabel: string | null = null;
+
+      if (isClubVsClub) {
+        if (!club) {
+          ignored += 1;
+          await addReaction(botToken, channelId, msg.id, "❌");
+          results.push({
+            message_id: msg.id,
+            status: "ignored",
+            reason: "No GPSL club for Discord user",
+            content,
+            discord_user: usernameTag(msg.author) || msg.author.username,
+            discord_user_id: msg.author.id,
+            lookup_keys: keys.filter(Boolean),
+            hint:
+              "Link gpsl_owner_registry.discord_user_id, or match owner_tag / nick (including '| MAR' or 'Name - PSG' style).",
+          });
+          bumpWatermark();
+          continue;
+        }
+        reporterLabel = club;
+        const res = await adminClient.rpc("gpsl_friendlies_ingest_post", {
           p_discord_message_id: msg.id,
           p_discord_user_id: msg.author.id,
           p_reporter_club: club,
           p_content: content,
           p_posted_at: msg.timestamp || new Date().toISOString(),
+        });
+        data = (res.data || null) as Record<string, unknown> | null;
+        error = res.error;
+      } else if (isMemberVsClub) {
+        const clubShort = leftIsClub
+          ? sides.left.toUpperCase()
+          : sides.right.toUpperCase();
+        const memberHit = leftIsClub ? rightMember! : leftMember!;
+        const clubScore = leftIsClub ? sides.scoreLeft : sides.scoreRight;
+        const memberScore = leftIsClub ? sides.scoreRight : sides.scoreLeft;
+        const clubOnLeft = leftIsClub;
+
+        let reporterKind: "club" | "member" | null = null;
+        if (club && club === clubShort) reporterKind = "club";
+        else if (reporterMember && reporterMember.owner_id === memberHit.owner_id) {
+          reporterKind = "member";
         }
-      );
+
+        if (!reporterKind) {
+          ignored += 1;
+          await addReaction(botToken, channelId, msg.id, "❌");
+          results.push({
+            message_id: msg.id,
+            status: "ignored",
+            reason:
+              "Poster must be the club owner or the tagged clubless member",
+            content,
+            club_short: clubShort,
+            member_tag: memberHit.tag,
+            discord_user: usernameTag(msg.author) || msg.author.username,
+            discord_user_id: msg.author.id,
+          });
+          bumpWatermark();
+          continue;
+        }
+
+        reporterLabel =
+          reporterKind === "club" ? clubShort : `member:${memberHit.tag}`;
+        const res = await adminClient.rpc("gpsl_friendlies_ingest_member_post", {
+          p_discord_message_id: msg.id,
+          p_discord_user_id: msg.author.id,
+          p_posted_at: msg.timestamp || new Date().toISOString(),
+          p_content: content,
+          p_club_short: clubShort,
+          p_club_score: clubScore,
+          p_member_owner_id: memberHit.owner_id,
+          p_member_tag: memberHit.tag,
+          p_member_score: memberScore,
+          p_club_on_left: clubOnLeft,
+          p_reporter_kind: reporterKind,
+        });
+        data = (res.data || null) as Record<string, unknown> | null;
+        error = res.error;
+      } else {
+        ignored += 1;
+        await addReaction(botToken, channelId, msg.id, "❌");
+        results.push({
+          message_id: msg.id,
+          status: "ignored",
+          reason:
+            "Scoreline must be club vs club, or club vs a clubless GPSL member tag",
+          content,
+        });
+        bumpWatermark();
+        continue;
+      }
 
       if (error) {
         errors += 1;
@@ -934,7 +1125,7 @@ Deno.serve(async (req) => {
           status: "error",
           reason: error.message,
           content,
-          club,
+          reporter: reporterLabel,
         });
         continue;
       }
@@ -962,7 +1153,7 @@ Deno.serve(async (req) => {
       bumpWatermark();
       results.push({
         message_id: msg.id,
-        club,
+        reporter: reporterLabel,
         content,
         ...row,
       });
