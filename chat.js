@@ -871,16 +871,10 @@ function bindUi() {
     if (!btn) return;
     const url = btn.dataset.tenorUrl;
     const preview = btn.dataset.tenorPreview || url;
-    const typing = String(document.getElementById("chatBody")?.value || "").trim();
     setPendingGif(url, preview);
     document.getElementById("chatGifPanel").hidden = true;
-    if (!typing) {
-      // No text yet — send straight into the room.
-      sendMessage({ body: "", gifUrl: url });
-    } else {
-      setHint("GIF attached — hit Send to post with your message.");
-      document.getElementById("chatBody")?.focus();
-    }
+    setHint("GIF attached — add a message if you want, then hit Send.");
+    document.getElementById("chatBody")?.focus();
   });
   document.getElementById("chatPendingGifClear")?.addEventListener("click", () => {
     clearPendingGif();
@@ -918,11 +912,10 @@ function bindUi() {
       setHint("Paste a GIF link or pick from the grid.", true);
       return;
     }
-    const typing = String(document.getElementById("chatBody")?.value || "").trim();
     setPendingGif(url, url);
     document.getElementById("chatGifPanel").hidden = true;
-    if (!typing) sendMessage({ body: "", gifUrl: url });
-    else setHint("GIF attached — hit Send to post with your message.");
+    setHint("GIF attached — add a message if you want, then hit Send.");
+    document.getElementById("chatBody")?.focus();
   });
   document.getElementById("chatGifSavePack")?.addEventListener("click", () => {
     saveGifToPack();
@@ -980,11 +973,10 @@ function bindUi() {
     if (!btn) return;
     const url = btn.dataset.packGif;
     const preview = btn.dataset.packPreview || url;
-    const typing = String(document.getElementById("chatBody")?.value || "").trim();
     setPendingGif(url, preview);
     document.getElementById("chatGifPanel").hidden = true;
-    if (!typing) sendMessage({ body: "", gifUrl: url });
-    else setHint("GIF attached — hit Send to post with your message.");
+    setHint("GIF attached — add a message if you want, then hit Send.");
+    document.getElementById("chatBody")?.focus();
   });
 }
 
