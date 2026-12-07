@@ -457,11 +457,9 @@ function renderTenorGrid(gifs, { append = false } = {}) {
   else grid.innerHTML = html || `<p class="chat-empty" style="margin:8px">No GIFs found.</p>`;
 }
 
-async function refreshTenorStatus() {
+function setGifKeyUi(configured) {
   const statusEl = document.getElementById("chatGifTenorStatus");
   const staffKey = document.getElementById("chatGifStaffKey");
-  const { data } = await supabase.rpc("gpsl_chat_tenor_status");
-  const configured = Boolean(data?.configured);
   if (staffKey) {
     staffKey.hidden = !(isStaff && !configured);
     if (configured) {
@@ -479,6 +477,11 @@ async function refreshTenorStatus() {
   statusEl.innerHTML = isStaff
     ? `GIF search needs a <b>Giphy</b> key (Tenor closed new API clients). Create one free at <a href="https://developers.giphy.com/dashboard/?create=true" target="_blank" rel="noopener noreferrer">developers.giphy.com</a>, paste below, then click <b>Save key</b> — then everyone can browse.`
     : `GIF search isn’t set up yet — ask staff to add a Giphy API key. You can still use Pack / paste link below.`;
+}
+
+async function refreshTenorStatus() {
+  const { data } = await supabase.rpc("gpsl_chat_tenor_status");
+  setGifKeyUi(Boolean(data?.configured));
 }
 
 async function searchTenor({ q = "", append = false } = {}) {
@@ -507,7 +510,7 @@ async function searchTenor({ q = "", append = false } = {}) {
     }
     if (!data?.ok) {
       if (data?.reason === "no_key") {
-        await refreshTenorStatus();
+        setGifKeyUi(false);
         if (grid && !append) {
           grid.innerHTML = `<p class="chat-empty" style="margin:8px">Connect Giphy to browse GIFs.</p>`;
         }
@@ -516,6 +519,8 @@ async function searchTenor({ q = "", append = false } = {}) {
       }
       return;
     }
+    // Search works → key is live; hide the setup prompt even if status RPC lags.
+    setGifKeyUi(true);
     tenorNext = data.next || null;
     tenorQuery = q || "";
     renderTenorGrid(data.gifs || [], { append });
@@ -830,9 +835,11 @@ function bindUi() {
       const searchEl = document.getElementById("chatGifSearch");
       // Browsers treat nearby key fields as login forms and dump the account email here.
       if (searchEl) searchEl.value = "";
-      await refreshTenorStatus();
       await loadGifPack();
+      // Search first — if GIFs load, hide the key prompt even when status RPC lags.
       await searchTenor({ q: "" });
+      const staffKey = document.getElementById("chatGifStaffKey");
+      if (staffKey && !staffKey.hidden) await refreshTenorStatus();
       // Focus after a tick so autofill doesn't refill the email.
       setTimeout(() => {
         if (searchEl) {
@@ -891,12 +898,9 @@ function bindUi() {
       return;
     }
     setHint(key ? "Giphy key saved — loading GIFs…" : "Giphy key cleared.");
-    const keyInput = document.getElementById("chatTenorKey");
-    if (keyInput) keyInput.value = "";
-    const staffKey = document.getElementById("chatGifStaffKey");
-    if (staffKey && data?.configured) staffKey.hidden = true;
-    await refreshTenorStatus();
+    setGifKeyUi(Boolean(data?.configured));
     if (key) await searchTenor({ q: "" });
+    else await refreshTenorStatus();
   }
   document.getElementById("chatTenorKeySave")?.addEventListener("click", () => {
     saveGiphyKey();
