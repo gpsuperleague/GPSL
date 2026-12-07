@@ -50,8 +50,9 @@ function clubBadgeUrl(short) {
 function formatChatBody(text) {
   const raw = String(text ?? "");
   if (!raw) return "";
+  // Highlight @tokens; multi-word tags still show with the leading @ coloured.
   return escapeHtml(raw).replace(
-    /(^|[^A-Za-z0-9_])@([A-Za-z0-9_]{2,32})\b/g,
+    /(^|[\s([{])@([^\s@]+(?:\s+[^\s@]+)*)/g,
     (_, pre, tag) => `${pre}<span class="chat-at">@${tag}</span>`
   );
 }
@@ -112,12 +113,33 @@ function insertMention(hit) {
 }
 
 async function fetchMentions(q) {
+  const panel = document.getElementById("chatMentionPanel");
+  if (panel) {
+    panel.hidden = false;
+    if (!mentionHits.length) {
+      panel.innerHTML = `<div class="chat-mention-empty">Looking up tags…</div>`;
+    }
+  }
   const { data, error } = await supabase.rpc("gpsl_chat_tag_suggest", {
     p_q: q || "",
     p_limit: 12,
   });
-  if (error || !data?.ok) {
-    hideMentions();
+  if (error) {
+    console.warn("gpsl_chat_tag_suggest", error);
+    if (panel) {
+      panel.hidden = false;
+      panel.innerHTML = `<div class="chat-mention-empty">Could not load tags</div>`;
+    }
+    setHint(error.message || "Mention lookup failed.", true);
+    return;
+  }
+  if (!data?.ok) {
+    if (panel) {
+      panel.hidden = false;
+      panel.innerHTML = `<div class="chat-mention-empty">${
+        data?.reason === "auth" ? "Sign in to mention people" : "No tags available"
+      }</div>`;
+    }
     return;
   }
   mentionHits = Array.isArray(data.tags) ? data.tags : [];
@@ -125,12 +147,14 @@ async function fetchMentions(q) {
   renderMentionPanel();
 }
 
+/** Active @query: from the @ before the cursor through the cursor (allows spaces/dots). */
 function onComposeInputForMentions() {
   const ta = document.getElementById("chatBody");
   if (!ta) return;
   const pos = ta.selectionStart ?? 0;
   const left = ta.value.slice(0, pos);
-  const m = left.match(/(^|[\s([{])@([A-Za-z0-9_]{0,32})$/);
+  // Allow real GPSL tags: letters, numbers, spaces, dots, underscores, hyphens, emoji.
+  const m = left.match(/(^|[\s([{])@([^\n@]{0,40})$/);
   if (!m) {
     hideMentions();
     return;
@@ -138,7 +162,7 @@ function onComposeInputForMentions() {
   mentionStart = pos - m[2].length - 1;
   mentionQuery = m[2];
   window.clearTimeout(mentionTimer);
-  mentionTimer = window.setTimeout(() => fetchMentions(mentionQuery), 120);
+  mentionTimer = window.setTimeout(() => fetchMentions(mentionQuery), 100);
 }
 
 function formatWhen(iso) {
@@ -259,18 +283,10 @@ function renderMessage(m) {
     ? `<div class="chat-msg-body">${formatChatBody(m.body)}</div>`
     : "";
   const gif = m.gif_url
-    ? `<img class="chat-msg-gif" src="${escapeHtml(m.gif_url)}" alt="GIF" loading="lazy">`
+    ? `<a class="chat-msg-gif-link" href="${escapeHtml(m.gif_url)}" target="_blank" rel="noopener noreferrer">` +
+      `<img class="chat-msg-gif" src="${escapeHtml(m.gif_url)}" alt="GIF" loading="lazy">` +
+      `</a>`
     : "";
-
-  const picker = QUICK_REACTION_EMOJIS.map((emoji) => {
-    const custom = CUSTOM_REACTIONS[emoji];
-    const inner = custom
-      ? `<img src="${escapeHtml(custom.src)}" alt="" width="20" height="20">`
-      : emoji;
-    return (
-      `<button type="button" class="chat-react-pick" data-pick-emoji="${escapeHtml(emoji)}" data-msg="${Number(m.id)}" title="${escapeHtml(custom?.label || emoji)}">${inner}</button>`
-    );
-  }).join("");
 
   return `
     <article class="chat-msg" data-id="${Number(m.id)}">
@@ -280,7 +296,7 @@ function renderMessage(m) {
           <span class="chat-msg-tag">@${escapeHtml(m.display_tag || "user")}</span>
           ${m.club_short_name ? `<span class="chat-msg-club">${escapeHtml(m.club_short_name)}</span>` : ""}
           <span class="chat-msg-time">${escapeHtml(formatWhen(m.created_at))}</span>
-          <div class="chat-msg-hoverbar" aria-hidden="false">
+          <div class="chat-msg-hoverbar">
             <button type="button" class="chat-react-hover-btn" data-react-open="${Number(m.id)}" title="Add reaction" aria-label="Add reaction" aria-expanded="false">😊</button>
             ${delBtn}
             ${staffMute}
@@ -288,13 +304,10 @@ function renderMessage(m) {
         </div>
         ${body}
         ${gif}
-        <div class="chat-react-popover" data-react-pop="${Number(m.id)}" hidden>
-          ${picker}
-        </div>
         <div class="chat-msg-actions">
           <div class="chat-react-row">
             ${reactHtml}
-            <button type="button" class="chat-react-add" data-react-open="${Number(m.id)}" aria-label="Add reaction">😊</button>
+            <button type="button" class="chat-react-add" data-react-open="${Number(m.id)}" title="Add reaction" aria-label="Add reaction">+</button>
           </div>
           <div class="chat-msg-mobile-mod">
             ${delBtn}
@@ -325,28 +338,72 @@ function renderFeed({ stickBottom = false } = {}) {
   }
 }
 
-function closeAllReactPopovers(exceptId = null) {
-  document.querySelectorAll(".chat-react-popover").forEach((el) => {
-    const id = Number(el.dataset.reactPop);
-    if (exceptId != null && id === Number(exceptId)) return;
-    el.hidden = true;
-  });
+function closeReactFloating() {
+  const pop = document.getElementById("chatReactFloating");
+  if (pop) {
+    pop.hidden = true;
+    pop.innerHTML = "";
+    pop.style.cssText = "";
+  }
   document.querySelectorAll("[data-react-open]").forEach((btn) => {
-    if (exceptId != null && Number(btn.dataset.reactOpen) === Number(exceptId)) return;
     btn.setAttribute("aria-expanded", "false");
   });
+  reactTargetId = null;
 }
 
-function openReactPopover(messageId) {
-  const pop = document.querySelector(`.chat-react-popover[data-react-pop="${Number(messageId)}"]`);
+function openReactPopover(messageId, anchorEl) {
+  const pop = document.getElementById("chatReactFloating");
   if (!pop) return;
-  const opening = pop.hidden;
-  closeAllReactPopovers(opening ? messageId : null);
-  pop.hidden = !opening;
-  document.querySelectorAll(`[data-react-open="${Number(messageId)}"]`).forEach((btn) => {
-    btn.setAttribute("aria-expanded", opening ? "true" : "false");
+  const id = Number(messageId);
+  if (reactTargetId === id && !pop.hidden) {
+    closeReactFloating();
+    return;
+  }
+
+  pop.innerHTML = QUICK_REACTION_EMOJIS.map((emoji) => {
+    const custom = CUSTOM_REACTIONS[emoji];
+    const inner = custom
+      ? `<img src="${escapeHtml(custom.src)}" alt="" width="20" height="20">`
+      : emoji;
+    return (
+      `<button type="button" class="chat-react-pick" data-pick-emoji="${escapeHtml(emoji)}" data-msg="${id}" title="${escapeHtml(custom?.label || emoji)}">${inner}</button>`
+    );
+  }).join("");
+
+  pop.hidden = false;
+  reactTargetId = id;
+  document.querySelectorAll(`[data-react-open="${id}"]`).forEach((btn) => {
+    btn.setAttribute("aria-expanded", "true");
   });
-  reactTargetId = opening ? Number(messageId) : null;
+
+  const anchor =
+    anchorEl?.closest?.(".chat-msg") ||
+    document.querySelector(`.chat-msg[data-id="${id}"]`) ||
+    anchorEl;
+  const rect = (anchorEl || anchor)?.getBoundingClientRect?.();
+  if (rect) {
+    const top = Math.min(window.innerHeight - 80, Math.max(8, rect.bottom + 6));
+    const left = Math.min(window.innerWidth - 280, Math.max(8, rect.left));
+    pop.style.position = "fixed";
+    pop.style.top = `${top}px`;
+    pop.style.left = `${left}px`;
+    pop.style.right = "auto";
+    pop.style.bottom = "auto";
+  }
+}
+
+function looksLikeGifUrl(text) {
+  const u = String(text || "").trim();
+  if (!/^https:\/\//i.test(u)) return false;
+  const lower = u.toLowerCase();
+  if (/\.(gif|webp)(\?|#|$)/i.test(lower)) return true;
+  return (
+    lower.includes("tenor.com/") ||
+    lower.includes("giphy.com/") ||
+    lower.includes("giphy.gif") ||
+    lower.includes("media.tenor") ||
+    lower.includes("c.tenor.com")
+  );
 }
 
 async function loadGifPack() {
@@ -419,10 +476,15 @@ async function refreshMessages({ full = false } = {}) {
 
 async function sendMessage({ body = null, gifUrl = null } = {}) {
   if (sending || me?.muted) return;
-  const text = body != null ? String(body).trim() : String(document.getElementById("chatBody")?.value || "").trim();
-  const gif = gifUrl != null ? String(gifUrl).trim() : "";
+  let text = body != null ? String(body).trim() : String(document.getElementById("chatBody")?.value || "").trim();
+  let gif = gifUrl != null ? String(gifUrl).trim() : "";
+  // Paste a GIF/Tenor/Giphy URL in the box → send as GIF.
+  if (!gif && looksLikeGifUrl(text)) {
+    gif = text;
+    text = "";
+  }
   if (!text && !gif) {
-    setHint("Write something or add a GIF.", true);
+    setHint("Write something, or paste a GIF link.", true);
     return;
   }
   if (text.length > MAX_CHARS) {
@@ -452,7 +514,7 @@ async function sendMessage({ body = null, gifUrl = null } = {}) {
       muted: "You are muted.",
       empty: "Write something or add a GIF.",
       too_long: `Max ${MAX_CHARS} characters.`,
-      bad_gif: "GIF must be an HTTPS Tenor or Giphy link.",
+      bad_gif: "Use an HTTPS Tenor, Giphy, or direct .gif / .webp link.",
       rate: "Slow down — wait a few seconds.",
       rate_burst: "Too many messages — wait a few minutes.",
       auth: "Sign in again.",
@@ -527,8 +589,7 @@ async function toggleReaction(messageId, emoji) {
     setHint(reasons[data?.reason] || error?.message || "Could not react.", true);
     return;
   }
-  closeAllReactPopovers();
-  reactTargetId = null;
+  closeReactFloating();
   await refreshMessages({ full: true });
 }
 
@@ -579,9 +640,12 @@ function bindUi() {
 
   document.getElementById("chatSendBtn")?.addEventListener("click", () => sendMessage());
   document.getElementById("chatGifBtn")?.addEventListener("click", () => {
-    closeAllReactPopovers();
+    closeReactFloating();
     const panel = document.getElementById("chatGifPanel");
-    if (panel) panel.hidden = !panel.hidden;
+    if (panel) {
+      panel.hidden = !panel.hidden;
+      if (!panel.hidden) document.getElementById("chatGifUrl")?.focus();
+    }
   });
   document.getElementById("chatGifClose")?.addEventListener("click", () => {
     document.getElementById("chatGifPanel").hidden = true;
@@ -591,15 +655,17 @@ function bindUi() {
     sendMessage({ body: "", gifUrl: url });
   });
 
-  document.getElementById("chatFeed")?.addEventListener("click", (e) => {
+  document.getElementById("chatReactFloating")?.addEventListener("click", (e) => {
     const pick = e.target.closest("[data-pick-emoji]");
-    if (pick) {
-      toggleReaction(pick.dataset.msg, pick.dataset.pickEmoji);
-      return;
-    }
+    if (!pick) return;
+    e.stopPropagation();
+    toggleReaction(pick.dataset.msg, pick.dataset.pickEmoji);
+  });
+
+  document.getElementById("chatFeed")?.addEventListener("click", (e) => {
     const t = e.target.closest("[data-del],[data-mute],[data-react-open],[data-react-emoji]");
     if (!t) {
-      closeAllReactPopovers();
+      closeReactFloating();
       return;
     }
     if (t.dataset.del) {
@@ -611,8 +677,9 @@ function bindUi() {
       return;
     }
     if (t.dataset.reactOpen) {
+      e.stopPropagation();
       document.getElementById("chatGifPanel").hidden = true;
-      openReactPopover(t.dataset.reactOpen);
+      openReactPopover(t.dataset.reactOpen, t);
       return;
     }
     if (t.dataset.reactEmoji) {
@@ -621,7 +688,11 @@ function bindUi() {
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeAllReactPopovers();
+    if (e.key === "Escape") closeReactFloating();
+  });
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("#chatReactFloating, [data-react-open]")) return;
+    closeReactFloating();
   });
 
   document.getElementById("chatGifPack")?.addEventListener("click", (e) => {

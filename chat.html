@@ -7,7 +7,7 @@
   <title>Chat — GPSL</title>
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
-  <link rel="stylesheet" href="chat.css?v=20261207-react-hover">
+  <link rel="stylesheet" href="chat.css?v=20261207-react-gif">
 </head>
 <body class="chat-page">
   <div id="nav"></div>
@@ -32,13 +32,15 @@
     <section id="chatCompose" class="chat-compose" hidden>
       <div id="chatGifPanel" class="chat-gif-panel" hidden>
         <div class="chat-gif-head">
-          <span>GIFs</span>
+          <span>Send a GIF</span>
           <button type="button" id="chatGifClose" class="chat-icon-btn" aria-label="Close GIFs">×</button>
         </div>
-        <input type="url" id="chatGifUrl" class="chat-gif-url" placeholder="Paste a Tenor or Giphy HTTPS link" autocomplete="off">
+        <p class="chat-gif-help">Paste a Tenor / Giphy / direct <code>.gif</code> HTTPS link below — or paste the same link in the message box and hit Send.</p>
+        <input type="url" id="chatGifUrl" class="chat-gif-url" placeholder="https://media.tenor.com/… or https://…/funny.gif" autocomplete="off">
         <div id="chatGifPack" class="chat-gif-pack"></div>
-        <button type="button" id="chatGifSend" class="chat-send-btn chat-gif-send">Send GIF</button>
+        <button type="button" id="chatGifSend" class="chat-send-btn chat-gif-send">Send GIF link</button>
       </div>
+      <div id="chatReactFloating" class="chat-react-floating" hidden role="dialog" aria-label="Add reaction"></div>
 
       <div id="chatComposeHint" class="chat-hint" role="status"></div>
       <div class="chat-compose-stack">
@@ -62,6 +64,6 @@
       </div>
     </section>
   </div>
-  <script type="module" src="chat.js?v=20261207-react-hover"></script>
+  <script type="module" src="chat.js?v=20261207-react-gif"></script>
 </body>
 </html>
