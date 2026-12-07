@@ -462,7 +462,13 @@ async function refreshTenorStatus() {
   const staffKey = document.getElementById("chatGifStaffKey");
   const { data } = await supabase.rpc("gpsl_chat_tenor_status");
   const configured = Boolean(data?.configured);
-  if (staffKey) staffKey.hidden = !(isStaff && !configured);
+  if (staffKey) {
+    staffKey.hidden = !(isStaff && !configured);
+    if (configured) {
+      const keyInput = document.getElementById("chatTenorKey");
+      if (keyInput) keyInput.value = "";
+    }
+  }
   if (!statusEl) return;
   if (configured) {
     statusEl.hidden = true;
@@ -471,7 +477,7 @@ async function refreshTenorStatus() {
   }
   statusEl.hidden = false;
   statusEl.innerHTML = isStaff
-    ? `GIF search needs a <b>Giphy</b> key (Tenor closed new API clients). Create one free at <a href="https://developers.giphy.com/dashboard/?create=true" target="_blank" rel="noopener noreferrer">developers.giphy.com</a>, paste below, Save key — then everyone can browse.`
+    ? `GIF search needs a <b>Giphy</b> key (Tenor closed new API clients). Create one free at <a href="https://developers.giphy.com/dashboard/?create=true" target="_blank" rel="noopener noreferrer">developers.giphy.com</a>, paste below, then click <b>Save key</b> — then everyone can browse.`
     : `GIF search isn’t set up yet — ask staff to add a Giphy API key. You can still use Pack / paste link below.`;
 }
 
@@ -821,23 +827,40 @@ function bindUi() {
     if (!panel) return;
     panel.hidden = !panel.hidden;
     if (!panel.hidden) {
+      const searchEl = document.getElementById("chatGifSearch");
+      // Browsers treat nearby key fields as login forms and dump the account email here.
+      if (searchEl) searchEl.value = "";
       await refreshTenorStatus();
       await loadGifPack();
       await searchTenor({ q: "" });
-      document.getElementById("chatGifSearch")?.focus();
+      // Focus after a tick so autofill doesn't refill the email.
+      setTimeout(() => {
+        if (searchEl) {
+          searchEl.value = "";
+          searchEl.focus();
+        }
+      }, 0);
     }
   });
   document.getElementById("chatGifClose")?.addEventListener("click", () => {
     document.getElementById("chatGifPanel").hidden = true;
   });
   document.getElementById("chatGifSearchBtn")?.addEventListener("click", () => {
-    const q = document.getElementById("chatGifSearch")?.value || "";
+    const q = String(document.getElementById("chatGifSearch")?.value || "").trim();
+    if (/@/.test(q)) {
+      setHint("That’s an email — type a GIF search like “goal” or “celebrate”.", true);
+      return;
+    }
     searchTenor({ q });
   });
   document.getElementById("chatGifSearch")?.addEventListener("keydown", (e) => {
     if (e.key !== "Enter") return;
     e.preventDefault();
-    const q = e.currentTarget.value || "";
+    const q = String(e.currentTarget.value || "").trim();
+    if (/@/.test(q)) {
+      setHint("That’s an email — type a GIF search like “goal” or “celebrate”.", true);
+      return;
+    }
     searchTenor({ q });
   });
   document.getElementById("chatGifMore")?.addEventListener("click", () => {
@@ -862,17 +885,32 @@ function bindUi() {
   document.getElementById("chatPendingGifClear")?.addEventListener("click", () => {
     clearPendingGif();
   });
-  document.getElementById("chatTenorKeySave")?.addEventListener("click", async () => {
+  async function saveGiphyKey() {
     const key = String(document.getElementById("chatTenorKey")?.value || "").trim();
+    if (key && /@/.test(key)) {
+      setHint("Paste the Giphy API key (not your email) into the key box, then Save key.", true);
+      return;
+    }
     const { data, error } = await supabase.rpc("gpsl_chat_set_tenor_key", { p_key: key });
     if (error || !data?.ok) {
-      setHint(error?.message || "Could not save Tenor key.", true);
+      setHint(error?.message || data?.reason || "Could not save Giphy key.", true);
       return;
     }
     setHint(key ? "Giphy key saved — loading GIFs…" : "Giphy key cleared.");
-    document.getElementById("chatTenorKey").value = "";
+    const keyInput = document.getElementById("chatTenorKey");
+    if (keyInput) keyInput.value = "";
+    const staffKey = document.getElementById("chatGifStaffKey");
+    if (staffKey && data?.configured) staffKey.hidden = true;
     await refreshTenorStatus();
     if (key) await searchTenor({ q: "" });
+  }
+  document.getElementById("chatTenorKeySave")?.addEventListener("click", () => {
+    saveGiphyKey();
+  });
+  document.getElementById("chatTenorKey")?.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    saveGiphyKey();
   });
   document.getElementById("chatGifSend")?.addEventListener("click", () => {
     const url = document.getElementById("chatGifUrl")?.value || "";
