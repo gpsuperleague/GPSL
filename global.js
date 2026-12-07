@@ -33,7 +33,7 @@ export { supabase, getAuthUser, waitForAuthSession } from "./supabase_client.js"
 applyStoredSiteTheme();
 
 /** Bump when nav/admin chrome changes (cache bust for dynamic imports). */
-import { APP_VERSION } from "./app_version.js?v=20261207-season-stack";
+import { APP_VERSION } from "./app_version.js?v=20261207-chat-unread-badge";
 
 export const GLOBAL_JS_VERSION = APP_VERSION;
 
@@ -129,14 +129,24 @@ function renderNavNatterLink(natterActive = false, unread = 0) {
   );
 }
 
-function renderNavChatLink(chatActive = false, mentionUnread = 0) {
-  const n = Number(mentionUnread) || 0;
+function renderNavChatLink(chatActive = false, unreadCount = 0, { mentions = false } = {}) {
+  const n = Number(unreadCount) || 0;
+  const tip =
+    n > 0
+      ? mentions
+        ? ` — ${n} mention${n === 1 ? "" : "s"}`
+        : ` — ${n} new`
+      : "";
+  const aria =
+    n > 0
+      ? mentions
+        ? `, ${n} mentions`
+        : `, ${n} unread`
+      : "";
   return (
-    `<a href="chat.html${n > 0 ? "#mentions" : ""}" class="nav-shortcut nav-chat${
+    `<a href="chat.html${mentions && n > 0 ? "#mentions" : ""}" class="nav-shortcut nav-chat${
       chatActive ? " active" : ""
-    }${n > 0 ? " has-unread" : ""}" title="League chat${
-      n > 0 ? ` — ${n} mention${n === 1 ? "" : "s"}` : ""
-    }" aria-label="Chat${n > 0 ? `, ${n} mentions` : ""}">` +
+    }${n > 0 ? " has-unread" : ""}" title="League chat${tip}" aria-label="Chat${aria}">` +
     `<span class="nav-chat-mark" aria-hidden="true">💬</span>` +
     `<span class="nav-chat-label">Chat</span>` +
     (n > 0
@@ -146,9 +156,31 @@ function renderNavChatLink(chatActive = false, mentionUnread = 0) {
   );
 }
 
-async function countChatMentionUnread() {
+async function countChatMentionUnread(room = "league") {
   try {
-    const { data, error } = await supabase.rpc("gpsl_chat_mention_unread_count");
+    const { data, error } = await supabase.rpc("gpsl_chat_mention_unread_count", {
+      p_room: room,
+    });
+    if (error || !data?.ok) {
+      // Pre-rooms overload with no args
+      if (error) {
+        const legacy = await supabase.rpc("gpsl_chat_mention_unread_count");
+        if (legacy.error || !legacy.data?.ok) return 0;
+        return Number(legacy.data.count) || 0;
+      }
+      return 0;
+    }
+    return Number(data.count) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+async function countChatUnread(room = "league") {
+  try {
+    const { data, error } = await supabase.rpc("gpsl_chat_unread_count", {
+      p_room: room,
+    });
     if (error || !data?.ok) return 0;
     return Number(data.count) || 0;
   } catch {
@@ -156,23 +188,37 @@ async function countChatMentionUnread() {
   }
 }
 
-/** Update nav Chat badge after visiting / dismissing mentions. */
+/** Badge count for nav Chat: unread league messages, else open @mentions. */
+async function resolveChatNavBadge() {
+  const unread = await countChatUnread("league");
+  if (unread > 0) return { count: unread, mentions: false };
+  const mentions = await countChatMentionUnread("league");
+  return { count: mentions, mentions: mentions > 0 };
+}
+
+/** Update nav Chat badge after visiting chat / mark-read / dismissing mentions. */
 export async function refreshChatNavBadge() {
   const link = document.querySelector("a.nav-chat");
   if (!link) return;
 
   try {
-    const unread = await countChatMentionUnread();
+    const { count: unread, mentions } = await resolveChatNavBadge();
     link.classList.toggle("has-unread", unread > 0);
     link.setAttribute(
       "aria-label",
-      unread > 0 ? `Chat, ${unread} mentions` : "Chat"
+      unread > 0
+        ? mentions
+          ? `Chat, ${unread} mentions`
+          : `Chat, ${unread} unread`
+        : "Chat"
     );
     link.title =
       unread > 0
-        ? `League chat — ${unread} mention${unread === 1 ? "" : "s"}`
+        ? mentions
+          ? `League chat — ${unread} mention${unread === 1 ? "" : "s"}`
+          : `League chat — ${unread} new`
         : "League chat";
-    link.href = unread > 0 ? "chat.html#mentions" : "chat.html";
+    link.href = mentions && unread > 0 ? "chat.html#mentions" : "chat.html";
 
     let badge = link.querySelector(".nav-chat-badge");
     if (unread > 0) {
@@ -3132,7 +3178,7 @@ export async function buildNav() {
 
   let unread = 0;
   let natterUnread = 0;
-  let chatMentionUnread = 0;
+  let chatNavBadge = { count: 0, mentions: false };
   let staffAlertsUnread = 0;
   try {
     unread =
@@ -3156,12 +3202,14 @@ export async function buildNav() {
   }
 
   try {
-    chatMentionUnread = await Promise.race([
-      countChatMentionUnread(),
-      new Promise((resolve) => setTimeout(() => resolve(0), 4000)),
+    chatNavBadge = await Promise.race([
+      resolveChatNavBadge(),
+      new Promise((resolve) =>
+        setTimeout(() => resolve({ count: 0, mentions: false }), 4000)
+      ),
     ]);
   } catch (err) {
-    console.warn("Chat mention unread skipped:", err);
+    console.warn("Chat unread count skipped:", err);
   }
 
   if (clubShort) {
@@ -3659,7 +3707,9 @@ export async function buildNav() {
   html += `<div class="gpsl-nav-actions gpsl-nav-actions-primary">`;
   if (isVisitorNav) {
     html += renderNavHandbookLink(handbookActive);
-    html += renderNavChatLink(chatActive, chatMentionUnread);
+    html += renderNavChatLink(chatActive, chatNavBadge.count, {
+      mentions: chatNavBadge.mentions,
+    });
     html +=
       `<span class="nav-shortcut" title="You are browsing as a Discord visitor — read only" ` +
       `style="color:#9cf;font-weight:bold;white-space:nowrap;">👁 Visitor</span>`;
@@ -3668,13 +3718,17 @@ export async function buildNav() {
     if (!handpickIntakeClub) {
       html += renderNavSeasonCalendarLink(calendarActive);
       html += renderNavNatterLink(natterActive, natterUnread);
-      html += renderNavChatLink(chatActive, chatMentionUnread);
+      html += renderNavChatLink(chatActive, chatNavBadge.count, {
+        mentions: chatNavBadge.mentions,
+      });
       html += renderNavFantasyLink(fantasyActive);
       html += renderNavGpslSportButton();
     }
   } else {
     html += renderNavHandbookLink(handbookActive);
-    html += renderNavChatLink(chatActive, chatMentionUnread);
+    html += renderNavChatLink(chatActive, chatNavBadge.count, {
+      mentions: chatNavBadge.mentions,
+    });
     const bal = Number(registrySelf?.pending_starting_balance);
     if (Number.isFinite(bal) && bal > 0) {
       html +=

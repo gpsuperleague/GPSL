@@ -1,6 +1,6 @@
 /**
  * Compact page Chat dock — same RPCs as chat.js, scoped to a mount root + room_key.
- * Usage: mountChatDock(root, { sheet, room: 'gpdb', title: 'GPDB chat' })
+ * Usage: mountChatDock(root, { sheet, room: 'gpdb', title: 'Player chat' })
  */
 import {
   supabase,
@@ -411,7 +411,7 @@ export function mountChatDock(
     let { data, error } = await supabase.rpc("gpsl_chat_page", args);
     if (error && /p_room|gpsl_chat_page|schema cache|could not find/i.test(error.message || "")) {
       if (roomKey !== "league") {
-        setError("GPDB chat needs the rooms SQL patch applied.");
+        setError("Player chat needs the rooms SQL patch applied.");
         return;
       }
       const legacy = await supabase.rpc("gpsl_chat_list", {
@@ -644,7 +644,7 @@ export function mountChatDock(
       roomKey !== "league" &&
       /p_room|gpsl_chat_post|schema cache|could not find/i.test(error.message || "")
     ) {
-      setHint("GPDB chat needs the rooms SQL patch applied.", true);
+      setHint("Player chat needs the rooms SQL patch applied.", true);
       return;
     }
     sending = false;
@@ -1076,7 +1076,7 @@ export function mountChatDock(
 let sheetMounted = null;
 const GPDB_DOCK_OPTS = {
   room: "gpdb",
-  title: "GPDB chat",
+  title: "Player chat",
   leagueLink: true,
 };
 

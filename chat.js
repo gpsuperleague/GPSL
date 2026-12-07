@@ -762,6 +762,7 @@ async function markChatRead(messageId) {
         firstUnreadId = null;
         unreadCount = 0;
       }
+      refreshChatNavBadge().catch(() => {});
     }
   } catch (err) {
     console.warn("gpsl_chat_mark_read", err);

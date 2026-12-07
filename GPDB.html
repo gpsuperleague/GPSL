@@ -955,7 +955,7 @@
   </div>
 
   </div><!-- /.gpdb-top -->
-  <aside id="gpslChatDock" class="gpsl-chat-dock gpsl-chat-dock--rail" aria-label="GPDB chat"></aside>
+  <aside id="gpslChatDock" class="gpsl-chat-dock gpsl-chat-dock--rail" aria-label="Player chat"></aside>
   </div><!-- /.gpdb-top-with-chat -->
 
   <div id="controls">
@@ -1061,19 +1061,19 @@
 
   </div>
 
-  <button type="button" id="gpslChatFab" class="gpsl-chat-fab" aria-label="Open GPDB chat">Chat</button>
+  <button type="button" id="gpslChatFab" class="gpsl-chat-fab" aria-label="Open Player chat">Chat</button>
   <div id="gpslChatSheetBackdrop" class="gpsl-chat-sheet-backdrop" hidden></div>
-  <aside id="gpslChatSheet" class="gpsl-chat-sheet" hidden aria-label="GPDB chat"></aside>
+  <aside id="gpslChatSheet" class="gpsl-chat-sheet" hidden aria-label="Player chat"></aside>
 
   <!-- MODULES: global first, then page logic -->
-  <script type="module" src="global.js?v=20261207-season-stack"></script>
+  <script type="module" src="global.js?v=20261207-chat-unread-badge"></script>
   <script type="module" src="gpdb_v2.js?v=20261204-window-shut"></script>
   <script type="module">
     import { initGpdbAddPlayerRequest } from "./gpdb_add_player_request.js?v=20261001-legacy";
     initGpdbAddPlayerRequest();
   </script>
   <script type="module">
-    import { initGpdbChatDock } from "./chat_dock.js?v=20261207-gpdb-dock-rooms";
+    import { initGpdbChatDock } from "./chat_dock.js?v=20261207-player-chat";
     initGpdbChatDock();
   </script>
 
