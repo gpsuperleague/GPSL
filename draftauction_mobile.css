@@ -1,0 +1,328 @@
+/* Draft Auction — phone portrait only. Desktop unchanged. */
+
+@media (max-width: 720px) {
+  body.page-draftauction {
+    padding: 10px;
+    box-sizing: border-box;
+  }
+
+  body.page-draftauction h1,
+  body.page-draftauction .hint,
+  body.page-draftauction .status-note,
+  body.page-draftauction .draft-header-row,
+  body.page-draftauction .info-box,
+  body.page-draftauction .draft-filters,
+  body.page-draftauction .draft-filters-advanced,
+  body.page-draftauction .draft-refresh-note,
+  body.page-draftauction .draft-filter-summary,
+  body.page-draftauction .panel {
+    width: 100%;
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+    box-sizing: border-box;
+  }
+
+  body.page-draftauction h1 {
+    margin: 8px 0 6px;
+    font-size: 1.75rem;
+    line-height: 1.1;
+    overflow-wrap: break-word;
+  }
+
+  body.page-draftauction .hint {
+    margin: 0 0 10px;
+    overflow-wrap: break-word;
+  }
+
+  body.page-draftauction .draft-header-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  body.page-draftauction .club-bank-status-left {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  body.page-draftauction #clubBankBalance,
+  body.page-draftauction #draftStatus,
+  body.page-draftauction #creditPanel {
+    width: 100%;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  body.page-draftauction .draft-timer {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  body.page-draftauction #draftAuctionCalBtn {
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-draftauction #draftAuctionCalLinks {
+    max-width: none !important;
+    text-align: left !important;
+  }
+
+  body.page-draftauction .info-box {
+    margin-bottom: 12px;
+  }
+
+  body.page-draftauction .rules-grid {
+    grid-template-columns: 1fr;
+  }
+
+  body.page-draftauction .draft-filters,
+  body.page-draftauction .draft-filters-advanced {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  body.page-draftauction .draft-filters label,
+  body.page-draftauction .draft-filters .filter-action,
+  body.page-draftauction .draft-filters .filter-action-btns {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  body.page-draftauction .draft-filters input[type="text"],
+  body.page-draftauction .draft-filters select,
+  body.page-draftauction .draft-filters input[type="number"],
+  body.page-draftauction .draft-filters-advanced .multi-filter-search {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-draftauction .draft-filters .filter-check {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  body.page-draftauction .draft-filters .filter-action-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  body.page-draftauction .draft-filters .button,
+  body.page-draftauction .draft-filters button.button {
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    font-size: 16px;
+    box-sizing: border-box;
+    text-align: center;
+    transform: none;
+  }
+
+  body.page-draftauction .draft-filters-advanced .multi-filter,
+  body.page-draftauction .draft-filters-advanced .range-filter {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box;
+  }
+
+  body.page-draftauction .draft-filters-advanced .multi-filter-control {
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-draftauction .draft-filters-advanced .multi-filter-option {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  body.page-draftauction .draft-filters-advanced .range-filter-range {
+    white-space: normal;
+  }
+
+  body.page-draftauction .draft-filters-advanced .range-filter-sliders,
+  body.page-draftauction .draft-filters-advanced .range-filter-sliders input[type="range"] {
+    height: 44px;
+  }
+
+  body.page-draftauction .draft-filters-advanced .range-filter-sliders input[type="range"]::-webkit-slider-thumb {
+    width: 28px;
+    height: 28px;
+    margin-top: -11px;
+  }
+
+  body.page-draftauction .draft-filters-advanced .range-filter-sliders input[type="range"]::-moz-range-thumb {
+    width: 28px;
+    height: 28px;
+  }
+
+  body.page-draftauction .panel {
+    margin: 0 0 16px;
+    padding: 10px;
+    overflow: visible;
+  }
+
+  body.page-draftauction table.gpsl-table {
+    display: block;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin: 0;
+    border: none !important;
+    background: transparent !important;
+  }
+
+  body.page-draftauction table.gpsl-table thead {
+    display: none;
+  }
+
+  body.page-draftauction table.gpsl-table tbody {
+    display: block;
+  }
+
+  body.page-draftauction table.gpsl-table tr {
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    gap: 8px 12px;
+    margin: 0 0 12px;
+    padding: 12px;
+    background: #161410;
+    border: 1px solid #3a3428;
+    border-radius: 8px;
+  }
+
+  body.page-draftauction table.gpsl-table td {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    width: auto !important;
+    max-width: none !important;
+    padding: 0;
+    border: none;
+    text-align: left;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: break-word;
+    word-break: normal;
+    background: transparent;
+    font-size: 14px;
+  }
+
+  body.page-draftauction table.gpsl-table td::before {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #ffaa22;
+  }
+
+  body.page-draftauction table.gpsl-table td:nth-child(3)::before { content: "Player"; }
+  body.page-draftauction table.gpsl-table td:nth-child(4)::before { content: "Pos"; }
+  body.page-draftauction table.gpsl-table td:nth-child(5)::before { content: "Rating"; }
+  body.page-draftauction table.gpsl-table td:nth-child(6)::before { content: "Market value"; }
+  body.page-draftauction table.gpsl-table td:nth-child(7)::before { content: "Highest bid"; }
+  body.page-draftauction table.gpsl-table td:nth-child(8)::before { content: "Leading club"; }
+  body.page-draftauction table.gpsl-table td:nth-child(9)::before { content: "Owner"; }
+  body.page-draftauction table.gpsl-table td:nth-child(10)::before { content: "Last bid"; }
+  body.page-draftauction table.gpsl-table td:nth-child(11)::before { content: "Actions"; }
+
+  body.page-draftauction table.gpsl-table td:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+    align-items: center;
+    justify-content: center;
+  }
+
+  body.page-draftauction table.gpsl-table td:nth-child(2) {
+    grid-column: 2;
+    grid-row: 1;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  body.page-draftauction table.gpsl-table td:nth-child(3),
+  body.page-draftauction table.gpsl-table td:nth-child(6),
+  body.page-draftauction table.gpsl-table td:nth-child(7),
+  body.page-draftauction table.gpsl-table td:nth-child(8),
+  body.page-draftauction table.gpsl-table td:nth-child(9),
+  body.page-draftauction table.gpsl-table td:nth-child(10),
+  body.page-draftauction table.gpsl-table td:nth-child(11) {
+    grid-column: 1 / -1;
+  }
+
+  body.page-draftauction table.gpsl-table td[colspan] {
+    grid-column: 1 / -1;
+    align-items: center;
+    text-align: center;
+  }
+
+  body.page-draftauction table.gpsl-table td[colspan]::before {
+    content: none;
+  }
+
+  body.page-draftauction .draft-thumb,
+  body.page-draftauction .col-thumb img {
+    height: 72px;
+    max-width: 100%;
+    margin: 0;
+  }
+
+  body.page-draftauction .fav-btn {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 28px;
+  }
+
+  body.page-draftauction .draft-row-actions {
+    width: 100%;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  body.page-draftauction .bid-btn,
+  body.page-draftauction .draft-hide-btn {
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+    padding: 8px 12px;
+  }
+
+  body.page-draftauction .col-money,
+  body.page-draftauction .col-leading-club,
+  body.page-draftauction .col-player {
+    white-space: normal;
+  }
+
+  body.page-draftauction tr.draft-fav-row,
+  body.page-draftauction tr.draft-row-my-leading,
+  body.page-draftauction tr.draft-row-my-bid,
+  body.page-draftauction tr.draft-row-hidden {
+    background: #161410;
+  }
+
+  body.page-draftauction tr.draft-row-my-leading {
+    box-shadow: inset 4px 0 0 #3a8f4a;
+  }
+
+  body.page-draftauction tr.draft-row-my-bid {
+    box-shadow: inset 4px 0 0 #c9a227;
+  }
+}
