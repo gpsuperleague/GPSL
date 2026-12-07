@@ -3,6 +3,7 @@ import {
   initGlobal,
   getAuthUserFast,
   isGpslAdminUser,
+  refreshChatNavBadge,
   GLOBAL_JS_VERSION,
 } from "./global.js";
 
@@ -41,6 +42,7 @@ let tenorLoading = false;
 let pollTick = 0;
 /** Once GIF search returns results, never nag for the API key again this session. */
 let gifSearchReady = false;
+let mentionNotices = [];
 
 function escapeHtml(text) {
   return String(text ?? "")
@@ -912,6 +914,18 @@ function bindUi() {
   });
 
   document.getElementById("chatSendBtn")?.addEventListener("click", () => sendMessage());
+  document.getElementById("chatMentionsBtn")?.addEventListener("click", () => {
+    const panel = document.getElementById("chatMentionsPanel");
+    setMentionsOpen(Boolean(panel?.hidden));
+  });
+  document.getElementById("chatMentionsClose")?.addEventListener("click", () => {
+    setMentionsOpen(false);
+  });
+  document.getElementById("chatMentionsList")?.addEventListener("click", (e) => {
+    const row = e.target.closest("[data-mention-id]");
+    if (!row) return;
+    jumpToMention(row.dataset.mentionId, row.dataset.mentionMsg);
+  });
   document.getElementById("chatGifBtn")?.addEventListener("click", async () => {
     closeReactFloating();
     const panel = document.getElementById("chatGifPanel");
@@ -1087,15 +1101,27 @@ async function main() {
   await loadGifPack();
   await refreshMessages({ full: true });
 
+  const wantMentions =
+    window.location.hash === "#mentions" ||
+    new URLSearchParams(window.location.search).has("mentions");
+  await refreshMentionNotices({ openIfAny: wantMentions });
+  if (wantMentions && window.history?.replaceState) {
+    window.history.replaceState(null, "", "chat.html");
+  }
+
   pollTimer = window.setInterval(() => {
     if (document.hidden) return;
     pollTick += 1;
     // Periodic full sync so reactions/edits on existing messages show up for everyone.
     refreshMessages({ full: pollTick % 3 === 0 });
+    if (pollTick % 3 === 0) refreshMentionNotices();
   }, POLL_MS);
 
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) refreshMessages({ full: true });
+    if (!document.hidden) {
+      refreshMessages({ full: true });
+      refreshMentionNotices();
+    }
   });
 }
 

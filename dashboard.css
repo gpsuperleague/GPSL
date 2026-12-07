@@ -875,7 +875,8 @@ table.gpsl-table td {
   font-size: 16px;
 }
 
-.nav-natter {
+.nav-natter,
+.nav-chat {
   position: relative;
   text-decoration: none;
   gap: 5px;
@@ -923,7 +924,12 @@ table.gpsl-table td {
   box-shadow: 0 0 6px rgba(62, 207, 142, 0.55);
 }
 
-.nav-natter-badge {
+.nav-chat.has-unread .nav-chat-mark {
+  filter: drop-shadow(0 0 5px rgba(62, 207, 142, 0.65));
+}
+
+.nav-natter-badge,
+.nav-chat-badge {
   position: absolute;
   top: 2px;
   right: 2px;

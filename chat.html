@@ -7,7 +7,7 @@
   <title>Chat — GPSL</title>
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
-  <link rel="stylesheet" href="chat.css?v=20261207-giphy-picker9">
+  <link rel="stylesheet" href="chat.css?v=20261207-chat-mentions">
 </head>
 <body class="chat-page">
   <div id="nav"></div>
@@ -20,8 +20,21 @@
           <p class="chat-tagline">One room for the league — owners, members &amp; visitors</p>
         </div>
       </div>
-      <div id="chatContext" class="chat-context">Loading…</div>
+      <div class="chat-top-right">
+        <button type="button" id="chatMentionsBtn" class="chat-mentions-btn" hidden aria-expanded="false" aria-controls="chatMentionsPanel">
+          Mentions <span id="chatMentionsCount" class="chat-mentions-count">0</span>
+        </button>
+        <div id="chatContext" class="chat-context">Loading…</div>
+      </div>
     </header>
+
+    <section id="chatMentionsPanel" class="chat-mentions-panel" hidden>
+      <div class="chat-mentions-head">
+        <strong>Times you were tagged</strong>
+        <button type="button" id="chatMentionsClose" class="chat-icon-btn" aria-label="Close mentions">×</button>
+      </div>
+      <div id="chatMentionsList" class="chat-mentions-list"></div>
+    </section>
 
     <div id="chatError" class="chat-error" hidden></div>
 
@@ -86,6 +99,6 @@
       </div>
     </section>
   </div>
-  <script type="module" src="chat.js?v=20261207-giphy-picker9"></script>
+  <script type="module" src="chat.js?v=20261207-chat-mentions"></script>
 </body>
 </html>

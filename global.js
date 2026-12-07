@@ -129,15 +129,68 @@ function renderNavNatterLink(natterActive = false, unread = 0) {
   );
 }
 
-function renderNavChatLink(chatActive = false) {
+function renderNavChatLink(chatActive = false, mentionUnread = 0) {
+  const n = Number(mentionUnread) || 0;
   return (
-    `<a href="chat.html" class="nav-shortcut nav-chat${
+    `<a href="chat.html${n > 0 ? "#mentions" : ""}" class="nav-shortcut nav-chat${
       chatActive ? " active" : ""
-    }" title="League chat" aria-label="Chat">` +
+    }${n > 0 ? " has-unread" : ""}" title="League chat${
+      n > 0 ? ` — ${n} mention${n === 1 ? "" : "s"}` : ""
+    }" aria-label="Chat${n > 0 ? `, ${n} mentions` : ""}">` +
     `<span class="nav-chat-mark" aria-hidden="true">💬</span>` +
     `<span class="nav-chat-label">Chat</span>` +
+    (n > 0
+      ? `<span class="nav-chat-badge">${n > 99 ? "99+" : n}</span>`
+      : "") +
     `</a>`
   );
+}
+
+async function countChatMentionUnread() {
+  try {
+    const { data, error } = await supabase.rpc("gpsl_chat_mention_unread_count");
+    if (error || !data?.ok) return 0;
+    return Number(data.count) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Update nav Chat badge after visiting / dismissing mentions. */
+export async function refreshChatNavBadge() {
+  const link = document.querySelector("a.nav-chat");
+  if (!link) return;
+
+  try {
+    const unread = await countChatMentionUnread();
+    link.classList.toggle("has-unread", unread > 0);
+    link.setAttribute(
+      "aria-label",
+      unread > 0 ? `Chat, ${unread} mentions` : "Chat"
+    );
+    link.title =
+      unread > 0
+        ? `League chat — ${unread} mention${unread === 1 ? "" : "s"}`
+        : "League chat";
+    link.href = unread > 0 ? "chat.html#mentions" : "chat.html";
+
+    let badge = link.querySelector(".nav-chat-badge");
+    if (unread > 0) {
+      const label = unread > 99 ? "99+" : String(unread);
+      if (badge) {
+        badge.textContent = label;
+      } else {
+        badge = document.createElement("span");
+        badge.className = "nav-chat-badge";
+        badge.textContent = label;
+        link.appendChild(badge);
+      }
+    } else if (badge) {
+      badge.remove();
+    }
+  } catch (err) {
+    console.warn("refreshChatNavBadge:", err);
+  }
 }
 
 function renderNavFantasyLink(fantasyActive = false) {
@@ -3070,6 +3123,7 @@ export async function buildNav() {
 
   let unread = 0;
   let natterUnread = 0;
+  let chatMentionUnread = 0;
   let staffAlertsUnread = 0;
   try {
     unread =
@@ -3090,6 +3144,15 @@ export async function buildNav() {
     ]);
   } catch (err) {
     console.warn("Natter unread count skipped:", err);
+  }
+
+  try {
+    chatMentionUnread = await Promise.race([
+      countChatMentionUnread(),
+      new Promise((resolve) => setTimeout(() => resolve(0), 4000)),
+    ]);
+  } catch (err) {
+    console.warn("Chat mention unread skipped:", err);
   }
 
   if (clubShort) {
@@ -3584,7 +3647,7 @@ export async function buildNav() {
   html += `<div class="gpsl-nav-actions gpsl-nav-actions-primary">`;
   if (isVisitorNav) {
     html += renderNavHandbookLink(handbookActive);
-    html += renderNavChatLink(chatActive);
+    html += renderNavChatLink(chatActive, chatMentionUnread);
     html +=
       `<span class="nav-shortcut" title="You are browsing as a Discord visitor — read only" ` +
       `style="color:#9cf;font-weight:bold;white-space:nowrap;">👁 Visitor</span>`;
@@ -3593,13 +3656,13 @@ export async function buildNav() {
     if (!handpickIntakeClub) {
       html += renderNavSeasonCalendarLink(calendarActive);
       html += renderNavNatterLink(natterActive, natterUnread);
-      html += renderNavChatLink(chatActive);
+      html += renderNavChatLink(chatActive, chatMentionUnread);
       html += renderNavFantasyLink(fantasyActive);
       html += renderNavGpslSportButton();
     }
   } else {
     html += renderNavHandbookLink(handbookActive);
-    html += renderNavChatLink(chatActive);
+    html += renderNavChatLink(chatActive, chatMentionUnread);
     const bal = Number(registrySelf?.pending_starting_balance);
     if (Number.isFinite(bal) && bal > 0) {
       html +=
