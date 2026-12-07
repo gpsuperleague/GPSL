@@ -516,7 +516,7 @@ async function loadRecTicks(fixtures) {
   }
 }
 
-async function onRecTick(box) {
+async function onRecTick(box, onChanged) {
   if (ownerPreviewClub()) return;
   const fid = Number(box.dataset.mcRec);
   const key = box.dataset.mcRecKey;
@@ -535,10 +535,11 @@ async function onRecTick(box) {
   if (!recTicks.has(fid)) recTicks.set(fid, new Set());
   if (box.checked) recTicks.get(fid).add(key);
   else recTicks.get(fid).delete(key);
-  render();
+  if (typeof onChanged === "function") onChanged();
+  else render();
 }
 
-async function onRecTickAll(box) {
+async function onRecTickAll(box, onChanged) {
   if (ownerPreviewClub()) return;
   const fid = Number(box.dataset.mcRecAll);
   const want = box.checked;
@@ -561,7 +562,38 @@ async function onRecTickAll(box) {
     if (want) set.add(key);
     else set.delete(key);
   }
-  render();
+  if (typeof onChanged === "function") onChanged();
+  else render();
+}
+
+/** Load pre-match recording ticks for Experience / other boards. */
+export async function loadMatchdayRecordingTicks(fixtures) {
+  await loadRecTicks(ownerPreviewClub() ? null : fixtures);
+}
+
+/** Same 🎥 Pre-match checklist block as the dashboard Matchday checklist. */
+export function renderMatchdayRecordingBlock(fx) {
+  return renderRecordingBlock(fx);
+}
+
+/** Wire pre-match tick checkboxes. Pass onChanged to re-render the host page. */
+export function bindMatchdayRecordingTicks(root, onChanged) {
+  if (!root) return;
+  root.querySelectorAll("[data-mc-rec]").forEach((box) => {
+    box.addEventListener("change", () => onRecTick(box, onChanged));
+  });
+  root.querySelectorAll("[data-mc-rec-all]").forEach((box) => {
+    box.addEventListener("change", () => onRecTickAll(box, onChanged));
+  });
+  if (ownerPreviewClub()) {
+    root.querySelectorAll("[data-mc-rec], [data-mc-rec-all]").forEach((el) => {
+      el.disabled = true;
+    });
+  }
+}
+
+export function matchdayRecordingWindowOpen(fx) {
+  return recordingWindowOpen(fx);
 }
 
 function resolveHomeAway(fx, myClub) {
@@ -905,14 +937,9 @@ function render() {
   section.querySelectorAll("[data-mc-save-video]").forEach((btn) => {
     btn.addEventListener("click", () => onSaveVideoUrl(Number(btn.dataset.mcSaveVideo), btn));
   });
-  section.querySelectorAll("[data-mc-rec]").forEach((box) => {
-    box.addEventListener("change", () => onRecTick(box));
-  });
-  section.querySelectorAll("[data-mc-rec-all]").forEach((box) => {
-    box.addEventListener("change", () => onRecTickAll(box));
-  });
+  bindMatchdayRecordingTicks(section);
   if (ownerPreviewClub()) {
-    section.querySelectorAll("[data-mc-checkin], [data-mc-rec], [data-mc-rec-all], [data-mc-save-video], [data-mc-video-url]").forEach((el) => {
+    section.querySelectorAll("[data-mc-checkin], [data-mc-save-video], [data-mc-video-url]").forEach((el) => {
       el.disabled = true;
     });
   }

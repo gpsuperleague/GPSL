@@ -191,9 +191,80 @@ button, .as-btn {
   background: linear-gradient(180deg, #1a1218, #121212); font-size: 13px; line-height: 1.5; color: #ccc;
 }
 
+/* Same Matchday checklist / pre-match ticks as Dashboard */
+.xp-checklist {
+  margin: 14px 0 0;
+  padding: 12px 12px 10px;
+  border-radius: 12px;
+  border: 1px solid #5a3a20;
+  background: linear-gradient(180deg, #1a1210, #121010);
+}
+.xp-checklist-head h2 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  color: #ff9900;
+}
+.xp-checklist-head p {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: #aaa;
+  line-height: 1.4;
+}
+.mc-rec {
+  margin-top: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #2a1414;
+  border: 1px solid #6a2a2a;
+}
+.mc-rec-head {
+  display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline;
+  font-size: 13px; color: #f99; margin-bottom: 4px;
+}
+.mc-rec-head span { font-size: 11px; color: #c99; }
+.mc-rec-head a { margin-left: auto; font-size: 11px; color: #ff9900; }
+.mc-rec-all {
+  display: inline-flex; gap: 6px; align-items: center;
+  font-size: 12px; color: #eee; cursor: pointer;
+}
+.mc-rec-all input { accent-color: #ff9900; }
+.mc-rec-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px 12px;
+  margin-top: 6px;
+}
+.mc-rec-group-h {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.03em;
+  text-transform: uppercase; color: #f0a080; margin: 0 0 2px;
+}
+.mc-rec-note {
+  margin: 0 0 4px; font-size: 10px; line-height: 1.35;
+  color: #b88; font-style: italic;
+}
+.mc-rec-item {
+  display: flex; gap: 8px; align-items: flex-start;
+  font-size: 12px; color: #ddd; padding: 2px 0; cursor: pointer;
+}
+.mc-rec-item input { margin-top: 2px; accent-color: #ff9900; }
+.mc-rec-item.done span { color: #8d8; }
+.mc-rec-facts { margin: 6px 0 8px; font-size: 12px; color: #ddd; }
+.mc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.mc-btn {
+  appearance: none; border: 1px solid #555; background: #222; color: #eee;
+  border-radius: 8px; padding: 8px 12px; min-height: 40px; font-size: 13px;
+  cursor: pointer; text-decoration: none; display: inline-flex;
+  align-items: center; justify-content: center; box-sizing: border-box;
+}
+.mc-btn-primary {
+  background: linear-gradient(180deg, #ff9900, #cc7700);
+  border-color: #ff9900; color: #111; font-weight: 700;
+}
+
 @media (max-width: 720px) {
   .page { width: 96%; }
   .xp-badge { width: 54px; height: 54px; }
   .step-actions .row { grid-template-columns: 1fr; }
   .step-glyph { width: 50px; height: 50px; }
+  .mc-rec-groups { grid-template-columns: 1fr; }
 }

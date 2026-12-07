@@ -1,5 +1,11 @@
 import { supabase, initGlobal } from "./global.js?v=20261111-strike-pop";
-import { fetchMatchdayChecklist } from "./matchday_checklist.js?v=20261207-holiday-ko";
+import {
+  fetchMatchdayChecklist,
+  loadMatchdayRecordingTicks,
+  renderMatchdayRecordingBlock,
+  bindMatchdayRecordingTicks,
+  matchdayRecordingWindowOpen,
+} from "./matchday_checklist.js?v=20261207-xp-checklist";
 import { ownerPreviewClub, withPreviewClub, loadOwnerPreviewBundle } from "./admin_owner_preview.js?v=20261113-admin-view";
 import { fullClubName } from "./clubs_lookup.js";
 import {
@@ -475,6 +481,17 @@ function render() {
 
     <div class="pills">${renderPills(steps, activeKey)}</div>
     <ol class="steps">${steps.map((s) => renderStep(s, fid, activeKey, fx)).join("")}</ol>
+    ${
+      matchdayRecordingWindowOpen(fx)
+        ? `<section class="xp-checklist" aria-label="Matchday checklist">
+            <div class="xp-checklist-head">
+              <h2>Matchday checklist</h2>
+              <p>Same ticks as Dashboard — record, room settings, squad, tactics, then play.</p>
+            </div>
+            ${renderMatchdayRecordingBlock(fx)}
+          </section>`
+        : ""
+    }
     ${renderVideoPanel(fx)}
   `;
 
@@ -487,6 +504,7 @@ function render() {
   mount.querySelectorAll("[data-xp-refresh]").forEach((btn) => {
     btn.addEventListener("click", () => refresh());
   });
+  bindMatchdayRecordingTicks(mount, () => render());
 }
 
 async function loadExtras(fixtures) {
@@ -524,6 +542,11 @@ async function refresh() {
   }
   if (!lastData?.ok && prev) lastData = prev;
   await loadExtras(lastData?.fixtures);
+  try {
+    await loadMatchdayRecordingTicks(lastData?.fixtures);
+  } catch (err) {
+    console.warn("xp recording ticks:", err);
+  }
   render();
 }
 
