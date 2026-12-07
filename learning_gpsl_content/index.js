@@ -18,7 +18,7 @@ import {
   SECTION_MATCH_SCHEDULING,
   SECTION_MATCHDAY,
 } from "./fixtures_results.js?v=20261204-ingame";
-import { SECTION_DISCIPLINE } from "./discipline.js?v=20261129-report-week";
+import { SECTION_DISCIPLINE } from "./discipline.js?v=20261207-strike3";
 import { SECTION_LEAGUE, SECTION_INTERNATIONAL } from "./league_world.js";
 import {
   SECTION_OWNERS,

@@ -37,7 +37,7 @@ The tables below are the full list. They are not part of the Discord post.
 | **0–3** | 3rd no-show on the same fixture. | Same check-in window. Do not collect three misses. |
 | **₿2.5m** | Every 3rd season no-show strike (3, 6, 9…). | Keep the strike count down. Check in. |
 | **₿500k and −1 point** | Your match video is still missing after the play month locks **plus 72 hours**. The point is suspended for 24 hours first. | Upload your own video in that window. Upload inside the 24 hours and the point is cancelled. Still missing after that: **−1**, and it counts as a full strike. |
-| **−9 now, −3 next season** | 3rd full missing-video strike in the season. | Do not collect three missed videos. |
+| **−3 extra (no next-season carry)** | 3rd full missing-video strike in the season. | Do not collect three missed videos. |
 | **Replay, or the result stands, plus −1 at 2+ drags** | Players dragged off the default formation. Staff approve a video report before anything changes. | Set Subtactic and Fluid on a **default Konami formation before** the eFootball match. **No dragging.** Offender won or drew → replay. Opponent won → result stands. **2 or more drags** in that match → **−1 league point** as well. |
 
 ---
