@@ -401,6 +401,21 @@ body.chat-page {
   font-weight: 700;
 }
 
+.chat-supporter-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #1a1a1a;
+  background: linear-gradient(135deg, #f6c453, #e8a317);
+  border-radius: 999px;
+  padding: 1px 7px;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+
 .chat-compose-row {
   display: flex;
   gap: 6px;

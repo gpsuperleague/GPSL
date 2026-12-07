@@ -38,6 +38,9 @@ let pendingGifPreview = null;
 let tenorNext = null;
 let tenorQuery = "";
 let tenorLoading = false;
+let pollTick = 0;
+/** Once GIF search returns results, never nag for the API key again this session. */
+let gifSearchReady = false;
 
 function escapeHtml(text) {
   return String(text ?? "")
@@ -55,9 +58,9 @@ function clubBadgeUrl(short) {
 function formatChatBody(text) {
   const raw = String(text ?? "");
   if (!raw) return "";
-  // Highlight @tokens; multi-word tags still show with the leading @ coloured.
+  // Highlight a single @tag token only — do not eat the rest of the sentence.
   return escapeHtml(raw).replace(
-    /(^|[\s([{])@([^\s@]+(?:\s+[^\s@]+)*)/g,
+    /(^|[\s([{])@([A-Za-z0-9_.\-]{2,48})/g,
     (_, pre, tag) => `${pre}<span class="chat-at">@${tag}</span>`
   );
 }
@@ -238,6 +241,9 @@ function renderWho() {
       : "") +
     `<span>@${escapeHtml(me.display_tag || "user")}` +
     (me.club_short_name ? ` · ${escapeHtml(me.club_short_name)}` : "") +
+    (me.is_supporter
+      ? ` · <span class="chat-supporter-pill" title="Ko-fi Supporter">Supporter</span>`
+      : "") +
     `</span>`;
   if (ctx) {
     ctx.textContent = me.muted
@@ -245,18 +251,16 @@ function renderWho() {
       : me.is_visitor
         ? "Visitor account"
         : me.club_short_name
-          ? "Club owner"
-          : "Member";
+          ? me.is_supporter
+            ? "Club owner · Supporter"
+            : "Club owner"
+          : me.is_supporter
+            ? "Member · Supporter"
+            : "Member";
   }
 }
 
-function renderMessage(m) {
-  const badge = clubBadgeUrl(m.club_short_name);
-  const letter = escapeHtml(String(m.display_tag || "?").replace(/^@/, "").slice(0, 1).toUpperCase());
-  const avatar = badge
-    ? `<img class="chat-avatar" src="${escapeHtml(badge)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.hidden=false">`
-    : "";
-  const fallback = `<div class="chat-avatar-fallback"${badge ? " hidden" : ""}>${letter}</div>`;
+function reactionRowHtml(m) {
   const reactions = Array.isArray(m.reactions) ? m.reactions : [];
   const reactHtml = reactions
     .map((r) => {
@@ -268,6 +272,56 @@ function renderMessage(m) {
       );
     })
     .join("");
+  return (
+    `${reactHtml}` +
+    `<button type="button" class="chat-react-add" data-react-open="${Number(m.id)}" title="Add reaction" aria-label="Add reaction">+</button>`
+  );
+}
+
+function patchMessageReactions(messageId) {
+  const id = Number(messageId);
+  const m = messages.find((x) => Number(x.id) === id);
+  const row = document.querySelector(`.chat-msg[data-id="${id}"] .chat-react-row`);
+  if (!m || !row) return false;
+  row.innerHTML = reactionRowHtml(m);
+  return true;
+}
+
+function applyReactionLocally(messageId, emoji, on) {
+  const id = Number(messageId);
+  const idx = messages.findIndex((m) => Number(m.id) === id);
+  if (idx < 0) return;
+  const prev = messages[idx];
+  const reactions = (Array.isArray(prev.reactions) ? prev.reactions : []).map((r) => ({
+    ...r,
+  }));
+  const ri = reactions.findIndex((r) => r.emoji === emoji);
+  if (on) {
+    if (ri >= 0) {
+      reactions[ri].count = (Number(reactions[ri].count) || 0) + 1;
+      reactions[ri].mine = true;
+    } else {
+      reactions.push({ emoji, count: 1, mine: true });
+    }
+  } else if (ri >= 0) {
+    const next = (Number(reactions[ri].count) || 1) - 1;
+    if (next <= 0) reactions.splice(ri, 1);
+    else {
+      reactions[ri].count = next;
+      reactions[ri].mine = false;
+    }
+  }
+  messages[idx] = { ...prev, reactions };
+  if (!patchMessageReactions(id)) renderFeed();
+}
+
+function renderMessage(m) {
+  const badge = clubBadgeUrl(m.club_short_name);
+  const letter = escapeHtml(String(m.display_tag || "?").replace(/^@/, "").slice(0, 1).toUpperCase());
+  const avatar = badge
+    ? `<img class="chat-avatar" src="${escapeHtml(badge)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.hidden=false">`
+    : "";
+  const fallback = `<div class="chat-avatar-fallback"${badge ? " hidden" : ""}>${letter}</div>`;
 
   const canDelete =
     isStaff ||
@@ -300,6 +354,7 @@ function renderMessage(m) {
         <div class="chat-msg-head">
           <span class="chat-msg-tag">@${escapeHtml(m.display_tag || "user")}</span>
           ${m.club_short_name ? `<span class="chat-msg-club">${escapeHtml(m.club_short_name)}</span>` : ""}
+          ${m.is_supporter ? `<span class="chat-supporter-pill" title="Ko-fi Supporter">Supporter</span>` : ""}
           <span class="chat-msg-time">${escapeHtml(formatWhen(m.created_at))}</span>
           <div class="chat-msg-hoverbar">
             <button type="button" class="chat-react-hover-btn" data-react-open="${Number(m.id)}" title="Add reaction" aria-label="Add reaction" aria-expanded="false">😊</button>
@@ -311,8 +366,7 @@ function renderMessage(m) {
         ${gif}
         <div class="chat-msg-actions">
           <div class="chat-react-row">
-            ${reactHtml}
-            <button type="button" class="chat-react-add" data-react-open="${Number(m.id)}" title="Add reaction" aria-label="Add reaction">+</button>
+            ${reactionRowHtml(m)}
           </div>
           <div class="chat-msg-mobile-mod">
             ${delBtn}
@@ -329,6 +383,7 @@ function renderFeed({ stickBottom = false } = {}) {
   const nearBottom =
     stickBottom ||
     feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80;
+  const prevTop = feed.scrollTop;
 
   if (!messages.length) {
     feed.innerHTML = `<p class="chat-empty">No messages yet — say hello.</p>`;
@@ -340,6 +395,8 @@ function renderFeed({ stickBottom = false } = {}) {
   feed.innerHTML = ordered.map(renderMessage).join("");
   if (nearBottom) {
     feed.scrollTop = feed.scrollHeight;
+  } else {
+    feed.scrollTop = prevTop;
   }
 }
 
@@ -458,9 +515,11 @@ function renderTenorGrid(gifs, { append = false } = {}) {
 }
 
 function setGifKeyUi(configured) {
+  if (gifSearchReady) configured = true;
   const statusEl = document.getElementById("chatGifTenorStatus");
   const staffKey = document.getElementById("chatGifStaffKey");
   if (staffKey) {
+    // Only staff need the one-time key box, and only when search is not working yet.
     staffKey.hidden = !(isStaff && !configured);
     if (configured) {
       const keyInput = document.getElementById("chatTenorKey");
@@ -480,6 +539,11 @@ function setGifKeyUi(configured) {
 }
 
 async function refreshTenorStatus() {
+  // If browse already works, never re-open the key prompt from a lagging status RPC.
+  if (gifSearchReady) {
+    setGifKeyUi(true);
+    return;
+  }
   const { data } = await supabase.rpc("gpsl_chat_tenor_status");
   setGifKeyUi(Boolean(data?.configured));
 }
@@ -510,6 +574,7 @@ async function searchTenor({ q = "", append = false } = {}) {
     }
     if (!data?.ok) {
       if (data?.reason === "no_key") {
+        gifSearchReady = false;
         setGifKeyUi(false);
         if (grid && !append) {
           grid.innerHTML = `<p class="chat-empty" style="margin:8px">Connect Giphy to browse GIFs.</p>`;
@@ -520,6 +585,7 @@ async function searchTenor({ q = "", append = false } = {}) {
       return;
     }
     // Search works → key is live; hide the setup prompt even if status RPC lags.
+    gifSearchReady = true;
     setGifKeyUi(true);
     tenorNext = data.next || null;
     tenorQuery = q || "";
@@ -598,7 +664,7 @@ async function removeGifFromPack(id) {
   await loadGifPack();
 }
 
-async function refreshMessages({ full = false } = {}) {
+async function refreshMessages({ full = false, stickBottom = null } = {}) {
   const afterId = !full && messages.length
     ? Math.max(...messages.map((m) => Number(m.id) || 0))
     : null;
@@ -631,9 +697,19 @@ async function refreshMessages({ full = false } = {}) {
   }
 
   const incoming = Array.isArray(data.messages) ? data.messages : [];
+  const stick =
+    stickBottom != null
+      ? stickBottom
+      : (() => {
+          const feed = document.getElementById("chatFeed");
+          return feed
+            ? feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80
+            : true;
+        })();
+
   if (full || !afterId) {
     messages = incoming;
-    renderFeed({ stickBottom: true });
+    renderFeed({ stickBottom: stick });
     return;
   }
 
@@ -641,7 +717,7 @@ async function refreshMessages({ full = false } = {}) {
   const byId = new Map(messages.map((m) => [Number(m.id), m]));
   for (const m of incoming) byId.set(Number(m.id), m);
   messages = [...byId.values()];
-  renderFeed({ stickBottom: true });
+  renderFeed({ stickBottom: stick });
 }
 
 async function sendMessage({ body = null, gifUrl = null } = {}) {
@@ -777,7 +853,7 @@ async function toggleReaction(messageId, emoji) {
     return;
   }
   closeReactFloating();
-  await refreshMessages({ full: true });
+  applyReactionLocally(messageId, emoji, Boolean(data.on));
 }
 
 function bindUi() {
@@ -836,16 +912,17 @@ function bindUi() {
       // Browsers treat nearby key fields as login forms and dump the account email here.
       if (searchEl) searchEl.value = "";
       await loadGifPack();
-      // Search first — if GIFs load, hide the key prompt even when status RPC lags.
+      // Browse first. Key box only appears if search returns no_key.
       await searchTenor({ q: "" });
-      const staffKey = document.getElementById("chatGifStaffKey");
-      if (staffKey && !staffKey.hidden) await refreshTenorStatus();
+      if (gifSearchReady) setGifKeyUi(true);
+      else await refreshTenorStatus();
       // Focus after a tick so autofill doesn't refill the email.
       setTimeout(() => {
         if (searchEl) {
           searchEl.value = "";
           searchEl.focus();
         }
+        if (gifSearchReady) setGifKeyUi(true);
       }, 0);
     }
   });
@@ -1002,11 +1079,13 @@ async function main() {
 
   pollTimer = window.setInterval(() => {
     if (document.hidden) return;
-    refreshMessages({ full: false });
+    pollTick += 1;
+    // Periodic full sync so reactions/edits on existing messages show up for everyone.
+    refreshMessages({ full: pollTick % 3 === 0 });
   }, POLL_MS);
 
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) refreshMessages({ full: false });
+    if (!document.hidden) refreshMessages({ full: true });
   });
 }
 
