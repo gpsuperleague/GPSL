@@ -32,6 +32,11 @@ let messages = [];
 let pollTimer = null;
 let reactTargetId = null;
 let sending = false;
+let mentionHits = [];
+let mentionIndex = -1;
+let mentionQuery = null;
+let mentionStart = -1;
+let mentionTimer = null;
 
 function escapeHtml(text) {
   return String(text ?? "")
@@ -44,6 +49,100 @@ function escapeHtml(text) {
 function clubBadgeUrl(short) {
   const code = String(short || "").trim().toUpperCase();
   return code ? `images/club_badges/${code}.png` : null;
+}
+
+function formatChatBody(text) {
+  const raw = String(text ?? "");
+  if (!raw) return "";
+  return escapeHtml(raw).replace(
+    /(^|[^A-Za-z0-9_])@([A-Za-z0-9_]{2,32})\b/g,
+    (_, pre, tag) => `${pre}<span class="chat-at">@${tag}</span>`
+  );
+}
+
+function hideMentions() {
+  const panel = document.getElementById("chatMentionPanel");
+  if (panel) {
+    panel.hidden = true;
+    panel.innerHTML = "";
+  }
+  mentionHits = [];
+  mentionIndex = -1;
+  mentionQuery = null;
+  mentionStart = -1;
+}
+
+function renderMentionPanel() {
+  const panel = document.getElementById("chatMentionPanel");
+  if (!panel) return;
+  if (!mentionHits.length) {
+    panel.hidden = false;
+    panel.innerHTML = `<div class="chat-mention-empty">No matching tags</div>`;
+    return;
+  }
+  panel.hidden = false;
+  panel.innerHTML = mentionHits
+    .map((h, i) => {
+      const badge = clubBadgeUrl(h.club_short_name);
+      const active = i === mentionIndex ? " active" : "";
+      return (
+        `<button type="button" class="chat-mention-item${active}" role="option" data-mention-i="${i}">` +
+        (badge
+          ? `<img src="${escapeHtml(badge)}" alt="" onerror="this.remove()">`
+          : `<span class="chat-avatar-fallback" style="width:22px;height:22px;font-size:11px;display:grid;place-items:center">@</span>`) +
+        `<span class="chat-mention-tag">@${escapeHtml(h.tag)}</span>` +
+        (h.club_short_name
+          ? `<span class="chat-mention-club">${escapeHtml(h.club_short_name)}</span>`
+          : "") +
+        `</button>`
+      );
+    })
+    .join("");
+}
+
+function insertMention(hit) {
+  const ta = document.getElementById("chatBody");
+  if (!ta || !hit?.tag || mentionStart < 0) return;
+  const before = ta.value.slice(0, mentionStart);
+  const after = ta.value.slice(ta.selectionStart);
+  const insert = `@${hit.tag} `;
+  ta.value = before + insert + after;
+  const pos = (before + insert).length;
+  ta.setSelectionRange(pos, pos);
+  ta.focus();
+  hideMentions();
+  updateCharCount();
+  autoGrowTextarea();
+}
+
+async function fetchMentions(q) {
+  const { data, error } = await supabase.rpc("gpsl_chat_tag_suggest", {
+    p_q: q || "",
+    p_limit: 12,
+  });
+  if (error || !data?.ok) {
+    hideMentions();
+    return;
+  }
+  mentionHits = Array.isArray(data.tags) ? data.tags : [];
+  mentionIndex = mentionHits.length ? 0 : -1;
+  renderMentionPanel();
+}
+
+function onComposeInputForMentions() {
+  const ta = document.getElementById("chatBody");
+  if (!ta) return;
+  const pos = ta.selectionStart ?? 0;
+  const left = ta.value.slice(0, pos);
+  const m = left.match(/(^|[\s([{])@([A-Za-z0-9_]{0,32})$/);
+  if (!m) {
+    hideMentions();
+    return;
+  }
+  mentionStart = pos - m[2].length - 1;
+  mentionQuery = m[2];
+  window.clearTimeout(mentionTimer);
+  mentionTimer = window.setTimeout(() => fetchMentions(mentionQuery), 120);
 }
 
 function formatWhen(iso) {
@@ -161,7 +260,7 @@ function renderMessage(m) {
     : "";
 
   const body = m.body
-    ? `<div class="chat-msg-body">${escapeHtml(m.body)}</div>`
+    ? `<div class="chat-msg-body">${formatChatBody(m.body)}</div>`
     : "";
   const gif = m.gif_url
     ? `<img class="chat-msg-gif" src="${escapeHtml(m.gif_url)}" alt="GIF" loading="lazy">`
@@ -410,12 +509,44 @@ function bindUi() {
   ta?.addEventListener("input", () => {
     updateCharCount();
     autoGrowTextarea();
+    onComposeInputForMentions();
   });
   ta?.addEventListener("keydown", (e) => {
+    const panel = document.getElementById("chatMentionPanel");
+    const open = panel && !panel.hidden && mentionHits.length;
+    if (open && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      if (e.key === "ArrowDown") {
+        mentionIndex = (mentionIndex + 1) % mentionHits.length;
+      } else {
+        mentionIndex = (mentionIndex - 1 + mentionHits.length) % mentionHits.length;
+      }
+      renderMentionPanel();
+      return;
+    }
+    if (open && (e.key === "Enter" || e.key === "Tab")) {
+      e.preventDefault();
+      if (mentionIndex >= 0 && mentionHits[mentionIndex]) {
+        insertMention(mentionHits[mentionIndex]);
+      }
+      return;
+    }
+    if (open && e.key === "Escape") {
+      e.preventDefault();
+      hideMentions();
+      return;
+    }
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       sendMessage();
     }
+  });
+  document.getElementById("chatMentionPanel")?.addEventListener("mousedown", (e) => {
+    const btn = e.target.closest("[data-mention-i]");
+    if (!btn) return;
+    e.preventDefault();
+    const i = Number(btn.dataset.mentionI);
+    if (mentionHits[i]) insertMention(mentionHits[i]);
   });
 
   document.getElementById("chatSendBtn")?.addEventListener("click", () => sendMessage());

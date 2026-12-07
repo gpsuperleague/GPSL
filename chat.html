@@ -7,7 +7,7 @@
   <title>Chat — GPSL</title>
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
-  <link rel="stylesheet" href="chat.css?v=20261207-chat1">
+  <link rel="stylesheet" href="chat.css?v=20261207-mentions">
 </head>
 <body class="chat-page">
   <div id="nav"></div>
@@ -43,18 +43,21 @@
       <div id="chatReactPanel" class="chat-react-panel" hidden></div>
 
       <div id="chatComposeHint" class="chat-hint" role="status"></div>
-      <div class="chat-compose-row">
-        <button type="button" id="chatGifBtn" class="chat-tool-btn" title="GIF" aria-label="Add GIF">GIF</button>
-        <button type="button" id="chatEmojiBtn" class="chat-tool-btn" title="React picker help" aria-label="Emoji info">😊</button>
-        <textarea
-          id="chatBody"
-          class="chat-textarea"
-          maxlength="500"
-          rows="1"
-          placeholder="Message the league…"
-          enterkeyhint="send"
-        ></textarea>
-        <button type="button" id="chatSendBtn" class="chat-send-btn">Send</button>
+      <div class="chat-compose-stack">
+        <div id="chatMentionPanel" class="chat-mention-panel" hidden role="listbox" aria-label="Mention someone"></div>
+        <div class="chat-compose-row">
+          <button type="button" id="chatGifBtn" class="chat-tool-btn" title="GIF" aria-label="Add GIF">GIF</button>
+          <button type="button" id="chatEmojiBtn" class="chat-tool-btn" title="React picker help" aria-label="Emoji info">😊</button>
+          <textarea
+            id="chatBody"
+            class="chat-textarea"
+            maxlength="500"
+            rows="1"
+            placeholder="Message the league… use @ to tag someone"
+            enterkeyhint="send"
+          ></textarea>
+          <button type="button" id="chatSendBtn" class="chat-send-btn">Send</button>
+        </div>
       </div>
       <div class="chat-compose-meta">
         <span id="chatWho" class="chat-who"></span>
@@ -62,6 +65,6 @@
       </div>
     </section>
   </div>
-  <script type="module" src="chat.js?v=20261207-chat1"></script>
+  <script type="module" src="chat.js?v=20261207-mentions"></script>
 </body>
 </html>
