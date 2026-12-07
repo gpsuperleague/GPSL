@@ -33,6 +33,11 @@ let mentionIndex = -1;
 let mentionQuery = null;
 let mentionStart = -1;
 let mentionTimer = null;
+let pendingGifUrl = null;
+let pendingGifPreview = null;
+let tenorNext = null;
+let tenorQuery = "";
+let tenorLoading = false;
 
 function escapeHtml(text) {
   return String(text ?? "")
@@ -396,37 +401,190 @@ function looksLikeGifUrl(text) {
   const u = String(text || "").trim();
   if (!/^https:\/\//i.test(u)) return false;
   const lower = u.toLowerCase();
+  if (/^https:\/\/(www\.)?tenor\.com\/?$/i.test(lower)) return false;
+  if (/^https:\/\/(www\.)?tenor\.com\/view\//i.test(lower)) return false;
+  if (/^https:\/\/(www\.)?giphy\.com\/?$/i.test(lower)) return false;
   if (/\.(gif|webp)(\?|#|$)/i.test(lower)) return true;
   return (
-    lower.includes("tenor.com/") ||
-    lower.includes("giphy.com/") ||
-    lower.includes("giphy.gif") ||
-    lower.includes("media.tenor") ||
-    lower.includes("c.tenor.com")
+    lower.includes("media.tenor.com") ||
+    lower.includes("media1.tenor.com") ||
+    lower.includes("c.tenor.com") ||
+    lower.includes("i.giphy.com") ||
+    lower.includes("media.giphy.com") ||
+    /giphy\.com\/media\//i.test(lower)
   );
+}
+
+function syncGifStaffUi() {
+  const saveBtn = document.getElementById("chatGifSavePack");
+  const label = document.getElementById("chatGifLabel");
+  if (saveBtn) saveBtn.hidden = !isStaff;
+  if (label) label.hidden = !isStaff;
+}
+
+function setPendingGif(url, preview = null) {
+  pendingGifUrl = url || null;
+  pendingGifPreview = preview || url || null;
+  const wrap = document.getElementById("chatPendingGif");
+  const img = document.getElementById("chatPendingGifImg");
+  if (!wrap || !img) return;
+  if (!pendingGifUrl) {
+    wrap.hidden = true;
+    img.removeAttribute("src");
+    return;
+  }
+  img.src = pendingGifPreview;
+  wrap.hidden = false;
+}
+
+function clearPendingGif() {
+  setPendingGif(null);
+}
+
+function renderTenorGrid(gifs, { append = false } = {}) {
+  const grid = document.getElementById("chatGifGrid");
+  if (!grid) return;
+  const html = (Array.isArray(gifs) ? gifs : [])
+    .map(
+      (g) =>
+        `<button type="button" title="${escapeHtml(g.title || "GIF")}" ` +
+        `data-tenor-url="${escapeHtml(g.url)}" data-tenor-preview="${escapeHtml(g.preview || g.url)}">` +
+        `<img src="${escapeHtml(g.preview || g.url)}" alt="" loading="lazy">` +
+        `</button>`
+    )
+    .join("");
+  if (append) grid.insertAdjacentHTML("beforeend", html);
+  else grid.innerHTML = html || `<p class="chat-empty" style="margin:8px">No GIFs found.</p>`;
+}
+
+async function refreshTenorStatus() {
+  const statusEl = document.getElementById("chatGifTenorStatus");
+  const staffKey = document.getElementById("chatGifStaffKey");
+  const { data } = await supabase.rpc("gpsl_chat_tenor_status");
+  const configured = Boolean(data?.configured);
+  if (staffKey) staffKey.hidden = !(isStaff && !configured);
+  if (!statusEl) return;
+  if (configured) {
+    statusEl.hidden = true;
+    statusEl.textContent = "";
+    return;
+  }
+  statusEl.hidden = false;
+  statusEl.innerHTML = isStaff
+    ? `Tenor isn’t connected yet. Get a free key from <a href="https://developers.google.com/tenor/guides/quickstart" target="_blank" rel="noopener noreferrer">Google Tenor API</a>, paste it below, Save key — then everyone gets the GIF browser.`
+    : `GIF search isn’t set up yet — ask staff to add a Tenor API key. You can still use Pack / paste link below.`;
+}
+
+async function searchTenor({ q = "", append = false } = {}) {
+  if (tenorLoading) return;
+  const grid = document.getElementById("chatGifGrid");
+  const moreBtn = document.getElementById("chatGifMore");
+  if (!append && grid) {
+    grid.innerHTML = `<p class="chat-empty" style="margin:8px">Loading GIFs…</p>`;
+  }
+  tenorLoading = true;
+  try {
+    const body = {
+      q: q || "",
+      limit: 24,
+      pos: append ? tenorNext || undefined : undefined,
+    };
+    const { data, error } = await supabase.functions.invoke("chat-tenor-search", {
+      body,
+    });
+    if (error) {
+      if (grid && !append) {
+        grid.innerHTML = `<p class="chat-empty" style="margin:8px">Could not reach GIF search.</p>`;
+      }
+      setHint(error.message || "GIF search failed.", true);
+      return;
+    }
+    if (!data?.ok) {
+      if (data?.reason === "no_key") {
+        await refreshTenorStatus();
+        if (grid && !append) {
+          grid.innerHTML = `<p class="chat-empty" style="margin:8px">Connect Tenor to browse GIFs.</p>`;
+        }
+      } else if (grid && !append) {
+        grid.innerHTML = `<p class="chat-empty" style="margin:8px">${escapeHtml(data?.message || "No GIFs.")}</p>`;
+      }
+      return;
+    }
+    tenorNext = data.next || null;
+    tenorQuery = q || "";
+    renderTenorGrid(data.gifs || [], { append });
+    if (moreBtn) moreBtn.hidden = !tenorNext;
+  } finally {
+    tenorLoading = false;
+  }
 }
 
 async function loadGifPack() {
   const pack = document.getElementById("chatGifPack");
   if (!pack) return;
+  syncGifStaffUi();
   const { data, error } = await supabase.rpc("gpsl_chat_gif_pack_list");
   if (error) {
-    pack.innerHTML = `<p class="chat-empty" style="margin:8px">Paste a Tenor/Giphy link above.</p>`;
+    pack.innerHTML = `<p class="chat-empty" style="margin:8px">Pack unavailable.</p>`;
     return;
   }
   const rows = Array.isArray(data) ? data : [];
   if (!rows.length) {
-    pack.innerHTML = `<p class="chat-empty" style="margin:8px">No pack GIFs yet — paste a Tenor or Giphy HTTPS link.</p>`;
+    pack.innerHTML = `<p class="chat-empty" style="margin:8px">Shared pack empty.</p>`;
     return;
   }
   pack.innerHTML = rows
-    .map(
-      (g) =>
-        `<button type="button" data-pack-gif="${escapeHtml(g.gif_url)}" title="${escapeHtml(g.label)}">` +
+    .map((g) => {
+      const remove = isStaff
+        ? `<button type="button" class="chat-gif-pack-remove" data-pack-remove="${Number(g.id)}" title="Remove from pack">×</button>`
+        : "";
+      return (
+        `<div class="chat-gif-pack-item">` +
+        `<button type="button" data-pack-gif="${escapeHtml(g.gif_url)}" data-pack-preview="${escapeHtml(g.gif_url)}" title="${escapeHtml(g.label)}">` +
         `<img src="${escapeHtml(g.gif_url)}" alt="${escapeHtml(g.label)}" loading="lazy">` +
-        `</button>`
-    )
+        `</button>${remove}</div>`
+      );
+    })
     .join("");
+}
+
+async function saveGifToPack() {
+  if (!isStaff) return;
+  const url = String(document.getElementById("chatGifUrl")?.value || "").trim();
+  const label = String(document.getElementById("chatGifLabel")?.value || "").trim();
+  if (!url) {
+    setHint("Paste a GIF link first.", true);
+    return;
+  }
+  const { data, error } = await supabase.rpc("gpsl_chat_gif_pack_add", {
+    p_gif_url: url,
+    p_label: label || null,
+    p_sort_order: 100,
+  });
+  if (error || !data?.ok) {
+    setHint(
+      data?.reason === "bad_gif"
+        ? "That link isn’t allowed — use Tenor/Giphy/direct .gif HTTPS."
+        : error?.message || "Could not save to pack.",
+      true
+    );
+    return;
+  }
+  setHint("Saved to shared GIF pack.");
+  await loadGifPack();
+}
+
+async function removeGifFromPack(id) {
+  if (!isStaff || !id) return;
+  if (!confirm("Remove this GIF from the shared pack?")) return;
+  const { data, error } = await supabase.rpc("gpsl_chat_gif_pack_remove", {
+    p_id: Number(id),
+  });
+  if (error || !data?.ok) {
+    setHint(error?.message || "Could not remove.", true);
+    return;
+  }
+  await loadGifPack();
 }
 
 async function refreshMessages({ full = false } = {}) {
@@ -453,6 +611,7 @@ async function refreshMessages({ full = false } = {}) {
     me = data.me;
     isStaff = Boolean(me.is_staff);
     renderWho();
+    syncGifStaffUi();
     const compose = document.getElementById("chatCompose");
     if (compose) compose.hidden = false;
     const sendBtn = document.getElementById("chatSendBtn");
@@ -477,14 +636,14 @@ async function refreshMessages({ full = false } = {}) {
 async function sendMessage({ body = null, gifUrl = null } = {}) {
   if (sending || me?.muted) return;
   let text = body != null ? String(body).trim() : String(document.getElementById("chatBody")?.value || "").trim();
-  let gif = gifUrl != null ? String(gifUrl).trim() : "";
+  let gif = gifUrl != null ? String(gifUrl).trim() : pendingGifUrl || "";
   // Paste a GIF/Tenor/Giphy URL in the box → send as GIF.
   if (!gif && looksLikeGifUrl(text)) {
     gif = text;
     text = "";
   }
   if (!text && !gif) {
-    setHint("Write something, or paste a GIF link.", true);
+    setHint("Write something, or pick a GIF.", true);
     return;
   }
   if (text.length > MAX_CHARS) {
@@ -514,7 +673,8 @@ async function sendMessage({ body = null, gifUrl = null } = {}) {
       muted: "You are muted.",
       empty: "Write something or add a GIF.",
       too_long: `Max ${MAX_CHARS} characters.`,
-      bad_gif: "Use an HTTPS Tenor, Giphy, or direct .gif / .webp link.",
+      bad_gif:
+        "Need the GIF image URL (media.tenor.com / c.tenor.com), not tenor.com itself.",
       rate: "Slow down — wait a few seconds.",
       rate_burst: "Too many messages — wait a few minutes.",
       auth: "Sign in again.",
@@ -523,15 +683,31 @@ async function sendMessage({ body = null, gifUrl = null } = {}) {
     return;
   }
 
+  // Staff: sending a valid GIF also saves it into the shared pack.
+  if (isStaff && gif && looksLikeGifUrl(gif)) {
+    try {
+      await supabase.rpc("gpsl_chat_gif_pack_add", {
+        p_gif_url: gif,
+        p_label: null,
+        p_sort_order: 100,
+      });
+      await loadGifPack();
+    } catch (_) {
+      /* pack save is best-effort */
+    }
+  }
+
   const ta = document.getElementById("chatBody");
-  if (ta && text) {
+  if (ta && (text || gif)) {
     ta.value = "";
     updateCharCount();
     autoGrowTextarea();
   }
+  clearPendingGif();
   document.getElementById("chatGifPanel").hidden = true;
-  document.getElementById("chatGifUrl").value = "";
-  setHint("");
+  const gifUrlInput = document.getElementById("chatGifUrl");
+  if (gifUrlInput) gifUrlInput.value = "";
+  setHint(gif && isStaff ? "GIF sent (and saved to pack if new)." : "");
   await refreshMessages({ full: true });
 }
 
@@ -639,20 +815,79 @@ function bindUi() {
   });
 
   document.getElementById("chatSendBtn")?.addEventListener("click", () => sendMessage());
-  document.getElementById("chatGifBtn")?.addEventListener("click", () => {
+  document.getElementById("chatGifBtn")?.addEventListener("click", async () => {
     closeReactFloating();
     const panel = document.getElementById("chatGifPanel");
-    if (panel) {
-      panel.hidden = !panel.hidden;
-      if (!panel.hidden) document.getElementById("chatGifUrl")?.focus();
+    if (!panel) return;
+    panel.hidden = !panel.hidden;
+    if (!panel.hidden) {
+      await refreshTenorStatus();
+      await loadGifPack();
+      await searchTenor({ q: "" });
+      document.getElementById("chatGifSearch")?.focus();
     }
   });
   document.getElementById("chatGifClose")?.addEventListener("click", () => {
     document.getElementById("chatGifPanel").hidden = true;
   });
+  document.getElementById("chatGifSearchBtn")?.addEventListener("click", () => {
+    const q = document.getElementById("chatGifSearch")?.value || "";
+    searchTenor({ q });
+  });
+  document.getElementById("chatGifSearch")?.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    const q = e.currentTarget.value || "";
+    searchTenor({ q });
+  });
+  document.getElementById("chatGifMore")?.addEventListener("click", () => {
+    searchTenor({ q: tenorQuery, append: true });
+  });
+  document.getElementById("chatGifGrid")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-tenor-url]");
+    if (!btn) return;
+    const url = btn.dataset.tenorUrl;
+    const preview = btn.dataset.tenorPreview || url;
+    const typing = String(document.getElementById("chatBody")?.value || "").trim();
+    setPendingGif(url, preview);
+    document.getElementById("chatGifPanel").hidden = true;
+    if (!typing) {
+      // No text yet — send straight into the room.
+      sendMessage({ body: "", gifUrl: url });
+    } else {
+      setHint("GIF attached — hit Send to post with your message.");
+      document.getElementById("chatBody")?.focus();
+    }
+  });
+  document.getElementById("chatPendingGifClear")?.addEventListener("click", () => {
+    clearPendingGif();
+  });
+  document.getElementById("chatTenorKeySave")?.addEventListener("click", async () => {
+    const key = String(document.getElementById("chatTenorKey")?.value || "").trim();
+    const { data, error } = await supabase.rpc("gpsl_chat_set_tenor_key", { p_key: key });
+    if (error || !data?.ok) {
+      setHint(error?.message || "Could not save Tenor key.", true);
+      return;
+    }
+    setHint(key ? "Tenor key saved — searching…" : "Tenor key cleared.");
+    document.getElementById("chatTenorKey").value = "";
+    await refreshTenorStatus();
+    if (key) await searchTenor({ q: "" });
+  });
   document.getElementById("chatGifSend")?.addEventListener("click", () => {
     const url = document.getElementById("chatGifUrl")?.value || "";
-    sendMessage({ body: "", gifUrl: url });
+    if (!url) {
+      setHint("Paste a GIF link or pick from the grid.", true);
+      return;
+    }
+    const typing = String(document.getElementById("chatBody")?.value || "").trim();
+    setPendingGif(url, url);
+    document.getElementById("chatGifPanel").hidden = true;
+    if (!typing) sendMessage({ body: "", gifUrl: url });
+    else setHint("GIF attached — hit Send to post with your message.");
+  });
+  document.getElementById("chatGifSavePack")?.addEventListener("click", () => {
+    saveGifToPack();
   });
 
   document.getElementById("chatReactFloating")?.addEventListener("click", (e) => {
@@ -696,9 +931,22 @@ function bindUi() {
   });
 
   document.getElementById("chatGifPack")?.addEventListener("click", (e) => {
+    const remove = e.target.closest("[data-pack-remove]");
+    if (remove) {
+      e.preventDefault();
+      e.stopPropagation();
+      removeGifFromPack(remove.dataset.packRemove);
+      return;
+    }
     const btn = e.target.closest("[data-pack-gif]");
     if (!btn) return;
-    sendMessage({ body: "", gifUrl: btn.dataset.packGif });
+    const url = btn.dataset.packGif;
+    const preview = btn.dataset.packPreview || url;
+    const typing = String(document.getElementById("chatBody")?.value || "").trim();
+    setPendingGif(url, preview);
+    document.getElementById("chatGifPanel").hidden = true;
+    if (!typing) sendMessage({ body: "", gifUrl: url });
+    else setHint("GIF attached — hit Send to post with your message.");
   });
 }
 

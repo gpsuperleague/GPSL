@@ -7,7 +7,7 @@
   <title>Chat — GPSL</title>
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
-  <link rel="stylesheet" href="chat.css?v=20261207-react-gif">
+  <link rel="stylesheet" href="chat.css?v=20261207-tenor-picker">
 </head>
 <body class="chat-page">
   <div id="nav"></div>
@@ -32,13 +32,35 @@
     <section id="chatCompose" class="chat-compose" hidden>
       <div id="chatGifPanel" class="chat-gif-panel" hidden>
         <div class="chat-gif-head">
-          <span>Send a GIF</span>
+          <span>GIFs</span>
           <button type="button" id="chatGifClose" class="chat-icon-btn" aria-label="Close GIFs">×</button>
         </div>
-        <p class="chat-gif-help">Paste a Tenor / Giphy / direct <code>.gif</code> HTTPS link below — or paste the same link in the message box and hit Send.</p>
-        <input type="url" id="chatGifUrl" class="chat-gif-url" placeholder="https://media.tenor.com/… or https://…/funny.gif" autocomplete="off">
-        <div id="chatGifPack" class="chat-gif-pack"></div>
-        <button type="button" id="chatGifSend" class="chat-send-btn chat-gif-send">Send GIF link</button>
+        <div class="chat-gif-search-row">
+          <input type="search" id="chatGifSearch" class="chat-gif-url" placeholder="Search Tenor…" autocomplete="off">
+          <button type="button" id="chatGifSearchBtn" class="chat-tool-btn">Search</button>
+        </div>
+        <div id="chatGifTenorStatus" class="chat-gif-help" hidden></div>
+        <div id="chatGifStaffKey" class="chat-gif-staff-key" hidden>
+          <input type="password" id="chatTenorKey" class="chat-gif-url" placeholder="Paste Tenor API key (Google)" autocomplete="off">
+          <button type="button" id="chatTenorKeySave" class="chat-tool-btn">Save key</button>
+        </div>
+        <div id="chatGifGrid" class="chat-gif-grid"></div>
+        <button type="button" id="chatGifMore" class="chat-tool-btn chat-gif-more" hidden>More</button>
+        <details class="chat-gif-advanced">
+          <summary>Pack / paste link</summary>
+          <input type="url" id="chatGifUrl" class="chat-gif-url" placeholder="Or paste media.tenor.com / .gif link" autocomplete="off">
+          <input type="text" id="chatGifLabel" class="chat-gif-url" placeholder="Pack label (staff)" maxlength="60" autocomplete="off" hidden>
+          <div class="chat-gif-actions">
+            <button type="button" id="chatGifSend" class="chat-send-btn">Attach / send link</button>
+            <button type="button" id="chatGifSavePack" class="chat-tool-btn chat-gif-save" hidden>Save to pack</button>
+          </div>
+          <div id="chatGifPack" class="chat-gif-pack"></div>
+        </details>
+      </div>
+      <div id="chatPendingGif" class="chat-pending-gif" hidden>
+        <img id="chatPendingGifImg" alt="Selected GIF" />
+        <span>GIF attached — Send to post with your message</span>
+        <button type="button" id="chatPendingGifClear" class="chat-icon-btn" aria-label="Remove GIF">×</button>
       </div>
       <div id="chatReactFloating" class="chat-react-floating" hidden role="dialog" aria-label="Add reaction"></div>
 
@@ -64,6 +86,6 @@
       </div>
     </section>
   </div>
-  <script type="module" src="chat.js?v=20261207-react-gif"></script>
+  <script type="module" src="chat.js?v=20261207-tenor-picker"></script>
 </body>
 </html>

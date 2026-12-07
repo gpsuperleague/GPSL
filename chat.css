@@ -501,9 +501,106 @@ body.chat-page {
   border-radius: 12px;
   padding: 10px;
   margin-bottom: 8px;
-  max-height: min(40vh, 280px);
+  max-height: min(55vh, 420px);
   overflow: auto;
   -webkit-overflow-scrolling: touch;
+}
+
+.chat-gif-search-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.chat-gif-search-row .chat-gif-url {
+  margin-bottom: 0;
+}
+
+.chat-gif-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.chat-gif-grid button {
+  border: 1px solid var(--chat-line);
+  background: #000;
+  border-radius: 8px;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  aspect-ratio: 1;
+  touch-action: manipulation;
+}
+
+.chat-gif-grid button:hover,
+.chat-gif-grid button:focus-visible {
+  border-color: var(--chat-accent);
+}
+
+.chat-gif-grid img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.chat-gif-more {
+  width: 100%;
+  min-height: 36px;
+  margin-bottom: 8px;
+}
+
+.chat-gif-staff-key {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.chat-gif-staff-key .chat-gif-url {
+  margin-bottom: 0;
+}
+
+.chat-gif-advanced {
+  margin-top: 4px;
+  color: var(--chat-muted);
+  font-size: 12px;
+}
+
+.chat-gif-advanced summary {
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+
+.chat-pending-gif {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--chat-line);
+  border-radius: 10px;
+  background: var(--chat-panel);
+  font-size: 12px;
+  color: var(--chat-muted);
+}
+
+.chat-pending-gif[hidden] {
+  display: none !important;
+}
+
+.chat-pending-gif img {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #000;
+}
+
+.chat-pending-gif span {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .chat-msg-mobile-mod {
@@ -569,8 +666,40 @@ body.chat-page {
   display: block;
 }
 
-.chat-gif-send {
-  width: 100%;
+.chat-gif-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.chat-gif-actions .chat-send-btn {
+  flex: 1 1 auto;
+}
+
+.chat-gif-save {
+  min-height: 40px;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+
+.chat-gif-pack-item {
+  position: relative;
+}
+
+.chat-gif-pack-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  border: none;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  border-radius: 6px;
+  width: 24px;
+  height: 24px;
+  line-height: 1;
+  cursor: pointer;
+  font-size: 14px;
 }
 
 .chat-react-pick {
