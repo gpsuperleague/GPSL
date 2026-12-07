@@ -198,6 +198,103 @@ function setHint(text, isErr = false) {
   el.classList.toggle("err", Boolean(isErr && text));
 }
 
+function setMentionsOpen(open) {
+  const panel = document.getElementById("chatMentionsPanel");
+  const btn = document.getElementById("chatMentionsBtn");
+  if (panel) panel.hidden = !open;
+  if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+}
+
+function renderMentionsPanel() {
+  const list = document.getElementById("chatMentionsList");
+  const btn = document.getElementById("chatMentionsBtn");
+  const countEl = document.getElementById("chatMentionsCount");
+  const n = mentionNotices.length;
+  if (countEl) countEl.textContent = n > 99 ? "99+" : String(n);
+  if (btn) btn.hidden = n === 0;
+  if (!list) return;
+  if (!n) {
+    list.innerHTML = `<p class="chat-empty" style="margin:12px">No open tags.</p>`;
+    setMentionsOpen(false);
+    return;
+  }
+  list.innerHTML = mentionNotices
+    .map((m) => {
+      const gone = m.message_alive === false;
+      return (
+        `<button type="button" class="chat-mention-row${gone ? " chat-mention-row-gone" : ""}" ` +
+        `data-mention-id="${Number(m.id)}" data-mention-msg="${Number(m.message_id)}">` +
+        `<span class="chat-mention-row-from">@${escapeHtml(m.from_tag || "someone")}</span>` +
+        `<span class="chat-mention-row-when">${escapeHtml(formatWhen(m.created_at))}</span>` +
+        `<span class="chat-mention-row-snip">${escapeHtml(
+          gone ? "Message no longer in the room — tap to dismiss" : m.body_snip || "Mentioned you"
+        )}</span>` +
+        `</button>`
+      );
+    })
+    .join("");
+}
+
+async function refreshMentionNotices({ openIfAny = false } = {}) {
+  const { data, error } = await supabase.rpc("gpsl_chat_mention_list", {
+    p_limit: 40,
+  });
+  if (error || !data?.ok) {
+    console.warn("gpsl_chat_mention_list", error || data);
+    return;
+  }
+  mentionNotices = Array.isArray(data.mentions) ? data.mentions : [];
+  renderMentionsPanel();
+  if (openIfAny && mentionNotices.length) setMentionsOpen(true);
+  try {
+    await refreshChatNavBadge();
+  } catch {
+    /* nav optional */
+  }
+}
+
+async function dismissMentionNotice(noticeId) {
+  const id = Number(noticeId);
+  if (!id) return;
+  const { data, error } = await supabase.rpc("gpsl_chat_mention_dismiss", {
+    p_id: id,
+  });
+  if (error || !data?.ok) {
+    setHint(error?.message || "Could not dismiss mention.", true);
+    return;
+  }
+  mentionNotices = mentionNotices.filter((m) => Number(m.id) !== id);
+  renderMentionsPanel();
+  try {
+    await refreshChatNavBadge();
+  } catch {
+    /* ignore */
+  }
+}
+
+async function jumpToMention(noticeId, messageId) {
+  const mid = Number(messageId);
+  const nid = Number(noticeId);
+  if (!mid) return;
+
+  let el = document.querySelector(`.chat-msg[data-id="${mid}"]`);
+  if (!el) {
+    await refreshMessages({ full: true, stickBottom: false });
+    el = document.querySelector(`.chat-msg[data-id="${mid}"]`);
+  }
+
+  if (el) {
+    setMentionsOpen(false);
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.classList.add("chat-msg-flash");
+    window.setTimeout(() => el.classList.remove("chat-msg-flash"), 1600);
+  } else {
+    setHint("That message is no longer in the room (rolled off or deleted).", true);
+  }
+
+  if (nid) await dismissMentionNotice(nid);
+}
+
 function setError(text) {
   const el = document.getElementById("chatError");
   if (!el) return;
