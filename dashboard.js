@@ -28,7 +28,7 @@ import {
   applyClubDashboardTheme,
   loadClubDashboardTheme,
 } from "./club_theme_common.js?v=20261026-theme-vars";
-import { startDashboardMatchday } from "./dashboard_matchday.js?v=20261121-schedule";
+import { startDashboardMatchday } from "./dashboard_matchday.js?v=20261207-matchday-exp";
 import { renderSupportBanner } from "./support_banner.js";
 import { startMatchdayChecklist } from "./matchday_checklist.js?v=20261207-holiday-ko";
 import { startOwnerReadyChecklist } from "./owner_ready_checklist.js?v=20261113-admin-view";
