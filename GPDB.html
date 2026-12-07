@@ -907,11 +907,15 @@
     }
   </style>
   <link rel="stylesheet" href="gpdb_mobile.css?v=20261203-portrait">
+  <link rel="stylesheet" href="chat_dock.css?v=20261207-gpdb-dock">
 </head>
 
 <body class="page-gpdb">
 
   <div id="nav" style="margin-bottom:20px;"></div>
+
+  <div class="gpdb-with-chat">
+  <div class="gpdb-main">
 
   <h1 id="pageTitle" class="gpsl-has-tip" data-gpsl-tip="Full player database. Filter, scout (☆), and bid: draft free agents when the window is open, or make a direct offer to contracted clubs. Watch half-season signing locks, final-half rules, and squad overflow (max 28)." tabindex="0">GPSL – Player Database</h1>
 
@@ -1051,12 +1055,25 @@
 
   </div>
 
+  </div><!-- /.gpdb-main -->
+
+  <aside id="gpslChatDock" class="gpsl-chat-dock gpsl-chat-dock--rail" aria-label="League chat"></aside>
+  </div><!-- /.gpdb-with-chat -->
+
+  <button type="button" id="gpslChatFab" class="gpsl-chat-fab" aria-label="Open league chat">Chat</button>
+  <div id="gpslChatSheetBackdrop" class="gpsl-chat-sheet-backdrop" hidden></div>
+  <aside id="gpslChatSheet" class="gpsl-chat-sheet" hidden aria-label="League chat"></aside>
+
   <!-- MODULES: global first, then page logic -->
-  <script type="module" src="global.js?v=20261120-handpick-nav"></script>
+  <script type="module" src="global.js?v=20261207-chat-mentions"></script>
   <script type="module" src="gpdb_v2.js?v=20261204-window-shut"></script>
   <script type="module">
     import { initGpdbAddPlayerRequest } from "./gpdb_add_player_request.js?v=20261001-legacy";
     initGpdbAddPlayerRequest();
+  </script>
+  <script type="module">
+    import { initGpdbChatDock } from "./chat_dock.js?v=20261207-gpdb-dock";
+    initGpdbChatDock();
   </script>
 
 </body>

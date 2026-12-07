@@ -1,0 +1,1103 @@
+/**
+ * Compact league Chat dock — same room/RPCs as chat.js, scoped to a mount root.
+ * Usage: import { mountChatDock, openChatSheet, closeChatSheet } from "./chat_dock.js";
+ */
+import {
+  supabase,
+  getAuthUserFast,
+  isGpslAdminUser,
+  refreshChatNavBadge,
+} from "./global.js";
+
+const MAX_CHARS = 500;
+const POLL_MS = 5000;
+const PAGE_SIZE = 20;
+
+const REACTION_EMOJIS = [
+  "👍", "😂", "🔥", "⚽", "👏", "❤️",
+  "🥅", "🧤", "🥇", "🥈", "🏆", "🏟️", "🚩", "🟥", "🟨",
+  "💥", "💨", "🧊", "🕶️", "🧠", "🪄", "🕰️", "⏱️", "🧨",
+  "😍", "🤯", "😤", "😎", "😱", "🤩", "😡", "🤔", "🥳", "😭",
+  "🧢", "👕", "🧣", "🎽", "🧭", "🏴", "🗺️", "🧾", "💼",
+  "🧍‍♂️🧍‍♀️",
+  "gpsl:empty-pockets", "💯", "💵", "🤷‍♂️",
+  "💬", "🗣️", "📣", "🧍‍♂️💬", "🕺", "🎤", "🧃", "🪩", "🧱", "🧩",
+];
+
+const CUSTOM_REACTIONS = {
+  "gpsl:empty-pockets": {
+    src: "images/natter/empty-pockets.svg",
+    label: "Empty pockets",
+  },
+};
+
+function escapeHtml(text) {
+  return String(text ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function clubBadgeUrl(short) {
+  const code = String(short || "").trim().toUpperCase();
+  return code ? `images/club_badges/${code}.png` : null;
+}
+
+function formatWhen(iso) {
+  if (!iso) return "";
+  try {
+    return new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/London",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(new Date(iso));
+  } catch {
+    return "";
+  }
+}
+
+function formatBody(text) {
+  const raw = String(text ?? "");
+  if (!raw) return "";
+  return escapeHtml(raw).replace(
+    /(^|[\s([{])@([A-Za-z0-9_.\-]{2,48})/g,
+    (_, pre, tag) => `${pre}<span class="cd-at">@${tag}</span>`
+  );
+}
+
+function looksLikeGifUrl(text) {
+  const u = String(text || "").trim();
+  if (!/^https:\/\//i.test(u)) return false;
+  const lower = u.toLowerCase();
+  if (/^https:\/\/(www\.)?tenor\.com\/?$/i.test(lower)) return false;
+  if (/^https:\/\/(www\.)?tenor\.com\/view\//i.test(lower)) return false;
+  if (/\.(gif|webp)(\?|#|$)/i.test(lower)) return true;
+  return (
+    lower.includes("media.tenor.com") ||
+    lower.includes("c.tenor.com") ||
+    lower.includes("i.giphy.com") ||
+    lower.includes("media.giphy.com") ||
+    /giphy\.com\/media\//i.test(lower)
+  );
+}
+
+function dockMarkup() {
+  return `
+  <div class="cd-root">
+    <header class="cd-head">
+      <h2 class="cd-head-title">Chat</h2>
+      <div class="cd-head-actions">
+        <button type="button" class="cd-mentions-btn" data-cd="mentionsBtn" hidden>
+          Mentions <span class="cd-mentions-count" data-cd="mentionsCount">0</span>
+        </button>
+        <a class="cd-link" href="chat.html" title="Open full Chat">Full</a>
+        <button type="button" class="cd-icon-btn" data-cd="sheetClose" hidden aria-label="Close">×</button>
+      </div>
+    </header>
+    <section class="cd-mentions-panel" data-cd="mentionsPanel" hidden>
+      <div data-cd="mentionsList"></div>
+    </section>
+    <div class="cd-error" data-cd="error" hidden></div>
+    <main class="cd-feed" data-cd="feed" aria-live="polite">
+      <p class="cd-empty">Loading…</p>
+    </main>
+    <nav class="cd-pager" data-cd="pager" hidden></nav>
+    <section class="cd-compose" data-cd="compose" hidden>
+      <div class="cd-gif-panel" data-cd="gifPanel" hidden>
+        <div class="cd-gif-head">
+          <span>GIFs</span>
+          <button type="button" class="cd-icon-btn" data-cd="gifClose" aria-label="Close">×</button>
+        </div>
+        <div class="cd-gif-search-row">
+          <input type="text" class="cd-gif-url" data-cd="gifSearch" placeholder="Search Giphy…" autocomplete="off">
+          <button type="button" class="cd-tool" data-cd="gifSearchBtn">Go</button>
+        </div>
+        <div data-cd="gifStaffKey" hidden style="display:flex;gap:4px;margin-bottom:6px;">
+          <input type="text" class="cd-gif-url" data-cd="gifKey" placeholder="Giphy API key" autocomplete="off">
+          <button type="button" class="cd-tool" data-cd="gifKeySave">Save</button>
+        </div>
+        <div class="cd-gif-grid" data-cd="gifGrid"></div>
+        <button type="button" class="cd-tool" data-cd="gifMore" hidden style="width:100%;margin-top:6px;">More</button>
+      </div>
+      <div class="cd-pending" data-cd="pendingGif" hidden>
+        <img data-cd="pendingGifImg" alt="">
+        <span>GIF attached</span>
+        <button type="button" class="cd-icon-btn" data-cd="pendingGifClear" aria-label="Remove">×</button>
+      </div>
+      <div class="cd-pending cd-pending-reply" data-cd="pendingReply" hidden>
+        <div style="flex:1;min-width:0;">
+          <div>Replying to <b data-cd="pendingReplyTag">@user</b></div>
+          <div data-cd="pendingReplySnip" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
+        </div>
+        <button type="button" class="cd-icon-btn" data-cd="pendingReplyClear" aria-label="Cancel">×</button>
+      </div>
+      <div class="cd-mention-suggest" data-cd="mentionSuggest" hidden role="listbox"></div>
+      <div class="cd-hint" data-cd="hint" role="status"></div>
+      <div class="cd-compose-row">
+        <button type="button" class="cd-gif-btn" data-cd="gifBtn">GIF</button>
+        <textarea class="cd-textarea" data-cd="body" maxlength="500" rows="2" placeholder="Message… @ to tag"></textarea>
+        <button type="button" class="cd-send" data-cd="send">Send</button>
+      </div>
+      <div class="cd-meta">
+        <span data-cd="who"></span>
+        <span data-cd="chars">0 / 500</span>
+      </div>
+    </section>
+  </div>
+  <div class="cd-react-float" data-cd="reactFloat" hidden></div>`;
+}
+
+export function mountChatDock(root, { sheet = false } = {}) {
+  if (!root) return { destroy() {} };
+  root.innerHTML = dockMarkup();
+  const $ = (sel) => root.querySelector(`[data-cd="${sel}"]`);
+  const closeBtn = $("sheetClose");
+  if (closeBtn) closeBtn.hidden = !sheet;
+
+  let me = null;
+  let isStaff = false;
+  let messages = [];
+  let pollTimer = null;
+  let reactTargetId = null;
+  let sending = false;
+  let mentionHits = [];
+  let mentionIndex = -1;
+  let mentionStart = -1;
+  let mentionTimer = null;
+  let pendingGifUrl = null;
+  let pendingGifPreview = null;
+  let pendingReply = null;
+  let tenorNext = null;
+  let tenorQuery = "";
+  let tenorLoading = false;
+  let gifSearchReady = false;
+  let mentionNotices = [];
+  let chatPage = null;
+  let chatTotalPages = 1;
+  let chatTotalCount = 0;
+  let lastReadMessageId = null;
+  let firstUnreadId = null;
+  let unreadCount = 0;
+  let markReadTimer = null;
+  let destroyed = false;
+
+  function setHint(text, isErr = false) {
+    const el = $("hint");
+    if (!el) return;
+    el.textContent = text || "";
+    el.classList.toggle("err", Boolean(isErr && text));
+  }
+
+  function setError(text) {
+    const el = $("error");
+    if (!el) return;
+    if (!text) {
+      el.hidden = true;
+      el.textContent = "";
+      return;
+    }
+    el.hidden = false;
+    el.textContent = text;
+  }
+
+  function renderGlyph(emoji) {
+    const custom = CUSTOM_REACTIONS[emoji];
+    if (custom) {
+      return `<img src="${escapeHtml(custom.src)}" alt="" width="14" height="14">`;
+    }
+    return `<span>${emoji}</span>`;
+  }
+
+  function reactionRow(m) {
+    const reactions = Array.isArray(m.reactions) ? m.reactions : [];
+    return (
+      reactions
+        .map((r) => {
+          const mine = r.mine ? " mine" : "";
+          return `<button type="button" class="cd-react-chip${mine}" data-react-emoji="${escapeHtml(r.emoji)}" data-msg="${Number(m.id)}">${renderGlyph(r.emoji)} ${Number(r.count) || 1}</button>`;
+        })
+        .join("") +
+      `<button type="button" class="cd-tool" data-react-open="${Number(m.id)}" title="React">+</button>`
+    );
+  }
+
+  function renderMessage(m) {
+    const badge = clubBadgeUrl(m.club_short_name);
+    const letter = escapeHtml(
+      String(m.display_tag || "?").replace(/^@/, "").slice(0, 1).toUpperCase()
+    );
+    const avatar = badge
+      ? `<img class="cd-avatar" src="${escapeHtml(badge)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.hidden=false">`
+      : "";
+    const fallback = `<div class="cd-avatar-fallback"${badge ? " hidden" : ""}>${letter}</div>`;
+    const canDelete =
+      isStaff ||
+      (me?.user_id &&
+        m.user_id === me.user_id &&
+        Date.now() - new Date(m.created_at).getTime() < 2 * 60 * 1000);
+    const del = canDelete
+      ? `<button type="button" class="cd-del-btn" data-del="${Number(m.id)}">Del</button>`
+      : "";
+    const mute =
+      isStaff && me?.user_id && m.user_id !== me.user_id
+        ? `<button type="button" class="cd-del-btn" data-mute="${escapeHtml(m.user_id)}" data-tag="${escapeHtml(m.display_tag)}">Mute</button>`
+        : "";
+    const replyBtn = `<button type="button" class="cd-reply-btn" data-reply="${Number(m.id)}">Reply</button>`;
+    const reply = m.reply_to
+      ? `<button type="button" class="cd-msg-reply" data-jump-msg="${Number(m.reply_to.id || m.reply_to_id)}">@${escapeHtml(m.reply_to.display_tag || "user")} — ${escapeHtml(
+          m.reply_to.deleted
+            ? "deleted"
+            : m.reply_to.body
+              ? String(m.reply_to.body).slice(0, 80)
+              : m.reply_to.gif_url
+                ? "GIF"
+                : "Message"
+        )}</button>`
+      : "";
+    const body = m.body
+      ? `<div class="cd-msg-body">${formatBody(m.body)}</div>`
+      : "";
+    const gif = m.gif_url
+      ? `<a href="${escapeHtml(m.gif_url)}" target="_blank" rel="noopener noreferrer"><img class="cd-msg-gif" src="${escapeHtml(m.gif_url)}" alt="GIF" loading="lazy"></a>`
+      : "";
+
+    return `<article class="cd-msg" data-id="${Number(m.id)}">
+      <div>${avatar}${fallback}</div>
+      <div>
+        <div>
+          <span class="cd-msg-tag">@${escapeHtml(m.display_tag || "user")}</span>
+          ${m.club_short_name ? `<span class="cd-msg-club">${escapeHtml(m.club_short_name)}</span>` : ""}
+          ${m.is_supporter ? `<span class="cd-supporter">Supporter</span>` : ""}
+          <span class="cd-msg-time">${escapeHtml(formatWhen(m.created_at))}</span>
+        </div>
+        ${reply}${body}${gif}
+        <div class="cd-msg-actions">${reactionRow(m)}${replyBtn}${del}${mute}</div>
+      </div>
+    </article>`;
+  }
+
+  function scrollFeedToEl(el) {
+    const feed = $("feed");
+    if (!feed || !el) return;
+    const feedRect = feed.getBoundingClientRect();
+    const elRect = el.getBoundingClientRect();
+    const top = elRect.top - feedRect.top + feed.scrollTop - (feed.clientHeight - elRect.height) / 2;
+    feed.scrollTop = Math.max(0, top);
+  }
+
+  function renderPager() {
+    const pager = $("pager");
+    if (!pager) return;
+    if (chatTotalPages <= 1) {
+      pager.hidden = true;
+      pager.innerHTML = "";
+      return;
+    }
+    pager.hidden = false;
+    const page = chatPage || 1;
+    const parts = [];
+    parts.push(
+      `<button type="button" class="cd-page-btn" data-chat-page="${page + 1}" ${page >= chatTotalPages ? "disabled" : ""}>Older</button>`
+    );
+    let start = Math.max(1, page - 2);
+    let end = Math.min(chatTotalPages, start + 4);
+    start = Math.max(1, end - 4);
+    for (let p = start; p <= end; p += 1) {
+      parts.push(
+        `<button type="button" class="cd-page-btn${p === page ? " is-active" : ""}" data-chat-page="${p}">${p}</button>`
+      );
+    }
+    parts.push(
+      `<button type="button" class="cd-page-btn" data-chat-page="${page - 1}" ${page <= 1 ? "disabled" : ""}>Newer</button>`
+    );
+    pager.innerHTML =
+      `<div class="cd-pager-row">${parts.join("")}</div>` +
+      `<div class="cd-pager-meta">Page ${page}/${chatTotalPages}${unreadCount ? ` · ${unreadCount} new` : ""}</div>`;
+  }
+
+  function renderFeed({ stickBottom = false, scrollToNew = false } = {}) {
+    const feed = $("feed");
+    if (!feed) return;
+    if (!messages.length) {
+      feed.innerHTML = `<p class="cd-empty">No messages yet.</p>`;
+      renderPager();
+      return;
+    }
+    const ordered = [...messages].sort((a, b) => Number(a.id) - Number(b.id));
+    const cut = firstUnreadId != null ? Number(firstUnreadId) : null;
+    const html = [];
+    for (const m of ordered) {
+      if (cut != null && Number(m.id) === cut) {
+        html.push(`<div class="cd-new-divider"><span>New messages</span></div>`);
+      }
+      html.push(renderMessage(m));
+    }
+    feed.innerHTML = html.join("");
+    renderPager();
+    if (scrollToNew && cut != null) {
+      const line = feed.querySelector(".cd-new-divider");
+      if (line) scrollFeedToEl(line);
+      else feed.scrollTop = feed.scrollHeight;
+    } else if (stickBottom || chatPage === 1) {
+      feed.scrollTop = feed.scrollHeight;
+    }
+  }
+
+  function applyMe(data) {
+    if (!data?.me?.ok) return;
+    me = data.me;
+    isStaff = Boolean(me.is_staff);
+    const who = $("who");
+    if (who) {
+      who.textContent =
+        `@${me.display_tag || "user"}` +
+        (me.club_short_name ? ` · ${me.club_short_name}` : "");
+    }
+    const compose = $("compose");
+    if (compose) compose.hidden = false;
+    const send = $("send");
+    if (send) send.disabled = Boolean(me.muted);
+    if (me.muted) setHint("You are muted.", true);
+  }
+
+  async function markRead(id) {
+    const mid = Number(id);
+    if (!mid) return;
+    if (lastReadMessageId != null && Number(lastReadMessageId) >= mid) return;
+    try {
+      const { data } = await supabase.rpc("gpsl_chat_mark_read", {
+        p_message_id: mid,
+      });
+      if (data?.ok && data.last_read_message_id != null) {
+        lastReadMessageId = Number(data.last_read_message_id);
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function scheduleMarkRead() {
+    window.clearTimeout(markReadTimer);
+    markReadTimer = window.setTimeout(() => {
+      if (!messages.length) return;
+      markRead(Math.max(...messages.map((m) => Number(m.id) || 0)));
+    }, 1000);
+  }
+
+  async function loadPage({
+    page = chatPage,
+    stickBottom = false,
+    scrollToNew = false,
+    mark = false,
+  } = {}) {
+    if (destroyed) return;
+    const args = { p_page_size: PAGE_SIZE };
+    if (page != null) args.p_page = Number(page);
+    let { data, error } = await supabase.rpc("gpsl_chat_page", args);
+    if (error && /gpsl_chat_page|schema cache|could not find/i.test(error.message || "")) {
+      const legacy = await supabase.rpc("gpsl_chat_list", {
+        p_after_id: null,
+        p_limit: 40,
+      });
+      data = legacy.data;
+      error = legacy.error;
+      if (data?.ok) {
+        messages = Array.isArray(data.messages) ? data.messages : [];
+        chatPage = 1;
+        chatTotalPages = 1;
+        chatTotalCount = messages.length;
+        applyMe(data);
+        renderFeed({ stickBottom: true });
+        return;
+      }
+    }
+    if (error || !data?.ok) {
+      setError(error?.message || "Could not load chat.");
+      return;
+    }
+    setError("");
+    applyMe(data);
+    messages = Array.isArray(data.messages) ? data.messages : [];
+    chatPage = Number(data.page) || 1;
+    chatTotalPages = Number(data.total_pages) || 1;
+    chatTotalCount = Number(data.total_count) || messages.length;
+    lastReadMessageId =
+      data.last_read_message_id != null ? Number(data.last_read_message_id) : null;
+    firstUnreadId =
+      data.first_unread_id != null ? Number(data.first_unread_id) : null;
+    unreadCount = Number(data.unread_count) || 0;
+    const jump =
+      scrollToNew ||
+      (firstUnreadId != null &&
+        messages.some((m) => Number(m.id) === Number(firstUnreadId)));
+    renderFeed({ stickBottom: stickBottom && !jump, scrollToNew: jump });
+    if (mark || chatPage === 1) scheduleMarkRead();
+    updateFabUnread();
+  }
+
+  function updateFabUnread() {
+    const fab = document.getElementById("gpslChatFab");
+    if (!fab) return;
+    fab.classList.toggle("has-unread", unreadCount > 0);
+    if (unreadCount > 0) {
+      fab.dataset.unread = unreadCount > 99 ? "99+" : String(unreadCount);
+    } else {
+      delete fab.dataset.unread;
+    }
+  }
+
+  function setMentionsOpen(open) {
+    const panel = $("mentionsPanel");
+    const btn = $("mentionsBtn");
+    if (panel) panel.hidden = !open;
+    if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  function renderMentions() {
+    const list = $("mentionsList");
+    const btn = $("mentionsBtn");
+    const count = $("mentionsCount");
+    const n = mentionNotices.length;
+    if (count) count.textContent = n > 99 ? "99+" : String(n);
+    if (btn) btn.hidden = n === 0;
+    if (!list) return;
+    if (!n) {
+      list.innerHTML = "";
+      setMentionsOpen(false);
+      return;
+    }
+    list.innerHTML = mentionNotices
+      .map(
+        (m) =>
+          `<button type="button" class="cd-mention-row" data-mention-id="${Number(m.id)}" data-mention-msg="${Number(m.message_id)}">` +
+          `<span class="cd-mention-from">@${escapeHtml(m.from_tag || "someone")}</span>` +
+          `<span class="cd-mention-snip">${escapeHtml(m.body_snip || "Mentioned you")}</span>` +
+          `</button>`
+      )
+      .join("");
+  }
+
+  async function refreshMentions({ openIfAny = false } = {}) {
+    const { data, error } = await supabase.rpc("gpsl_chat_mention_list", {
+      p_limit: 40,
+    });
+    if (error || !data?.ok) return;
+    mentionNotices = Array.isArray(data.mentions) ? data.mentions : [];
+    renderMentions();
+    if (openIfAny && mentionNotices.length) setMentionsOpen(true);
+    try {
+      await refreshChatNavBadge();
+    } catch {
+      /* ignore */
+    }
+  }
+
+  async function dismissMention(id) {
+    const { data, error } = await supabase.rpc("gpsl_chat_mention_dismiss", {
+      p_id: Number(id),
+    });
+    if (error || !data?.ok) return;
+    mentionNotices = mentionNotices.filter((m) => Number(m.id) !== Number(id));
+    renderMentions();
+    try {
+      await refreshChatNavBadge();
+    } catch {
+      /* ignore */
+    }
+  }
+
+  async function jumpMention(noticeId, messageId) {
+    const mid = Number(messageId);
+    let el = root.querySelector(`.cd-msg[data-id="${mid}"]`);
+    if (!el) {
+      await loadPage({ page: 1 });
+      el = root.querySelector(`.cd-msg[data-id="${mid}"]`);
+    }
+    if (!el) {
+      for (let p = 2; p <= Math.min(chatTotalPages || 1, 10); p += 1) {
+        await loadPage({ page: p });
+        el = root.querySelector(`.cd-msg[data-id="${mid}"]`);
+        if (el) break;
+      }
+    }
+    if (el) {
+      setMentionsOpen(false);
+      scrollFeedToEl(el);
+      el.classList.add("cd-msg-flash");
+      window.setTimeout(() => el.classList.remove("cd-msg-flash"), 1400);
+    } else {
+      setHint("Message not in room.", true);
+    }
+    if (noticeId) await dismissMention(noticeId);
+  }
+
+  function clearPendingGif() {
+    pendingGifUrl = null;
+    pendingGifPreview = null;
+    const wrap = $("pendingGif");
+    if (wrap) wrap.hidden = true;
+  }
+
+  function setPendingGif(url, preview) {
+    pendingGifUrl = url || null;
+    pendingGifPreview = preview || url || null;
+    const wrap = $("pendingGif");
+    const img = $("pendingGifImg");
+    if (!wrap || !img) return;
+    if (!pendingGifUrl) {
+      wrap.hidden = true;
+      return;
+    }
+    img.src = pendingGifPreview;
+    wrap.hidden = false;
+  }
+
+  function clearPendingReply() {
+    pendingReply = null;
+    const wrap = $("pendingReply");
+    if (wrap) wrap.hidden = true;
+  }
+
+  function startReply(id) {
+    const m = messages.find((x) => Number(x.id) === Number(id));
+    if (!m) return;
+    pendingReply = {
+      id: Number(m.id),
+      tag: m.display_tag || "user",
+      snip: String(m.body || "").trim().slice(0, 80) || (m.gif_url ? "GIF" : "Message"),
+    };
+    const wrap = $("pendingReply");
+    const tag = $("pendingReplyTag");
+    const snip = $("pendingReplySnip");
+    if (tag) tag.textContent = `@${pendingReply.tag}`;
+    if (snip) snip.textContent = pendingReply.snip;
+    if (wrap) wrap.hidden = false;
+    $("body")?.focus();
+  }
+
+  function updateChars() {
+    const ta = $("body");
+    const el = $("chars");
+    if (!ta || !el) return;
+    el.textContent = `${ta.value.length} / ${MAX_CHARS}`;
+    ta.style.height = "auto";
+    ta.style.height = `${Math.min(Math.max(ta.scrollHeight, 40), 96)}px`;
+  }
+
+  async function sendMessage() {
+    if (sending || me?.muted) return;
+    let text = String($("body")?.value || "").trim();
+    let gif = pendingGifUrl || "";
+    if (!gif && looksLikeGifUrl(text)) {
+      gif = text;
+      text = "";
+    }
+    if (!text && !gif) {
+      setHint("Write something or pick a GIF.", true);
+      return;
+    }
+    sending = true;
+    const send = $("send");
+    if (send) send.disabled = true;
+    const postArgs = { p_body: text || null, p_gif_url: gif || null };
+    if (pendingReply?.id) postArgs.p_reply_to_id = Number(pendingReply.id);
+    let { data, error } = await supabase.rpc("gpsl_chat_post", postArgs);
+    if (
+      error &&
+      pendingReply?.id &&
+      /gpsl_chat_post|schema cache|could not find/i.test(error.message || "")
+    ) {
+      const retry = await supabase.rpc("gpsl_chat_post", {
+        p_body: text || null,
+        p_gif_url: gif || null,
+      });
+      data = retry.data;
+      error = retry.error;
+    }
+    sending = false;
+    if (send) send.disabled = Boolean(me?.muted);
+    if (error || !data?.ok) {
+      setHint(error?.message || data?.reason || "Could not send.", true);
+      return;
+    }
+    if (isStaff && gif && looksLikeGifUrl(gif)) {
+      try {
+        await supabase.rpc("gpsl_chat_gif_pack_add", {
+          p_gif_url: gif,
+          p_label: null,
+          p_sort_order: 100,
+        });
+      } catch {
+        /* ignore */
+      }
+    }
+    const ta = $("body");
+    if (ta) ta.value = "";
+    updateChars();
+    clearPendingGif();
+    clearPendingReply();
+    const gifPanel = $("gifPanel");
+    if (gifPanel) gifPanel.hidden = true;
+    setHint("");
+    chatPage = 1;
+    await loadPage({ page: 1, stickBottom: true, mark: true });
+  }
+
+  async function toggleReaction(messageId, emoji) {
+    if (!messageId || !emoji || me?.muted) return;
+    const { data, error } = await supabase.rpc("gpsl_chat_react_toggle", {
+      p_message_id: Number(messageId),
+      p_emoji: emoji,
+    });
+    if (error || !data?.ok) {
+      setHint(error?.message || "Could not react.", true);
+      return;
+    }
+    closeReact();
+    await loadPage({ page: chatPage || 1 });
+  }
+
+  function closeReact() {
+    const pop = $("reactFloat");
+    if (pop) {
+      pop.hidden = true;
+      pop.innerHTML = "";
+      pop.style.cssText = "";
+    }
+    reactTargetId = null;
+  }
+
+  function openReact(messageId, anchorEl) {
+    const pop = $("reactFloat");
+    if (!pop) return;
+    const id = Number(messageId);
+    if (reactTargetId === id && !pop.hidden) {
+      closeReact();
+      return;
+    }
+    pop.innerHTML = REACTION_EMOJIS.map((emoji) => {
+      const custom = CUSTOM_REACTIONS[emoji];
+      const inner = custom
+        ? `<img src="${escapeHtml(custom.src)}" width="16" height="16" alt="">`
+        : emoji;
+      return `<button type="button" class="cd-react-pick" data-pick-emoji="${escapeHtml(emoji)}" data-msg="${id}" title="${escapeHtml(custom?.label || emoji)}">${inner}</button>`;
+    }).join("");
+    pop.hidden = false;
+    reactTargetId = id;
+    const rect = anchorEl?.getBoundingClientRect?.();
+    if (rect) {
+      let top = rect.bottom + 4;
+      if (top + 160 > window.innerHeight) top = Math.max(8, rect.top - 164);
+      pop.style.left = `${Math.min(window.innerWidth - 280, Math.max(8, rect.left))}px`;
+      pop.style.top = `${top}px`;
+    }
+  }
+
+  async function searchGifs({ q = "", append = false } = {}) {
+    if (tenorLoading) return;
+    const grid = $("gifGrid");
+    if (!append && grid) grid.innerHTML = `<p class="cd-empty">Loading…</p>`;
+    tenorLoading = true;
+    try {
+      const { data, error } = await supabase.functions.invoke("chat-gif-search", {
+        body: {
+          q: q || "",
+          limit: 18,
+          offset: append && tenorNext ? Number(tenorNext) || 0 : 0,
+        },
+      });
+      if (error || !data?.ok) {
+        if (data?.reason === "no_key") {
+          gifSearchReady = false;
+          const staff = $("gifStaffKey");
+          if (staff && isStaff) {
+            staff.hidden = false;
+            staff.style.display = "flex";
+          }
+          if (grid && !append) grid.innerHTML = `<p class="cd-empty">Need Giphy key.</p>`;
+        } else if (grid && !append) {
+          grid.innerHTML = `<p class="cd-empty">No GIFs.</p>`;
+        }
+        return;
+      }
+      gifSearchReady = true;
+      const staff = $("gifStaffKey");
+      if (staff) {
+        staff.hidden = true;
+        staff.style.display = "none";
+      }
+      tenorNext = data.next || null;
+      tenorQuery = q || "";
+      const more = $("gifMore");
+      if (more) more.hidden = !tenorNext;
+      const html = (data.gifs || [])
+        .map(
+          (g) =>
+            `<button type="button" data-gif-url="${escapeHtml(g.url)}" data-gif-preview="${escapeHtml(g.preview || g.url)}">` +
+            `<img src="${escapeHtml(g.preview || g.url)}" alt="" loading="lazy"></button>`
+        )
+        .join("");
+      if (!grid) return;
+      if (append) grid.insertAdjacentHTML("beforeend", html);
+      else grid.innerHTML = html || `<p class="cd-empty">No GIFs.</p>`;
+    } finally {
+      tenorLoading = false;
+    }
+  }
+
+  function hideMentionSuggest() {
+    const panel = $("mentionSuggest");
+    if (panel) {
+      panel.hidden = true;
+      panel.innerHTML = "";
+    }
+    mentionHits = [];
+    mentionIndex = -1;
+  }
+
+  async function fetchMentions(q) {
+    const { data } = await supabase.rpc("gpsl_chat_tag_suggest", {
+      p_q: q || "",
+      p_limit: 8,
+    });
+    mentionHits = Array.isArray(data?.tags) ? data.tags : [];
+    mentionIndex = mentionHits.length ? 0 : -1;
+    const panel = $("mentionSuggest");
+    if (!panel) return;
+    if (!mentionHits.length) {
+      panel.hidden = false;
+      panel.innerHTML = `<div class="cd-empty" style="margin:8px">No tags</div>`;
+      return;
+    }
+    panel.hidden = false;
+    panel.innerHTML = mentionHits
+      .map(
+        (h, i) =>
+          `<button type="button" class="cd-mention-item${i === mentionIndex ? " active" : ""}" data-mention-i="${i}">` +
+          `<span>@${escapeHtml(h.tag)}</span>` +
+          (h.club_short_name
+            ? `<span style="color:var(--cd-accent);font-size:11px">${escapeHtml(h.club_short_name)}</span>`
+            : "") +
+          `</button>`
+      )
+      .join("");
+  }
+
+  function insertMention(hit) {
+    const ta = $("body");
+    if (!ta || !hit?.tag || mentionStart < 0) return;
+    const before = ta.value.slice(0, mentionStart);
+    const after = ta.value.slice(ta.selectionStart);
+    const insert = `@${hit.tag} `;
+    ta.value = before + insert + after;
+    const pos = (before + insert).length;
+    ta.setSelectionRange(pos, pos);
+    ta.focus();
+    hideMentionSuggest();
+    updateChars();
+  }
+
+  function onBodyInput() {
+    updateChars();
+    const ta = $("body");
+    if (!ta) return;
+    const pos = ta.selectionStart;
+    const before = ta.value.slice(0, pos);
+    const m = before.match(/(^|[\s([{])@([^\s@]{0,32})$/);
+    if (!m) {
+      hideMentionSuggest();
+      return;
+    }
+    mentionStart = pos - m[2].length - 1;
+    window.clearTimeout(mentionTimer);
+    mentionTimer = window.setTimeout(() => fetchMentions(m[2]), 100);
+  }
+
+  function bind() {
+    $("send")?.addEventListener("click", () => sendMessage());
+    $("body")?.addEventListener("input", onBodyInput);
+    $("body")?.addEventListener("keydown", (e) => {
+      const panel = $("mentionSuggest");
+      const open = panel && !panel.hidden && mentionHits.length;
+      if (open && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+        e.preventDefault();
+        mentionIndex =
+          e.key === "ArrowDown"
+            ? (mentionIndex + 1) % mentionHits.length
+            : (mentionIndex - 1 + mentionHits.length) % mentionHits.length;
+        fetchMentions(
+          String($("body")?.value || "")
+            .slice(0, $("body").selectionStart)
+            .match(/@([^\s@]{0,32})$/)?.[1] || ""
+        );
+        return;
+      }
+      if (open && (e.key === "Enter" || e.key === "Tab")) {
+        e.preventDefault();
+        if (mentionHits[mentionIndex]) insertMention(mentionHits[mentionIndex]);
+        return;
+      }
+      if (e.key === "Enter" && !e.shiftKey && !open) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    $("mentionSuggest")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-mention-i]");
+      if (!btn) return;
+      const i = Number(btn.dataset.mentionI);
+      if (mentionHits[i]) insertMention(mentionHits[i]);
+    });
+
+    $("pager")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-chat-page]");
+      if (!btn || btn.disabled) return;
+      const next = Number(btn.dataset.chatPage);
+      if (!Number.isFinite(next) || next < 1) return;
+      if (messages.length) {
+        markRead(Math.max(...messages.map((m) => Number(m.id) || 0)));
+      }
+      loadPage({ page: next, stickBottom: next === 1, mark: next === 1 });
+    });
+
+    $("feed")?.addEventListener("click", (e) => {
+      const t = e.target.closest(
+        "[data-del],[data-mute],[data-react-open],[data-react-emoji],[data-reply],[data-jump-msg]"
+      );
+      if (!t) {
+        closeReact();
+        return;
+      }
+      if (t.dataset.del) {
+        if (!confirm("Delete this message?")) return;
+        supabase
+          .rpc("gpsl_chat_delete", { p_message_id: Number(t.dataset.del) })
+          .then(() => loadPage({ page: chatPage || 1 }));
+        return;
+      }
+      if (t.dataset.mute) {
+        const hoursRaw = prompt(
+          `Mute @${t.dataset.tag || "user"} hours? (blank = until unmute)`,
+          "24"
+        );
+        if (hoursRaw === null) return;
+        const hours =
+          String(hoursRaw).trim() === "" ? null : Number(hoursRaw);
+        supabase.rpc("gpsl_chat_mute", {
+          p_user_id: t.dataset.mute,
+          p_hours: hours,
+          p_reason: "Chat mute",
+        });
+        return;
+      }
+      if (t.dataset.reply) {
+        startReply(t.dataset.reply);
+        return;
+      }
+      if (t.dataset.jumpMsg) {
+        const el = root.querySelector(`.cd-msg[data-id="${t.dataset.jumpMsg}"]`);
+        if (el) {
+          scrollFeedToEl(el);
+          el.classList.add("cd-msg-flash");
+          window.setTimeout(() => el.classList.remove("cd-msg-flash"), 1400);
+        }
+        return;
+      }
+      if (t.dataset.reactOpen) {
+        e.stopPropagation();
+        openReact(t.dataset.reactOpen, t);
+        return;
+      }
+      if (t.dataset.reactEmoji) {
+        toggleReaction(t.dataset.msg, t.dataset.reactEmoji);
+      }
+    });
+
+    $("reactFloat")?.addEventListener("click", (e) => {
+      const pick = e.target.closest("[data-pick-emoji]");
+      if (!pick) return;
+      toggleReaction(pick.dataset.msg, pick.dataset.pickEmoji);
+    });
+
+    $("mentionsBtn")?.addEventListener("click", () => {
+      const panel = $("mentionsPanel");
+      setMentionsOpen(Boolean(panel?.hidden));
+    });
+    $("mentionsList")?.addEventListener("click", (e) => {
+      const row = e.target.closest("[data-mention-id]");
+      if (!row) return;
+      jumpMention(row.dataset.mentionId, row.dataset.mentionMsg);
+    });
+
+    $("gifBtn")?.addEventListener("click", async () => {
+      const panel = $("gifPanel");
+      if (!panel) return;
+      panel.hidden = !panel.hidden;
+      if (!panel.hidden) {
+        const search = $("gifSearch");
+        if (search) search.value = "";
+        await searchGifs({ q: "" });
+      }
+    });
+    $("gifClose")?.addEventListener("click", () => {
+      const panel = $("gifPanel");
+      if (panel) panel.hidden = true;
+    });
+    $("gifSearchBtn")?.addEventListener("click", () => {
+      searchGifs({ q: String($("gifSearch")?.value || "").trim() });
+    });
+    $("gifSearch")?.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      searchGifs({ q: String(e.currentTarget.value || "").trim() });
+    });
+    $("gifMore")?.addEventListener("click", () => {
+      searchGifs({ q: tenorQuery, append: true });
+    });
+    $("gifGrid")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-gif-url]");
+      if (!btn) return;
+      setPendingGif(btn.dataset.gifUrl, btn.dataset.gifPreview);
+      const panel = $("gifPanel");
+      if (panel) panel.hidden = true;
+      setHint("GIF attached — add text if you want, then Send.");
+      $("body")?.focus();
+    });
+    $("gifKeySave")?.addEventListener("click", async () => {
+      const key = String($("gifKey")?.value || "").trim();
+      const { data, error } = await supabase.rpc("gpsl_chat_set_tenor_key", {
+        p_key: key,
+      });
+      if (error || !data?.ok) {
+        setHint(error?.message || "Could not save key.", true);
+        return;
+      }
+      setHint("Giphy key saved.");
+      if ($("gifKey")) $("gifKey").value = "";
+      await searchGifs({ q: "" });
+    });
+    $("pendingGifClear")?.addEventListener("click", () => clearPendingGif());
+    $("pendingReplyClear")?.addEventListener("click", () => clearPendingReply());
+    $("sheetClose")?.addEventListener("click", () => closeChatSheet());
+
+    document.addEventListener("click", onDocClick);
+    document.addEventListener("keydown", onDocKey);
+  }
+
+  function onDocClick(e) {
+    if (e.target.closest("[data-cd='reactFloat'], [data-react-open]")) return;
+    closeReact();
+  }
+
+  function onDocKey(e) {
+    if (e.key === "Escape") closeReact();
+  }
+
+  async function start() {
+    const user = await getAuthUserFast();
+    if (!user) {
+      setError("Sign in to use chat.");
+      return;
+    }
+    isStaff = Boolean(isGpslAdminUser(user));
+    bind();
+    updateChars();
+    try {
+      const { data } = await supabase.rpc("natter_allowed_reaction_emojis");
+      if (Array.isArray(data) && data.length) {
+        REACTION_EMOJIS.splice(0, REACTION_EMOJIS.length, ...data);
+      }
+    } catch {
+      /* keep defaults */
+    }
+    chatPage = null;
+    await loadPage({ page: null, scrollToNew: true });
+    await refreshMentions();
+    pollTimer = window.setInterval(() => {
+      if (document.hidden || destroyed) return;
+      loadPage({ page: chatPage || 1, mark: chatPage === 1 });
+      refreshMentions();
+    }, POLL_MS);
+  }
+
+  function destroy() {
+    destroyed = true;
+    window.clearInterval(pollTimer);
+    window.clearTimeout(markReadTimer);
+    document.removeEventListener("click", onDocClick);
+    document.removeEventListener("keydown", onDocKey);
+    if (messages.length) {
+      markRead(Math.max(...messages.map((m) => Number(m.id) || 0)));
+    }
+  }
+
+  start().catch((err) => {
+    console.error(err);
+    setError(err?.message || "Chat failed.");
+  });
+
+  return { destroy, reload: () => loadPage({ page: chatPage || 1 }) };
+}
+
+let sheetMounted = null;
+
+export function openChatSheet() {
+  const backdrop = document.getElementById("gpslChatSheetBackdrop");
+  const sheet = document.getElementById("gpslChatSheet");
+  if (!sheet) return;
+  if (backdrop) backdrop.hidden = false;
+  sheet.hidden = false;
+  document.body.style.overflow = "hidden";
+  if (!sheetMounted) {
+    sheetMounted = mountChatDock(sheet, { sheet: true });
+  } else {
+    sheetMounted.reload?.();
+  }
+}
+
+export function closeChatSheet() {
+  const backdrop = document.getElementById("gpslChatSheetBackdrop");
+  const sheet = document.getElementById("gpslChatSheet");
+  if (backdrop) backdrop.hidden = true;
+  if (sheet) sheet.hidden = true;
+  document.body.style.overflow = "";
+}
+
+export function initGpdbChatDock() {
+  const mq = window.matchMedia("(min-width: 1100px)");
+  let railMounted = null;
+
+  const syncRail = () => {
+    const rail = document.getElementById("gpslChatDock");
+    if (mq.matches) {
+      if (rail && !railMounted) {
+        railMounted = mountChatDock(rail, { sheet: false });
+      }
+      closeChatSheet();
+    } else if (railMounted) {
+      railMounted.destroy();
+      railMounted = null;
+      if (rail) rail.innerHTML = "";
+    }
+  };
+
+  syncRail();
+  if (typeof mq.addEventListener === "function") {
+    mq.addEventListener("change", syncRail);
+  } else {
+    mq.addListener(syncRail);
+  }
+
+  document.getElementById("gpslChatFab")?.addEventListener("click", () => {
+    openChatSheet();
+  });
+
+  document
+    .getElementById("gpslChatSheetBackdrop")
+    ?.addEventListener("click", () => closeChatSheet());
+}
