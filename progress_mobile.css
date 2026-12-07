@@ -68,6 +68,11 @@
     min-width: 100%;
   }
 
+  .page-progress table.form-standings-table .stat-w,
+  .page-progress table.form-standings-table .stat-d,
+  .page-progress table.form-standings-table .stat-l,
+  .page-progress table.form-standings-table .stat-gd,
+  .page-progress table.form-standings-table .stat-mp,
   .page-progress table.form-standings-table th.form-slot,
   .page-progress table.form-standings-table td.form-slot {
     display: table-cell;

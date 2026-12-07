@@ -15,6 +15,8 @@ import {
   groupStandingsByDivision,
   buildVenueStandings,
   rankVenueStandings,
+  buildFormStandings,
+  rankFormStandings,
   compareStandingsRows,
   LEAGUE_DIVISIONS,
   statusForStanding,
@@ -27,7 +29,7 @@ import {
   formatMoney,
   divisionLabelWithBadgeHtml,
   normalizeClubKey,
-} from "./competition.js?v=20261123-live-table";
+} from "./competition.js?v=20261207-form-table";
 import { loadCalendarStatus } from "./competition_calendar.js";
 
 function seasonFromUrl() {
@@ -386,6 +388,7 @@ function renderStandingsTable(division, rows, myClub, opts = {}) {
 
 let standingsGroups = {};
 let venueStandingsGroups = { home: {}, away: {} };
+let formStandingsGroups = {};
 let myClubRef = { short: null, name: null };
 let shieldSpoonPlayoffQualifiers = {
   championship_a: {},
@@ -427,11 +430,15 @@ function renderFormTable(division, rows, myClub, opts = {}) {
   const panel = document.createElement("div");
   panel.className = "division-panel";
 
-  const sortedRows = [...(rows || [])].sort(compareStandingsRows);
+  const sortedRows = [...(rows || [])].sort((a, b) => {
+    const ra = a.form_rank ?? 999;
+    const rb = b.form_rank ?? 999;
+    return ra - rb || compareStandingsRows(a, b);
+  });
 
   const tbody = sortedRows
-    .map((row, idx) => {
-      const displayRank = idx + 1;
+    .map((row) => {
+      const displayRank = row.form_rank ?? 0;
       const mine =
         myClub?.short &&
         normalizeClubKey(row.club_short_name) === normalizeClubKey(myClub.short)
@@ -452,12 +459,19 @@ function renderFormTable(division, rows, myClub, opts = {}) {
         shieldSpoonPlayoffQualifiers
       );
       const tintKey = leagueTintKey(division, leaguePos);
+      const gd = Number(row.gd) || 0;
+      const gdTxt = gd > 0 ? `+${gd}` : String(gd);
 
       return `
         <tr class="prestige-${prestigeKey} league-${tintKey}${leader}${mine}${absent}">
           <td class="num pos-col">${displayRank}</td>
           <td class="club-col">${clubWithOwnerHtml(row.club_name, row.club_short_name, "inline")}</td>
           ${slots}
+          <td class="num stat-mp">${row.mp}</td>
+          <td class="num stat-w">${row.w}</td>
+          <td class="num stat-d">${row.d}</td>
+          <td class="num stat-l">${row.l}</td>
+          <td class="num stat-gd">${gdTxt}</td>
           <td class="num stat-pts"><b>${row.pts}</b></td>
         </tr>`;
     })
@@ -482,17 +496,27 @@ function renderFormTable(division, rows, myClub, opts = {}) {
         <col class="col-pos" />
         <col class="col-club" />
         ${Array.from({ length: 10 }, () => `<col class="col-form-slot" />`).join("")}
+        <col class="col-stat col-mp" />
+        <col class="col-stat col-w" />
+        <col class="col-stat col-d" />
+        <col class="col-stat col-l" />
+        <col class="col-stat col-gd" />
         <col class="col-stat col-pts" />
       </colgroup>
       <thead>
         <tr>
-          <th class="pos-col">Pos</th>
+          <th class="pos-col">#</th>
           <th class="club-col">Club</th>
           ${slotHeads}
+          <th class="stat-mp">MP</th>
+          <th class="stat-w">W</th>
+          <th class="stat-d">D</th>
+          <th class="stat-l">L</th>
+          <th class="stat-gd">GD</th>
           <th class="stat-pts">Pts</th>
         </tr>
       </thead>
-      <tbody>${tbody || `<tr><td colspan="13" class="empty-msg">No standings yet.</td></tr>`}</tbody>
+      <tbody>${tbody || `<tr><td colspan="18" class="empty-msg">No standings yet.</td></tr>`}</tbody>
     </table>
     </div>
   `;
@@ -567,7 +591,7 @@ function renderVenueTables() {
     title.textContent = "Form (last 10)";
     if (note) {
       note.innerHTML =
-        "Same league order as the main table. Columns <b>1 → 10</b> are the last 10 results in matchday order (oldest → newest). Empty · means that club has not played that many league games yet.";
+        "Table rebuilt from each club’s <b>last 10 counting league games</b> only (pts / W / D / L / GD). Ranked like a mini-league. Columns <b>1 → 10</b> are oldest → newest. Empty · means fewer than 10 played yet. Row colours still mirror overall league zones.";
     }
     if (!visible.length) {
       root.innerHTML =
@@ -576,9 +600,7 @@ function renderVenueTables() {
     }
     for (const div of visible) {
       root.appendChild(
-        renderFormTable(div, standingsGroups[div] || [], myClubRef, {
-          sinkVacant: !seasonFromUrl(),
-        })
+        renderFormTable(div, formStandingsGroups[div] || [], myClubRef)
       );
     }
     return;
@@ -652,6 +674,10 @@ function buildVenueGroups(allStandings, fixtures, calendarStatus = null) {
     );
     venueStandingsGroups[venue] = groupStandingsByDivision(ranked);
   }
+  const formRanked = rankFormStandings(
+    buildFormStandings(allStandings, fixtures, calendarStatus)
+  );
+  formStandingsGroups = groupStandingsByDivision(formRanked);
 }
 
 document.addEventListener("DOMContentLoaded", async () => {

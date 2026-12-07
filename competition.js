@@ -2039,6 +2039,144 @@ export function rankVenueStandings(rows) {
   return ranked;
 }
 
+/**
+ * Mini-table from each club's last 10 counting league results only
+ * (pts / W / D / L / GF / GA / GD rebuilt from those games).
+ */
+export function buildFormStandings(baseRows, fixtures, calendarStatus = null) {
+  const byKey = new Map();
+  for (const row of baseRows || []) {
+    byKey.set(`${row.division}:${row.club_short_name}`, {
+      season_id: row.season_id,
+      division: row.division,
+      club_short_name: row.club_short_name,
+      club_name: row.club_name,
+      table_position: row.table_position,
+      pts_deducted: 0,
+      league_prize_amount: 0,
+      league_prize_paid: false,
+      formEntries: [],
+    });
+  }
+
+  for (const f of fixtures || []) {
+    if (f.competition_type !== "league") continue;
+    const provisional =
+      f.status !== "played" &&
+      f.submission_status === "pending" &&
+      f.proposed_home_goals != null &&
+      f.proposed_away_goals != null;
+    if (f.status !== "played" && !provisional) continue;
+    const homeGoals = provisional ? Number(f.proposed_home_goals) : f.home_goals;
+    const awayGoals = provisional ? Number(f.proposed_away_goals) : f.away_goals;
+    const isVoid = !provisional && isVoidFixture(f);
+    if (!isVoid && (homeGoals == null || awayGoals == null)) continue;
+
+    if (calendarStatus) {
+      if (isVoid) {
+        const active = calendarStatus.active_gpsl_month;
+        if (!active) continue;
+        const fSort = gpslMonthSortIndex(f.gpsl_month);
+        const aSort = gpslMonthSortIndex(active);
+        if (fSort != null && aSort != null && fSort > aSort) continue;
+      } else if (provisional) {
+        if (!fixtureMonthIsOpen(f, calendarStatus)) continue;
+      } else if (!fixtureCountsInTables(f, calendarStatus)) {
+        continue;
+      }
+    }
+
+    const md = Number(f.matchday) || 0;
+    const sides = [
+      {
+        club: f.home_club_short_name,
+        gf: isVoid ? null : Number(homeGoals),
+        ga: isVoid ? null : Number(awayGoals),
+      },
+      {
+        club: f.away_club_short_name,
+        gf: isVoid ? null : Number(awayGoals),
+        ga: isVoid ? null : Number(homeGoals),
+      },
+    ];
+    for (const side of sides) {
+      const key = `${f.division}:${side.club}`;
+      const entry = byKey.get(key);
+      if (!entry) continue;
+      if (isVoid) {
+        entry.formEntries.push({ matchday: md, r: "-", gf: 0, ga: 0, voided: true });
+        continue;
+      }
+      let r = "L";
+      if (side.gf > side.ga) r = "W";
+      else if (side.gf === side.ga) r = "D";
+      entry.formEntries.push({
+        matchday: md,
+        r,
+        gf: side.gf,
+        ga: side.ga,
+        voided: false,
+      });
+    }
+  }
+
+  const rows = [];
+  for (const entry of byKey.values()) {
+    const last10 = entry.formEntries
+      .sort((a, b) => a.matchday - b.matchday || String(a.r).localeCompare(String(b.r)))
+      .slice(-10);
+    let mp = 0;
+    let w = 0;
+    let d = 0;
+    let l = 0;
+    let gf = 0;
+    let ga = 0;
+    let pts = 0;
+    for (const g of last10) {
+      mp += 1;
+      if (g.voided) continue;
+      gf += g.gf;
+      ga += g.ga;
+      if (g.r === "W") {
+        w += 1;
+        pts += 3;
+      } else if (g.r === "D") {
+        d += 1;
+        pts += 1;
+      } else {
+        l += 1;
+      }
+    }
+    rows.push({
+      ...entry,
+      mp,
+      w,
+      d,
+      l,
+      gf,
+      ga,
+      gd: gf - ga,
+      pts,
+      form_last10: last10.map((x) => x.r).join(""),
+      formEntries: last10,
+    });
+  }
+  return rows;
+}
+
+/** Rank form (last 10) rows 1–n per division. */
+export function rankFormStandings(rows) {
+  const groups = groupStandingsByDivision(rows);
+  const ranked = [];
+  for (const div of LEAGUE_DIVISIONS) {
+    const sorted = [...(groups[div] || [])].sort(compareStandingsRows);
+    sorted.forEach((row, idx) => {
+      ranked.push({ ...row, form_rank: idx + 1 });
+    });
+  }
+  return ranked;
+}
+
 export function groupStandingsByDivision(rows) {
   const groups = {};
   for (const div of LEAGUE_DIVISIONS) groups[div] = [];
