@@ -1,6 +1,6 @@
 /**
- * Compact league Chat dock — same room/RPCs as chat.js, scoped to a mount root.
- * Usage: import { mountChatDock, openChatSheet, closeChatSheet } from "./chat_dock.js";
+ * Compact page Chat dock — same RPCs as chat.js, scoped to a mount root + room_key.
+ * Usage: mountChatDock(root, { sheet, room: 'gpdb', title: 'GPDB chat' })
  */
 import {
   supabase,
@@ -85,16 +85,19 @@ function looksLikeGifUrl(text) {
   );
 }
 
-function dockMarkup() {
+function dockMarkup({ title = "Chat", leagueLink = true } = {}) {
+  const link = leagueLink
+    ? `<a class="cd-link" href="chat.html" title="Open league Chat">League</a>`
+    : "";
   return `
   <div class="cd-root">
     <header class="cd-head">
-      <h2 class="cd-head-title">Chat</h2>
+      <h2 class="cd-head-title">${escapeHtml(title)}</h2>
       <div class="cd-head-actions">
         <button type="button" class="cd-mentions-btn" data-cd="mentionsBtn" hidden>
           Mentions <span class="cd-mentions-count" data-cd="mentionsCount">0</span>
         </button>
-        <a class="cd-link" href="chat.html" title="Open full Chat">Full</a>
+        ${link}
         <button type="button" class="cd-icon-btn" data-cd="sheetClose" hidden aria-label="Close">×</button>
       </div>
     </header>
@@ -151,9 +154,17 @@ function dockMarkup() {
   <div class="cd-react-float" data-cd="reactFloat" hidden></div>`;
 }
 
-export function mountChatDock(root, { sheet = false } = {}) {
+export function mountChatDock(
+  root,
+  { sheet = false, room = "league", title = "Chat", leagueLink = true } = {}
+) {
   if (!root) return { destroy() {} };
-  root.innerHTML = dockMarkup();
+  const roomKey = String(room || "league")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, "")
+    .slice(0, 32) || "league";
+  root.innerHTML = dockMarkup({ title, leagueLink: leagueLink && roomKey !== "league" });
   const $ = (sel) => root.querySelector(`[data-cd="${sel}"]`);
   const closeBtn = $("sheetClose");
   if (closeBtn) closeBtn.hidden = !sheet;
@@ -395,10 +406,14 @@ export function mountChatDock(root, { sheet = false } = {}) {
     mark = false,
   } = {}) {
     if (destroyed) return;
-    const args = { p_page_size: PAGE_SIZE };
+    const args = { p_page_size: PAGE_SIZE, p_room: roomKey };
     if (page != null) args.p_page = Number(page);
     let { data, error } = await supabase.rpc("gpsl_chat_page", args);
-    if (error && /gpsl_chat_page|schema cache|could not find/i.test(error.message || "")) {
+    if (error && /p_room|gpsl_chat_page|schema cache|could not find/i.test(error.message || "")) {
+      if (roomKey !== "league") {
+        setError("GPDB chat needs the rooms SQL patch applied.");
+        return;
+      }
       const legacy = await supabase.rpc("gpsl_chat_list", {
         p_after_id: null,
         p_limit: 40,
@@ -484,6 +499,7 @@ export function mountChatDock(root, { sheet = false } = {}) {
   async function refreshMentions({ openIfAny = false } = {}) {
     const { data, error } = await supabase.rpc("gpsl_chat_mention_list", {
       p_limit: 40,
+      p_room: roomKey,
     });
     if (error || !data?.ok) return;
     mentionNotices = Array.isArray(data.mentions) ? data.mentions : [];
@@ -603,7 +619,11 @@ export function mountChatDock(root, { sheet = false } = {}) {
     sending = true;
     const send = $("send");
     if (send) send.disabled = true;
-    const postArgs = { p_body: text || null, p_gif_url: gif || null };
+    const postArgs = {
+      p_body: text || null,
+      p_gif_url: gif || null,
+      p_room: roomKey,
+    };
     if (pendingReply?.id) postArgs.p_reply_to_id = Number(pendingReply.id);
     let { data, error } = await supabase.rpc("gpsl_chat_post", postArgs);
     if (
@@ -614,9 +634,18 @@ export function mountChatDock(root, { sheet = false } = {}) {
       const retry = await supabase.rpc("gpsl_chat_post", {
         p_body: text || null,
         p_gif_url: gif || null,
+        p_room: roomKey,
       });
       data = retry.data;
       error = retry.error;
+    }
+    if (
+      error &&
+      roomKey !== "league" &&
+      /p_room|gpsl_chat_post|schema cache|could not find/i.test(error.message || "")
+    ) {
+      setHint("GPDB chat needs the rooms SQL patch applied.", true);
+      return;
     }
     sending = false;
     if (send) send.disabled = Boolean(me?.muted);
@@ -1045,8 +1074,13 @@ export function mountChatDock(root, { sheet = false } = {}) {
 }
 
 let sheetMounted = null;
+const GPDB_DOCK_OPTS = {
+  room: "gpdb",
+  title: "GPDB chat",
+  leagueLink: true,
+};
 
-export function openChatSheet() {
+export function openChatSheet(opts = GPDB_DOCK_OPTS) {
   const backdrop = document.getElementById("gpslChatSheetBackdrop");
   const sheet = document.getElementById("gpslChatSheet");
   if (!sheet) return;
@@ -1054,7 +1088,7 @@ export function openChatSheet() {
   sheet.hidden = false;
   document.body.style.overflow = "hidden";
   if (!sheetMounted) {
-    sheetMounted = mountChatDock(sheet, { sheet: true });
+    sheetMounted = mountChatDock(sheet, { sheet: true, ...opts });
   } else {
     sheetMounted.reload?.();
   }
@@ -1076,7 +1110,7 @@ export function initGpdbChatDock() {
     const rail = document.getElementById("gpslChatDock");
     if (mq.matches) {
       if (rail && !railMounted) {
-        railMounted = mountChatDock(rail, { sheet: false });
+        railMounted = mountChatDock(rail, { sheet: false, ...GPDB_DOCK_OPTS });
       }
       closeChatSheet();
     } else if (railMounted) {
@@ -1094,7 +1128,7 @@ export function initGpdbChatDock() {
   }
 
   document.getElementById("gpslChatFab")?.addEventListener("click", () => {
-    openChatSheet();
+    openChatSheet(GPDB_DOCK_OPTS);
   });
 
   document

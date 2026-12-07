@@ -9,6 +9,8 @@ import {
 
 const MAX_CHARS = 500;
 const POLL_MS = 4000;
+/** Full-page Chat is the shared league room; page docks use other room keys. */
+const CHAT_ROOM = "league";
 /** Same set as Natter (server may refresh via natter_allowed_reaction_emojis). */
 const REACTION_EMOJIS = [
   "👍", "😂", "🔥", "⚽", "👏", "❤️",
@@ -262,6 +264,7 @@ function renderMentionsPanel() {
 async function refreshMentionNotices({ openIfAny = false } = {}) {
   const { data, error } = await supabase.rpc("gpsl_chat_mention_list", {
     p_limit: 40,
+    p_room: CHAT_ROOM,
   });
   if (error || !data?.ok) {
     console.warn("gpsl_chat_mention_list", error || data);
@@ -780,7 +783,7 @@ async function loadChatPage({
   scrollToNew = false,
   markRead = false,
 } = {}) {
-  const args = { p_page_size: CHAT_PAGE_SIZE };
+  const args = { p_page_size: CHAT_PAGE_SIZE, p_room: CHAT_ROOM };
   if (page != null) args.p_page = Number(page);
 
   const { data, error } = await supabase.rpc("gpsl_chat_page", args);
@@ -833,6 +836,7 @@ async function refreshMessagesLegacy({ full = false, stickBottom = null } = {}) 
   const { data, error } = await supabase.rpc("gpsl_chat_list", {
     p_after_id: afterId,
     p_limit: full ? 100 : 50,
+    p_room: CHAT_ROOM,
   });
 
   if (error) {
@@ -1184,6 +1188,7 @@ async function sendMessage({ body = null, gifUrl = null } = {}) {
   const postArgs = {
     p_body: text || null,
     p_gif_url: gif || null,
+    p_room: CHAT_ROOM,
   };
   // Only send reply arg when set — otherwise PostgREST requires the 3-arg RPC.
   if (pendingReply?.id) postArgs.p_reply_to_id = Number(pendingReply.id);
@@ -1198,6 +1203,7 @@ async function sendMessage({ body = null, gifUrl = null } = {}) {
     const retry = await supabase.rpc("gpsl_chat_post", {
       p_body: text || null,
       p_gif_url: gif || null,
+      p_room: CHAT_ROOM,
     });
     data = retry.data;
     error = retry.error;

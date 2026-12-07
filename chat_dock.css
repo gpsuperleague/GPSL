@@ -1,12 +1,13 @@
-/* Compact league chat dock (GPDB rail + mobile sheet) */
+/* Compact page chat dock (GPDB top rail + mobile sheet) */
 
-.gpdb-with-chat {
+.gpdb-top-with-chat {
   display: block;
   width: 100%;
   box-sizing: border-box;
+  margin: 0 0 16px;
 }
 
-.gpdb-main {
+.gpdb-top {
   min-width: 0;
 }
 
@@ -19,30 +20,26 @@
   position: relative;
 }
 
-body.page-gpdb .gpdb-with-chat {
-  max-width: none;
-}
-
 .gpsl-chat-sheet-backdrop {
   display: none;
 }
 
 @media (min-width: 1100px) {
-  .gpdb-with-chat {
+  .gpdb-top-with-chat {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 360px;
-    gap: 16px;
-    align-items: start;
-    padding-right: 8px;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+    gap: 14px;
+    align-items: stretch;
+    padding-right: 4px;
     box-sizing: border-box;
   }
 
   .gpsl-chat-dock {
     display: flex;
-    position: sticky;
-    top: 72px;
-    height: calc(100dvh - 88px);
-    max-height: calc(100dvh - 88px);
+    position: relative;
+    height: 100%;
+    min-height: 260px;
+    max-height: none;
     flex-direction: column;
     border: 1px solid #2a3544;
     border-radius: 14px;

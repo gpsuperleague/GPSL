@@ -609,9 +609,10 @@
     }
     .gpdb-add-player-panel .gpdb-add-player-intro {
       margin: 0 0 10px;
-      font-size: 13px;
+      max-width: 34ch;
+      font-size: 12.5px;
       color: #9aa;
-      line-height: 1.4;
+      line-height: 1.35;
     }
     .gpdb-add-player-row {
       display: flex;
@@ -907,15 +908,15 @@
     }
   </style>
   <link rel="stylesheet" href="gpdb_mobile.css?v=20261203-portrait">
-  <link rel="stylesheet" href="chat_dock.css?v=20261207-gpdb-dock">
+  <link rel="stylesheet" href="chat_dock.css?v=20261207-gpdb-dock-top">
 </head>
 
 <body class="page-gpdb">
 
   <div id="nav" style="margin-bottom:20px;"></div>
 
-  <div class="gpdb-with-chat">
-  <div class="gpdb-main">
+  <div class="gpdb-top-with-chat">
+  <div class="gpdb-top">
 
   <h1 id="pageTitle" class="gpsl-has-tip" data-gpsl-tip="Full player database. Filter, scout (☆), and bid: draft free agents when the window is open, or make a direct offer to contracted clubs. Watch half-season signing locks, final-half rules, and squad overflow (max 28)." tabindex="0">GPSL – Player Database</h1>
 
@@ -951,6 +952,10 @@
     <div id="gpdbAddPlayerResult" class="gpdb-add-player-result" hidden></div>
     <div id="gpdbAddPlayerMyList"></div>
   </div>
+
+  </div><!-- /.gpdb-top -->
+  <aside id="gpslChatDock" class="gpsl-chat-dock gpsl-chat-dock--rail" aria-label="GPDB chat"></aside>
+  </div><!-- /.gpdb-top-with-chat -->
 
   <div id="controls">
     <div class="filter-group">
@@ -1055,14 +1060,9 @@
 
   </div>
 
-  </div><!-- /.gpdb-main -->
-
-  <aside id="gpslChatDock" class="gpsl-chat-dock gpsl-chat-dock--rail" aria-label="League chat"></aside>
-  </div><!-- /.gpdb-with-chat -->
-
-  <button type="button" id="gpslChatFab" class="gpsl-chat-fab" aria-label="Open league chat">Chat</button>
+  <button type="button" id="gpslChatFab" class="gpsl-chat-fab" aria-label="Open GPDB chat">Chat</button>
   <div id="gpslChatSheetBackdrop" class="gpsl-chat-sheet-backdrop" hidden></div>
-  <aside id="gpslChatSheet" class="gpsl-chat-sheet" hidden aria-label="League chat"></aside>
+  <aside id="gpslChatSheet" class="gpsl-chat-sheet" hidden aria-label="GPDB chat"></aside>
 
   <!-- MODULES: global first, then page logic -->
   <script type="module" src="global.js?v=20261207-chat-mentions"></script>
@@ -1072,7 +1072,7 @@
     initGpdbAddPlayerRequest();
   </script>
   <script type="module">
-    import { initGpdbChatDock } from "./chat_dock.js?v=20261207-gpdb-dock";
+    import { initGpdbChatDock } from "./chat_dock.js?v=20261207-gpdb-dock-rooms";
     initGpdbChatDock();
   </script>
 
