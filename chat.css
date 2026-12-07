@@ -573,6 +573,11 @@ body.chat-page {
   margin-bottom: 8px;
 }
 
+.chat-gif-staff-key[hidden],
+.chat-gif-help[hidden] {
+  display: none !important;
+}
+
 .chat-gif-staff-key .chat-gif-url {
   margin-bottom: 0;
 }
