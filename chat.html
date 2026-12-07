@@ -7,7 +7,7 @@
   <title>Chat — GPSL</title>
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
-  <link rel="stylesheet" href="chat.css?v=20261207-chat-mentions">
+  <link rel="stylesheet" href="chat.css?v=20261207-chat-reply">
 </head>
 <body class="chat-page">
   <div id="nav"></div>
@@ -75,6 +75,13 @@
         <span>GIF attached — Send to post with your message</span>
         <button type="button" id="chatPendingGifClear" class="chat-icon-btn" aria-label="Remove GIF">×</button>
       </div>
+      <div id="chatPendingReply" class="chat-pending-reply" hidden>
+        <div class="chat-pending-reply-main">
+          <span class="chat-pending-reply-label">Replying to <b id="chatPendingReplyTag">@user</b></span>
+          <span id="chatPendingReplySnip" class="chat-pending-reply-snip"></span>
+        </div>
+        <button type="button" id="chatPendingReplyClear" class="chat-icon-btn" aria-label="Cancel reply">×</button>
+      </div>
       <div id="chatReactFloating" class="chat-react-floating" hidden role="dialog" aria-label="Add reaction"></div>
 
       <div id="chatComposeHint" class="chat-hint" role="status"></div>
@@ -86,7 +93,7 @@
             id="chatBody"
             class="chat-textarea"
             maxlength="500"
-            rows="1"
+            rows="2"
             placeholder="Message the league… use @ to tag someone"
             enterkeyhint="send"
           ></textarea>
@@ -99,6 +106,6 @@
       </div>
     </section>
   </div>
-  <script type="module" src="chat.js?v=20261207-chat-mentions"></script>
+  <script type="module" src="chat.js?v=20261207-chat-reply"></script>
 </body>
 </html>

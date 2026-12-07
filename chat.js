@@ -43,6 +43,7 @@ let pollTick = 0;
 /** Once GIF search returns results, never nag for the API key again this session. */
 let gifSearchReady = false;
 let mentionNotices = [];
+let pendingReply = null;
 
 function escapeHtml(text) {
   return String(text ?? "")
@@ -319,7 +320,67 @@ function autoGrowTextarea() {
   const ta = document.getElementById("chatBody");
   if (!ta) return;
   ta.style.height = "auto";
-  ta.style.height = `${Math.min(ta.scrollHeight, 120)}px`;
+  ta.style.height = `${Math.min(Math.max(ta.scrollHeight, 56), 180)}px`;
+}
+
+function replySnipFromMessage(m) {
+  const body = String(m?.body || "").trim();
+  if (body) return body.slice(0, 120);
+  if (m?.gif_url) return "GIF";
+  return "Message";
+}
+
+function setPendingReply(m) {
+  if (!m?.id) {
+    pendingReply = null;
+  } else {
+    pendingReply = {
+      id: Number(m.id),
+      tag: m.display_tag || "user",
+      snip: replySnipFromMessage(m),
+    };
+  }
+  const wrap = document.getElementById("chatPendingReply");
+  const tagEl = document.getElementById("chatPendingReplyTag");
+  const snipEl = document.getElementById("chatPendingReplySnip");
+  if (!wrap) return;
+  if (!pendingReply) {
+    wrap.hidden = true;
+    if (tagEl) tagEl.textContent = "@user";
+    if (snipEl) snipEl.textContent = "";
+    return;
+  }
+  if (tagEl) tagEl.textContent = `@${pendingReply.tag}`;
+  if (snipEl) snipEl.textContent = pendingReply.snip;
+  wrap.hidden = false;
+}
+
+function clearPendingReply() {
+  setPendingReply(null);
+}
+
+function startReply(messageId) {
+  const m = messages.find((x) => Number(x.id) === Number(messageId));
+  if (!m) return;
+  closeReactFloating();
+  document.getElementById("chatGifPanel").hidden = true;
+  setPendingReply(m);
+  setHint(`Replying to @${m.display_tag || "user"} — write your message and Send.`);
+  const ta = document.getElementById("chatBody");
+  ta?.focus();
+}
+
+function jumpToMessageId(messageId) {
+  const mid = Number(messageId);
+  if (!mid) return;
+  const el = document.querySelector(`.chat-msg[data-id="${mid}"]`);
+  if (!el) {
+    setHint("Original message isn’t loaded in this view.", true);
+    return;
+  }
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.classList.add("chat-msg-flash");
+  window.setTimeout(() => el.classList.remove("chat-msg-flash"), 1600);
 }
 
 function updateCharCount() {
@@ -437,6 +498,23 @@ function renderMessage(m) {
     ? `<button type="button" class="chat-msg-del" data-del="${Number(m.id)}">Delete</button>`
     : "";
 
+  const replyBtn = `<button type="button" class="chat-msg-reply-btn" data-reply="${Number(m.id)}">Reply</button>`;
+
+  const reply = m.reply_to
+    ? `<button type="button" class="chat-msg-reply" data-jump-msg="${Number(m.reply_to.id || m.reply_to_id)}" title="Jump to original">` +
+      `<span class="chat-msg-reply-tag">@${escapeHtml(m.reply_to.display_tag || "user")}</span>` +
+      `<span class="chat-msg-reply-snip">${escapeHtml(
+        m.reply_to.deleted
+          ? "Original message deleted"
+          : m.reply_to.body
+            ? String(m.reply_to.body).slice(0, 120)
+            : m.reply_to.gif_url
+              ? "GIF"
+              : "Message"
+      )}</span>` +
+      `</button>`
+    : "";
+
   const body = m.body
     ? `<div class="chat-msg-body">${formatChatBody(m.body)}</div>`
     : "";
@@ -457,10 +535,12 @@ function renderMessage(m) {
           <span class="chat-msg-time">${escapeHtml(formatWhen(m.created_at))}</span>
           <div class="chat-msg-hoverbar">
             <button type="button" class="chat-react-hover-btn" data-react-open="${Number(m.id)}" title="Add reaction" aria-label="Add reaction" aria-expanded="false">😊</button>
+            ${replyBtn}
             ${delBtn}
             ${staffMute}
           </div>
         </div>
+        ${reply}
         ${body}
         ${gif}
         <div class="chat-msg-actions">
@@ -468,6 +548,7 @@ function renderMessage(m) {
             ${reactionRowHtml(m)}
           </div>
           <div class="chat-msg-mobile-mod">
+            ${replyBtn}
             ${delBtn}
             ${staffMute}
           </div>
@@ -852,9 +933,11 @@ async function sendMessage({ body = null, gifUrl = null } = {}) {
   if (sendBtn) sendBtn.disabled = true;
   setHint("Sending…");
 
+  const replyToId = pendingReply?.id || null;
   const { data, error } = await supabase.rpc("gpsl_chat_post", {
     p_body: text || null,
     p_gif_url: gif || null,
+    p_reply_to_id: replyToId,
   });
 
   sending = false;
@@ -900,6 +983,7 @@ async function sendMessage({ body = null, gifUrl = null } = {}) {
     autoGrowTextarea();
   }
   clearPendingGif();
+  clearPendingReply();
   document.getElementById("chatGifPanel").hidden = true;
   const gifUrlInput = document.getElementById("chatGifUrl");
   if (gifUrlInput) gifUrlInput.value = "";
@@ -1084,6 +1168,10 @@ function bindUi() {
   document.getElementById("chatPendingGifClear")?.addEventListener("click", () => {
     clearPendingGif();
   });
+  document.getElementById("chatPendingReplyClear")?.addEventListener("click", () => {
+    clearPendingReply();
+    setHint("");
+  });
   async function saveGiphyKey() {
     const key = String(document.getElementById("chatTenorKey")?.value || "").trim();
     if (key && /@/.test(key)) {
@@ -1131,7 +1219,9 @@ function bindUi() {
   });
 
   document.getElementById("chatFeed")?.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-del],[data-mute],[data-react-open],[data-react-emoji]");
+    const t = e.target.closest(
+      "[data-del],[data-mute],[data-react-open],[data-react-emoji],[data-reply],[data-jump-msg]"
+    );
     if (!t) {
       closeReactFloating();
       return;
@@ -1142,6 +1232,14 @@ function bindUi() {
     }
     if (t.dataset.mute) {
       muteUser(t.dataset.mute, t.dataset.tag);
+      return;
+    }
+    if (t.dataset.reply) {
+      startReply(t.dataset.reply);
+      return;
+    }
+    if (t.dataset.jumpMsg) {
+      jumpToMessageId(t.dataset.jumpMsg);
       return;
     }
     if (t.dataset.reactOpen) {

@@ -228,7 +228,7 @@ body.chat-page {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 4px 2px 12px;
+  padding: 4px 2px 2px;
   min-height: 0;
   scroll-behavior: smooth;
 }
@@ -426,7 +426,8 @@ body.chat-page {
 
 .chat-react-add,
 .chat-msg-del,
-.chat-msg-mute {
+.chat-msg-mute,
+.chat-msg-reply-btn {
   border: 1px solid var(--chat-line);
   background: transparent;
   color: var(--chat-muted);
@@ -436,6 +437,11 @@ body.chat-page {
   cursor: pointer;
   min-height: 28px;
   touch-action: manipulation;
+}
+
+.chat-msg-reply-btn:hover {
+  color: var(--chat-accent);
+  border-color: var(--chat-accent);
 }
 
 .chat-msg-del:hover,
@@ -448,10 +454,10 @@ body.chat-page {
   flex-shrink: 0;
   position: relative;
   margin-top: 0;
-  padding: 10px 0 0;
+  padding: 4px 0 0;
   background: #0b0f14;
   border-top: 1px solid var(--chat-line);
-  padding-bottom: max(4px, env(safe-area-inset-bottom, 0px));
+  padding-bottom: max(2px, env(safe-area-inset-bottom, 0px));
   z-index: 20;
   overflow: visible;
 }
@@ -550,9 +556,9 @@ body.chat-page {
 
 .chat-tool-btn {
   flex: 0 0 auto;
-  min-width: 40px;
-  min-height: 40px;
-  border-radius: 10px;
+  min-width: 48px;
+  min-height: 56px;
+  border-radius: 12px;
   border: 1px solid var(--chat-line);
   background: var(--chat-panel);
   color: var(--chat-ink);
@@ -566,16 +572,16 @@ body.chat-page {
   flex: 1 1 auto;
   min-width: 0;
   resize: none;
-  max-height: 120px;
-  min-height: 40px;
-  border-radius: 12px;
+  max-height: 180px;
+  min-height: 56px;
+  border-radius: 14px;
   border: 1px solid var(--chat-line);
   background: var(--chat-panel);
   color: var(--chat-ink);
-  padding: 10px 12px;
+  padding: 12px 14px;
   font: inherit;
   font-size: 16px; /* avoids iOS zoom */
-  line-height: 1.35;
+  line-height: 1.4;
   box-sizing: border-box;
 }
 
@@ -586,9 +592,9 @@ body.chat-page {
 
 .chat-send-btn {
   flex: 0 0 auto;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: 10px;
+  min-height: 56px;
+  padding: 0 16px;
+  border-radius: 12px;
   border: none;
   background: var(--chat-accent);
   color: #06120c;
@@ -719,11 +725,12 @@ body.chat-page {
   margin-bottom: 8px;
 }
 
-.chat-pending-gif {
+.chat-pending-gif,
+.chat-pending-reply {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   padding: 6px 8px;
   border: 1px solid var(--chat-line);
   border-radius: 10px;
@@ -732,8 +739,72 @@ body.chat-page {
   color: var(--chat-muted);
 }
 
-.chat-pending-gif[hidden] {
+.chat-pending-gif[hidden],
+.chat-pending-reply[hidden] {
   display: none !important;
+}
+
+.chat-pending-reply {
+  border-left: 3px solid var(--chat-accent);
+}
+
+.chat-pending-reply-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.chat-pending-reply-label {
+  color: var(--chat-ink);
+  font-size: 12px;
+}
+
+.chat-pending-reply-label b {
+  color: var(--chat-accent);
+}
+
+.chat-pending-reply-snip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-msg-reply {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 0 0 6px;
+  padding: 6px 8px;
+  border: 0;
+  border-left: 3px solid var(--chat-accent);
+  border-radius: 0 8px 8px 0;
+  background: rgba(62, 207, 142, 0.08);
+  color: var(--chat-muted);
+  cursor: pointer;
+  font: inherit;
+}
+
+.chat-msg-reply:hover {
+  background: rgba(62, 207, 142, 0.14);
+}
+
+.chat-msg-reply-tag {
+  display: block;
+  color: var(--chat-accent);
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.chat-msg-reply-snip {
+  display: block;
+  font-size: 12px;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .chat-pending-gif img {
@@ -880,12 +951,12 @@ body.chat-page {
 
   .chat-feed {
     gap: 12px;
-    padding-bottom: 16px;
+    padding-bottom: 4px;
   }
 
   .chat-compose {
     background: #0b0f14;
-    padding-top: 12px;
+    padding-top: 6px;
   }
 
   .chat-msg {
@@ -968,7 +1039,8 @@ body.chat-page {
   .chat-react-chip,
   .chat-react-add,
   .chat-msg-del,
-  .chat-msg-mute {
+  .chat-msg-mute,
+  .chat-msg-reply-btn {
     min-height: 32px;
     padding: 5px 10px;
   }
