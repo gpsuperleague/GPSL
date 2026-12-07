@@ -1,0 +1,511 @@
+import {
+  supabase,
+  initGlobal,
+  getAuthUserFast,
+  isGpslAdminUser,
+  GLOBAL_JS_VERSION,
+} from "./global.js";
+
+const MAX_CHARS = 500;
+const POLL_MS = 4000;
+const REACTION_EMOJIS = [
+  "👍", "😂", "🔥", "⚽", "👏", "❤️",
+  "🥅", "🧤", "🥇", "🥈", "🏆", "🏟️", "🚩", "🟥", "🟨",
+  "💥", "💨", "🧊", "🕶️", "🧠", "🪄", "🕰️", "⏱️", "🧨",
+  "😍", "🤯", "😤", "😎", "😱", "🤩", "😡", "🤔", "🥳", "😭",
+  "🧢", "👕", "🧣", "🎽", "🧭", "🏴", "🗺️", "🧾", "💼",
+  "🧍‍♂️🧍‍♀️",
+  "gpsl:empty-pockets", "💯", "💵", "🤷‍♂️",
+  "💬", "🗣️", "📣", "🧍‍♂️💬", "🕺", "🎤", "🧃", "🪩", "🧱", "🧩",
+];
+
+const CUSTOM_REACTIONS = {
+  "gpsl:empty-pockets": {
+    src: "images/natter/empty-pockets.svg",
+    label: "Empty pockets",
+  },
+};
+
+let me = null;
+let isStaff = false;
+let messages = [];
+let pollTimer = null;
+let reactTargetId = null;
+let sending = false;
+
+function escapeHtml(text) {
+  return String(text ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function clubBadgeUrl(short) {
+  const code = String(short || "").trim().toUpperCase();
+  return code ? `images/club_badges/${code}.png` : null;
+}
+
+function formatWhen(iso) {
+  if (!iso) return "";
+  try {
+    return new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/London",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(new Date(iso));
+  } catch {
+    return "";
+  }
+}
+
+function setHint(text, isErr = false) {
+  const el = document.getElementById("chatComposeHint");
+  if (!el) return;
+  el.textContent = text || "";
+  el.classList.toggle("err", Boolean(isErr && text));
+}
+
+function setError(text) {
+  const el = document.getElementById("chatError");
+  if (!el) return;
+  if (!text) {
+    el.hidden = true;
+    el.textContent = "";
+    return;
+  }
+  el.hidden = false;
+  el.textContent = text;
+}
+
+function renderReactionGlyph(emoji) {
+  const custom = CUSTOM_REACTIONS[emoji];
+  if (custom) {
+    return `<img src="${escapeHtml(custom.src)}" alt="" width="16" height="16" loading="lazy">`;
+  }
+  return `<span aria-hidden="true">${emoji}</span>`;
+}
+
+function autoGrowTextarea() {
+  const ta = document.getElementById("chatBody");
+  if (!ta) return;
+  ta.style.height = "auto";
+  ta.style.height = `${Math.min(ta.scrollHeight, 120)}px`;
+}
+
+function updateCharCount() {
+  const ta = document.getElementById("chatBody");
+  const el = document.getElementById("chatCharCount");
+  if (!ta || !el) return;
+  el.textContent = `${ta.value.length} / ${MAX_CHARS}`;
+}
+
+function renderWho() {
+  const el = document.getElementById("chatWho");
+  const ctx = document.getElementById("chatContext");
+  if (!el || !me) return;
+  const badge = clubBadgeUrl(me.club_short_name);
+  el.innerHTML =
+    (badge
+      ? `<img src="${escapeHtml(badge)}" alt="" onerror="this.remove()">`
+      : "") +
+    `<span>@${escapeHtml(me.display_tag || "user")}` +
+    (me.club_short_name ? ` · ${escapeHtml(me.club_short_name)}` : "") +
+    `</span>`;
+  if (ctx) {
+    ctx.textContent = me.muted
+      ? "You are muted"
+      : me.is_visitor
+        ? "Visitor account"
+        : me.club_short_name
+          ? "Club owner"
+          : "Member";
+  }
+}
+
+function renderMessage(m) {
+  const badge = clubBadgeUrl(m.club_short_name);
+  const letter = escapeHtml(String(m.display_tag || "?").replace(/^@/, "").slice(0, 1).toUpperCase());
+  const avatar = badge
+    ? `<img class="chat-avatar" src="${escapeHtml(badge)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.hidden=false">`
+    : "";
+  const fallback = `<div class="chat-avatar-fallback"${badge ? " hidden" : ""}>${letter}</div>`;
+  const reactions = Array.isArray(m.reactions) ? m.reactions : [];
+  const reactHtml = reactions
+    .map((r) => {
+      const mine = r.mine ? " mine" : "";
+      return (
+        `<button type="button" class="chat-react-chip${mine}" data-react-emoji="${escapeHtml(r.emoji)}" data-msg="${Number(m.id)}" title="${escapeHtml(r.emoji)}">` +
+        `${renderReactionGlyph(r.emoji)} ${Number(r.count) || 1}` +
+        `</button>`
+      );
+    })
+    .join("");
+
+  const canDelete =
+    isStaff ||
+    (me?.user_id &&
+      m.user_id === me.user_id &&
+      Date.now() - new Date(m.created_at).getTime() < 2 * 60 * 1000);
+
+  const staffMute =
+    isStaff && me?.user_id && m.user_id !== me.user_id
+      ? `<button type="button" class="chat-msg-mute" data-mute="${escapeHtml(m.user_id)}" data-tag="${escapeHtml(m.display_tag)}">Mute</button>`
+      : "";
+
+  const delBtn = canDelete
+    ? `<button type="button" class="chat-msg-del" data-del="${Number(m.id)}">Delete</button>`
+    : "";
+
+  const body = m.body
+    ? `<div class="chat-msg-body">${escapeHtml(m.body)}</div>`
+    : "";
+  const gif = m.gif_url
+    ? `<img class="chat-msg-gif" src="${escapeHtml(m.gif_url)}" alt="GIF" loading="lazy">`
+    : "";
+
+  return `
+    <article class="chat-msg" data-id="${Number(m.id)}">
+      <div class="chat-avatar-slot">${avatar}${fallback}</div>
+      <div class="chat-msg-main">
+        <div class="chat-msg-head">
+          <span class="chat-msg-tag">@${escapeHtml(m.display_tag || "user")}</span>
+          ${m.club_short_name ? `<span class="chat-msg-club">${escapeHtml(m.club_short_name)}</span>` : ""}
+          <span class="chat-msg-time">${escapeHtml(formatWhen(m.created_at))}</span>
+        </div>
+        ${body}
+        ${gif}
+        <div class="chat-msg-actions">
+          <div class="chat-react-row">
+            ${reactHtml}
+            <button type="button" class="chat-react-add" data-react-open="${Number(m.id)}" aria-label="Add reaction">+</button>
+          </div>
+          ${delBtn}
+          ${staffMute}
+        </div>
+      </div>
+    </article>`;
+}
+
+function renderFeed({ stickBottom = false } = {}) {
+  const feed = document.getElementById("chatFeed");
+  if (!feed) return;
+  const nearBottom =
+    stickBottom ||
+    feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80;
+
+  if (!messages.length) {
+    feed.innerHTML = `<p class="chat-empty">No messages yet — say hello.</p>`;
+    return;
+  }
+
+  // Oldest at top, newest at bottom
+  const ordered = [...messages].sort((a, b) => Number(a.id) - Number(b.id));
+  feed.innerHTML = ordered.map(renderMessage).join("");
+  if (nearBottom) {
+    feed.scrollTop = feed.scrollHeight;
+  }
+}
+
+function renderReactPanel() {
+  const panel = document.getElementById("chatReactPanel");
+  if (!panel) return;
+  panel.innerHTML = REACTION_EMOJIS.map((emoji) => {
+    const custom = CUSTOM_REACTIONS[emoji];
+    const inner = custom
+      ? `<img src="${escapeHtml(custom.src)}" alt="" width="22" height="22">`
+      : emoji;
+    return `<button type="button" class="chat-react-pick" data-pick-emoji="${escapeHtml(emoji)}" title="${escapeHtml(custom?.label || emoji)}">${inner}</button>`;
+  }).join("");
+}
+
+async function loadGifPack() {
+  const pack = document.getElementById("chatGifPack");
+  if (!pack) return;
+  const { data, error } = await supabase.rpc("gpsl_chat_gif_pack_list");
+  if (error) {
+    pack.innerHTML = `<p class="chat-empty" style="margin:8px">Paste a Tenor/Giphy link above.</p>`;
+    return;
+  }
+  const rows = Array.isArray(data) ? data : [];
+  if (!rows.length) {
+    pack.innerHTML = `<p class="chat-empty" style="margin:8px">No pack GIFs yet — paste a Tenor or Giphy HTTPS link.</p>`;
+    return;
+  }
+  pack.innerHTML = rows
+    .map(
+      (g) =>
+        `<button type="button" data-pack-gif="${escapeHtml(g.gif_url)}" title="${escapeHtml(g.label)}">` +
+        `<img src="${escapeHtml(g.gif_url)}" alt="${escapeHtml(g.label)}" loading="lazy">` +
+        `</button>`
+    )
+    .join("");
+}
+
+async function refreshMessages({ full = false } = {}) {
+  const afterId = !full && messages.length
+    ? Math.max(...messages.map((m) => Number(m.id) || 0))
+    : null;
+
+  const { data, error } = await supabase.rpc("gpsl_chat_list", {
+    p_after_id: afterId,
+    p_limit: full ? 100 : 50,
+  });
+
+  if (error) {
+    setError(error.message || "Could not load chat.");
+    return;
+  }
+  if (!data?.ok) {
+    setError(data?.reason === "auth" ? "Sign in to use chat." : "Could not load chat.");
+    return;
+  }
+
+  setError("");
+  if (data.me?.ok) {
+    me = data.me;
+    isStaff = Boolean(me.is_staff);
+    renderWho();
+    const compose = document.getElementById("chatCompose");
+    if (compose) compose.hidden = false;
+    const sendBtn = document.getElementById("chatSendBtn");
+    if (sendBtn) sendBtn.disabled = Boolean(me.muted);
+    if (me.muted) setHint("You are muted in chat.", true);
+  }
+
+  const incoming = Array.isArray(data.messages) ? data.messages : [];
+  if (full || !afterId) {
+    messages = incoming;
+    renderFeed({ stickBottom: true });
+    return;
+  }
+
+  if (!incoming.length) return;
+  const byId = new Map(messages.map((m) => [Number(m.id), m]));
+  for (const m of incoming) byId.set(Number(m.id), m);
+  messages = [...byId.values()];
+  renderFeed({ stickBottom: true });
+}
+
+async function sendMessage({ body = null, gifUrl = null } = {}) {
+  if (sending || me?.muted) return;
+  const text = body != null ? String(body).trim() : String(document.getElementById("chatBody")?.value || "").trim();
+  const gif = gifUrl != null ? String(gifUrl).trim() : "";
+  if (!text && !gif) {
+    setHint("Write something or add a GIF.", true);
+    return;
+  }
+  if (text.length > MAX_CHARS) {
+    setHint(`Max ${MAX_CHARS} characters.`, true);
+    return;
+  }
+
+  sending = true;
+  const sendBtn = document.getElementById("chatSendBtn");
+  if (sendBtn) sendBtn.disabled = true;
+  setHint("Sending…");
+
+  const { data, error } = await supabase.rpc("gpsl_chat_post", {
+    p_body: text || null,
+    p_gif_url: gif || null,
+  });
+
+  sending = false;
+  if (sendBtn) sendBtn.disabled = Boolean(me?.muted);
+
+  if (error) {
+    setHint(error.message || "Could not send.", true);
+    return;
+  }
+  if (!data?.ok) {
+    const reasons = {
+      muted: "You are muted.",
+      empty: "Write something or add a GIF.",
+      too_long: `Max ${MAX_CHARS} characters.`,
+      bad_gif: "GIF must be an HTTPS Tenor or Giphy link.",
+      rate: "Slow down — wait a few seconds.",
+      rate_burst: "Too many messages — wait a few minutes.",
+      auth: "Sign in again.",
+    };
+    setHint(reasons[data?.reason] || "Could not send.", true);
+    return;
+  }
+
+  const ta = document.getElementById("chatBody");
+  if (ta && text) {
+    ta.value = "";
+    updateCharCount();
+    autoGrowTextarea();
+  }
+  document.getElementById("chatGifPanel").hidden = true;
+  document.getElementById("chatGifUrl").value = "";
+  setHint("");
+  await refreshMessages({ full: true });
+}
+
+async function deleteMessage(id) {
+  if (!id) return;
+  if (!confirm("Delete this message?")) return;
+  const { data, error } = await supabase.rpc("gpsl_chat_delete", {
+    p_message_id: Number(id),
+  });
+  if (error || !data?.ok) {
+    setHint(error?.message || "Could not delete.", true);
+    return;
+  }
+  messages = messages.filter((m) => Number(m.id) !== Number(id));
+  renderFeed();
+  setHint("Deleted.");
+}
+
+async function muteUser(userId, tag) {
+  if (!isStaff || !userId) return;
+  const hoursRaw = prompt(
+    `Mute @${tag || "user"} for how many hours?\n(Leave blank for until unmuted)`,
+    "24"
+  );
+  if (hoursRaw === null) return;
+  const hours = String(hoursRaw).trim() === "" ? null : Number(hoursRaw);
+  if (hours != null && (!Number.isFinite(hours) || hours <= 0)) {
+    setHint("Enter a positive number of hours, or blank.", true);
+    return;
+  }
+  const { data, error } = await supabase.rpc("gpsl_chat_mute", {
+    p_user_id: userId,
+    p_hours: hours,
+    p_reason: "Chat mute",
+  });
+  if (error || !data?.ok) {
+    setHint(error?.message || "Could not mute.", true);
+    return;
+  }
+  setHint(`Muted @${tag || "user"}.`);
+}
+
+async function toggleReaction(messageId, emoji) {
+  if (!messageId || !emoji || me?.muted) return;
+  const { data, error } = await supabase.rpc("gpsl_chat_react_toggle", {
+    p_message_id: Number(messageId),
+    p_emoji: emoji,
+  });
+  if (error || !data?.ok) {
+    const reasons = {
+      muted: "You are muted.",
+      max_reactions: "Max 3 different reactions per message.",
+      emoji: "That emoji isn’t allowed.",
+    };
+    setHint(reasons[data?.reason] || error?.message || "Could not react.", true);
+    return;
+  }
+  document.getElementById("chatReactPanel").hidden = true;
+  reactTargetId = null;
+  await refreshMessages({ full: true });
+}
+
+function bindUi() {
+  const ta = document.getElementById("chatBody");
+  ta?.addEventListener("input", () => {
+    updateCharCount();
+    autoGrowTextarea();
+  });
+  ta?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
+  document.getElementById("chatSendBtn")?.addEventListener("click", () => sendMessage());
+  document.getElementById("chatGifBtn")?.addEventListener("click", () => {
+    const panel = document.getElementById("chatGifPanel");
+    const react = document.getElementById("chatReactPanel");
+    if (react) react.hidden = true;
+    if (panel) panel.hidden = !panel.hidden;
+  });
+  document.getElementById("chatGifClose")?.addEventListener("click", () => {
+    document.getElementById("chatGifPanel").hidden = true;
+  });
+  document.getElementById("chatGifSend")?.addEventListener("click", () => {
+    const url = document.getElementById("chatGifUrl")?.value || "";
+    sendMessage({ body: "", gifUrl: url });
+  });
+  document.getElementById("chatEmojiBtn")?.addEventListener("click", () => {
+    setHint("Tap + on a message to react.");
+  });
+
+  document.getElementById("chatFeed")?.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-del],[data-mute],[data-react-open],[data-react-emoji]");
+    if (!t) return;
+    if (t.dataset.del) {
+      deleteMessage(t.dataset.del);
+      return;
+    }
+    if (t.dataset.mute) {
+      muteUser(t.dataset.mute, t.dataset.tag);
+      return;
+    }
+    if (t.dataset.reactOpen) {
+      reactTargetId = Number(t.dataset.reactOpen);
+      const panel = document.getElementById("chatReactPanel");
+      document.getElementById("chatGifPanel").hidden = true;
+      if (panel) {
+        panel.hidden = false;
+        panel.dataset.for = String(reactTargetId);
+      }
+      return;
+    }
+    if (t.dataset.reactEmoji) {
+      toggleReaction(t.dataset.msg, t.dataset.reactEmoji);
+    }
+  });
+
+  document.getElementById("chatReactPanel")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-pick-emoji]");
+    if (!btn || !reactTargetId) return;
+    toggleReaction(reactTargetId, btn.dataset.pickEmoji);
+  });
+
+  document.getElementById("chatGifPack")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-pack-gif]");
+    if (!btn) return;
+    sendMessage({ body: "", gifUrl: btn.dataset.packGif });
+  });
+}
+
+async function main() {
+  await initGlobal();
+  const user = await getAuthUserFast();
+  if (!user) {
+    setError("Sign in to use chat.");
+    return;
+  }
+
+  // Staff check also comes from RPC; this helps first paint for admins.
+  isStaff = Boolean(isGpslAdminUser(user));
+
+  bindUi();
+  renderReactPanel();
+  updateCharCount();
+  await loadGifPack();
+  await refreshMessages({ full: true });
+
+  pollTimer = window.setInterval(() => {
+    if (document.hidden) return;
+    refreshMessages({ full: false });
+  }, POLL_MS);
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refreshMessages({ full: false });
+  });
+}
+
+main().catch((err) => {
+  console.error(err);
+  setError(err?.message || "Chat failed to start.");
+});
+
+// Keep GLOBAL_JS_VERSION referenced so bundlers / audits see the import used.
+void GLOBAL_JS_VERSION;

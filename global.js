@@ -129,6 +129,17 @@ function renderNavNatterLink(natterActive = false, unread = 0) {
   );
 }
 
+function renderNavChatLink(chatActive = false) {
+  return (
+    `<a href="chat.html" class="nav-shortcut nav-chat${
+      chatActive ? " active" : ""
+    }" title="League chat" aria-label="Chat">` +
+    `<span class="nav-chat-mark" aria-hidden="true">💬</span>` +
+    `<span class="nav-chat-label">Chat</span>` +
+    `</a>`
+  );
+}
+
 function renderNavFantasyLink(fantasyActive = false) {
   return (
     `<a href="fantasy.html" class="nav-shortcut nav-fantasy${
@@ -1598,7 +1609,7 @@ function ensureNavStyles() {
 #nav .nav-dropdown{position:absolute!important;top:100%!important;left:0!important;z-index:1200!important;}
 #nav .nav-group.open .nav-dropdown{display:flex!important;flex-direction:column!important;}
 @media (max-width:1400px){
-  #nav .nav-natter-label,#nav .nav-season-calendar-label,
+  #nav .nav-natter-label,#nav .nav-chat-label,#nav .nav-season-calendar-label,
   #nav .nav-dashboard-home-label,#nav .nav-gpsl-sport-label,
   #nav .nav-fantasy-label{display:none!important;}
 }
@@ -2041,6 +2052,15 @@ const NAV_INLINE_ICONS = {
       `<circle cx="9.6" cy="10.6" r="0.7" fill="#1e3a5f"/>` +
       `<circle cx="12" cy="10.6" r="0.7" fill="#1e3a5f"/>` +
       `<circle cx="14.4" cy="10.6" r="0.7" fill="#1e3a5f"/>`,
+  },
+  chat: {
+    title: "Chat",
+    svg:
+      `<path d="M3 3.8 H12.2 C13.4 3.8 14.4 4.8 14.4 6 V10.2 C14.4 11.4 13.4 12.4 12.2 12.4 H7.6 L4.6 15 V12.4 H3 C1.8 12.4 0.8 11.4 0.8 10.2 V6 C0.8 4.8 1.8 3.8 3 3.8 Z" fill="#2aa86f"/>` +
+      `<circle cx="5.2" cy="8" r="0.85" fill="#e8fff4"/>` +
+      `<circle cx="7.6" cy="8" r="0.85" fill="#e8fff4"/>` +
+      `<circle cx="10" cy="8" r="0.85" fill="#e8fff4"/>` +
+      `<path d="M8.4 7.6 H16 C16.9 7.6 17.6 8.3 17.6 9.2 V12.6 C17.6 13.5 16.9 14.2 16 14.2 H14.8 V16.2 L12.6 14.2 H9.6 C8.7 14.2 8 13.5 8 12.6 V9.2 C8 8.3 8.7 7.6 9.6 7.6 Z" fill="#3ecf8e"/>`,
   },
   feedback_survey: {
     title: "Feedback survey",
@@ -2977,6 +2997,7 @@ export async function renderFallbackNav() {
           ${renderNavSeasonCalendarLink(false)}
           ${renderNavHandbookLink(false)}
           ${renderNavNatterLink(false, 0)}
+          ${renderNavChatLink(false)}
           ${renderNavFantasyLink(false)}
           ${renderNavGpslSportButton()}
           ${renderNavDashboardHomeLink(ownerClub, "dashboard.html", false)}
@@ -3258,6 +3279,7 @@ export async function buildNav() {
   const dashActive = pathNorm === normalizeNavPath(homeHref);
   const inboxActive = pathNorm === "inbox.html";
   const natterActive = pathNorm === "natter.html";
+  const chatActive = pathNorm === "chat.html";
   const calendarActive =
     pathNorm === "owner_calendar.html" || pathNorm === "season_calendar.html";
   const fantasyActive = pathNorm === "fantasy.html";
@@ -3562,6 +3584,7 @@ export async function buildNav() {
   html += `<div class="gpsl-nav-actions gpsl-nav-actions-primary">`;
   if (isVisitorNav) {
     html += renderNavHandbookLink(handbookActive);
+    html += renderNavChatLink(chatActive);
     html +=
       `<span class="nav-shortcut" title="You are browsing as a Discord visitor — read only" ` +
       `style="color:#9cf;font-weight:bold;white-space:nowrap;">👁 Visitor</span>`;
@@ -3570,11 +3593,13 @@ export async function buildNav() {
     if (!handpickIntakeClub) {
       html += renderNavSeasonCalendarLink(calendarActive);
       html += renderNavNatterLink(natterActive, natterUnread);
+      html += renderNavChatLink(chatActive);
       html += renderNavFantasyLink(fantasyActive);
       html += renderNavGpslSportButton();
     }
   } else {
     html += renderNavHandbookLink(handbookActive);
+    html += renderNavChatLink(chatActive);
     const bal = Number(registrySelf?.pending_starting_balance);
     if (Number.isFinite(bal) && bal > 0) {
       html +=

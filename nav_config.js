@@ -495,6 +495,13 @@ export const NAV_SECTIONS = [
         navIcon: "natter",
       },
       {
+        href: "chat.html",
+        label: "Chat",
+        page: "chat",
+        indent: true,
+        navIcon: "chat",
+      },
+      {
         href: "feedback_survey.html",
         label: "Feedback survey",
         page: "feedback_survey",

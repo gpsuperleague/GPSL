@@ -1,0 +1,67 @@
+<script>window.CURRENT_PAGE = "chat";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Chat — GPSL</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="chat.css?v=20261207-chat1">
+</head>
+<body class="chat-page">
+  <div id="nav"></div>
+  <div class="chat-shell">
+    <header class="chat-top">
+      <div class="chat-brand-block">
+        <div class="chat-mark" aria-hidden="true">💬</div>
+        <div>
+          <h1 class="chat-title">Chat</h1>
+          <p class="chat-tagline">One room for the league — owners, members &amp; visitors</p>
+        </div>
+      </div>
+      <div id="chatContext" class="chat-context">Loading…</div>
+    </header>
+
+    <div id="chatError" class="chat-error" hidden></div>
+
+    <main id="chatFeed" class="chat-feed" aria-live="polite">
+      <p class="chat-empty">Loading chat…</p>
+    </main>
+
+    <section id="chatCompose" class="chat-compose" hidden>
+      <div id="chatGifPanel" class="chat-gif-panel" hidden>
+        <div class="chat-gif-head">
+          <span>GIFs</span>
+          <button type="button" id="chatGifClose" class="chat-icon-btn" aria-label="Close GIFs">×</button>
+        </div>
+        <input type="url" id="chatGifUrl" class="chat-gif-url" placeholder="Paste a Tenor or Giphy HTTPS link" autocomplete="off">
+        <div id="chatGifPack" class="chat-gif-pack"></div>
+        <button type="button" id="chatGifSend" class="chat-send-btn chat-gif-send">Send GIF</button>
+      </div>
+
+      <div id="chatReactPanel" class="chat-react-panel" hidden></div>
+
+      <div id="chatComposeHint" class="chat-hint" role="status"></div>
+      <div class="chat-compose-row">
+        <button type="button" id="chatGifBtn" class="chat-tool-btn" title="GIF" aria-label="Add GIF">GIF</button>
+        <button type="button" id="chatEmojiBtn" class="chat-tool-btn" title="React picker help" aria-label="Emoji info">😊</button>
+        <textarea
+          id="chatBody"
+          class="chat-textarea"
+          maxlength="500"
+          rows="1"
+          placeholder="Message the league…"
+          enterkeyhint="send"
+        ></textarea>
+        <button type="button" id="chatSendBtn" class="chat-send-btn">Send</button>
+      </div>
+      <div class="chat-compose-meta">
+        <span id="chatWho" class="chat-who"></span>
+        <span id="chatCharCount" class="chat-chars">0 / 500</span>
+      </div>
+    </section>
+  </div>
+  <script type="module" src="chat.js?v=20261207-chat1"></script>
+</body>
+</html>

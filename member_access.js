@@ -26,6 +26,7 @@ export const MEMBER_ALLOWED_PAGES = new Set([
   "scouting",
   "learning_gpsl",
   "video_tutorials",
+  "chat",
   // Holiday Champions League only — apply / pick authentic clubs.
   "champions_league",
 ]);
@@ -43,6 +44,7 @@ export const VISITOR_ALLOWED_PAGES = new Set([
   "owner_rankings",
   "learning_gpsl",
   "video_tutorials",
+  "chat",
   "welcome_gpsl",
   "join_gpsl",
 ]);
@@ -51,6 +53,7 @@ export const VISITOR_NAV_ITEMS = [
   { href: "welcome_gpsl.html", label: "Welcome / apply", page: "welcome_gpsl" },
   { href: "progress.html", label: "Tables", page: "progress" },
   { href: "cups.html", label: "Cups", page: "cups" },
+  { href: "chat.html", label: "Chat", page: "chat" },
   { href: "draftauction.html", label: "Player draft auction", page: "draftauction" },
   { href: "manager_draftauction.html", label: "Manager auction", page: "manager_draftauction" },
   { href: "club_auction.html", label: "Club draft auction", page: "club_auction" },

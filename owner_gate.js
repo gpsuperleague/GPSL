@@ -85,6 +85,7 @@ export async function enforceOwnerClubGate() {
           "learning_gpsl",
           "getting_started",
           "video_tutorials",
+          "chat",
           "champions_league",
         ]);
         if (qualifying.video_approved === true) {
