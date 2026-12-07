@@ -5,7 +5,8 @@ import {
   renderMatchdayRecordingBlock,
   bindMatchdayRecordingTicks,
   matchdayRecordingWindowOpen,
-} from "./matchday_checklist.js?v=20261207-xp-checklist";
+  matchdayRecordingProgress,
+} from "./matchday_checklist.js?v=20261207-xp-checklist-step";
 import { ownerPreviewClub, withPreviewClub, loadOwnerPreviewBundle } from "./admin_owner_preview.js?v=20261113-admin-view";
 import { fullClubName } from "./clubs_lookup.js";
 import {
@@ -20,17 +21,38 @@ const STEP_ICON_SRC = {
   schedule: "images/matchday_experience/step-kickoff.svg",
   squad: "images/matchday_experience/step-squad.svg",
   checkin: "images/matchday_experience/step-checkin.svg",
+  checklist: "images/matchday_experience/step-checkin.svg",
   result: "images/matchday_experience/step-result.svg",
   stats: "images/matchday_experience/step-stats.svg",
   confirm: "images/matchday_experience/step-confirm.svg",
   video: "images/matchday_experience/step-video.svg",
 };
 
+const XP_FIXTURE_KEY = "gpsl_matchday_experience_fixture";
+
 let lastData = null;
 let weatherById = new Map();
 let challengeById = new Map();
 let refreshTimer = null;
 let tickTimer = null;
+
+function rememberXpFixture(fid) {
+  const id = Number(fid);
+  if (!Number.isFinite(id) || id <= 0) return;
+  try {
+    sessionStorage.setItem(XP_FIXTURE_KEY, String(id));
+  } catch {
+    /* ignore */
+  }
+}
+
+function recalledXpFixture() {
+  try {
+    return sessionStorage.getItem(XP_FIXTURE_KEY) || "";
+  } catch {
+    return "";
+  }
+}
 
 function escapeHtml(text) {
   return String(text ?? "")
@@ -88,11 +110,67 @@ function shortStepName(key) {
     schedule: "Kick-off",
     squad: "Squad",
     checkin: "Check-in",
+    checklist: "Checklist",
     result: "Result",
     stats: "Stats",
     confirm: "Confirmed",
     video: "Video",
   }[key] || key;
+}
+
+function checklistStepFor(fx) {
+  const checkin = (fx.steps || []).find((s) => s.key === "checkin");
+  const checkinDone = checkin?.state === "done";
+  const open = matchdayRecordingWindowOpen(fx);
+  const prog = matchdayRecordingProgress(fx);
+  let state = "upcoming";
+  let detail = "Tick recording, room, squad and tactics after both clubs check in.";
+  if (prog.complete) {
+    state = "done";
+    detail = `All ${prog.total} pre-match ticks done.`;
+  } else if (open) {
+    state = "todo";
+    detail = `${prog.done} / ${prog.total} ticked — finish this before the result.`;
+  } else if (checkinDone) {
+    state = "na";
+    detail = "Checklist window closed for this kick-off.";
+  }
+  return {
+    key: "checklist",
+    label: "Matchday checklist",
+    detail,
+    state,
+    progress: prog,
+  };
+}
+
+/** Insert checklist between check-in and result for pills + step cards. */
+function stepsWithChecklist(fx) {
+  const raw = Array.isArray(fx.steps) ? fx.steps : [];
+  const checklist = checklistStepFor(fx);
+  const out = [];
+  let inserted = false;
+  for (const step of raw) {
+    out.push(step);
+    if (step.key === "checkin") {
+      out.push(checklist);
+      inserted = true;
+    }
+  }
+  if (!inserted) out.splice(Math.min(3, out.length), 0, checklist);
+  return out;
+}
+
+function resolveActiveKey(fx, steps) {
+  const checklist = steps.find((s) => s.key === "checklist");
+  if (checklist && checklist.state === "todo") return "checklist";
+  const next = fx.next_action?.key;
+  if (next === "result" && checklist && checklist.state === "todo") return "checklist";
+  if (next && steps.some((s) => s.key === next)) return next;
+  return (
+    steps.find((s) => ["todo", "overdue", "warn"].includes(String(s.state || "")))?.key ||
+    steps[0]?.key
+  );
 }
 
 function stepTitle(step) {
@@ -180,16 +258,29 @@ function discordUrlFromLine(line) {
   return m[1];
 }
 
+function experienceHrefFor(fid) {
+  return withPreviewClub(`matchday_experience.html?fixture=${encodeURIComponent(fid)}`);
+}
+
 function scheduleHrefFor(fid) {
-  return withPreviewClub(`fixture_schedule.html?fixture=${encodeURIComponent(fid)}`);
+  const ret = encodeURIComponent(experienceHrefFor(fid));
+  return withPreviewClub(
+    `fixture_schedule.html?fixture=${encodeURIComponent(fid)}&return=${ret}`
+  );
 }
 
 function matchdayHrefFor(fid) {
-  return withPreviewClub(`matchday.html?fixture=${encodeURIComponent(fid)}`);
+  const ret = encodeURIComponent(experienceHrefFor(fid));
+  return withPreviewClub(
+    `matchday.html?fixture=${encodeURIComponent(fid)}&return=${ret}`
+  );
 }
 
 function squadHrefFor(fid) {
-  return withPreviewClub(`matchday.html?fixture=${encodeURIComponent(fid)}&fix_checkin_squad=1`);
+  const ret = encodeURIComponent(experienceHrefFor(fid));
+  return withPreviewClub(
+    `matchday.html?fixture=${encodeURIComponent(fid)}&fix_checkin_squad=1&return=${ret}`
+  );
 }
 
 function challengesHtml(fid) {
@@ -218,7 +309,7 @@ function renderStep(step, fixtureId, activeKey, fx) {
   const state = step.state || "upcoming";
   const isDone = state === "done";
   const isOpen = step.key === activeKey && !isDone && state !== "na";
-  const tick = STEP_ICON[state] || "○";
+  const tick = isDone ? "✓" : STEP_ICON[state] || "○";
   const title = step.label || shortStepName(step.key);
   const detail = step.detail ? escapeHtml(step.detail) : "";
   const due = stepDue(step);
@@ -227,7 +318,14 @@ function renderStep(step, fixtureId, activeKey, fx) {
   const kit = kitSrc(home);
 
   let actions = "";
-  if (isOpen) {
+  let bodyExtra = "";
+  if (step.key === "checklist") {
+    if (isDone) {
+      bodyExtra = `<div class="xp-checklist-done">Checklist complete</div>`;
+    } else if (isOpen || state === "todo") {
+      bodyExtra = renderMatchdayRecordingBlock(fx, { omitResultLink: true });
+    }
+  } else if (isOpen) {
     if (step.key === "checkin" && state === "todo") {
       actions = `
         <div class="step-actions">
@@ -250,9 +348,15 @@ function renderStep(step, fixtureId, activeKey, fx) {
           <button type="button" class="as-btn ghost" data-xp-refresh="1">Refresh</button>
         </div>`;
     } else if (step.href) {
+      const raw = String(step.href || "");
+      const href = /fixture_schedule\.html/i.test(raw)
+        ? scheduleHrefFor(fixtureId)
+        : /matchday\.html/i.test(raw)
+          ? matchdayHrefFor(fixtureId)
+          : raw;
       actions = `
         <div class="step-actions">
-          <a class="primary as-btn" href="${escapeHtml(step.href)}">${escapeHtml(step.action || "Open")}</a>
+          <a class="primary as-btn" href="${escapeHtml(href)}">${escapeHtml(step.action || "Open")}</a>
           <div class="row">
             <button type="button" class="as-btn ghost" data-xp-refresh="1">Refresh</button>
             <a class="as-btn ghost" href="${matchdayHrefFor(fixtureId)}">Match Day</a>
@@ -264,6 +368,7 @@ function renderStep(step, fixtureId, activeKey, fx) {
           <a class="primary as-btn" href="${matchdayHrefFor(fixtureId)}">${
             step.key === "confirm" ? "Confirm / reject" : step.key === "stats" ? "Enter stats" : "Enter result"
           }</a>
+          <p class="xp-return-hint">Opens Match Day — use <b>Back to Experience</b> there to return here.</p>
           <button type="button" class="as-btn ghost" data-xp-refresh="1">Refresh</button>
         </div>`;
     } else if (step.key === "video") {
@@ -288,8 +393,11 @@ function renderStep(step, fixtureId, activeKey, fx) {
         ? `style="background-image:linear-gradient(135deg, rgba(40,90,40,.55), rgba(20,30,50,.7)), url('${monthArt(fx.gpsl_month)}')"`
         : "";
 
+  const doneCls = isDone ? " is-done" : "";
+  const openCls = isOpen || (step.key === "checklist" && state === "todo") ? " is-open" : "";
+
   return `
-    <li class="step${isOpen ? " is-open" : isDone ? " is-done" : ""}" data-xp-step="${escapeHtml(step.key)}" ${artStyle}>
+    <li class="step${openCls}${doneCls}${step.key === "checklist" && isDone ? " is-checklist-done" : ""}" data-xp-step="${escapeHtml(step.key)}" ${artStyle}>
       <div class="step-art" ${
         step.key === "schedule"
           ? `style="background-image:linear-gradient(135deg, rgba(40,90,40,.55), rgba(20,30,50,.7)), url('${monthArt(fx.gpsl_month)}')"`
@@ -299,13 +407,14 @@ function renderStep(step, fixtureId, activeKey, fx) {
       <img class="step-glyph" src="${glyphSrc}" alt="" width="58" height="58">
       <div class="step-inner">
         <div class="step-head">
-          <div class="tick" aria-hidden="true">${escapeHtml(tick)}</div>
+          <div class="tick${isDone ? " tick-done" : ""}" aria-hidden="true">${escapeHtml(tick)}</div>
           <div>
             <h2>${escapeHtml(title)}</h2>
             ${detail ? `<p>${detail}</p>` : ""}
             ${due ? `<p>${escapeHtml(due)}</p>` : ""}
           </div>
         </div>
+        ${bodyExtra}
         ${actions}
       </div>
     </li>
@@ -394,8 +503,9 @@ async function onSaveVideoUrl(fixtureId, btn) {
 function pickFixture(fixtures, preferFixtureId) {
   const list = Array.isArray(fixtures) ? fixtures : [];
   if (!list.length) return null;
-  if (preferFixtureId) {
-    const hit = list.find((f) => String(f.fixture_id) === String(preferFixtureId));
+  const preferred = preferFixtureId || recalledXpFixture();
+  if (preferred) {
+    const hit = list.find((f) => String(f.fixture_id) === String(preferred));
     if (hit) return hit;
   }
   const yourMove = list.filter((f) => !f.all_done && Number(f.needs_you || 0) > 0);
@@ -431,7 +541,8 @@ function render() {
     return;
   }
 
-  const preferFixtureId = new URLSearchParams(window.location.search).get("fixture");
+  const preferFixtureId =
+    new URLSearchParams(window.location.search).get("fixture") || recalledXpFixture();
   let fx = pickFixture(fixtures, preferFixtureId);
   if (!fx) {
     mount.innerHTML = `<div class="xp-hero"><div class="xp-hero-body"><h1>No live fixture</h1></div></div>`;
@@ -440,11 +551,20 @@ function render() {
   fx = enrichFixture(fx);
 
   const fid = Number(fx.fixture_id);
-  const steps = Array.isArray(fx.steps) ? fx.steps : [];
-  const activeKey =
-    fx.next_action?.key ||
-    steps.find((s) => ["todo", "overdue", "warn"].includes(String(s.state || "")))?.key ||
-    steps[0]?.key;
+  rememberXpFixture(fid);
+  // Keep ?fixture= in the URL so Back / reopen always lands on this match
+  try {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("fixture") !== String(fid)) {
+      url.searchParams.set("fixture", String(fid));
+      window.history.replaceState({}, "", url.toString());
+    }
+  } catch {
+    /* ignore */
+  }
+
+  const steps = stepsWithChecklist(fx);
+  const activeKey = resolveActiveKey(fx, steps);
   const home = fx.home_club_short_name;
   const away = fx.away_club_short_name;
   const homeName = fullClubName(home) || home || "?";
@@ -481,17 +601,6 @@ function render() {
 
     <div class="pills">${renderPills(steps, activeKey)}</div>
     <ol class="steps">${steps.map((s) => renderStep(s, fid, activeKey, fx)).join("")}</ol>
-    ${
-      matchdayRecordingWindowOpen(fx)
-        ? `<section class="xp-checklist" aria-label="Matchday checklist">
-            <div class="xp-checklist-head">
-              <h2>Matchday checklist</h2>
-              <p>Same ticks as Dashboard — record, room settings, squad, tactics, then play.</p>
-            </div>
-            ${renderMatchdayRecordingBlock(fx)}
-          </section>`
-        : ""
-    }
     ${renderVideoPanel(fx)}
   `;
 

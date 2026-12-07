@@ -3354,9 +3354,35 @@ function maybeShowCheckinFixNotice() {
   }
 }
 
+function mountExperienceReturnBar() {
+  const params = new URLSearchParams(window.location.search);
+  const raw = String(params.get("return") || "").trim();
+  if (!raw) return;
+  let href = "";
+  try {
+    const u = new URL(raw, window.location.origin);
+    if (u.origin !== window.location.origin) return;
+    if (!/matchday_experience\.html$/i.test(u.pathname)) return;
+    href = u.pathname + u.search + u.hash;
+  } catch {
+    return;
+  }
+  if (document.getElementById("xpReturnBar")) return;
+  const host = document.querySelector(".page-container");
+  if (!host) return;
+  const bar = document.createElement("div");
+  bar.id = "xpReturnBar";
+  bar.className = "xp-return-bar";
+  bar.innerHTML =
+    `<span>You came from Matchday Experience.</span>` +
+    `<a href="${href}">← Back to Experience</a>`;
+  host.insertBefore(bar, host.firstChild);
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
   initGpslInfoTips();
   await initGlobal();
+  mountExperienceReturnBar();
 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {

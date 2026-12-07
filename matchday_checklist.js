@@ -455,12 +455,13 @@ function recordingWindowOpen(fx) {
   return Date.now() <= ko + REC_AFTER_MS;
 }
 
-function renderRecordingBlock(fx) {
+function renderRecordingBlock(fx, opts = {}) {
   if (!recordingWindowOpen(fx)) return "";
   const fid = Number(fx.fixture_id);
-  const resultLink = enterResultIsOnlyBecauseCheckedIn(fx)
-    ? `<div class="mc-actions"><a class="mc-btn" href="${withPreviewClub(`matchday.html?fixture=${fid}`)}">Enter result when the match is played</a></div>`
-    : "";
+  const resultLink =
+    !opts.omitResultLink && enterResultIsOnlyBecauseCheckedIn(fx)
+      ? `<div class="mc-actions"><a class="mc-btn" href="${withPreviewClub(`matchday.html?fixture=${fid}`)}">Enter result when the match is played</a></div>`
+      : "";
   const ticked = expandRecTicks(recTicks.get(fid));
   const done = REC_ITEMS.filter(([k]) => ticked.has(k)).length;
   const groupsHtml = REC_GROUPS.map((g) => {
@@ -572,8 +573,23 @@ export async function loadMatchdayRecordingTicks(fixtures) {
 }
 
 /** Same 🎥 Pre-match checklist block as the dashboard Matchday checklist. */
-export function renderMatchdayRecordingBlock(fx) {
-  return renderRecordingBlock(fx);
+export function renderMatchdayRecordingBlock(fx, opts = {}) {
+  return renderRecordingBlock(fx, opts);
+}
+
+/** Tick progress for Experience / hosts. */
+export function matchdayRecordingProgress(fx) {
+  const total = REC_ITEMS.length;
+  const fid = Number(fx?.fixture_id);
+  const ticked = expandRecTicks(recTicks.get(fid));
+  const done = REC_ITEMS.filter(([k]) => ticked.has(k)).length;
+  const open = recordingWindowOpen(fx);
+  return {
+    done,
+    total,
+    open,
+    complete: open && total > 0 && done >= total,
+  };
 }
 
 /** Wire pre-match tick checkboxes. Pass onChanged to re-render the host page. */

@@ -191,24 +191,47 @@ button, .as-btn {
   background: linear-gradient(180deg, #1a1218, #121212); font-size: 13px; line-height: 1.5; color: #ccc;
 }
 
-/* Same Matchday checklist / pre-match ticks as Dashboard */
-.xp-checklist {
-  margin: 14px 0 0;
-  padding: 12px 12px 10px;
-  border-radius: 12px;
-  border: 1px solid #5a3a20;
-  background: linear-gradient(180deg, #1a1210, #121010);
+.tick-done {
+  background: #1f5a2a !important;
+  color: #b6f5c2 !important;
+  border-color: #3a8a4a !important;
 }
-.xp-checklist-head h2 {
-  margin: 0 0 4px;
-  font-size: 15px;
-  color: #ff9900;
+.step.is-checklist-done .step-inner h2 {
+  color: #9d9;
 }
-.xp-checklist-head p {
-  margin: 0 0 10px;
+.xp-checklist-done {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #2e6b3a;
+  background: #142418;
+  color: #b6f5c2;
+  font-size: 13px;
+  font-weight: 600;
+}
+.xp-return-hint {
+  margin: 8px 0 0;
   font-size: 12px;
   color: #aaa;
   line-height: 1.4;
+}
+.xp-return-bar {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #665020;
+  background: #2a2208;
+  color: #e8c86a;
+  font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.xp-return-bar a {
+  color: #ffcc66;
+  font-weight: 600;
 }
 .mc-rec {
   margin-top: 0;
