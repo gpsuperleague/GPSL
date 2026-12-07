@@ -27,7 +27,7 @@
 @media (min-width: 1100px) {
   .gpdb-top-with-chat {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+    grid-template-columns: minmax(0, 1fr) minmax(380px, 460px);
     gap: 14px;
     align-items: stretch;
     padding-right: 4px;
