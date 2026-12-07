@@ -33,7 +33,7 @@ export { supabase, getAuthUser, waitForAuthSession } from "./supabase_client.js"
 applyStoredSiteTheme();
 
 /** Bump when nav/admin chrome changes (cache bust for dynamic imports). */
-import { APP_VERSION } from "./app_version.js?v=20261207-chat-mentions";
+import { APP_VERSION } from "./app_version.js?v=20261207-nav-status-row";
 
 export const GLOBAL_JS_VERSION = APP_VERSION;
 
@@ -1654,6 +1654,11 @@ function ensureNavStyles() {
 }
 #nav .nav-group{position:relative;flex:0 0 auto!important;width:auto!important;max-width:none!important;}
 #nav .nav-group-summary{width:auto!important;white-space:nowrap;}
+#nav .gpsl-nav-row-status{
+  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+  align-items:stretch!important;width:100%!important;
+}
+#nav .gpsl-nav-status-left{flex:1 1 auto!important;min-width:0!important;}
 #nav .gpsl-nav-actions-primary{
   display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
   flex:0 0 auto!important;width:auto!important;margin-left:auto!important;
@@ -1667,9 +1672,10 @@ function ensureNavStyles() {
   #nav .nav-fantasy-label{display:none!important;}
 }
 @media (max-width:1280px){
-  #nav .gpsl-nav-row-menus{flex-wrap:wrap!important;overflow:visible!important;}
-  #nav .gpsl-nav-groups{flex:1 1 100%!important;width:100%!important;max-width:100%!important;overflow-x:auto!important;overflow-y:visible!important;}
+  #nav .gpsl-nav-groups{overflow-x:auto!important;overflow-y:visible!important;}
   #nav .gpsl-nav-groups:has(.nav-group.open){overflow:visible!important;}
+  #nav .gpsl-nav-row-status{flex-wrap:wrap!important;}
+  #nav .gpsl-nav-status-left{flex:1 1 100%!important;width:100%!important;}
   #nav .gpsl-nav-actions-primary{
     flex:1 1 100%!important;width:100%!important;max-width:100%!important;margin-left:0!important;
     justify-content:center!important;border-left:none!important;border-top:1px solid #333!important;
@@ -3046,6 +3052,9 @@ export async function renderFallbackNav() {
           <a href="fixtures.html" class="nav-link">Fixtures</a>
           <a href="squad.html" class="nav-link">Squad</a>
         </div>
+      </div>
+      <div class="gpsl-nav-row gpsl-nav-row-status">
+        <div id="gpslNavStatusLeft" class="gpsl-nav-status-left"></div>
         <div class="gpsl-nav-actions gpsl-nav-actions-primary">
           ${renderNavSeasonCalendarLink(false)}
           ${renderNavHandbookLink(false)}
@@ -3642,8 +3651,11 @@ export async function buildNav() {
     html += `</div></div>`;
   }
 
-  html += `</div>`;
+  html += `</div>`; // .gpsl-nav-groups
+  html += `</div>`; // .gpsl-nav-row-menus
 
+  html += `<div class="gpsl-nav-row gpsl-nav-row-status">`;
+  html += `<div id="gpslNavStatusLeft" class="gpsl-nav-status-left"></div>`;
   html += `<div class="gpsl-nav-actions gpsl-nav-actions-primary">`;
   if (isVisitorNav) {
     html += renderNavHandbookLink(handbookActive);
@@ -3721,7 +3733,7 @@ export async function buildNav() {
   }
   html += renderNavThemeToggle();
   html += `<button type="button" id="logoutBtn" class="nav-logout">Logout</button>`;
-  html += `</div></div></div>`;
+  html += `</div></div></div>`; // actions, status row, nav-bar
 
   nav.innerHTML = html;
   // Admin mega-menu is static — hide Handpick approvals unless a process is active

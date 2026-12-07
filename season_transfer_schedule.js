@@ -348,7 +348,14 @@ export function ensureSeasonScheduleStripMount() {
     el.className = "season-schedule-strip";
     el.setAttribute("aria-live", "polite");
     el.hidden = true;
-    nav.appendChild(el);
+  }
+
+  const host =
+    document.getElementById("gpslNavStatusLeft") ||
+    nav.querySelector(".gpsl-nav-status-left");
+  const target = host || nav;
+  if (el.parentElement !== target) {
+    target.appendChild(el);
   }
   return el;
 }

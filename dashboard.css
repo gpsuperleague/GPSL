@@ -2019,15 +2019,16 @@ button.nav-admin-trigger {
   min-width: 0;
 }
 
-/* Season schedule strip — season/month + draft/window counters below nav bar */
+/* Season schedule strip — left side of status row (with shortcuts on the right) */
 .season-schedule-strip {
-  border-top: 1px solid #333;
-  background: #141414;
-  padding: 5px 14px 6px;
+  border-top: none;
+  background: transparent;
+  padding: 5px 12px 6px 14px;
   font-size: 11px;
   line-height: 1.3;
   color: #888;
   width: 100%;
+  box-sizing: border-box;
 }
 
 .season-schedule-strip[hidden] {
@@ -2449,9 +2450,26 @@ a.ssc-chip:hover {
   min-width: 0;
 }
 
-/* legacy — status row removed from nav */
+/* Status row: season strip left, Chat/Dashboard/Logout cluster right */
 .gpsl-nav-row-status {
-  display: none;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  border-top: 1px solid #333;
+  background: #141414;
+}
+
+.gpsl-nav-status-left {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.gpsl-nav-row-status .gpsl-nav-actions-primary {
+  border-left: 1px solid #333;
+  margin-left: 0;
+  background: #1a1a1a;
 }
 
 .nav-shortcut.nav-admin {
@@ -2590,6 +2608,15 @@ a.ssc-chip:hover {
   .nav-group-summary {
     width: auto !important;
     white-space: nowrap;
+  }
+
+  .gpsl-nav-row-status {
+    flex-wrap: wrap !important;
+  }
+
+  .gpsl-nav-status-left {
+    flex: 1 1 100% !important;
+    width: 100% !important;
   }
 
   .gpsl-nav-actions,
