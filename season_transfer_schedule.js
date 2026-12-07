@@ -194,8 +194,8 @@ function draftChipHtml(kind, label, shortLabel, data) {
       live ? " ssc-chip--live" : ""
     }" title="${escapeHtml(title)}">` +
     `<span class="ssc-chip-label">` +
-    `<span class="ssc-chip-label-long">${escapeHtml(label)}</span>` +
-    `<span class="ssc-chip-label-short">${escapeHtml(shortLabel)}</span>` +
+    `<span class="ssc-chip-label-long">${escapeHtml(label)}:</span>` +
+    `<span class="ssc-chip-label-short">${escapeHtml(shortLabel)}:</span>` +
     `</span>` +
     `<span class="ssc-chip-value">${escapeHtml(countText)}</span>` +
     `</a>`
@@ -214,8 +214,8 @@ function transferWindowChipHtml(data) {
       open ? " ssc-chip--live" : ""
     }" title="${escapeHtml(title)}">` +
     `<span class="ssc-chip-label">` +
-    `<span class="ssc-chip-label-long">Transfer window</span>` +
-    `<span class="ssc-chip-label-short">Window</span>` +
+    `<span class="ssc-chip-label-long">Transfer window:</span>` +
+    `<span class="ssc-chip-label-short">Window:</span>` +
     `</span>` +
     `<span class="ssc-chip-value">${escapeHtml(statusText)}</span>` +
     `</a>`
@@ -239,13 +239,15 @@ function gpslHeadlineHtml(schedule) {
 
   const seasonBit = seasonLabel
     ? `<span class="ssc-gpsl-season">${escapeHtml(seasonLabel)}</span>` +
-      `<span class="ssc-gpsl-colon">:</span> `
-    : `<span class="ssc-gpsl-colon">:</span> `;
+      `<span class="ssc-gpsl-colon">:</span>`
+    : `<span class="ssc-gpsl-colon">:</span>`;
 
   return (
     `<span class="${classes}" title="${escapeHtml(title)}">` +
+    `<span class="ssc-gpsl-topline">` +
     `<span class="ssc-gpsl-brand">GPSL</span> ` +
     seasonBit +
+    `</span>` +
     `<span class="ssc-gpsl-month">${escapeHtml(month)}</span>` +
     `</span>` +
     `<span class="ssc-sep" aria-hidden="true"></span>`
@@ -297,7 +299,7 @@ export async function refreshSeasonScheduleStrip({ force = false } = {}) {
   return __stripInFlight;
 }
 
-const STRIP_CACHE_KEY = "gpsl_season_strip_v1";
+const STRIP_CACHE_KEY = "gpsl_season_strip_v2";
 
 function paintStripFromCache(el) {
   try {
