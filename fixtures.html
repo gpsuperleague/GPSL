@@ -105,7 +105,21 @@
     tr.my-fixture.fixture-season-absent td {
       background: rgba(140, 100, 190, 0.18) !important;
     }
-    .score { font-weight:bold; color:#fff; text-align:center; min-width:48px; }
+    .score { font-weight: bold; color: #fff; text-align: center; min-width: 48px; }
+    .score .fixture-challenge-host {
+      display: block;
+      margin: 4px 0 0;
+      line-height: 1.2;
+      font-weight: 600;
+    }
+    .fixture-challenge-hint {
+      display: inline-block;
+      cursor: help;
+      color: #e6c36a;
+      font-size: 11px;
+      white-space: nowrap;
+      border-bottom: 1px dotted rgba(230, 195, 106, 0.45);
+    }
     .weather { color:#888; font-size:12px; }
     .fixture-stadium {
       color:#ccc; font-size:12px; line-height:1.2; white-space:normal; max-width:16rem;
@@ -235,6 +249,6 @@
     <div id="fixturesRoot"></div>
   </div>
 
-  <script type="module" src="fixtures.js?v=20261205-play-filter"></script>
+  <script type="module" src="fixtures.js?v=20261207-challenge-host"></script>
 </body>
 </html>

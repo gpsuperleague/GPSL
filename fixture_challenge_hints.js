@@ -1,21 +1,22 @@
 /**
  * Hover on a fixture when this game can still complete a challenge,
  * or a cup tie is a possible shock.
+ *
+ * Hosts must be `.fixture-challenge-host[data-fixture-id]` only —
+ * never every [data-fixture-id] (report buttons share that attr).
  */
 
 import { supabase } from "./supabase_client.js";
 
 export async function attachFixtureChallengeHints(root) {
   if (!root) return;
-  const playedIds = new Set(
-    [...root.querySelectorAll("[data-fixture-played]")].map((el) => String(el.dataset.fixtureId))
-  );
-  const hosts = [...root.querySelectorAll("[data-fixture-id]")];
+  const hosts = [...root.querySelectorAll(".fixture-challenge-host[data-fixture-id]")];
   for (const host of hosts) {
-    if (!playedIds.has(String(host.dataset.fixtureId))) continue;
-    host.querySelector(":scope > .fixture-challenge-hint")?.remove();
+    if (host.hasAttribute("data-fixture-played")) {
+      host.querySelector(":scope > .fixture-challenge-hint")?.remove();
+    }
   }
-  const liveHosts = hosts.filter((el) => !playedIds.has(String(el.dataset.fixtureId)));
+  const liveHosts = hosts.filter((el) => !el.hasAttribute("data-fixture-played"));
   const ids = [...new Set(liveHosts.map((el) => Number(el.dataset.fixtureId)).filter((id) => id > 0))];
   if (!ids.length) return;
 
@@ -42,8 +43,6 @@ export async function attachFixtureChallengeHints(root) {
       badge.className = "fixture-challenge-hint gpsl-has-tip";
       badge.textContent = "Challenges";
       badge.tabIndex = 0;
-      badge.style.cssText =
-        "cursor:help;color:#e6c36a;font-size:11px;margin-left:6px;white-space:nowrap;";
       host.appendChild(badge);
     }
     badge.title = tip;

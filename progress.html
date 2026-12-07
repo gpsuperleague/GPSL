@@ -368,10 +368,20 @@
     .form-d { color: #aaa; }
     .form-l { color: #f66; }
     .form-v { color: #666; }
+    table.form-standings-table col.col-form-slot { width: 34px; }
+    table.form-standings-table th.form-slot,
+    table.form-standings-table td.form-slot {
+      text-align: center;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 6px 4px;
+      min-width: 28px;
+    }
+    table.form-standings-table td.form-slot .form-empty { color: #555; font-weight: 600; }
     .footer-note { color: #888; font-size: 12px; margin-top: 8px; }
     .empty-msg { color: #888; padding: 20px; }
   </style>
-  <link rel="stylesheet" href="progress_mobile.css?v=20261203-portrait3">
+  <link rel="stylesheet" href="progress_mobile.css?v=20261207-form-table">
 </head>
 <body class="theme-superleague page-progress">
   <div id="nav"></div>
@@ -401,15 +411,18 @@
       </label>
     </div>
     <div class="division-filter" id="venueFilter">
-      <span class="filter-label">Home / Away view</span>
+      <span class="filter-label">Table view</span>
       <label>
-        <input type="radio" name="venueView" value="" checked> Off
+        <input type="radio" name="venueView" value="" checked> League table
       </label>
       <label>
         <input type="radio" name="venueView" value="home"> Home records
       </label>
       <label>
         <input type="radio" name="venueView" value="away"> Away records
+      </label>
+      <label>
+        <input type="radio" name="venueView" value="form"> Form (last 10)
       </label>
     </div>
     <div id="overallSection">
@@ -419,7 +432,7 @@
     </div>
     <section id="homeAwaySection" class="home-away-section" hidden>
       <h2 id="homeAwayTitle">Home records</h2>
-      <p class="home-away-note">
+      <p class="home-away-note" id="homeAwayNote">
         Ranked by home or away points only (best → worst). Form shows last 10
         <b>home</b> or <b>away</b> results (same fixtures as the main table —
         early results wait for their GPSL month). Status column still reflects the overall league table.
@@ -433,6 +446,6 @@
       · <a href="league_stats.html" style="color:var(--gpsl-accent, #ff9900);">League stats</a>
     </p>
   </div>
-  <script type="module" src="progress.js?v=20261203-portrait"></script>
+  <script type="module" src="progress.js?v=20261207-form-table"></script>
 </body>
 </html>

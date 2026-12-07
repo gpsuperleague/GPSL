@@ -27,7 +27,7 @@ import {
   fixtureStadiumLabelStackedHtml,
 } from "./competition_conditions.js?v=20261204-ingame2";
 import { matchdaySeasonDecorHtml } from "./matchday_season_decor.js?v=20261030-intl";
-import { attachFixtureChallengeHints } from "./fixture_challenge_hints.js?v=20261201-challenge-played";
+import { attachFixtureChallengeHints } from "./fixture_challenge_hints.js?v=20261207-challenge-host";
 import {
   loadCalendarStatus,
   loadSeasonCalendarMonths,
@@ -537,7 +537,7 @@ function fixtureCardHtml(f) {
         ${tvFixtureBadgeHtml(f.id)}
         ${simBadge}
         <span class="fixture-match">${matchLineHtml(f)}</span>
-        <span class="fixture-score"><span data-fixture-id="${f.id}"${f.status === "played" || f.played ? " data-fixture-played" : ""}></span>${score}${matchVideoTicksHtml(matchVideoMap.get(String(f.id)), {
+        <span class="fixture-score">${score}${matchVideoTicksHtml(matchVideoMap.get(String(f.id)), {
           fixtureId: f.id,
           fixture: f,
           myClubShort: myClub.short,
@@ -545,7 +545,7 @@ function fixtureCardHtml(f) {
           reportedSides: matchVideoReportedSides,
           adminView: videoAdmin,
           clearedSides: matchVideoAdminCleared,
-        })}</span>
+        })}<span class="fixture-challenge-host" data-fixture-id="${f.id}"${f.status === "played" || f.played ? " data-fixture-played" : ""}></span></span>
       </div>
       <div class="fixture-meta">
         <span><b>${mdLabel}</b></span>

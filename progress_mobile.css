@@ -58,9 +58,25 @@
   .page-progress table.standings-table .stat-gf,
   .page-progress table.standings-table .stat-ga,
   .page-progress table.standings-table .prize-col,
-  .page-progress table.standings-table .form-col,
-  .page-progress table.standings-table .form-cell {
+  .page-progress table.standings-table:not(.form-standings-table) .form-col,
+  .page-progress table.standings-table:not(.form-standings-table) .form-cell {
     display: none;
+  }
+
+  .page-progress table.form-standings-table {
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .page-progress table.form-standings-table th.form-slot,
+  .page-progress table.form-standings-table td.form-slot {
+    display: table-cell;
+    padding: 5px 3px;
+    font-size: 12px;
+  }
+
+  .page-progress .standings-table-scroll:has(.form-standings-table) {
+    overflow-x: auto;
   }
 
   .page-progress table.standings-table col.col-club {

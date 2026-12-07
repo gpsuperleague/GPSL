@@ -83,7 +83,7 @@ function applyPersistedProgressFilters(stored) {
   }
 
   const venue = stored.venue;
-  if (venue === "" || venue === "home" || venue === "away") {
+  if (venue === "" || venue === "home" || venue === "away" || venue === "form") {
     const radio = document.querySelector(`input[name="venueView"][value="${CSS.escape(venue)}"]`);
     if (radio) radio.checked = true;
   }
@@ -404,7 +404,100 @@ function divisionFilterState() {
 function venueFilterValue() {
   const checked = document.querySelector('input[name="venueView"]:checked');
   const v = checked?.value || "";
-  return v === "home" || v === "away" ? v : "";
+  return v === "home" || v === "away" || v === "form" ? v : "";
+}
+
+function formSlotsFromRow(row) {
+  const raw = String(row?.form_last10 || "");
+  const chars = [...raw].slice(-10);
+  while (chars.length < 10) chars.unshift("");
+  return chars;
+}
+
+function formSlotHtml(ch) {
+  if (!ch) return `<span class="form-empty">·</span>`;
+  if (ch === "-") return `<span class="form-v" title="Void (no owner either side)">–</span>`;
+  return `<span class="form-${ch.toLowerCase()}">${ch}</span>`;
+}
+
+function renderFormTable(division, rows, myClub, opts = {}) {
+  const {
+    panelTitle = `${DIVISION_TITLES[division]} · Form (last 10)`,
+  } = opts;
+  const panel = document.createElement("div");
+  panel.className = "division-panel";
+
+  const sortedRows = [...(rows || [])].sort(compareStandingsRows);
+
+  const tbody = sortedRows
+    .map((row, idx) => {
+      const displayRank = idx + 1;
+      const mine =
+        myClub?.short &&
+        normalizeClubKey(row.club_short_name) === normalizeClubKey(myClub.short)
+          ? " my-club"
+          : "";
+      const absent = clubIsSeasonAbsentCached(row.club_short_name)
+        ? " season-absent"
+        : "";
+      const slots = formSlotsFromRow(row)
+        .map((ch) => `<td class="form-slot">${formSlotHtml(ch)}</td>`)
+        .join("");
+      const leader = displayRank === 1 ? " row-leader" : "";
+      const leaguePos = row.table_position ?? displayRank;
+      const prestigeKey = prestigeBarKeyForStanding(
+        division,
+        leaguePos,
+        row.club_short_name,
+        shieldSpoonPlayoffQualifiers
+      );
+      const tintKey = leagueTintKey(division, leaguePos);
+
+      return `
+        <tr class="prestige-${prestigeKey} league-${tintKey}${leader}${mine}${absent}">
+          <td class="num pos-col">${displayRank}</td>
+          <td class="club-col">${clubWithOwnerHtml(row.club_name, row.club_short_name, "inline")}</td>
+          ${slots}
+          <td class="num stat-pts"><b>${row.pts}</b></td>
+        </tr>`;
+    })
+    .join("");
+
+  const slotHeads = Array.from({ length: 10 }, (_, i) => {
+    const n = i + 1;
+    const tip =
+      n === 1
+        ? "Oldest of the last 10"
+        : n === 10
+          ? "Most recent"
+          : `Result ${n} of last 10 (oldest → newest)`;
+    return `<th class="form-slot" title="${tip}">${n}</th>`;
+  }).join("");
+
+  panel.innerHTML = `
+    <h2>${divisionLabelWithBadgeHtml(division, { size: "md", label: panelTitle })}</h2>
+    <div class="standings-table-scroll">
+    <table class="standings-table form-standings-table">
+      <colgroup>
+        <col class="col-pos" />
+        <col class="col-club" />
+        ${Array.from({ length: 10 }, () => `<col class="col-form-slot" />`).join("")}
+        <col class="col-stat col-pts" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th class="pos-col">Pos</th>
+          <th class="club-col">Club</th>
+          ${slotHeads}
+          <th class="stat-pts">Pts</th>
+        </tr>
+      </thead>
+      <tbody>${tbody || `<tr><td colspan="13" class="empty-msg">No standings yet.</td></tr>`}</tbody>
+    </table>
+    </div>
+  `;
+  panel.dataset.division = division;
+  return panel;
 }
 
 function syncFilterAllCheckbox() {
@@ -453,6 +546,7 @@ function renderVenueTables() {
   const section = document.getElementById("homeAwaySection");
   const root = document.getElementById("homeAwayRoot");
   const title = document.getElementById("homeAwayTitle");
+  const note = document.getElementById("homeAwayNote");
   const venue = venueFilterValue();
 
   if (!section || !root) return;
@@ -465,12 +559,40 @@ function renderVenueTables() {
 
   const filter = activeDivisionFilter();
   const visible = LEAGUE_DIVISIONS.filter((div) => filter[div]);
+
+  section.hidden = false;
+  root.innerHTML = "";
+
+  if (venue === "form") {
+    title.textContent = "Form (last 10)";
+    if (note) {
+      note.innerHTML =
+        "Same league order as the main table. Columns <b>1 → 10</b> are the last 10 results in matchday order (oldest → newest). Empty · means that club has not played that many league games yet.";
+    }
+    if (!visible.length) {
+      root.innerHTML =
+        '<p class="empty-msg">No divisions selected — tick at least one table above.</p>';
+      return;
+    }
+    for (const div of visible) {
+      root.appendChild(
+        renderFormTable(div, standingsGroups[div] || [], myClubRef, {
+          sinkVacant: !seasonFromUrl(),
+        })
+      );
+    }
+    return;
+  }
+
   const venueLabel = venue === "home" ? "Home" : "Away";
   const groups = venueStandingsGroups[venue] || {};
 
   title.textContent = `${venueLabel} records`;
-  section.hidden = false;
-  root.innerHTML = "";
+  if (note) {
+    note.innerHTML = `Ranked by home or away points only (best → worst). Form shows last 10
+        <b>home</b> or <b>away</b> results (same fixtures as the main table —
+        early results wait for their GPSL month). Status column still reflects the overall league table.`;
+  }
 
   if (!visible.length) {
     root.innerHTML =
