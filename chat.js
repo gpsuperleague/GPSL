@@ -8,15 +8,11 @@ import {
 
 const MAX_CHARS = 500;
 const POLL_MS = 4000;
-const REACTION_EMOJIS = [
+/** Compact hover/tap picker (Discord-style). Full Natter set still accepted by the API. */
+const QUICK_REACTION_EMOJIS = [
   "👍", "😂", "🔥", "⚽", "👏", "❤️",
-  "🥅", "🧤", "🥇", "🥈", "🏆", "🏟️", "🚩", "🟥", "🟨",
-  "💥", "💨", "🧊", "🕶️", "🧠", "🪄", "🕰️", "⏱️", "🧨",
-  "😍", "🤯", "😤", "😎", "😱", "🤩", "😡", "🤔", "🥳", "😭",
-  "🧢", "👕", "🧣", "🎽", "🧭", "🏴", "🗺️", "🧾", "💼",
-  "🧍‍♂️🧍‍♀️",
-  "gpsl:empty-pockets", "💯", "💵", "🤷‍♂️",
-  "💬", "🗣️", "📣", "🧍‍♂️💬", "🕺", "🎤", "🧃", "🪩", "🧱", "🧩",
+  "😍", "🤯", "😎", "🤔", "🥳", "😭",
+  "🏆", "💯", "💬", "gpsl:empty-pockets",
 ];
 
 const CUSTOM_REACTIONS = {
@@ -266,6 +262,16 @@ function renderMessage(m) {
     ? `<img class="chat-msg-gif" src="${escapeHtml(m.gif_url)}" alt="GIF" loading="lazy">`
     : "";
 
+  const picker = QUICK_REACTION_EMOJIS.map((emoji) => {
+    const custom = CUSTOM_REACTIONS[emoji];
+    const inner = custom
+      ? `<img src="${escapeHtml(custom.src)}" alt="" width="20" height="20">`
+      : emoji;
+    return (
+      `<button type="button" class="chat-react-pick" data-pick-emoji="${escapeHtml(emoji)}" data-msg="${Number(m.id)}" title="${escapeHtml(custom?.label || emoji)}">${inner}</button>`
+    );
+  }).join("");
+
   return `
     <article class="chat-msg" data-id="${Number(m.id)}">
       <div class="chat-avatar-slot">${avatar}${fallback}</div>
@@ -274,16 +280,26 @@ function renderMessage(m) {
           <span class="chat-msg-tag">@${escapeHtml(m.display_tag || "user")}</span>
           ${m.club_short_name ? `<span class="chat-msg-club">${escapeHtml(m.club_short_name)}</span>` : ""}
           <span class="chat-msg-time">${escapeHtml(formatWhen(m.created_at))}</span>
+          <div class="chat-msg-hoverbar" aria-hidden="false">
+            <button type="button" class="chat-react-hover-btn" data-react-open="${Number(m.id)}" title="Add reaction" aria-label="Add reaction" aria-expanded="false">😊</button>
+            ${delBtn}
+            ${staffMute}
+          </div>
         </div>
         ${body}
         ${gif}
+        <div class="chat-react-popover" data-react-pop="${Number(m.id)}" hidden>
+          ${picker}
+        </div>
         <div class="chat-msg-actions">
           <div class="chat-react-row">
             ${reactHtml}
-            <button type="button" class="chat-react-add" data-react-open="${Number(m.id)}" aria-label="Add reaction">+</button>
+            <button type="button" class="chat-react-add" data-react-open="${Number(m.id)}" aria-label="Add reaction">😊</button>
           </div>
-          ${delBtn}
-          ${staffMute}
+          <div class="chat-msg-mobile-mod">
+            ${delBtn}
+            ${staffMute}
+          </div>
         </div>
       </div>
     </article>`;
@@ -309,16 +325,28 @@ function renderFeed({ stickBottom = false } = {}) {
   }
 }
 
-function renderReactPanel() {
-  const panel = document.getElementById("chatReactPanel");
-  if (!panel) return;
-  panel.innerHTML = REACTION_EMOJIS.map((emoji) => {
-    const custom = CUSTOM_REACTIONS[emoji];
-    const inner = custom
-      ? `<img src="${escapeHtml(custom.src)}" alt="" width="22" height="22">`
-      : emoji;
-    return `<button type="button" class="chat-react-pick" data-pick-emoji="${escapeHtml(emoji)}" title="${escapeHtml(custom?.label || emoji)}">${inner}</button>`;
-  }).join("");
+function closeAllReactPopovers(exceptId = null) {
+  document.querySelectorAll(".chat-react-popover").forEach((el) => {
+    const id = Number(el.dataset.reactPop);
+    if (exceptId != null && id === Number(exceptId)) return;
+    el.hidden = true;
+  });
+  document.querySelectorAll("[data-react-open]").forEach((btn) => {
+    if (exceptId != null && Number(btn.dataset.reactOpen) === Number(exceptId)) return;
+    btn.setAttribute("aria-expanded", "false");
+  });
+}
+
+function openReactPopover(messageId) {
+  const pop = document.querySelector(`.chat-react-popover[data-react-pop="${Number(messageId)}"]`);
+  if (!pop) return;
+  const opening = pop.hidden;
+  closeAllReactPopovers(opening ? messageId : null);
+  pop.hidden = !opening;
+  document.querySelectorAll(`[data-react-open="${Number(messageId)}"]`).forEach((btn) => {
+    btn.setAttribute("aria-expanded", opening ? "true" : "false");
+  });
+  reactTargetId = opening ? Number(messageId) : null;
 }
 
 async function loadGifPack() {
@@ -499,7 +527,7 @@ async function toggleReaction(messageId, emoji) {
     setHint(reasons[data?.reason] || error?.message || "Could not react.", true);
     return;
   }
-  document.getElementById("chatReactPanel").hidden = true;
+  closeAllReactPopovers();
   reactTargetId = null;
   await refreshMessages({ full: true });
 }
@@ -551,9 +579,8 @@ function bindUi() {
 
   document.getElementById("chatSendBtn")?.addEventListener("click", () => sendMessage());
   document.getElementById("chatGifBtn")?.addEventListener("click", () => {
+    closeAllReactPopovers();
     const panel = document.getElementById("chatGifPanel");
-    const react = document.getElementById("chatReactPanel");
-    if (react) react.hidden = true;
     if (panel) panel.hidden = !panel.hidden;
   });
   document.getElementById("chatGifClose")?.addEventListener("click", () => {
@@ -563,13 +590,18 @@ function bindUi() {
     const url = document.getElementById("chatGifUrl")?.value || "";
     sendMessage({ body: "", gifUrl: url });
   });
-  document.getElementById("chatEmojiBtn")?.addEventListener("click", () => {
-    setHint("Tap + on a message to react.");
-  });
 
   document.getElementById("chatFeed")?.addEventListener("click", (e) => {
+    const pick = e.target.closest("[data-pick-emoji]");
+    if (pick) {
+      toggleReaction(pick.dataset.msg, pick.dataset.pickEmoji);
+      return;
+    }
     const t = e.target.closest("[data-del],[data-mute],[data-react-open],[data-react-emoji]");
-    if (!t) return;
+    if (!t) {
+      closeAllReactPopovers();
+      return;
+    }
     if (t.dataset.del) {
       deleteMessage(t.dataset.del);
       return;
@@ -579,13 +611,8 @@ function bindUi() {
       return;
     }
     if (t.dataset.reactOpen) {
-      reactTargetId = Number(t.dataset.reactOpen);
-      const panel = document.getElementById("chatReactPanel");
       document.getElementById("chatGifPanel").hidden = true;
-      if (panel) {
-        panel.hidden = false;
-        panel.dataset.for = String(reactTargetId);
-      }
+      openReactPopover(t.dataset.reactOpen);
       return;
     }
     if (t.dataset.reactEmoji) {
@@ -593,10 +620,8 @@ function bindUi() {
     }
   });
 
-  document.getElementById("chatReactPanel")?.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-pick-emoji]");
-    if (!btn || !reactTargetId) return;
-    toggleReaction(reactTargetId, btn.dataset.pickEmoji);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeAllReactPopovers();
   });
 
   document.getElementById("chatGifPack")?.addEventListener("click", (e) => {
@@ -618,7 +643,6 @@ async function main() {
   isStaff = Boolean(isGpslAdminUser(user));
 
   bindUi();
-  renderReactPanel();
   updateCharCount();
   await loadGifPack();
   await refreshMessages({ full: true });
