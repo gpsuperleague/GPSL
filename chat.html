@@ -7,7 +7,7 @@
   <title>Chat — GPSL</title>
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
-  <link rel="stylesheet" href="chat.css?v=20261207-tenor-picker">
+  <link rel="stylesheet" href="chat.css?v=20261207-giphy-picker">
 </head>
 <body class="chat-page">
   <div id="nav"></div>
@@ -36,12 +36,12 @@
           <button type="button" id="chatGifClose" class="chat-icon-btn" aria-label="Close GIFs">×</button>
         </div>
         <div class="chat-gif-search-row">
-          <input type="search" id="chatGifSearch" class="chat-gif-url" placeholder="Search Tenor…" autocomplete="off">
+          <input type="search" id="chatGifSearch" class="chat-gif-url" placeholder="Search Giphy…" autocomplete="off">
           <button type="button" id="chatGifSearchBtn" class="chat-tool-btn">Search</button>
         </div>
         <div id="chatGifTenorStatus" class="chat-gif-help" hidden></div>
         <div id="chatGifStaffKey" class="chat-gif-staff-key" hidden>
-          <input type="password" id="chatTenorKey" class="chat-gif-url" placeholder="Paste Tenor API key (Google)" autocomplete="off">
+          <input type="password" id="chatTenorKey" class="chat-gif-url" placeholder="Paste Giphy API key" autocomplete="off">
           <button type="button" id="chatTenorKeySave" class="chat-tool-btn">Save key</button>
         </div>
         <div id="chatGifGrid" class="chat-gif-grid"></div>
@@ -86,6 +86,6 @@
       </div>
     </section>
   </div>
-  <script type="module" src="chat.js?v=20261207-tenor-picker"></script>
+  <script type="module" src="chat.js?v=20261207-giphy-picker"></script>
 </body>
 </html>

@@ -471,8 +471,8 @@ async function refreshTenorStatus() {
   }
   statusEl.hidden = false;
   statusEl.innerHTML = isStaff
-    ? `Tenor isn’t connected yet. Get a free key from <a href="https://developers.google.com/tenor/guides/quickstart" target="_blank" rel="noopener noreferrer">Google Tenor API</a>, paste it below, Save key — then everyone gets the GIF browser.`
-    : `GIF search isn’t set up yet — ask staff to add a Tenor API key. You can still use Pack / paste link below.`;
+    ? `GIF search needs a <b>Giphy</b> key (Tenor closed new API clients). Create one free at <a href="https://developers.giphy.com/dashboard/?create=true" target="_blank" rel="noopener noreferrer">developers.giphy.com</a>, paste below, Save key — then everyone can browse.`
+    : `GIF search isn’t set up yet — ask staff to add a Giphy API key. You can still use Pack / paste link below.`;
 }
 
 async function searchTenor({ q = "", append = false } = {}) {
@@ -487,9 +487,9 @@ async function searchTenor({ q = "", append = false } = {}) {
     const body = {
       q: q || "",
       limit: 24,
-      pos: append ? tenorNext || undefined : undefined,
+      offset: append && tenorNext ? Number(tenorNext) || 0 : 0,
     };
-    const { data, error } = await supabase.functions.invoke("chat-tenor-search", {
+    const { data, error } = await supabase.functions.invoke("chat-gif-search", {
       body,
     });
     if (error) {
@@ -503,7 +503,7 @@ async function searchTenor({ q = "", append = false } = {}) {
       if (data?.reason === "no_key") {
         await refreshTenorStatus();
         if (grid && !append) {
-          grid.innerHTML = `<p class="chat-empty" style="margin:8px">Connect Tenor to browse GIFs.</p>`;
+          grid.innerHTML = `<p class="chat-empty" style="margin:8px">Connect Giphy to browse GIFs.</p>`;
         }
       } else if (grid && !append) {
         grid.innerHTML = `<p class="chat-empty" style="margin:8px">${escapeHtml(data?.message || "No GIFs.")}</p>`;
@@ -869,7 +869,7 @@ function bindUi() {
       setHint(error?.message || "Could not save Tenor key.", true);
       return;
     }
-    setHint(key ? "Tenor key saved — searching…" : "Tenor key cleared.");
+    setHint(key ? "Giphy key saved — loading GIFs…" : "Giphy key cleared.");
     document.getElementById("chatTenorKey").value = "";
     await refreshTenorStatus();
     if (key) await searchTenor({ q: "" });
