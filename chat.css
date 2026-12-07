@@ -20,17 +20,20 @@ body.chat-page {
   color: var(--chat-ink);
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
   margin: 0;
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 .chat-shell {
   width: min(760px, 100%);
   margin: 0 auto;
-  min-height: calc(100dvh - 56px);
+  height: calc(100dvh - 56px);
+  max-height: calc(100dvh - 56px);
   display: flex;
   flex-direction: column;
   padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
+  overflow: hidden;
 }
 
 .chat-top {
@@ -320,11 +323,11 @@ body.chat-page {
 
 .chat-compose {
   flex-shrink: 0;
-  position: sticky;
-  bottom: 0;
-  margin-top: auto;
-  padding: 8px 0 0;
-  background: linear-gradient(to top, #0b0f14 70%, rgba(11, 15, 20, 0));
+  position: relative;
+  margin-top: 0;
+  padding: 10px 0 0;
+  background: #0b0f14;
+  border-top: 1px solid var(--chat-line);
   padding-bottom: max(4px, env(safe-area-inset-bottom, 0px));
   z-index: 20;
   overflow: visible;
@@ -747,8 +750,9 @@ body.chat-page {
 /* Desktop: roomier shell; hover bar for reactions */
 @media (min-width: 721px) {
   .chat-shell {
-    padding: 20px 16px 28px;
-    min-height: calc(100dvh - 64px);
+    padding: 20px 16px 16px;
+    height: calc(100dvh - 64px);
+    max-height: calc(100dvh - 64px);
   }
 
   .chat-feed {
@@ -757,7 +761,7 @@ body.chat-page {
   }
 
   .chat-compose {
-    background: transparent;
+    background: #0b0f14;
     padding-top: 12px;
   }
 
@@ -784,7 +788,8 @@ body.chat-page {
   .chat-shell {
     width: 100%;
     padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
-    min-height: calc(100dvh - 48px);
+    height: calc(100dvh - 48px);
+    max-height: calc(100dvh - 48px);
   }
 
   .chat-top {

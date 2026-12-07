@@ -377,6 +377,11 @@ function renderMessage(m) {
     </article>`;
 }
 
+function pinFeedBottom(feed) {
+  if (!feed) return;
+  feed.scrollTop = feed.scrollHeight;
+}
+
 function renderFeed({ stickBottom = false } = {}) {
   const feed = document.getElementById("chatFeed");
   if (!feed) return;
@@ -394,7 +399,12 @@ function renderFeed({ stickBottom = false } = {}) {
   const ordered = [...messages].sort((a, b) => Number(a.id) - Number(b.id));
   feed.innerHTML = ordered.map(renderMessage).join("");
   if (nearBottom) {
-    feed.scrollTop = feed.scrollHeight;
+    pinFeedBottom(feed);
+    // GIFs load async and grow the feed — keep pinned after each load.
+    feed.querySelectorAll(".chat-msg-gif").forEach((img) => {
+      if (img.complete) return;
+      img.addEventListener("load", () => pinFeedBottom(feed), { once: true });
+    });
   } else {
     feed.scrollTop = prevTop;
   }
