@@ -71,7 +71,7 @@ export const SECTION_DISCIPLINE = {
         `<b>Grace</b> — after the <b>play month</b> locks + grace hours (default 72h; catch-up = month you actually played), if your side still has no matched video: <b>₿500k</b> fine <b>and</b> <b>1 league point suspended</b> for 24 hours.`,
         `<b>Clear the suspend</b> — upload within that 24h window and the point is cancelled.`,
         `<b>Full strike</b> — still missing after 24h → <b>−1 point</b> on the table (counts as a full strike for the season).`,
-        `<b>3rd full strike in a season</b> — extra <b>−3 points</b> (no carry into next season).`,
+        `<b>3rd miss in a season</b> — <b>−3 points</b> for that miss (not −1 plus extra; no carry into next season).`,
       ],
     },
     {
@@ -120,7 +120,7 @@ export const SECTION_DISCIPLINE = {
     {
       type: "ul",
       items: [
-        `<b>Automatic (videos)</b> — suspended −1 → full −1 → 3rd-strike extra −3, as above.`,
+        `<b>Automatic (videos)</b> — suspended −1 → full −1 → 3rd miss −3, as above.`,
         `<b>Automatic (results)</b> — forfeits and awards change the table (e.g. 3–0 no-show, mutual forfeit 0 pts, window awards). Those are result outcomes, not a separate “discipline points” button.`,
         `<b>Manual</b> — league admin can apply a table adjustment (positive or negative) with a written reason. You get an Inbox <b>points deduction</b> message linking to the table.`,
       ],
@@ -138,7 +138,7 @@ export const SECTION_DISCIPLINE = {
       items: [
         `<b>Scheduling — no proposal</b> — each league lock without a home proposal is a strike (<b>₿500k</b>) until someone proposes. Three on that fixture forfeits it and adds <b>₿1m</b>. Every strike is ₿500k. Every 5th season strike adds <b>₿1m</b>.`,
         `<b>Scheduling — overdue reply</b> — warn once, then fine at later locks while still overdue.`,
-        `<b>Missing videos</b> — each full −1 is a strike; <b>third</b> in a season triggers an extra −3 (once per club per season; no next-season carry).`,
+        `<b>Missing videos</b> — 1st and 2nd full misses are −1 each; the <b>third</b> miss is −3 (once that escalate per club per season; no next-season carry). Later misses are −1 again.`,
         `<b>Recording / pitch / eligibility</b> — each upheld report is fined from the tariff. Repeat or aggravated cases can add <b>further fines</b>, <b>manual points deductions</b>, forced rearrangements, or other sanctions decided by league admin.`,
         `<b>Disputes</b> — raise calmly on Discord with evidence (video timestamps help). Site errors may be compensated (League Compensation tariff).`,
       ],
