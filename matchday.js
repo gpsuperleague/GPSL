@@ -66,7 +66,7 @@ import {
 } from "./matchday_console_rules.js?v=20261204-ingame";
 import { playerNameLinkHtml } from "./player_links.js";
 import { fullClubName } from "./clubs_lookup.js";
-import { fetchMatchdayChecklist } from "./matchday_checklist.js?v=20261205-either-propose";
+import { fetchMatchdayChecklist } from "./matchday_checklist.js?v=20261207-holiday-ko";
 import {
   loadActiveSuspensions,
   suspensionsByPlayerId,

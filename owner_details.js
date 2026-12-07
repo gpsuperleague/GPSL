@@ -14,7 +14,7 @@ import {
   holidayStatusLabel,
   inclusiveDayCountFromDates,
   ukTodayYmd,
-} from "./owner_holidays.js?v=20261126-no-past-holiday";
+} from "./owner_holidays.js?v=20261207-holiday-ko";
 import { wireAvailabilityPanel } from "./owner_availability.js?v=20261020-owner-tz-avail";
 import { loadAvailabilityContextForClub } from "./match_scheduling.js?v=20261112-no-late-fee";
 import {
@@ -1192,9 +1192,25 @@ function wireHolidayBooking() {
 
     bookBtn.disabled = true;
     const editingId = holidayEditingId;
-    const result = editingId
-      ? await amendOwnerHoliday(editingId, start, end)
-      : await bookOwnerHoliday(start, end);
+    let result = editingId
+      ? await amendOwnerHoliday(editingId, start, end, false)
+      : await bookOwnerHoliday(start, end, false);
+
+    if (!result.ok && result.needsConfirmClear) {
+      const confirmMsg =
+        result.confirmMessage ||
+        "These matches will be cleared / must rearrange. Confirm to continue.";
+      const ok = window.confirm(confirmMsg);
+      if (!ok) {
+        bookBtn.disabled = false;
+        setHolidayHint("Holiday not booked — agreed kick-offs left in place.", true);
+        return;
+      }
+      result = editingId
+        ? await amendOwnerHoliday(editingId, start, end, true)
+        : await bookOwnerHoliday(start, end, true);
+    }
+
     bookBtn.disabled = false;
 
     if (!result.ok) {
@@ -1209,7 +1225,7 @@ function wireHolidayBooking() {
           true
         );
       } else {
-        setHolidayHint(msg, true);
+        setHolidayHint(msg.replace(/^HOLIDAY_CLEARS_KO:\s*/i, ""), true);
       }
       return;
     }

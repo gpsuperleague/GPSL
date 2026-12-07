@@ -1116,13 +1116,18 @@ export async function acceptProposal(proposalId, choice = 1) {
       "superseded",
       "withdrawn",
       "not_pending",
+      "holiday_blocks_ko",
     ]);
     const passed = data.code === "kickoff_passed";
+    const holiday = data.code === "holiday_blocks_ko";
     return {
       ok: false,
       msg: passed
         ? "That kick-off has already passed, so it cannot be accepted. Press Counter / schedule and send a new time."
-        : data.message || "Could not accept proposal",
+        : holiday
+          ? data.message ||
+            "That kick-off falls on a club holiday. Pick another time — this match must rearrange."
+          : data.message || "Could not accept proposal",
       soft: softCodes.has(data.code),
     };
   }

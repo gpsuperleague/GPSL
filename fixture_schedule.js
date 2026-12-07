@@ -48,7 +48,7 @@ import {
   buildCompromiseMidpointSlots,
   fixtureExpiryWarnings,
   finalPlayCutoffNote,
-} from "./match_scheduling.js?v=20261123-play-coverage";
+} from "./match_scheduling.js?v=20261207-holiday-ko";
 import { loadSeasonCalendarMonths } from "./competition_calendar.js";
 import {
   loadFixtureUnavailable,

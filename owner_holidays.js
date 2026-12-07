@@ -67,14 +67,41 @@ export async function loadOwnerHolidays() {
   };
 }
 
-export async function bookOwnerHoliday(startDate, endDate) {
-  const { data, error } = await supabase.rpc("club_holiday_book", {
+function holidayClearsKoMessage(raw) {
+  const msg = String(raw || "");
+  const marker = "HOLIDAY_CLEARS_KO:";
+  const idx = msg.indexOf(marker);
+  if (idx < 0) return null;
+  return msg.slice(idx + marker.length).trim() || msg;
+}
+
+export async function listHolidayAgreedKoConflicts(startDate, endDate) {
+  const { data, error } = await supabase.rpc("club_holiday_agreed_ko_conflicts", {
     p_start_date: startDate,
     p_end_date: endDate,
   });
+  if (error) {
+    console.warn("club_holiday_agreed_ko_conflicts:", error.message);
+    return [];
+  }
+  return Array.isArray(data) ? data : [];
+}
+
+export async function bookOwnerHoliday(startDate, endDate, confirmClear = false) {
+  const { data, error } = await supabase.rpc("club_holiday_book", {
+    p_start_date: startDate,
+    p_end_date: endDate,
+    p_confirm_clear: !!confirmClear,
+  });
 
   if (error) {
-    return { ok: false, msg: error.message || "Could not book holiday." };
+    const clears = holidayClearsKoMessage(error.message);
+    return {
+      ok: false,
+      msg: error.message || "Could not book holiday.",
+      needsConfirmClear: !!clears,
+      confirmMessage: clears,
+    };
   }
 
   return { ok: true, id: data };
@@ -92,15 +119,27 @@ export async function cancelOwnerHoliday(holidayId) {
   return { ok: true };
 }
 
-export async function amendOwnerHoliday(holidayId, startDate, endDate) {
+export async function amendOwnerHoliday(
+  holidayId,
+  startDate,
+  endDate,
+  confirmClear = false
+) {
   const { error } = await supabase.rpc("club_holiday_amend", {
     p_holiday_id: holidayId,
     p_start_date: startDate,
     p_end_date: endDate,
+    p_confirm_clear: !!confirmClear,
   });
 
   if (error) {
-    return { ok: false, msg: error.message || "Could not amend holiday." };
+    const clears = holidayClearsKoMessage(error.message);
+    return {
+      ok: false,
+      msg: error.message || "Could not amend holiday.",
+      needsConfirmClear: !!clears,
+      confirmMessage: clears,
+    };
   }
 
   return { ok: true };
