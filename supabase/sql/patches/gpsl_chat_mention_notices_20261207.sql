@@ -192,13 +192,40 @@ REVOKE ALL ON FUNCTION public.gpsl_chat_mention_list(int) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.gpsl_chat_mention_dismiss(bigint) FROM PUBLIC, anon;
 
 GRANT EXECUTE ON FUNCTION public.gpsl_chat_notify_mentions(bigint, uuid, text, text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.gpsl_chat_notify_mentions(bigint, uuid, text, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.gpsl_chat_mention_unread_count() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.gpsl_chat_mention_list(int) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.gpsl_chat_mention_dismiss(bigint) TO authenticated;
+
+-- Backfill open notices from recent @ messages (covers tags that happened before this table existed).
+DO $backfill$
+DECLARE
+  r record;
+  v_n int := 0;
+  v_got int;
+BEGIN
+  FOR r IN
+    SELECT m.id, m.user_id, m.display_tag, m.body
+    FROM public.gpsl_chat_messages m
+    WHERE m.deleted_at IS NULL
+      AND m.body IS NOT NULL
+      AND position('@' IN m.body) > 0
+      AND m.created_at > now() - interval '14 days'
+    ORDER BY m.id
+  LOOP
+    v_got := public.gpsl_chat_notify_mentions(r.id, r.user_id, r.display_tag, r.body);
+    v_n := v_n + coalesce(v_got, 0);
+  END LOOP;
+  RAISE NOTICE 'chat mention backfill notices touched: %', v_n;
+END
+$backfill$;
 
 SELECT jsonb_build_object(
   'table', to_regclass('public.gpsl_chat_mention_notices') IS NOT NULL,
   'count_fn', to_regprocedure('public.gpsl_chat_mention_unread_count()') IS NOT NULL,
   'list_fn', to_regprocedure('public.gpsl_chat_mention_list(int)') IS NOT NULL,
-  'dismiss_fn', to_regprocedure('public.gpsl_chat_mention_dismiss(bigint)') IS NOT NULL
+  'dismiss_fn', to_regprocedure('public.gpsl_chat_mention_dismiss(bigint)') IS NOT NULL,
+  'open_notices', (
+    SELECT count(*)::int FROM public.gpsl_chat_mention_notices WHERE dismissed_at IS NULL
+  )
 ) AS report;

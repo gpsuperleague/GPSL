@@ -7,7 +7,7 @@
   <title>Chat — GPSL</title>
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
-  <link rel="stylesheet" href="chat.css?v=20261207-chat-reply">
+  <link rel="stylesheet" href="chat.css?v=20261207-chat-scrollfix">
 </head>
 <body class="chat-page">
   <div id="nav"></div>
@@ -41,6 +41,8 @@
     <main id="chatFeed" class="chat-feed" aria-live="polite">
       <p class="chat-empty">Loading chat…</p>
     </main>
+
+    <nav id="chatPager" class="chat-pager" hidden aria-label="Chat pages"></nav>
 
     <section id="chatCompose" class="chat-compose" hidden>
       <div id="chatGifPanel" class="chat-gif-panel" hidden>
@@ -106,6 +108,6 @@
       </div>
     </section>
   </div>
-  <script type="module" src="chat.js?v=20261207-chat-reply"></script>
+  <script type="module" src="chat.js?v=20261207-chat-scrollfix"></script>
 </body>
 </html>

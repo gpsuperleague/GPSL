@@ -1,4 +1,5 @@
 -- Chat replies: reply_to_id on messages + post/list support.
+NOTIFY pgrst, 'reload schema';
 
 ALTER TABLE public.gpsl_chat_messages
   ADD COLUMN IF NOT EXISTS reply_to_id bigint NULL

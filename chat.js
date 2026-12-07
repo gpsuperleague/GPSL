@@ -9,11 +9,16 @@ import {
 
 const MAX_CHARS = 500;
 const POLL_MS = 4000;
-/** Compact hover/tap picker (Discord-style). Full Natter set still accepted by the API. */
-const QUICK_REACTION_EMOJIS = [
+/** Same set as Natter (server may refresh via natter_allowed_reaction_emojis). */
+const REACTION_EMOJIS = [
   "👍", "😂", "🔥", "⚽", "👏", "❤️",
-  "😍", "🤯", "😎", "🤔", "🥳", "😭",
-  "🏆", "💯", "💬", "gpsl:empty-pockets",
+  "🥅", "🧤", "🥇", "🥈", "🏆", "🏟️", "🚩", "🟥", "🟨",
+  "💥", "💨", "🧊", "🕶️", "🧠", "🪄", "🕰️", "⏱️", "🧨",
+  "😍", "🤯", "😤", "😎", "😱", "🤩", "😡", "🤔", "🥳", "😭",
+  "🧢", "👕", "🧣", "🎽", "🧭", "🏴", "🗺️", "🧾", "💼",
+  "🧍‍♂️🧍‍♀️",
+  "gpsl:empty-pockets", "💯", "💵", "🤷‍♂️",
+  "💬", "🗣️", "📣", "🧍‍♂️💬", "🕺", "🎤", "🧃", "🪩", "🧱", "🧩",
 ];
 
 const CUSTOM_REACTIONS = {
@@ -22,6 +27,16 @@ const CUSTOM_REACTIONS = {
     label: "Empty pockets",
   },
 };
+
+async function loadReactionEmojis() {
+  try {
+    const { data, error } = await supabase.rpc("natter_allowed_reaction_emojis");
+    if (error || !Array.isArray(data) || !data.length) return;
+    REACTION_EMOJIS.splice(0, REACTION_EMOJIS.length, ...data);
+  } catch {
+    /* keep local defaults */
+  }
+}
 
 let me = null;
 let isStaff = false;
@@ -44,6 +59,14 @@ let pollTick = 0;
 let gifSearchReady = false;
 let mentionNotices = [];
 let pendingReply = null;
+const CHAT_PAGE_SIZE = 20;
+let chatPage = null; // null = ask server for landing page
+let chatTotalPages = 1;
+let chatTotalCount = 0;
+let lastReadMessageId = null;
+let firstUnreadId = null;
+let unreadCount = 0;
+let markReadTimer = null;
 
 function escapeHtml(text) {
   return String(text ?? "")
@@ -280,13 +303,21 @@ async function jumpToMention(noticeId, messageId) {
 
   let el = document.querySelector(`.chat-msg[data-id="${mid}"]`);
   if (!el) {
-    await refreshMessages({ full: true, stickBottom: false });
+    await loadChatPage({ page: 1, stickBottom: false });
     el = document.querySelector(`.chat-msg[data-id="${mid}"]`);
+  }
+  if (!el) {
+    const maxScan = Math.min(chatTotalPages || 1, 15);
+    for (let p = 2; p <= maxScan; p += 1) {
+      await loadChatPage({ page: p, stickBottom: false });
+      el = document.querySelector(`.chat-msg[data-id="${mid}"]`);
+      if (el) break;
+    }
   }
 
   if (el) {
     setMentionsOpen(false);
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    scrollFeedToEl(el, { behavior: "smooth", block: "center" });
     el.classList.add("chat-msg-flash");
     window.setTimeout(() => el.classList.remove("chat-msg-flash"), 1600);
   } else {
@@ -378,7 +409,7 @@ function jumpToMessageId(messageId) {
     setHint("Original message isn’t loaded in this view.", true);
     return;
   }
-  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  scrollFeedToEl(el, { behavior: "smooth", block: "center" });
   el.classList.add("chat-msg-flash");
   window.setTimeout(() => el.classList.remove("chat-msg-flash"), 1600);
 }
@@ -562,7 +593,97 @@ function pinFeedBottom(feed) {
   feed.scrollTop = feed.scrollHeight;
 }
 
-function renderFeed({ stickBottom = false } = {}) {
+/** Scroll inside the feed only — never scroll the page (that clips chat under the nav). */
+function scrollFeedToEl(el, { behavior = "smooth", block = "center" } = {}) {
+  const feed = document.getElementById("chatFeed");
+  if (!feed || !el) return;
+  // Reset any accidental page scroll from older scrollIntoView calls.
+  window.scrollTo(0, 0);
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+
+  const feedRect = feed.getBoundingClientRect();
+  const elRect = el.getBoundingClientRect();
+  const elTopInFeed = elRect.top - feedRect.top + feed.scrollTop;
+  let nextTop;
+  if (block === "start") {
+    nextTop = elTopInFeed - 8;
+  } else if (block === "end") {
+    nextTop = elTopInFeed - (feed.clientHeight - elRect.height) + 8;
+  } else {
+    nextTop = elTopInFeed - (feed.clientHeight - elRect.height) / 2;
+  }
+  nextTop = Math.max(0, Math.min(nextTop, feed.scrollHeight - feed.clientHeight));
+  if (behavior === "smooth" && typeof feed.scrollTo === "function") {
+    feed.scrollTo({ top: nextTop, behavior: "smooth" });
+  } else {
+    feed.scrollTop = nextTop;
+  }
+}
+
+function scrollToUnreadDivider(feed) {
+  if (!feed) return;
+  const line = feed.querySelector(".chat-new-divider");
+  if (line) {
+    scrollFeedToEl(line, { block: "center", behavior: "auto" });
+    return;
+  }
+  pinFeedBottom(feed);
+}
+
+function renderPager() {
+  const pager = document.getElementById("chatPager");
+  if (!pager) return;
+  if (chatTotalPages <= 1) {
+    pager.hidden = true;
+    pager.innerHTML = "";
+    return;
+  }
+  pager.hidden = false;
+  const page = chatPage || 1;
+  const parts = [];
+  parts.push(
+    `<button type="button" class="chat-page-btn" data-chat-page="${page + 1}" ${
+      page >= chatTotalPages ? "disabled" : ""
+    } title="Older messages">Older</button>`
+  );
+
+  const windowSize = 5;
+  let start = Math.max(1, page - Math.floor(windowSize / 2));
+  let end = Math.min(chatTotalPages, start + windowSize - 1);
+  start = Math.max(1, end - windowSize + 1);
+
+  if (start > 1) {
+    parts.push(`<button type="button" class="chat-page-btn" data-chat-page="1">1</button>`);
+    if (start > 2) parts.push(`<span class="chat-page-gap">…</span>`);
+  }
+  for (let p = start; p <= end; p += 1) {
+    parts.push(
+      `<button type="button" class="chat-page-btn${p === page ? " is-active" : ""}" data-chat-page="${p}">${p}</button>`
+    );
+  }
+  if (end < chatTotalPages) {
+    if (end < chatTotalPages - 1) parts.push(`<span class="chat-page-gap">…</span>`);
+    parts.push(
+      `<button type="button" class="chat-page-btn" data-chat-page="${chatTotalPages}">${chatTotalPages}</button>`
+    );
+  }
+
+  parts.push(
+    `<button type="button" class="chat-page-btn" data-chat-page="${page - 1}" ${
+      page <= 1 ? "disabled" : ""
+    } title="Newer messages">Newer</button>`
+  );
+
+  const unreadLabel =
+    unreadCount > 0 ? `<span class="chat-page-unread">${unreadCount} new</span>` : "";
+
+  pager.innerHTML =
+    `<div class="chat-pager-row">${parts.join("")}</div>` +
+    `<div class="chat-pager-meta">Page ${page} of ${chatTotalPages} · ${chatTotalCount} messages ${unreadLabel}</div>`;
+}
+
+function renderFeed({ stickBottom = false, scrollToNew = false } = {}) {
   const feed = document.getElementById("chatFeed");
   if (!feed) return;
   const nearBottom =
@@ -572,15 +693,36 @@ function renderFeed({ stickBottom = false } = {}) {
 
   if (!messages.length) {
     feed.innerHTML = `<p class="chat-empty">No messages yet — say hello.</p>`;
+    renderPager();
     return;
   }
 
   // Oldest at top, newest at bottom
   const ordered = [...messages].sort((a, b) => Number(a.id) - Number(b.id));
-  feed.innerHTML = ordered.map(renderMessage).join("");
-  if (nearBottom) {
+  const unreadCut =
+    firstUnreadId != null ? Number(firstUnreadId) : null;
+  const html = [];
+  for (const m of ordered) {
+    if (unreadCut != null && Number(m.id) === unreadCut) {
+      html.push(
+        `<div class="chat-new-divider" role="separator">` +
+          `<span>New messages</span>` +
+          `</div>`
+      );
+    }
+    html.push(renderMessage(m));
+  }
+  feed.innerHTML = html.join("");
+  renderPager();
+
+  if (scrollToNew && unreadCut != null) {
+    scrollToUnreadDivider(feed);
+    feed.querySelectorAll(".chat-msg-gif").forEach((img) => {
+      if (img.complete) return;
+      img.addEventListener("load", () => scrollToUnreadDivider(feed), { once: true });
+    });
+  } else if (nearBottom || chatPage === 1) {
     pinFeedBottom(feed);
-    // GIFs load async and grow the feed — keep pinned after each load.
     feed.querySelectorAll(".chat-msg-gif").forEach((img) => {
       if (img.complete) return;
       img.addEventListener("load", () => pinFeedBottom(feed), { once: true });
@@ -588,6 +730,164 @@ function renderFeed({ stickBottom = false } = {}) {
   } else {
     feed.scrollTop = prevTop;
   }
+}
+
+function applyMeFromPage(data) {
+  if (!data?.me?.ok) return;
+  me = data.me;
+  isStaff = Boolean(me.is_staff);
+  renderWho();
+  syncGifStaffUi();
+  const compose = document.getElementById("chatCompose");
+  if (compose) compose.hidden = false;
+  const sendBtn = document.getElementById("chatSendBtn");
+  if (sendBtn) sendBtn.disabled = Boolean(me.muted);
+  if (me.muted) setHint("You are muted in chat.", true);
+}
+
+async function markChatRead(messageId) {
+  const id = Number(messageId);
+  if (!id) return;
+  if (lastReadMessageId != null && Number(lastReadMessageId) >= id) return;
+  try {
+    const { data } = await supabase.rpc("gpsl_chat_mark_read", {
+      p_message_id: id,
+    });
+    if (data?.ok && data.last_read_message_id != null) {
+      lastReadMessageId = Number(data.last_read_message_id);
+      if (firstUnreadId != null && Number(firstUnreadId) <= lastReadMessageId) {
+        firstUnreadId = null;
+        unreadCount = 0;
+      }
+    }
+  } catch (err) {
+    console.warn("gpsl_chat_mark_read", err);
+  }
+}
+
+function scheduleMarkReadForVisible() {
+  window.clearTimeout(markReadTimer);
+  markReadTimer = window.setTimeout(() => {
+    if (!messages.length) return;
+    const maxId = Math.max(...messages.map((m) => Number(m.id) || 0));
+    if (maxId > 0) markChatRead(maxId);
+  }, 1200);
+}
+
+async function loadChatPage({
+  page = chatPage,
+  stickBottom = null,
+  scrollToNew = false,
+  markRead = false,
+} = {}) {
+  const args = { p_page_size: CHAT_PAGE_SIZE };
+  if (page != null) args.p_page = Number(page);
+
+  const { data, error } = await supabase.rpc("gpsl_chat_page", args);
+
+  if (error) {
+    // Fallback while SQL patch is pending.
+    if (/gpsl_chat_page|schema cache|could not find/i.test(error.message || "")) {
+      return refreshMessagesLegacy({ full: true, stickBottom });
+    }
+    setError(error.message || "Could not load chat.");
+    return;
+  }
+  if (!data?.ok) {
+    setError(data?.reason === "auth" ? "Sign in to use chat." : "Could not load chat.");
+    return;
+  }
+
+  setError("");
+  applyMeFromPage(data);
+  messages = Array.isArray(data.messages) ? data.messages : [];
+  chatPage = Number(data.page) || 1;
+  chatTotalPages = Number(data.total_pages) || 1;
+  chatTotalCount = Number(data.total_count) || messages.length;
+  lastReadMessageId =
+    data.last_read_message_id != null ? Number(data.last_read_message_id) : null;
+  firstUnreadId =
+    data.first_unread_id != null ? Number(data.first_unread_id) : null;
+  unreadCount = Number(data.unread_count) || 0;
+
+  const stick =
+    stickBottom != null
+      ? stickBottom
+      : chatPage === 1;
+  const jumpNew =
+    scrollToNew ||
+    (firstUnreadId != null &&
+      messages.some((m) => Number(m.id) === Number(firstUnreadId)));
+
+  renderFeed({ stickBottom: stick && !jumpNew, scrollToNew: jumpNew });
+
+  if (markRead || chatPage === 1) scheduleMarkReadForVisible();
+}
+
+/** Legacy list RPC until gpsl_chat_page is applied. */
+async function refreshMessagesLegacy({ full = false, stickBottom = null } = {}) {
+  const afterId = !full && messages.length
+    ? Math.max(...messages.map((m) => Number(m.id) || 0))
+    : null;
+
+  const { data, error } = await supabase.rpc("gpsl_chat_list", {
+    p_after_id: afterId,
+    p_limit: full ? 100 : 50,
+  });
+
+  if (error) {
+    setError(error.message || "Could not load chat.");
+    return;
+  }
+  if (!data?.ok) {
+    setError(data?.reason === "auth" ? "Sign in to use chat." : "Could not load chat.");
+    return;
+  }
+
+  setError("");
+  applyMeFromPage(data);
+  const incoming = Array.isArray(data.messages) ? data.messages : [];
+  const stick =
+    stickBottom != null
+      ? stickBottom
+      : (() => {
+          const feed = document.getElementById("chatFeed");
+          return feed
+            ? feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80
+            : true;
+        })();
+
+  if (full || !afterId) {
+    messages = incoming;
+    chatPage = 1;
+    chatTotalPages = 1;
+    chatTotalCount = incoming.length;
+    renderFeed({ stickBottom: stick });
+    return;
+  }
+
+  if (!incoming.length) return;
+  const byId = new Map(messages.map((m) => [Number(m.id), m]));
+  for (const m of incoming) byId.set(Number(m.id), m);
+  messages = [...byId.values()];
+  renderFeed({ stickBottom: stick });
+}
+
+async function refreshMessages(opts = {}) {
+  // Prefer paged API; legacy path only if page RPC missing.
+  if (opts.full === false && chatPage != null) {
+    return loadChatPage({
+      page: chatPage,
+      stickBottom: opts.stickBottom,
+      markRead: false,
+    });
+  }
+  return loadChatPage({
+    page: opts.page != null ? opts.page : chatPage,
+    stickBottom: opts.stickBottom,
+    scrollToNew: opts.scrollToNew,
+    markRead: opts.markRead,
+  });
 }
 
 function closeReactFloating() {
@@ -612,7 +912,7 @@ function openReactPopover(messageId, anchorEl) {
     return;
   }
 
-  pop.innerHTML = QUICK_REACTION_EMOJIS.map((emoji) => {
+  pop.innerHTML = REACTION_EMOJIS.map((emoji) => {
     const custom = CUSTOM_REACTIONS[emoji];
     const inner = custom
       ? `<img src="${escapeHtml(custom.src)}" alt="" width="20" height="20">`
@@ -634,8 +934,12 @@ function openReactPopover(messageId, anchorEl) {
     anchorEl;
   const rect = (anchorEl || anchor)?.getBoundingClientRect?.();
   if (rect) {
-    const top = Math.min(window.innerHeight - 80, Math.max(8, rect.bottom + 6));
-    const left = Math.min(window.innerWidth - 280, Math.max(8, rect.left));
+    const approxH = Math.min(window.innerHeight * 0.44, 240);
+    let top = rect.bottom + 6;
+    if (top + approxH > window.innerHeight - 8) {
+      top = Math.max(8, rect.top - approxH - 6);
+    }
+    const left = Math.min(window.innerWidth - 300, Math.max(8, rect.left));
     pop.style.position = "fixed";
     pop.style.top = `${top}px`;
     pop.style.left = `${left}px`;
@@ -854,62 +1158,6 @@ async function removeGifFromPack(id) {
   await loadGifPack();
 }
 
-async function refreshMessages({ full = false, stickBottom = null } = {}) {
-  const afterId = !full && messages.length
-    ? Math.max(...messages.map((m) => Number(m.id) || 0))
-    : null;
-
-  const { data, error } = await supabase.rpc("gpsl_chat_list", {
-    p_after_id: afterId,
-    p_limit: full ? 100 : 50,
-  });
-
-  if (error) {
-    setError(error.message || "Could not load chat.");
-    return;
-  }
-  if (!data?.ok) {
-    setError(data?.reason === "auth" ? "Sign in to use chat." : "Could not load chat.");
-    return;
-  }
-
-  setError("");
-  if (data.me?.ok) {
-    me = data.me;
-    isStaff = Boolean(me.is_staff);
-    renderWho();
-    syncGifStaffUi();
-    const compose = document.getElementById("chatCompose");
-    if (compose) compose.hidden = false;
-    const sendBtn = document.getElementById("chatSendBtn");
-    if (sendBtn) sendBtn.disabled = Boolean(me.muted);
-    if (me.muted) setHint("You are muted in chat.", true);
-  }
-
-  const incoming = Array.isArray(data.messages) ? data.messages : [];
-  const stick =
-    stickBottom != null
-      ? stickBottom
-      : (() => {
-          const feed = document.getElementById("chatFeed");
-          return feed
-            ? feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80
-            : true;
-        })();
-
-  if (full || !afterId) {
-    messages = incoming;
-    renderFeed({ stickBottom: stick });
-    return;
-  }
-
-  if (!incoming.length) return;
-  const byId = new Map(messages.map((m) => [Number(m.id), m]));
-  for (const m of incoming) byId.set(Number(m.id), m);
-  messages = [...byId.values()];
-  renderFeed({ stickBottom: stick });
-}
-
 async function sendMessage({ body = null, gifUrl = null } = {}) {
   if (sending || me?.muted) return;
   let text = body != null ? String(body).trim() : String(document.getElementById("chatBody")?.value || "").trim();
@@ -933,12 +1181,31 @@ async function sendMessage({ body = null, gifUrl = null } = {}) {
   if (sendBtn) sendBtn.disabled = true;
   setHint("Sending…");
 
-  const replyToId = pendingReply?.id || null;
-  const { data, error } = await supabase.rpc("gpsl_chat_post", {
+  const postArgs = {
     p_body: text || null,
     p_gif_url: gif || null,
-    p_reply_to_id: replyToId,
-  });
+  };
+  // Only send reply arg when set — otherwise PostgREST requires the 3-arg RPC.
+  if (pendingReply?.id) postArgs.p_reply_to_id = Number(pendingReply.id);
+
+  let { data, error } = await supabase.rpc("gpsl_chat_post", postArgs);
+  // If replies SQL isn’t applied yet, retry without the reply arg.
+  if (
+    error &&
+    pendingReply?.id &&
+    /gpsl_chat_post|schema cache|could not find/i.test(error.message || "")
+  ) {
+    const retry = await supabase.rpc("gpsl_chat_post", {
+      p_body: text || null,
+      p_gif_url: gif || null,
+    });
+    data = retry.data;
+    error = retry.error;
+    if (!error && data?.ok) {
+      clearPendingReply();
+      setHint("Sent (reply link needs SQL patch — message posted without reply).", true);
+    }
+  }
 
   sending = false;
   if (sendBtn) sendBtn.disabled = Boolean(me?.muted);
@@ -988,7 +1255,8 @@ async function sendMessage({ body = null, gifUrl = null } = {}) {
   const gifUrlInput = document.getElementById("chatGifUrl");
   if (gifUrlInput) gifUrlInput.value = "";
   setHint(gif && isStaff ? "GIF sent (and saved to pack if new)." : "");
-  await refreshMessages({ full: true });
+  chatPage = 1;
+  await loadChatPage({ page: 1, stickBottom: true, markRead: true });
 }
 
 async function deleteMessage(id) {
@@ -1050,6 +1318,24 @@ async function toggleReaction(messageId, emoji) {
 }
 
 function bindUi() {
+  document.getElementById("chatPager")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-chat-page]");
+    if (!btn || btn.disabled) return;
+    const next = Number(btn.dataset.chatPage);
+    if (!Number.isFinite(next) || next < 1) return;
+    // Mark what you've seen on this page before leaving.
+    if (messages.length) {
+      const maxId = Math.max(...messages.map((m) => Number(m.id) || 0));
+      if (maxId) markChatRead(maxId);
+    }
+    loadChatPage({
+      page: next,
+      stickBottom: next === 1,
+      scrollToNew: next === (chatPage || 1) ? false : false,
+      markRead: next === 1,
+    });
+  });
+
   const ta = document.getElementById("chatBody");
   ta?.addEventListener("input", () => {
     updateCharCount();
@@ -1293,8 +1579,11 @@ async function main() {
 
   bindUi();
   updateCharCount();
+  await loadReactionEmojis();
   await loadGifPack();
-  await refreshMessages({ full: true });
+  // null page → server picks landing page at first unread / last-read.
+  chatPage = null;
+  await loadChatPage({ page: null, scrollToNew: true, markRead: false });
 
   const wantMentions =
     window.location.hash === "#mentions" ||
@@ -1307,16 +1596,27 @@ async function main() {
   pollTimer = window.setInterval(() => {
     if (document.hidden) return;
     pollTick += 1;
-    // Periodic full sync so reactions/edits on existing messages show up for everyone.
-    refreshMessages({ full: pollTick % 3 === 0 });
+    // Refresh the page you're on (reactions + new posts on page 1).
+    loadChatPage({ page: chatPage || 1, markRead: chatPage === 1 });
     if (pollTick % 3 === 0) refreshMentionNotices();
   }, POLL_MS);
 
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) {
-      refreshMessages({ full: true });
-      refreshMentionNotices();
+    if (document.hidden) {
+      if (messages.length) {
+        const maxId = Math.max(...messages.map((m) => Number(m.id) || 0));
+        if (maxId) markChatRead(maxId);
+      }
+      return;
     }
+    loadChatPage({ page: chatPage || 1, scrollToNew: true, markRead: false });
+    refreshMentionNotices();
+  });
+
+  window.addEventListener("pagehide", () => {
+    if (!messages.length) return;
+    const maxId = Math.max(...messages.map((m) => Number(m.id) || 0));
+    if (maxId) markChatRead(maxId);
   });
 }
 

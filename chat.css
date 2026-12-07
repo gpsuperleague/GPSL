@@ -233,6 +233,84 @@ body.chat-page {
   scroll-behavior: smooth;
 }
 
+.chat-new-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 2px;
+  color: var(--chat-accent);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.chat-new-divider::before,
+.chat-new-divider::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: color-mix(in srgb, var(--chat-accent) 55%, var(--chat-line));
+}
+
+.chat-pager {
+  flex-shrink: 0;
+  padding: 6px 0 4px;
+  border-top: 1px solid var(--chat-line);
+  background: #0b0f14;
+}
+
+.chat-pager-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+}
+
+.chat-page-btn {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--chat-line);
+  background: var(--chat-panel);
+  color: var(--chat-ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chat-page-btn.is-active {
+  border-color: var(--chat-accent);
+  background: rgba(62, 207, 142, 0.16);
+  color: #fff;
+}
+
+.chat-page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.chat-page-gap {
+  color: var(--chat-muted);
+  font-size: 12px;
+  padding: 0 2px;
+}
+
+.chat-pager-meta {
+  margin-top: 4px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--chat-muted);
+}
+
+.chat-page-unread {
+  margin-left: 6px;
+  color: #e65c00;
+  font-weight: 800;
+}
+
 .chat-empty {
   color: var(--chat-muted);
   text-align: center;
@@ -316,13 +394,17 @@ body.chat-page {
 .chat-react-floating {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
   padding: 8px;
   border: 1px solid var(--chat-line);
   background: var(--chat-panel);
   border-radius: 12px;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-  max-width: min(92vw, 320px);
+  max-width: min(92vw, 360px);
+  max-height: min(44vh, 240px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
   z-index: 80;
 }
 
