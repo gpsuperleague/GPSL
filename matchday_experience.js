@@ -1,12 +1,28 @@
 import { supabase, initGlobal } from "./global.js?v=20261111-strike-pop";
 import { fetchMatchdayChecklist } from "./matchday_checklist.js?v=20261207-holiday-ko";
 import { ownerPreviewClub, withPreviewClub, loadOwnerPreviewBundle } from "./admin_owner_preview.js?v=20261113-admin-view";
-
 import { fullClubName } from "./clubs_lookup.js";
+import {
+  fetchFixturesHomeWeatherMeta,
+  formatKitSeasonLabel,
+  formatWeatherChipHtml,
+  formatPitchChipHtml,
+} from "./competition_conditions.js";
 
 const UK_TZ = "Europe/London";
+const STEP_ICON_SRC = {
+  schedule: "images/matchday_experience/step-kickoff.svg",
+  squad: "images/matchday_experience/step-squad.svg",
+  checkin: "images/matchday_experience/step-checkin.svg",
+  result: "images/matchday_experience/step-result.svg",
+  stats: "images/matchday_experience/step-stats.svg",
+  confirm: "images/matchday_experience/step-confirm.svg",
+  video: "images/matchday_experience/step-video.svg",
+};
 
 let lastData = null;
+let weatherById = new Map();
+let challengeById = new Map();
 let refreshTimer = null;
 let tickTimer = null;
 
@@ -34,22 +50,20 @@ function relTime(iso) {
 
 function stepDue(step) {
   if (!step?.due_at) return "";
-  if (step.state === "done") return stepDueDone(step);
+  if (step.state === "done") {
+    try {
+      const d = new Date(step.due_at);
+      if (Number.isNaN(d.getTime())) return "";
+      return d.toLocaleString("en-GB", { timeZone: UK_TZ });
+    } catch {
+      return "";
+    }
+  }
   const rel = relTime(step.due_at);
   const past = new Date(step.due_at).getTime() < Date.now();
   if (step.key === "checkin" && step.state === "upcoming") return `opens ${rel}`;
   if (past) return `deadline passed ${rel}`;
   return `due ${rel}`;
-}
-
-function stepDueDone(step) {
-  try {
-    const d = new Date(step.due_at);
-    if (Number.isNaN(d.getTime())) return "";
-    return d.toLocaleString("en-GB", { timeZone: UK_TZ });
-  } catch {
-    return "";
-  }
 }
 
 const STEP_ICON = {
@@ -90,11 +104,10 @@ function renderFlags(flags) {
       const level = String(f.level || "info");
       const cls = level === "warn" ? "flag--warn" : "flag--info";
       const text = escapeHtml(f.text);
-      const inner = text;
       if (f.href) {
-        return `<a class="flag ${cls}" href="${escapeHtml(f.href)}">${inner}</a>`;
+        return `<a class="flag ${cls}" href="${escapeHtml(f.href)}">${text}</a>`;
       }
-      return `<span class="flag ${cls}">${inner}</span>`;
+      return `<span class="flag ${cls}">${text}</span>`;
     })
     .join("");
 }
@@ -134,10 +147,25 @@ function kickoffInUK(iso) {
   });
 }
 
-function fixtureMatchup(fx) {
-  const home = fullClubName(fx.home_club_short_name) || fx.home_club_short_name || "?";
-  const away = fullClubName(fx.away_club_short_name) || fx.away_club_short_name || "?";
-  return { home, away, label: `${home} vs ${away}` };
+function badgeSrc(short) {
+  const s = String(short || "").trim().toUpperCase();
+  return s ? `images/club_badges/${s}.png` : "";
+}
+
+function stadiumSrc(short) {
+  const s = String(short || "").trim().toUpperCase();
+  return s ? `images/stadiums/${s}.jpg` : "";
+}
+
+function kitSrc(short) {
+  const s = String(short || "").trim().toUpperCase();
+  return s ? `images/clubs_kits/${s}_home.png` : "";
+}
+
+function monthArt(month) {
+  const m = String(month || "").toLowerCase().trim();
+  if (!m) return "images/matchday_seasons/february.jpg";
+  return `images/matchday_seasons/${m}.jpg`;
 }
 
 function discordUrlFromLine(line) {
@@ -158,94 +186,136 @@ function squadHrefFor(fid) {
   return withPreviewClub(`matchday.html?fixture=${encodeURIComponent(fid)}&fix_checkin_squad=1`);
 }
 
-function renderStep(step, fixtureId, activeKey) {
+function challengesHtml(fid) {
+  const lines = challengeById.get(String(fid));
+  if (!Array.isArray(lines) || !lines.length) return "";
+  return `
+    <div class="xp-challenges">
+      <b>Potential challenges</b>
+      <ul>${lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>
+    </div>`;
+}
+
+function conditionsHtml(fx) {
+  const bits = [];
+  const kit = formatKitSeasonLabel(fx.kit_season);
+  if (fx.kit_season && kit && kit !== "—") {
+    bits.push(`<span class="cond-chip"><span class="cond-label">${escapeHtml(kit)}</span></span>`);
+  }
+  if (fx.weather) bits.push(formatWeatherChipHtml(fx.weather));
+  if (fx.pitch_condition) bits.push(formatPitchChipHtml(fx.pitch_condition));
+  if (!bits.length) return "";
+  return `<div class="xp-conds">${bits.join("")}</div>`;
+}
+
+function renderStep(step, fixtureId, activeKey, fx) {
   const state = step.state || "upcoming";
   const isDone = state === "done";
   const isOpen = step.key === activeKey && !isDone && state !== "na";
-
   const tick = STEP_ICON[state] || "○";
   const title = step.label || shortStepName(step.key);
   const detail = step.detail ? escapeHtml(step.detail) : "";
-
-  let facts = "";
   const due = stepDue(step);
-  if (due) facts = `<p>${escapeHtml(due)}</p>`;
+  const glyphSrc = STEP_ICON_SRC[step.key] || STEP_ICON_SRC.schedule;
+  const home = fx.home_club_short_name;
+  const kit = kitSrc(home);
 
   let actions = "";
   if (isOpen) {
-    const next = step;
-    if (next.key === "checkin" && state === "todo") {
+    if (step.key === "checkin" && state === "todo") {
       actions = `
         <div class="step-actions">
           <button type="button" class="primary" data-xp-checkin="${fixtureId}">Check in now</button>
           <div class="row">
             <a class="as-btn ghost" href="${squadHrefFor(fixtureId)}">Fix squad</a>
-            <button type="button" class="as-btn ghost" data-xp-refresh="1">Refresh</button>
+            <a class="as-btn ghost" href="${scheduleHrefFor(fixtureId)}">Schedule</a>
           </div>
         </div>`;
-    } else if (next.key === "squad") {
+    } else if (step.key === "schedule") {
       actions = `
         <div class="step-actions">
-          <a class="primary as-btn" href="${squadHrefFor(fixtureId)}">Open squad</a>
-          <div class="row">
-            <button type="button" class="as-btn ghost" data-xp-refresh="1">Refresh</button>
-            ${next.href ? `<a class="as-btn ghost" href="${escapeHtml(next.href)}">Open</a>` : ""}
-          </div>
+          <a class="primary as-btn" href="${scheduleHrefFor(fixtureId)}">Open schedule / rearrange</a>
+          <button type="button" class="as-btn ghost" data-xp-refresh="1">Refresh</button>
         </div>`;
-    } else if (next.href) {
-      const action = next.action || "Open";
+    } else if (step.key === "squad") {
       actions = `
         <div class="step-actions">
-          <a class="primary as-btn" href="${escapeHtml(next.href)}">${escapeHtml(action)}</a>
-          <div class="row">
-            <button type="button" class="as-btn ghost" data-xp-refresh="1">Refresh</button>
-            ${next.key === "result" || next.key === "stats" || next.key === "confirm" ? `<a class="as-btn ghost" href="${matchdayHrefFor(fixtureId)}">Match Day</a>` : ""}
-          </div>
+          <a class="primary as-btn" href="${squadHrefFor(fixtureId)}">Open Match Day squad</a>
+          <button type="button" class="as-btn ghost" data-xp-refresh="1">Refresh</button>
         </div>`;
-    } else if (next.key === "result" || next.key === "stats" || next.key === "confirm") {
+    } else if (step.href) {
       actions = `
         <div class="step-actions">
-          <a class="primary as-btn" href="${matchdayHrefFor(fixtureId)}">Enter result</a>
+          <a class="primary as-btn" href="${escapeHtml(step.href)}">${escapeHtml(step.action || "Open")}</a>
           <div class="row">
             <button type="button" class="as-btn ghost" data-xp-refresh="1">Refresh</button>
+            <a class="as-btn ghost" href="${matchdayHrefFor(fixtureId)}">Match Day</a>
           </div>
         </div>`;
-    } else if (next.key === "video") {
+    } else if (step.key === "result" || step.key === "stats" || step.key === "confirm") {
+      actions = `
+        <div class="step-actions">
+          <a class="primary as-btn" href="${matchdayHrefFor(fixtureId)}">${
+            step.key === "confirm" ? "Confirm / reject" : step.key === "stats" ? "Enter stats" : "Enter result"
+          }</a>
+          <button type="button" class="as-btn ghost" data-xp-refresh="1">Refresh</button>
+        </div>`;
+    } else if (step.key === "video") {
       actions = `
         <div class="step-actions">
           <button type="button" class="as-btn ghost" data-xp-refresh="1">Refresh</button>
         </div>`;
     }
+  } else if (isDone && (step.key === "schedule" || step.key === "squad")) {
+    actions = `
+      <div class="step-actions">
+        <a class="as-btn ghost" href="${
+          step.key === "schedule" ? scheduleHrefFor(fixtureId) : squadHrefFor(fixtureId)
+        }">${step.key === "schedule" ? "Change kick-off / rearrange" : "Edit squad for this match"}</a>
+      </div>`;
   }
 
+  const artStyle =
+    step.key === "squad" && kit
+      ? `style="--xp-kit-bg: url('${kit}')"`
+      : step.key === "schedule"
+        ? `style="background-image:linear-gradient(135deg, rgba(40,90,40,.55), rgba(20,30,50,.7)), url('${monthArt(fx.gpsl_month)}')"`
+        : "";
+
   return `
-    <li class="step${isOpen ? " is-open" : isDone ? " is-done" : ""}" data-xp-step="${escapeHtml(step.key)}">
-      <div class="step-head">
-        <div class="tick" aria-hidden="true">${escapeHtml(tick)}</div>
-        <div>
-          <h2>${escapeHtml(title)}</h2>
-          ${detail ? `<p>${detail}</p>` : ""}
-          ${facts}
+    <li class="step${isOpen ? " is-open" : isDone ? " is-done" : ""}" data-xp-step="${escapeHtml(step.key)}" ${artStyle}>
+      <div class="step-art" ${
+        step.key === "schedule"
+          ? `style="background-image:linear-gradient(135deg, rgba(40,90,40,.55), rgba(20,30,50,.7)), url('${monthArt(fx.gpsl_month)}')"`
+          : ""
+      }></div>
+      <div class="step-scrim"></div>
+      <img class="step-glyph" src="${glyphSrc}" alt="" width="58" height="58">
+      <div class="step-inner">
+        <div class="step-head">
+          <div class="tick" aria-hidden="true">${escapeHtml(tick)}</div>
+          <div>
+            <h2>${escapeHtml(title)}</h2>
+            ${detail ? `<p>${detail}</p>` : ""}
+            ${due ? `<p>${escapeHtml(due)}</p>` : ""}
+          </div>
         </div>
+        ${actions}
       </div>
-      ${actions}
     </li>
   `;
 }
 
-function renderVideoPanel(fx, activeKey) {
+function renderVideoPanel(fx) {
   const steps = Array.isArray(fx.steps) ? fx.steps : [];
   const video = steps.find((s) => s.key === "video");
   if (!video) return "";
   const show = ["todo", "warn", "overdue"].includes(String(video.state || ""));
   if (!show) return "";
-
-  // RPC returns a filename line that may contain an embedded URL in parentheses.
   const line = video.filename || "";
   const prefill = discordUrlFromLine(line);
-
   return `
-    <div class="video-note" data-xp-video-panel="${fx.fixture_id}" style="margin-top:10px;">
+    <div class="video-note" data-xp-video-panel="${fx.fixture_id}">
       <div><b>Match video link</b></div>
       <div style="margin-top:6px;color:#ccc;">
         Paste the YouTube or MEGA link. Saving it records this match video (same as posting in Discord).
@@ -263,10 +333,7 @@ function renderVideoPanel(fx, activeKey) {
       </div>
       <div class="step-actions">
         <button type="button" class="primary as-btn" data-xp-save-video="${escapeHtml(fx.fixture_id)}">Save video link</button>
-        <div class="row">
-          <button type="button" class="as-btn ghost" data-xp-refresh="1">Refresh</button>
-          ${video.href ? `<a class="as-btn ghost" href="${escapeHtml(video.href)}">Open tool</a>` : ""}
-        </div>
+        <button type="button" class="as-btn ghost" data-xp-refresh="1">Refresh</button>
       </div>
     </div>
   `;
@@ -321,66 +388,94 @@ async function onSaveVideoUrl(fixtureId, btn) {
 function pickFixture(fixtures, preferFixtureId) {
   const list = Array.isArray(fixtures) ? fixtures : [];
   if (!list.length) return null;
-
   if (preferFixtureId) {
     const hit = list.find((f) => String(f.fixture_id) === String(preferFixtureId));
     if (hit) return hit;
   }
-
-  // Prefer “your move” (needs_you) first, then open fixtures.
   const yourMove = list.filter((f) => !f.all_done && Number(f.needs_you || 0) > 0);
-  if (yourMove.length) return yourMove.sort((a, b) => (a.agreed_kickoff_at || "").localeCompare(b.agreed_kickoff_at || ""))[0];
-
+  if (yourMove.length) {
+    return yourMove.sort((a, b) => String(a.agreed_kickoff_at || "").localeCompare(String(b.agreed_kickoff_at || "")))[0];
+  }
   const open = list.filter((f) => !f.all_done);
   return open[0] || list[0];
+}
+
+function enrichFixture(fx) {
+  const meta = weatherById.get(Number(fx.fixture_id));
+  if (!meta) return fx;
+  return {
+    ...fx,
+    home_club_short_name: meta.home_club_short_name || fx.home_club_short_name,
+    away_club_short_name: meta.away_club_short_name || fx.away_club_short_name,
+    weather: meta.weather ?? fx.weather ?? null,
+    pitch_condition: meta.pitch_condition ?? fx.pitch_condition ?? null,
+    kit_season: meta.kit_season ?? fx.kit_season ?? null,
+  };
 }
 
 function render() {
   const mount = document.getElementById("xpMount");
   if (!mount) return;
   const data = lastData;
-
   const fixtures = Array.isArray(data?.fixtures) ? data.fixtures : [];
   const clubFlags = Array.isArray(data?.flags) ? data.flags : [];
 
   if (!data?.ok || !fixtures.length) {
-    mount.innerHTML = `<div class="fixture"><h1>No live matchday</h1><p class="meta">Nothing needs you right now.</p></div>`;
+    mount.innerHTML = `<div class="xp-hero"><div class="xp-hero-body"><h1>No live matchday</h1><p class="xp-meta">Nothing needs you right now.</p></div></div>`;
     return;
   }
 
   const preferFixtureId = new URLSearchParams(window.location.search).get("fixture");
-  const fx = pickFixture(fixtures, preferFixtureId);
+  let fx = pickFixture(fixtures, preferFixtureId);
   if (!fx) {
-    mount.innerHTML = `<div class="fixture"><h1>No live fixture</h1><p class="meta">Could not select a fixture.</p></div>`;
+    mount.innerHTML = `<div class="xp-hero"><div class="xp-hero-body"><h1>No live fixture</h1></div></div>`;
     return;
   }
+  fx = enrichFixture(fx);
 
   const fid = Number(fx.fixture_id);
   const steps = Array.isArray(fx.steps) ? fx.steps : [];
-  const activeKey = fx.next_action?.key || steps.find((s) => ["todo", "overdue", "warn"].includes(String(s.state || "")))?.key || steps[0]?.key;
-  const matchup = fixtureMatchup(fx);
+  const activeKey =
+    fx.next_action?.key ||
+    steps.find((s) => ["todo", "overdue", "warn"].includes(String(s.state || "")))?.key ||
+    steps[0]?.key;
+  const home = fx.home_club_short_name;
+  const away = fx.away_club_short_name;
+  const homeName = fullClubName(home) || home || "?";
+  const awayName = fullClubName(away) || away || "?";
+  const stadium = stadiumSrc(home);
+  const sub = document.getElementById("xpSub");
+  if (sub) sub.textContent = `${homeName} vs ${awayName}`;
 
   mount.innerHTML = `
-    <div class="fixture">
-      <p class="kick">${escapeHtml(competitionLabel(fx))}${fx.matchday ? "" : ""}</p>
-      <h1>${escapeHtml(matchup.home)} vs ${escapeHtml(matchup.away)}</h1>
-      <p class="meta">
-        ${fx.agreed_kickoff_at ? `When: ${escapeHtml(kickoffInUK(fx.agreed_kickoff_at))}` : ""}
-        ${fx.gpsl_month ? ` · GPSL month: ${escapeHtml(fx.gpsl_month)}` : ""}
-      </p>
-      ${fx.flags?.length ? `<div class="flags">${renderFlags(fx.flags)}</div>` : ""}
-      ${clubFlags?.length && !fx.flags?.length ? `<div class="flags">${renderFlags(clubFlags)}</div>` : ""}
-    </div>
+    <section class="xp-hero">
+      <div class="xp-hero-bg" style="background-image:url('${stadium}')"></div>
+      <div class="xp-hero-scrim"></div>
+      <div class="xp-hero-body">
+        <p class="xp-kick">${escapeHtml(competitionLabel(fx))}${
+          fx.cup_round != null ? ` · R${escapeHtml(fx.cup_round)}` : ""
+        }</p>
+        <div class="xp-badges">
+          <img class="xp-badge" src="${badgeSrc(home)}" alt="${escapeHtml(homeName)}" onerror="this.style.display='none'">
+          <span class="xp-vs">vs</span>
+          <img class="xp-badge" src="${badgeSrc(away)}" alt="${escapeHtml(awayName)}" onerror="this.style.display='none'">
+        </div>
+        <h1>${escapeHtml(homeName)} vs ${escapeHtml(awayName)}</h1>
+        <p class="xp-meta">
+          ${fx.agreed_kickoff_at ? `When: ${escapeHtml(kickoffInUK(fx.agreed_kickoff_at))} UK` : "Kick-off not agreed yet"}
+          ${fx.gpsl_month ? ` · ${escapeHtml(String(fx.gpsl_month)[0].toUpperCase() + String(fx.gpsl_month).slice(1))}` : ""}
+          · Home stadium
+        </p>
+        ${conditionsHtml(fx)}
+        ${fx.flags?.length ? `<div class="flags">${renderFlags(fx.flags)}</div>` : ""}
+        ${!fx.flags?.length && clubFlags.length ? `<div class="flags">${renderFlags(clubFlags)}</div>` : ""}
+        ${challengesHtml(fid)}
+      </div>
+    </section>
 
-    <div class="pills">
-      ${renderPills(steps, activeKey)}
-    </div>
-
-    <ol class="steps">
-      ${steps.map((s) => renderStep(s, fid, activeKey)).join("")}
-    </ol>
-
-    ${renderVideoPanel(fx, activeKey)}
+    <div class="pills">${renderPills(steps, activeKey)}</div>
+    <ol class="steps">${steps.map((s) => renderStep(s, fid, activeKey, fx)).join("")}</ol>
+    ${renderVideoPanel(fx)}
   `;
 
   mount.querySelectorAll("[data-xp-checkin]").forEach((btn) => {
@@ -394,21 +489,41 @@ function render() {
   });
 }
 
+async function loadExtras(fixtures) {
+  const ids = (fixtures || []).map((f) => Number(f.fixture_id)).filter((n) => n > 0);
+  weatherById = new Map();
+  challengeById = new Map();
+  if (!ids.length) return;
+  try {
+    weatherById = await fetchFixturesHomeWeatherMeta(supabase, ids);
+  } catch (err) {
+    console.warn("xp weather:", err);
+  }
+  try {
+    const { data, error } = await supabase.rpc("competition_fixture_challenge_hints", {
+      p_fixture_ids: ids,
+    });
+    if (!error) {
+      for (const row of Array.isArray(data) ? data : []) {
+        const lines = Array.isArray(row.lines) ? row.lines.filter(Boolean) : [];
+        if (lines.length) challengeById.set(String(row.fixture_id), lines);
+      }
+    }
+  } catch (err) {
+    console.warn("xp challenges:", err);
+  }
+}
+
 async function refresh() {
   const prev = lastData;
-  lastData = null;
-
   if (ownerPreviewClub()) {
-    // Preview bundle includes checklist state already.
     const pack = await loadOwnerPreviewBundle();
     lastData = pack?.checklist ?? null;
   } else {
     lastData = await fetchMatchdayChecklist();
   }
-
-  if (!lastData?.ok && prev) {
-    lastData = prev;
-  }
+  if (!lastData?.ok && prev) lastData = prev;
+  await loadExtras(lastData?.fixtures);
   render();
 }
 
@@ -420,11 +535,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     console.warn("initGlobal failed:", err);
     if (xpHint) xpHint.textContent = "GPSL error: could not initialize.";
   }
-
-  if (ownerPreviewClub()) {
-    if (xpHint) xpHint.textContent = "Owner preview — this page mirrors the flow; interactions may be disabled.";
+  if (ownerPreviewClub() && xpHint) {
+    xpHint.textContent = "Owner preview — this page mirrors the flow; some actions may be disabled.";
   }
-
+  document.getElementById("backToDashboard")?.addEventListener("click", (e) => {
+    /* keep default href */
+  });
   await refresh();
   if (refreshTimer) clearInterval(refreshTimer);
   refreshTimer = setInterval(() => refresh(), 20_000);
@@ -432,7 +548,4 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") refresh();
   });
-
-  // If user returns from a tool, URL still points here, so refresh drives correct state.
 });
-

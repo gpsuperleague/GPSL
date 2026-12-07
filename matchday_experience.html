@@ -5,114 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Matchday Experience</title>
   <link rel="stylesheet" href="dashboard.css?v=20261207-holiday-ko">
-  <style>
-    body { margin: 0; background: #111; color: #ddd; font-family: Arial, sans-serif; }
-    .page { width: min(720px, 94%); margin: 16px auto 40px; }
-    .mode-bar {
-      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
-      padding: 12px 14px; margin-bottom: 14px; border: 1px solid #3a2a10; border-radius: 10px;
-      background: linear-gradient(180deg, #2a1c08, #1a1408);
-    }
-    .mode-bar strong { color: #ff9900; }
-    button, .as-btn {
-      appearance: none; border: 1px solid #555; background: #222; color: #eee; border-radius: 8px;
-      padding: 10px 14px; min-height: 44px; font-size: 14px; cursor: pointer; text-decoration: none;
-      display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
-    }
-    .primary { background: linear-gradient(180deg, #ff9900, #cc7700); border-color: #ff9900; color: #111; font-weight: 700; }
-    .ghost { background: transparent; border-color: #665020; color: #e8c86a; }
-
-    .hint { margin: 0 0 12px; padding: 10px 14px; background: #2a2208; border-bottom: 1px solid #665020; color: #e8c86a; font-size: 13px; line-height: 1.4; border-radius: 10px; }
-
-    .fixture {
-      padding: 16px; border: 1px solid #333; border-radius: 12px; background: #1a1a1a; margin-bottom: 12px;
-    }
-    .fixture .kick { color: #aaa; font-size: 13px; margin: 0 0 6px; }
-    .fixture h1 { margin: 0 0 8px; color: #ff9900; font-size: clamp(22px, 5vw, 28px); font-weight: normal; }
-    .fixture .meta { color: #999; font-size: 13px; line-height: 1.45; margin: 0; }
-
-    .flags { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
-    .flag {
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px;
-      border-radius: 999px; border: 1px solid #444; background: #1a1a1a; font-size: 12px; color: #aaa;
-      text-decoration: none;
-    }
-    .flag--info { border-color: rgba(255, 204, 102, 0.35); color: #f2d68d; }
-    .flag--warn { border-color: rgba(255, 152, 0, 0.55); color: #ffcc66; }
-
-    .pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
-    .pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px;
-      border: 1px solid #444; background: #1a1a1a; font-size: 12px; color: #aaa;
-    }
-    .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: #555; }
-    .pill.done { border-color: #2a4a32; color: #9d9; }
-    .pill.done .dot { background: #3a8f4a; }
-    .pill.now { border-color: #ff9900; color: #ffcc66; }
-    .pill.now .dot { background: #ff9900; }
-
-    .steps { list-style: none; margin: 0; padding: 0; }
-    .step {
-      border: 1px solid #333; border-radius: 12px; background: #161616; padding: 14px; margin-bottom: 10px;
-      opacity: 0.45;
-    }
-    .step.is-open { opacity: 1; border-color: #665020; background: #1c160c; }
-    .step.is-done { opacity: 1; border-color: #2a4a32; background: #121a14; }
-
-    .step-head { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; }
-    .tick {
-      width: 28px; height: 28px; border-radius: 50%; border: 2px solid #555; display: grid; place-items: center;
-      flex: 0 0 28px; font-size: 14px; color: transparent; box-sizing: border-box;
-    }
-    .step.is-done .tick { border-color: #3a8f4a; background: #3a8f4a; color: #fff; }
-    .step.is-open .tick { border-color: #ff9900; color: #ff9900; }
-
-    .step h2 { margin: 0; font-size: 16px; color: #eee; font-weight: 700; }
-    .step p { margin: 6px 0 0; color: #999; font-size: 13px; line-height: 1.45; }
-
-    .step-actions { display: grid; gap: 8px; margin-top: 12px; }
-    .step-actions .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .step-actions .primary { width: 100%; }
-
-    .field { margin-top: 10px; }
-    .field label { display: block; font-size: 12px; color: #aaa; margin-bottom: 4px; }
-    .field input {
-      width: 100%; min-height: 44px; box-sizing: border-box; padding: 10px 12px; border-radius: 8px;
-      border: 1px solid #555; background: #111; color: #eee; font-size: 16px;
-    }
-
-    .video-note {
-      margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #121212; border: 1px solid #333;
-      font-size: 13px; line-height: 1.5; color: #ccc;
-    }
-
-    @media (max-width: 720px) {
-      .page { width: 96%; }
-      .step-actions .row { grid-template-columns: 1fr; }
-    }
-  </style>
+  <link rel="stylesheet" href="matchday_experience.css?v=20261207-icons">
 </head>
-<body>
+<body class="page-matchday-xp">
   <div id="nav"></div>
   <div class="page">
     <div class="mode-bar">
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-        <button type="button" class="ghost" id="backToDashboard">Back to dashboard</button>
+      <div class="mode-bar-left">
+        <a class="ghost as-btn" id="backToDashboard" href="dashboard.html">Back to dashboard</a>
         <div>
           <strong>Matchday Experience</strong>
-          <div id="xpSub" style="font-size:12px;color:#aaa;margin-top:4px;"></div>
+          <div id="xpSub" class="mode-sub">One board for tonight’s match</div>
         </div>
       </div>
     </div>
 
     <p class="hint" id="xpHint">
-      Your board reflects live GPSL state. Open a step tool, come back, and the tick order updates from the server.
+      Live GPSL state. Open a step, do the job, come back — ticks update from the server.
     </p>
 
     <div id="xpMount"></div>
   </div>
 
-  <script type="module" src="matchday_experience.js?v=20261207-holiday-ko"></script>
+  <script type="module" src="matchday_experience.js?v=20261207-icons"></script>
 </body>
 </html>
-

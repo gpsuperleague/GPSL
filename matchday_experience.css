@@ -1,0 +1,199 @@
+/* Matchday Experience — visual board */
+body.page-matchday-xp {
+  margin: 0;
+  background: #0c0c0c;
+  color: #ddd;
+  font-family: Arial, sans-serif;
+}
+.page { width: min(760px, 94%); margin: 16px auto 48px; }
+.mode-bar {
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+  padding: 12px 14px; margin-bottom: 14px; border: 1px solid #3a2a10; border-radius: 10px;
+  background: linear-gradient(180deg, #2a1c08, #1a1408);
+}
+.mode-bar-left { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.mode-bar strong { color: #ff9900; }
+.mode-sub { font-size: 12px; color: #aaa; margin-top: 4px; }
+.hint {
+  margin: 0 0 12px; padding: 10px 14px; background: #2a2208; border: 1px solid #665020;
+  color: #e8c86a; font-size: 13px; line-height: 1.4; border-radius: 10px;
+}
+button, .as-btn {
+  appearance: none; border: 1px solid #555; background: #222; color: #eee; border-radius: 8px;
+  padding: 10px 14px; min-height: 44px; font-size: 14px; cursor: pointer; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+}
+.primary { background: linear-gradient(180deg, #ff9900, #cc7700); border-color: #ff9900; color: #111; font-weight: 700; }
+.ghost { background: transparent; border-color: #665020; color: #e8c86a; }
+
+/* Hero fixture card with stadium */
+.xp-hero {
+  position: relative; overflow: hidden; border-radius: 14px; border: 1px solid #333;
+  margin-bottom: 12px; min-height: 210px;
+  background: #151515;
+}
+.xp-hero-bg {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center;
+  filter: saturate(1.05) brightness(0.55);
+  transform: scale(1.02);
+}
+.xp-hero-scrim {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, rgba(8,8,8,.35) 0%, rgba(8,8,8,.82) 72%, #0c0c0c 100%),
+    radial-gradient(ellipse at 50% 20%, rgba(255,153,0,.12), transparent 55%);
+}
+.xp-hero-body { position: relative; z-index: 1; padding: 18px 16px 16px; }
+.xp-kick { color: #ccc; font-size: 13px; margin: 0 0 10px; letter-spacing: .02em; }
+.xp-badges {
+  display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 0 12px;
+}
+.xp-badge {
+  width: 64px; height: 64px; object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(0,0,0,.55));
+  background: rgba(0,0,0,.25); border-radius: 50%; padding: 4px;
+}
+.xp-vs {
+  font-size: 13px; color: #ffcc66; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.xp-hero h1 {
+  margin: 0 0 8px; text-align: center; color: #fff;
+  font-size: clamp(20px, 4.6vw, 28px); font-weight: 700; text-shadow: 0 2px 12px rgba(0,0,0,.65);
+}
+.xp-meta {
+  text-align: center; color: #cfcfcf; font-size: 13px; line-height: 1.45; margin: 0;
+  text-shadow: 0 1px 6px rgba(0,0,0,.5);
+}
+.xp-conds {
+  display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px;
+}
+.xp-conds .cond-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18);
+  background: rgba(0,0,0,.45); font-size: 12px; color: #eee;
+}
+.xp-conds .cond-icon { width: 16px; height: 16px; }
+
+.flags { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; justify-content: center; }
+.flag {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px;
+  border-radius: 999px; border: 1px solid #444; background: rgba(18,18,18,.85);
+  font-size: 12px; color: #aaa; text-decoration: none;
+}
+.flag--info { border-color: rgba(255, 204, 102, 0.35); color: #f2d68d; }
+.flag--warn { border-color: rgba(255, 152, 0, 0.55); color: #ffcc66; }
+
+.xp-challenges {
+  margin: 10px 0 0; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid rgba(230,195,106,.35); background: rgba(30,22,8,.72);
+  text-align: left;
+}
+.xp-challenges b { color: #e6c36a; font-size: 12px; }
+.xp-challenges ul { margin: 6px 0 0; padding-left: 18px; color: #ddd; font-size: 12px; line-height: 1.45; }
+
+.pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px;
+  border: 1px solid #444; background: #1a1a1a; font-size: 12px; color: #aaa;
+}
+.pill .dot { width: 8px; height: 8px; border-radius: 50%; background: #555; }
+.pill.done { border-color: #2a4a32; color: #9d9; }
+.pill.done .dot { background: #3a8f4a; }
+.pill.now { border-color: #ff9900; color: #ffcc66; }
+.pill.now .dot { background: #ff9900; }
+
+.steps { list-style: none; margin: 0; padding: 0; }
+.step {
+  position: relative; overflow: hidden;
+  border: 1px solid #333; border-radius: 14px; margin-bottom: 12px;
+  opacity: 0.48; background: #141414;
+}
+.step.is-open { opacity: 1; border-color: #665020; }
+.step.is-done { opacity: 1; border-color: #2a4a32; }
+.step-art {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center;
+  opacity: .22; filter: saturate(.9) brightness(.55);
+  pointer-events: none;
+}
+.step.is-open .step-art { opacity: .34; }
+.step.is-done .step-art { opacity: .18; filter: saturate(.7) brightness(.45); }
+.step-scrim {
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(12,12,12,.92) 0%, rgba(12,12,12,.78) 55%, rgba(12,12,12,.55) 100%);
+  pointer-events: none;
+}
+.step-inner { position: relative; z-index: 1; padding: 14px; }
+
+/* Themed step washes when no photo art */
+.step[data-xp-step="schedule"] .step-art {
+  background-image:
+    linear-gradient(135deg, rgba(40,90,40,.55), rgba(20,30,50,.7)),
+    url("images/matchday_seasons/february.jpg");
+}
+.step[data-xp-step="squad"] .step-art {
+  background-image:
+    linear-gradient(135deg, rgba(30,30,60,.65), rgba(10,10,10,.75)),
+    var(--xp-kit-bg, none);
+  background-size: cover, contain;
+  background-repeat: no-repeat, no-repeat;
+  background-position: center, right 8% center;
+}
+.step[data-xp-step="checkin"] .step-art {
+  background-image: linear-gradient(135deg, #1a2a18 0%, #0e1510 55%, #1c160c 100%);
+}
+.step[data-xp-step="result"] .step-art {
+  background-image: linear-gradient(135deg, #2a1a08 0%, #121018 60%, #1a1010 100%);
+}
+.step[data-xp-step="stats"] .step-art {
+  background-image: linear-gradient(135deg, #102030 0%, #121212 60%, #1a1420 100%);
+}
+.step[data-xp-step="confirm"] .step-art {
+  background-image: linear-gradient(135deg, #1a2418 0%, #121412 60%, #182018 100%);
+}
+.step[data-xp-step="video"] .step-art {
+  background-image: linear-gradient(135deg, #201018 0%, #100e14 55%, #1a1018 100%);
+}
+
+.step-glyph {
+  position: absolute; right: 10px; top: 10px; z-index: 1;
+  width: 58px; height: 58px; border-radius: 14px;
+  display: block; object-fit: contain;
+  background: rgba(0,0,0,.35); border: 1px solid rgba(255,204,102,.22);
+  box-shadow: 0 6px 16px rgba(0,0,0,.35);
+  pointer-events: none;
+}
+
+.step-head { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; }
+.tick {
+  width: 28px; height: 28px; border-radius: 50%; border: 2px solid #555; display: grid; place-items: center;
+  flex: 0 0 28px; font-size: 14px; color: transparent; box-sizing: border-box; background: rgba(0,0,0,.35);
+}
+.step.is-done .tick { border-color: #3a8f4a; background: #3a8f4a; color: #fff; }
+.step.is-open .tick { border-color: #ff9900; color: #ff9900; }
+.step h2 { margin: 0; font-size: 16px; color: #eee; font-weight: 700; }
+.step p { margin: 6px 0 0; color: #bdbdbd; font-size: 13px; line-height: 1.45; }
+
+.step-actions { display: grid; gap: 8px; margin-top: 12px; }
+.step-actions .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.step-actions .primary { width: 100%; }
+
+.field { margin-top: 10px; }
+.field label { display: block; font-size: 12px; color: #aaa; margin-bottom: 4px; }
+.field input {
+  width: 100%; min-height: 44px; box-sizing: border-box; padding: 10px 12px; border-radius: 8px;
+  border: 1px solid #555; background: #111; color: #eee; font-size: 16px;
+}
+.video-note {
+  margin-top: 10px; padding: 12px; border-radius: 12px; border: 1px solid #333;
+  background: linear-gradient(180deg, #1a1218, #121212); font-size: 13px; line-height: 1.5; color: #ccc;
+}
+
+@media (max-width: 720px) {
+  .page { width: 96%; }
+  .xp-badge { width: 54px; height: 54px; }
+  .step-actions .row { grid-template-columns: 1fr; }
+  .step-glyph { width: 50px; height: 50px; }
+}
