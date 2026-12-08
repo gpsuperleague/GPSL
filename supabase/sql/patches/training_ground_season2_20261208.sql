@@ -1,5 +1,9 @@
 -- Season 2 training grounds — DISABLED by default (enabled = false).
 -- Visible in FE always; purchases + S2 injury model + yearly maintenance only when enabled.
+-- If this times out in the SQL editor, run training_ground_season2_core_20261208.sql first
+-- (UI/admin/purchase), then re-run this file for injury + Close Finances wiring.
+SET statement_timeout = '180s';
+SET lock_timeout = '30s';
 NOTIFY pgrst, 'reload schema';
 
 -- ---------------------------------------------------------------------------

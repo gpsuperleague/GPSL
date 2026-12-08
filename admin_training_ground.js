@@ -93,7 +93,7 @@ async function loadStatus() {
   } catch (err) {
     paintStatus(
       null,
-      `SQL not applied yet (training_ground_season2_20261208.sql). ${err?.message || "RPC missing"}`
+      `SQL not applied yet (training_ground_season2_core_20261208.sql). ${err?.message || "RPC missing"}`
     );
   }
 }

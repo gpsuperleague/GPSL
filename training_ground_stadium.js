@@ -40,7 +40,7 @@ export async function mountTrainingGroundStadium(supabase, clubShortName, opts =
     if (error) throw error;
     board = data;
   } catch (err) {
-    body.innerHTML = `<p class="note">Training ground SQL not applied yet (<code>training_ground_season2_20261208.sql</code>). ${esc(err?.message || "")}</p>`;
+    body.innerHTML = `<p class="note">Training ground SQL not applied yet — run <code>training_ground_season2_core_20261208.sql</code> in Supabase (use the core file if the full patch timed out). ${esc(err?.message || "")}</p>`;
     return;
   }
 

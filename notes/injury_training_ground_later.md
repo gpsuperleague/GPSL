@@ -5,7 +5,10 @@ UI is always visible on Stadium + Medical Room; purchases and the Season 2 injur
 
 ## Apply
 
-`supabase/sql/patches/training_ground_season2_20261208.sql`
+1. **Core (required for UI):** `training_ground_season2_core_20261208.sql`  
+   — if the full file hit `statement timeout`, run this instead first.
+2. **Full / remainder:** `training_ground_season2_20261208.sql`  
+   — injury S2 branch + Close Finances maintenance inject (needs 180s timeout).
 
 Admin: **Training Grounds (Season 2)** (`admin_training_ground.html`).
 

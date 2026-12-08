@@ -31,7 +31,7 @@ export async function mountTrainingGroundMedical(supabase, opts = {}) {
     if (error) throw error;
     board = data;
   } catch (err) {
-    body.innerHTML = `<p class="med-muted">Training ground pending SQL (<code>training_ground_season2_20261208.sql</code>).</p>`;
+    body.innerHTML = `<p class="med-muted">Training ground pending SQL — run <code>training_ground_season2_core_20261208.sql</code>.</p>`;
     return;
   }
 
