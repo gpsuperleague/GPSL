@@ -5,6 +5,18 @@ import {
   resolveAdminClubContext,
   mountAdminClubPicker,
 } from "./staff_club_preview.js?v=20261111-admin-preview";
+import {
+  mountTrainingGroundMedical,
+  TRAINING_GROUND_MEDICAL_CSS,
+} from "./training_ground_medical.js?v=20261208-tg";
+
+(function injectTgMedCss() {
+  if (document.getElementById("tgMedCss")) return;
+  const style = document.createElement("style");
+  style.id = "tgMedCss";
+  style.textContent = TRAINING_GROUND_MEDICAL_CSS;
+  document.head.appendChild(style);
+})();
 
 let state = null;
 let previewClub = null;
@@ -507,6 +519,9 @@ async function loadState() {
   renderPhysios();
   renderTokens();
   await renderFitnessWatch();
+  await mountTrainingGroundMedical(supabase, {
+    clubShortName: previewClub || state?.club_short_name || null,
+  });
   if (previewClub) {
     document
       .querySelectorAll(

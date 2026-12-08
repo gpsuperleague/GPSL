@@ -2225,6 +2225,8 @@ export const GATE_ENTRY_LABELS = {
   bookies_income: "Bookies Income",
   bookies_expenditure: "Bookies Expenditure",
   infra_maintenance: "Stadium maintenance",
+  training_ground_purchase: "Training ground purchase",
+  training_ground_maintenance: "Training ground maintenance",
   infra_purchase: "Stadium purchase",
   club_takeover_fee: "Club takeover Fee",
   infra_expansion: "Stadium expansion",

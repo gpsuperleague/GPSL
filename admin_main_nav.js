@@ -351,6 +351,13 @@ export const ADMIN_MAIN_NAV = [
           null,
           "Wage-contract youth pathway (U21 ≤65). Tier caps 1★=3 / 2★=4 / 3★=5. Off until enabled; no owner auction until first youth draft."
         ),
+        L(
+          "Training Grounds (Season 2)",
+          "admin_training_ground.html",
+          null,
+          null,
+          "Injury risk ladder + Stadium purchases. Visible now; purchases and S2 injury model off until enabled."
+        ),
       ]),
       group("Club, Stadium & Manager", [
         L(

@@ -1,0 +1,81 @@
+<script>window.CURRENT_PAGE = "admin_training_ground";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Training Grounds (Season 2) — GPSL</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <style>
+    body { background:#111; color:#ddd; font-family:Arial,sans-serif; margin:0; }
+    .page-container { width:95%; max-width:900px; margin:20px auto 40px; }
+    h1 { color:var(--gpsl-accent, #ff9900); margin:0 0 8px; }
+    .banner {
+      margin: 0 0 16px; padding: 12px 14px; border-radius: 8px;
+      border: 1px solid #664422; background: #2a1f12; color: #e8c84a; font-weight: 700;
+    }
+    .banner.on { border-color: #2a5530; background: #142018; color: #9dceb0; }
+    .panel {
+      background:#1a1a1a; border:1px solid #333; border-radius:8px;
+      padding:16px 18px; margin-bottom:16px;
+    }
+    .panel h2 { margin:0 0 10px; font-size:16px; color:#ccc; }
+    .meta { color:#999; font-size:13px; line-height:1.45; margin:0 0 10px; }
+    ul.rules { margin:0; padding-left:18px; color:#bbb; font-size:13px; line-height:1.5; }
+    .status-row { display:flex; flex-wrap:wrap; gap:10px 18px; font-size:13px; align-items:center; }
+    .status-row strong { color:#eee; }
+    .muted { color:#888; }
+    code { color:#9cdc9c; }
+    .toggle-row {
+      display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:12px;
+    }
+    .toggle-btn {
+      border:1px solid #555; background:#222; color:#eee; font-weight:700;
+      padding:8px 14px; border-radius:6px; cursor:pointer;
+    }
+    .toggle-btn.on { border-color:#3a7a48; background:#1a3322; color:#b6e0c2; }
+    .toggle-btn:disabled { opacity:0.5; cursor:not-allowed; }
+    .hint { font-size:12px; color:#888; margin:8px 0 0; }
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="page-container">
+    <h1>Training Grounds (Season 2)</h1>
+    <div class="banner" id="inactiveBanner">League switch OFF</div>
+    <p class="meta">
+      Injury risk ladder + purchases on <b>Stadium</b>, reference panel on <b>Medical Room</b>,
+      yearly maintenance on Close Finances. UI is always visible; purchases and the Season 2
+      injury model stay off until you enable below.
+    </p>
+
+    <div class="panel">
+      <h2>League switch</h2>
+      <div id="statusBox" class="status-row muted">Loading…</div>
+      <div class="toggle-row">
+        <button type="button" class="toggle-btn" id="enableBtn" disabled>Enable Season 2</button>
+        <button type="button" class="toggle-btn" id="disableBtn" disabled>Disable</button>
+        <span id="toggleHint" class="muted"></span>
+      </div>
+      <p class="hint">
+        Toggles <code>gpsl_training_ground_settings.enabled</code>.
+        Apply <code>training_ground_season2_20261208.sql</code> first.
+      </p>
+    </div>
+
+    <div class="panel">
+      <h2>Rules (locked in)</h2>
+      <ul class="rules">
+        <li><strong>None 20%</strong> → Local Field 17.5% → 3G 15% → Managed 12.5% → Club facility 10% (no physios)</li>
+        <li>Physios cut up to <strong>−5%</strong> → best case <strong>5%</strong></li>
+        <li>Small clubs max <strong>3G</strong>; medium max <strong>Managed</strong>; big up to <strong>Club facility</strong></li>
+        <li>Jump to highest allowed tier; <strong>one purchase per season</strong></li>
+        <li>Buy / maintain costs own ledger titles; maintain at Close Finances</li>
+        <li>When enabled: <strong>3-match</strong> injury gap, no season injury cap</li>
+      </ul>
+    </div>
+  </div>
+  <script type="module" src="admin_training_ground.js?v=20261208-tg"></script>
+</body>
+</html>

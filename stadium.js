@@ -27,6 +27,19 @@ import {
   renderBuildStatusHtml,
 } from "./stadium_expansion.js";
 import { mountStadiumCommercial } from "./stadium_commercial.js?v=20261010-perf-88";
+import {
+  mountTrainingGroundStadium,
+  TRAINING_GROUND_STADIUM_CSS,
+} from "./training_ground_stadium.js?v=20261208-tg";
+
+(function injectTgCss() {
+  if (document.getElementById("tgStadiumCss")) return;
+  const style = document.createElement("style");
+  style.id = "tgStadiumCss";
+  style.textContent = TRAINING_GROUND_STADIUM_CSS;
+  document.head.appendChild(style);
+})();
+
 let clubShortName = null;
 let expansionBuildCap = 55000;
 let lastStadiumFillPct = null;
@@ -448,6 +461,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   renderStadiumPhoto(clubShortName, club.Stadium);
   mountStadiumCommercial(supabase, clubShortName, {
+    readOnly: preview.adminPreview,
+  });
+
+  await mountTrainingGroundStadium(supabase, clubShortName, {
+    adminPreview: preview.adminPreview,
     readOnly: preview.adminPreview,
   });
 
