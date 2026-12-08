@@ -24,6 +24,42 @@ function linkLabel(a) {
   return (clone.textContent || "").replace(/\s+/g, " ").trim() || a.getAttribute("href") || "Page";
 }
 
+/** Mobile menu titles only — desktop nav labels stay unchanged. */
+function mobileMenuSectionTitleFromRaw(raw) {
+  const t = String(raw || "")
+    .replace(/\bActive\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!t) return "";
+  if (/^my\s+club$/i.test(t)) return "Club";
+  if (/^my\s+nation$/i.test(t)) return "Nation";
+  if (/^transfers/i.test(t)) return "Transfers";
+  return t;
+}
+
+function mobileMenuSectionTitle(summaryBtn, fallback) {
+  const clone = summaryBtn.cloneNode(true);
+  clone
+    .querySelectorAll(
+      ".nav-group-auction-active, .nav-auction-active, .nav-group-staff-badge, .nav-group-active-page, .nav-group-subline"
+    )
+    .forEach((n) => n.remove());
+
+  // Desktop stacks "My Club" as two .nav-group-label-line nodes — join them all.
+  const lines = [...clone.querySelectorAll(".nav-group-label-line")]
+    .map((el) => (el.textContent || "").replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  let title = lines.length
+    ? lines.join(" ")
+    : (clone.textContent || "").replace(/\s+/g, " ").trim();
+
+  title = mobileMenuSectionTitleFromRaw(title);
+  if (title && title.toLowerCase() !== "my") return title;
+
+  const fromModel = mobileMenuSectionTitleFromRaw(fallback || "");
+  return fromModel || title || "Section";
+}
+
 function linkIconHtml(a) {
   const leading = a.querySelector(".nav-link-leading");
   if (leading) {
@@ -48,14 +84,11 @@ function linkIconHtml(a) {
 
 function buildFromNavDom(nav) {
   const sections = [];
-  nav.querySelectorAll(".nav-group").forEach((group) => {
+  nav.querySelectorAll(".nav-group").forEach((group, index) => {
     const summaryBtn = group.querySelector(".nav-group-summary");
     if (!summaryBtn) return;
-    // Prefer the section title without auction/staff badges noise
-    const labelEl =
-      summaryBtn.querySelector(".nav-group-summary-label, .nav-group-label-line") ||
-      summaryBtn;
-    const title = (labelEl.textContent || "Section").replace(/\s+/g, " ").trim();
+    const modelLabel = window.GPSL_MOBILE_MENU?.sections?.[index]?.label;
+    const title = mobileMenuSectionTitle(summaryBtn, modelLabel);
     const links = [];
     const seen = new Set();
 
@@ -92,7 +125,7 @@ function buildFromModel(model) {
   if (!model?.sections?.length) return [];
   return model.sections
     .map((s) => ({
-      title: s.label || s.id || "Section",
+      title: mobileMenuSectionTitleFromRaw(s.label || s.id || "Section") || "Section",
       open: Boolean(s.open || s.hasActive),
       links: (s.items || [])
         .filter((it) => it?.href && !it.heading)
