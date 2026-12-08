@@ -305,6 +305,101 @@ async function refreshMentionNotices({ openIfAny = false } = {}) {
   }
 }
 
+async function pingPresence() {
+  try {
+    await supabase.rpc("gpsl_presence_ping", { p_page: "chat" });
+  } catch {
+    /* optional until SQL applied */
+  }
+}
+
+async function refreshPresenceList() {
+  const list = document.getElementById("chatPresenceList");
+  const countEl = document.getElementById("chatPresenceCount");
+  if (!list) return;
+  const { data, error } = await supabase.rpc("gpsl_presence_list", {
+    p_within_seconds: 180,
+  });
+  if (error || !data?.ok) {
+    list.innerHTML = `<p class="chat-empty">Online list needs the presence SQL.</p>`;
+    if (countEl) countEl.textContent = "0";
+    return;
+  }
+  const people = Array.isArray(data.people) ? data.people : [];
+  if (countEl) countEl.textContent = String(people.length);
+  if (!people.length) {
+    list.innerHTML = `<p class="chat-empty">Nobody else pinged in recently.</p>`;
+    return;
+  }
+  const order = ["owner", "member", "visitor", "user"];
+  const labels = {
+    owner: "Owners",
+    member: "Members",
+    visitor: "Visitors",
+    user: "Others",
+  };
+  const groups = new Map();
+  for (const p of people) {
+    const role = order.includes(p.role) ? p.role : "user";
+    if (!groups.has(role)) groups.set(role, []);
+    groups.get(role).push(p);
+  }
+  let html = "";
+  for (const role of order) {
+    const rows = groups.get(role);
+    if (!rows?.length) continue;
+    html += `<div class="chat-presence-group">${labels[role]}</div>`;
+    html += rows
+      .map((p) => {
+        const tag = escapeHtml(p.tag || "user");
+        const club = p.club ? escapeHtml(p.club) : "";
+        return (
+          `<div class="chat-presence-row" title="@${tag}">` +
+          `<span class="chat-presence-dot" aria-hidden="true"></span>` +
+          `<div class="chat-presence-main">` +
+          `<div class="chat-presence-tag">@${tag}</div>` +
+          (club ? `<div class="chat-presence-meta">${club}</div>` : "") +
+          `</div>` +
+          (club ? `<span class="chat-presence-club">${club}</span>` : `<span></span>`) +
+          `</div>`
+        );
+      })
+      .join("");
+  }
+  list.innerHTML = html;
+}
+
+async function editMyChatTag() {
+  if (!me?.club_short_name) {
+    setHint("Only club owners can change their @tag here.", true);
+    return;
+  }
+  const current = String(me.display_tag || "").replace(/^@/, "");
+  const club = String(me.club_short_name || "");
+  const next = window.prompt(
+    `Your chat @tag (how people mention you).\nTip: include your club, e.g. ${current}_${club} or ${club}_${current}`,
+    current
+  );
+  if (next == null) return;
+  const tag = String(next).trim().replace(/^@/, "");
+  if (!tag) {
+    setHint("Tag cannot be empty.", true);
+    return;
+  }
+  if (tag.length > 64) {
+    setHint("Tag is too long (max 64).", true);
+    return;
+  }
+  const { error } = await supabase.rpc("club_owner_set_tag", { p_tag: tag });
+  if (error) {
+    setHint(error.message || "Could not save tag.", true);
+    return;
+  }
+  me = { ...me, display_tag: tag };
+  renderWho();
+  setHint(`Tag updated to @${tag}. New messages will use it.`);
+}
+
 async function dismissMentionNotice(noticeId) {
   const id = Number(noticeId);
   if (!id) return;
@@ -452,6 +547,7 @@ function updateCharCount() {
 function renderWho() {
   const el = document.getElementById("chatWho");
   const ctx = document.getElementById("chatContext");
+  const tagBtn = document.getElementById("chatEditTagBtn");
   if (!el || !me) return;
   const badge = clubBadgeUrl(me.club_short_name);
   el.innerHTML =
@@ -464,6 +560,10 @@ function renderWho() {
       ? ` · <span class="chat-supporter-pill" title="Ko-fi Supporter">Supporter</span>`
       : "") +
     `</span>`;
+  if (tagBtn) {
+    // Club owners can rename the @tag via club_owner_set_tag (same as Owner Details).
+    tagBtn.hidden = Boolean(me.is_visitor || !me.club_short_name || me.muted);
+  }
   if (ctx) {
     ctx.textContent = me.muted
       ? "You are muted"
@@ -1657,6 +1757,9 @@ function bindUi() {
   });
 
   document.getElementById("chatSendBtn")?.addEventListener("click", () => sendMessage());
+  document.getElementById("chatEditTagBtn")?.addEventListener("click", () => {
+    editMyChatTag();
+  });
   document.getElementById("chatImgBtn")?.addEventListener("click", () => {
     document.getElementById("chatImgFile")?.click();
   });
@@ -1913,6 +2016,13 @@ async function main() {
       else if (!isErr) setError("");
     },
   });
+  await pingPresence();
+  await refreshPresenceList();
+  window.setInterval(() => {
+    if (document.hidden) return;
+    pingPresence();
+    refreshPresenceList();
+  }, 45000);
   // null page → server picks landing page at first unread / last-read.
   chatPage = null;
   await loadChatPage({ page: null, scrollToNew: true, markRead: false });

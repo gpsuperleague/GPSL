@@ -3990,11 +3990,34 @@ function wireOwnerSiteActivityTracking() {
 // ------------------------------------------------------------
 // INITIALISATION
 // ------------------------------------------------------------
+async function pingGpslPresence() {
+  try {
+    const page = String(window.CURRENT_PAGE || "").slice(0, 64) || "site";
+    await supabase.rpc("gpsl_presence_ping", { p_page: page });
+  } catch {
+    /* optional until presence SQL is applied */
+  }
+}
+
+function wireGpslPresenceHeartbeat() {
+  if (typeof window === "undefined" || window.__gpslPresenceWired) return;
+  window.__gpslPresenceWired = true;
+  void pingGpslPresence();
+  window.setInterval(() => {
+    if (document.hidden) return;
+    void pingGpslPresence();
+  }, 60000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") void pingGpslPresence();
+  });
+}
+
 export async function initGlobal() {
   window.supabase = supabase;
   ensureNavStyles();
   wireOwnerSiteActivityTracking();
   void recordOwnerSiteActivity();
+  wireGpslPresenceHeartbeat();
   await loadGlobalSettings();
   try {
     const { enforceOwnerClubGate } = await import(

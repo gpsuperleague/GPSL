@@ -13,11 +13,13 @@
   <title>Chat — GPSL</title>
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
-  <link rel="stylesheet" href="chat.css?v=20261208-compose-fit">
+  <link rel="stylesheet" href="chat.css?v=20261208-wide-presence">
 </head>
 <body class="chat-page">
   <div id="nav"></div>
   <div class="chat-shell">
+    <div class="chat-layout">
+    <div class="chat-main">
     <header class="chat-top">
       <div class="chat-brand-block">
         <div class="chat-mark" aria-hidden="true">💬</div>
@@ -33,6 +35,9 @@
           </button>
           <button type="button" id="chatMentionsBtn" class="chat-mentions-btn" hidden aria-expanded="false" aria-controls="chatMentionsPanel">
             Mentions <span id="chatMentionsCount" class="chat-mentions-count">0</span>
+          </button>
+          <button type="button" id="chatEditTagBtn" class="chat-push-btn" hidden title="Change the @tag people use to mention you">
+            Edit tag
           </button>
         </div>
         <div id="chatContext" class="chat-context">Loading…</div>
@@ -125,7 +130,20 @@
         <span id="chatCharCount" class="chat-chars">0 / 500</span>
       </div>
     </section>
+    </div><!-- /.chat-main -->
+
+    <aside id="chatPresence" class="chat-presence" aria-label="Online now">
+      <div class="chat-presence-head">
+        <strong>Online now</strong>
+        <span id="chatPresenceCount" class="chat-presence-count">0</span>
+      </div>
+      <p class="chat-presence-note">Owners, members &amp; visitors active on the site in the last few minutes.</p>
+      <div id="chatPresenceList" class="chat-presence-list">
+        <p class="chat-empty">Looking for who’s around…</p>
+      </div>
+    </aside>
+    </div><!-- /.chat-layout -->
   </div>
-  <script type="module" src="chat.js?v=20261208-chat-images"></script>
+  <script type="module" src="chat.js?v=20261208-wide-presence"></script>
 </body>
 </html>

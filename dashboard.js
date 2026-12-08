@@ -32,6 +32,7 @@ import { startDashboardMatchday } from "./dashboard_matchday.js?v=20261207-match
 import { renderSupportBanner } from "./support_banner.js";
 import { startMatchdayChecklist } from "./matchday_checklist.js?v=20261207-xp-checklist-step";
 import { startOwnerReadyChecklist } from "./owner_ready_checklist.js?v=20261113-admin-view";
+import { mountChatDock } from "./chat_dock.js?v=20261208-group-mentions";
 import {
   leagueBadgeSrc,
   leagueTierForDivision,
@@ -306,6 +307,18 @@ document.addEventListener("DOMContentLoaded", async () => {
   startDashboardMatchday(shortName);
   startMatchdayChecklist(shortName);
   startOwnerReadyChecklist();
+
+  // Desktop header dock: friendlies / league / cup kick-off chatter (room: arrange).
+  const arrangeHost = document.getElementById("dashboardArrangeChat");
+  if (arrangeHost && window.matchMedia("(min-width: 1100px)").matches) {
+    arrangeHost.hidden = false;
+    mountChatDock(arrangeHost, {
+      sheet: false,
+      room: "arrange",
+      title: "Arrange matches",
+      leagueLink: true,
+    });
+  }
 });
 
 function renderHandpickDashboardBanner(club) {
