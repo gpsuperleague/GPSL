@@ -76,6 +76,7 @@ export function emergencyLoanBannerHtml(status) {
           (injured/suspended). You can take up to ${slots} loan${slots === 1 ? "" : "s"}
           from free agents rated ≤${status.max_rating ?? EMERGENCY_LOAN_MAX_RATING}
           until end of ${ends}. Fee ${fee} to Central Bank.
+          Prefer youth? Check <b>Squad → Club Youth</b> if the league switch is on.
         </span>
         ${need > slots ? `<span class="emergency-loan-banner-note">Shortfall ${need}; ${slots} slot${slots === 1 ? "" : "s"} free this half-season.</span>` : ""}
         ${

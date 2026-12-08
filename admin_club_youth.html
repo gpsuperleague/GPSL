@@ -58,10 +58,10 @@
   <div id="nav"></div>
   <div class="page-container">
     <h1>Club Youth Setup</h1>
-    <div class="banner" id="inactiveBanner">League switch OFF — owner auction / squad hooks still scaffolded</div>
+    <div class="banner" id="inactiveBanner">League switch OFF</div>
     <p class="meta">
       Wage-contract youth pathway, separate from player draft and emergency loans.
-      Safe to enable in settings before the first youth contract draft — there is no owner auction UI yet.
+      Owners: <b>Squad → Club Youth</b>. Staff: enable below, open a wage window, seed lots.
     </p>
 
     <div class="panel">
@@ -74,8 +74,14 @@
       </div>
       <p class="hint">
         This toggles <code>gpsl_club_youth_settings.enabled</code>.
-        Front-end owner features also need <code>CLUB_YOUTH_ACTIVE</code> (still false until auction UI ships).
+        Owners use <b>Squad → Club Youth</b> when the league switch is on.
       </p>
+      <div class="toggle-row" style="margin-top:16px;">
+        <button type="button" class="toggle-btn" id="openWindowBtn" disabled>Open wage auction window</button>
+        <button type="button" class="toggle-btn" id="seedLotsBtn" disabled>Seed eligible lots (12)</button>
+        <span id="staffAuctionHint" class="muted"></span>
+      </div>
+      <p class="hint">Staff only: open a window, then seed U21 ≤65 free agents as wage lots for owners to bid on.</p>
     </div>
 
     <div class="panel">
@@ -104,6 +110,6 @@
       </ul>
     </div>
   </div>
-  <script type="module" src="admin_club_youth.js?v=20261208-star-caps"></script>
+  <script type="module" src="admin_club_youth.js?v=20261208-squad-tab"></script>
 </body>
 </html>

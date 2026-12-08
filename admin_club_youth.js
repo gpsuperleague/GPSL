@@ -7,7 +7,7 @@ import {
   CLUB_YOUTH_CAP_STAR2,
   CLUB_YOUTH_CAP_STAR3,
   clubYouthDisabledReason,
-} from "./club_youth_rules.js?v=20261208-star-caps";
+} from "./club_youth_rules.js?v=20261208-squad-tab";
 
 function escapeHtml(s) {
   return String(s ?? "")
@@ -25,14 +25,13 @@ function paintBanner(enabled) {
   if (!banner) return;
   if (enabled && CLUB_YOUTH_ACTIVE) {
     banner.classList.add("on");
-    banner.textContent = "League + FE flags ON — owner surfaces still limited until youth draft UI ships";
+    banner.textContent = "League + FE ON — owners: Squad → Club Youth (bid when a window has lots)";
   } else if (enabled) {
     banner.classList.add("on");
-    banner.textContent =
-      "League switch ON — FE owner hooks still off (CLUB_YOUTH_ACTIVE=false) until auction UI ships";
+    banner.textContent = "League switch ON — FE flag still off";
   } else {
     banner.classList.remove("on");
-    banner.textContent = "League switch OFF — owner auction / squad hooks still scaffolded";
+    banner.textContent = "League switch OFF";
   }
 }
 
@@ -78,10 +77,14 @@ function paintStatus(settings, errText = "") {
   if (disableBtn) {
     disableBtn.disabled = !staffOk || !enabled;
   }
+  const openBtn = document.getElementById("openWindowBtn");
+  const seedBtn = document.getElementById("seedLotsBtn");
+  if (openBtn) openBtn.disabled = !staffOk;
+  if (seedBtn) seedBtn.disabled = !staffOk;
   if (hint) {
     hint.textContent = staffOk
       ? enabled
-        ? "Enabled for the league settings flag."
+        ? "Enabled — owners see Squad → Club Youth."
         : "Disabled — safe default."
       : "Staff only.";
   }
@@ -134,6 +137,36 @@ async function setEnabled(next) {
 
 document.getElementById("enableBtn")?.addEventListener("click", () => setEnabled(true));
 document.getElementById("disableBtn")?.addEventListener("click", () => setEnabled(false));
+
+document.getElementById("openWindowBtn")?.addEventListener("click", async () => {
+  const hint = document.getElementById("staffAuctionHint");
+  const { data, error } = await supabase.rpc("gpsl_club_youth_staff_open_window", {
+    p_season_label: "Season 1",
+    p_closes_at: null,
+  });
+  if (hint) {
+    hint.textContent =
+      error || !data?.ok
+        ? error?.message || data?.reason || "Could not open window."
+        : data.reused
+          ? `Open window #${data.window_id} (reused).`
+          : `Opened window #${data.window_id}.`;
+  }
+});
+
+document.getElementById("seedLotsBtn")?.addEventListener("click", async () => {
+  const hint = document.getElementById("staffAuctionHint");
+  const { data, error } = await supabase.rpc("gpsl_club_youth_staff_seed_lots", {
+    p_limit: 12,
+    p_min_wage: 0,
+  });
+  if (hint) {
+    hint.textContent =
+      error || !data?.ok
+        ? error?.message || data?.reason || "Could not seed lots (open a window first)."
+        : `Added ${data.added} lot(s) to window #${data.window_id}.`;
+  }
+});
 
 await initGlobal();
 await loadStatus();

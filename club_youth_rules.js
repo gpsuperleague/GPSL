@@ -17,8 +17,8 @@
  * and the LIVE settings row has enabled = true.
  */
 
-/** Master front-end kill switch — keep false until owner UI / first youth draft ships. */
-export const CLUB_YOUTH_ACTIVE = false;
+/** Master front-end kill switch — true now that Squad → Club Youth tab exists; still needs settings.enabled. */
+export const CLUB_YOUTH_ACTIVE = true;
 
 /** Absolute ceiling (3★ / big clubs). */
 export const CLUB_YOUTH_MAX_PER_CLUB = 5;

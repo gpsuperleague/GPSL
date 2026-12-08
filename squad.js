@@ -155,6 +155,13 @@ import {
   takeEmergencyLoan,
 } from "./emergency_loan.js?v=20261017-ffp-emg";
 import {
+  loadClubYouthBoard,
+  placeClubYouthBid,
+  renderClubYouthPanel,
+  bindClubYouthPanel,
+  CLUB_YOUTH_SQUAD_CSS,
+} from "./club_youth_squad.js?v=20261208-squad-tab";
+import {
   playerThumbLinkHtml,
   playerNameLinkHtml,
   pesdbPlayerUrl,
@@ -550,10 +557,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   wireButtons();
   wireSquadTable();
+  wireSquadMainTabs();
+  ensureClubYouthStyles();
 
   await loadTransferWindowStatus();
   if (!staffPreview) applyNewOwnerReleaseOptionState();
   await loadSquad();
+  await refreshClubYouthPanel();
 
   setInterval(async () => {
     await loadTransferWindowStatus();
@@ -570,8 +580,65 @@ document.addEventListener("DOMContentLoaded", async () => {
       applyNewOwnerReleaseOptionState();
     }
     await loadSquad();
+    await refreshClubYouthPanel();
   }, 30000);
 });
+
+function ensureClubYouthStyles() {
+  if (document.getElementById("clubYouthSquadStyles")) return;
+  const style = document.createElement("style");
+  style.id = "clubYouthSquadStyles";
+  style.textContent = CLUB_YOUTH_SQUAD_CSS;
+  document.head.appendChild(style);
+}
+
+function wireSquadMainTabs() {
+  const tabs = document.querySelectorAll("[data-squad-tab]");
+  if (!tabs.length || tabs[0].dataset.wired) return;
+  tabs.forEach((btn) => {
+    btn.dataset.wired = "1";
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-squad-tab");
+      tabs.forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      document.querySelectorAll("[data-squad-pane]").forEach((pane) => {
+        pane.hidden = pane.getAttribute("data-squad-pane") !== id;
+      });
+      if (id === "youth") void refreshClubYouthPanel();
+    });
+  });
+}
+
+async function refreshClubYouthPanel() {
+  const host = document.getElementById("clubYouthPanel");
+  if (!host) return;
+  const board = await loadClubYouthBoard(supabase);
+  host.innerHTML = renderClubYouthPanel(board);
+  bindClubYouthPanel(host, {
+    onBid: async (lotId, wage, btn) => {
+      if (staffPreview) {
+        alert("Staff preview — bids are not saved.");
+        return;
+      }
+      if (!Number.isFinite(wage) || wage < 0) {
+        alert("Enter a valid wage bid.");
+        return;
+      }
+      if (btn) btn.disabled = true;
+      const { data, error } = await placeClubYouthBid(supabase, lotId, wage);
+      if (btn) btn.disabled = false;
+      if (error || !data?.ok) {
+        alert(data?.message || error?.message || "Bid failed.");
+        await refreshClubYouthPanel();
+        return;
+      }
+      await refreshClubYouthPanel();
+    },
+  });
+}
 
 function renderHandpickIntakeBanner(club) {
   const el = document.getElementById("handpickIntakeBanner");
