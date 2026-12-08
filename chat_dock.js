@@ -202,6 +202,7 @@ export function mountChatDock(
   let markReadTimer = null;
   let destroyed = false;
   let editingMessageId = null;
+  let editingDraft = null;
 
   function setHint(text, isErr = false) {
     const el = $("hint");
@@ -282,9 +283,11 @@ export function mountChatDock(
     const editedNote = m.edited_at
       ? `<span class="cd-msg-edited" title="Edited ${escapeHtml(formatWhen(m.edited_at))}">edited</span>`
       : "";
+    const editText =
+      editing && editingDraft != null ? editingDraft : m.body || "";
     const body = editing
       ? `<div class="cd-msg-edit-box">` +
-        `<textarea class="cd-msg-edit-input" data-edit-input="${Number(m.id)}" maxlength="500" rows="2">${escapeHtml(m.body || "")}</textarea>` +
+        `<textarea class="cd-msg-edit-input" data-edit-input="${Number(m.id)}" maxlength="500" rows="2">${escapeHtml(editText)}</textarea>` +
         `<div class="cd-msg-edit-actions">` +
         `<button type="button" class="cd-reply-btn" data-edit-save="${Number(m.id)}">Save</button>` +
         `<button type="button" class="cd-del-btn" data-edit-cancel="${Number(m.id)}">Cancel</button>` +
@@ -915,6 +918,13 @@ export function mountChatDock(
       loadPage({ page: next, stickBottom: next === 1, mark: next === 1 });
     });
 
+    $("feed")?.addEventListener("input", (e) => {
+      const ta = e.target.closest(".cd-msg-edit-input");
+      if (!ta || !editingMessageId) return;
+      if (Number(ta.dataset.editInput) !== Number(editingMessageId)) return;
+      editingDraft = ta.value;
+    });
+
     $("feed")?.addEventListener("click", (e) => {
       const t = e.target.closest(
         "[data-del],[data-mute],[data-react-open],[data-react-emoji],[data-reply],[data-jump-msg],[data-edit],[data-edit-save],[data-edit-cancel]"
@@ -966,6 +976,7 @@ export function mountChatDock(
               return;
             }
             editingMessageId = null;
+            editingDraft = null;
             const idx = messages.findIndex((m) => Number(m.id) === mid);
             if (idx >= 0) {
               messages[idx] = {
@@ -983,11 +994,14 @@ export function mountChatDock(
       }
       if (t.dataset.editCancel) {
         editingMessageId = null;
+        editingDraft = null;
         renderFeed({ stickBottom: false });
         return;
       }
       if (t.dataset.edit) {
         editingMessageId = Number(t.dataset.edit) || null;
+        const prev = messages.find((m) => Number(m.id) === editingMessageId);
+        editingDraft = prev?.body != null ? String(prev.body) : "";
         renderFeed({ stickBottom: false });
         window.setTimeout(() => {
           root
@@ -1114,6 +1128,7 @@ export function mountChatDock(
     if (e.key === "Escape") {
       if (editingMessageId) {
         editingMessageId = null;
+        editingDraft = null;
         renderFeed({ stickBottom: false });
         return;
       }
@@ -1143,6 +1158,7 @@ export function mountChatDock(
     await refreshMentions();
     pollTimer = window.setInterval(() => {
       if (document.hidden || destroyed) return;
+      if (editingMessageId) return;
       loadPage({ page: chatPage || 1, mark: chatPage === 1 });
       refreshMentions();
     }, POLL_MS);

@@ -62,6 +62,8 @@ let gifSearchReady = false;
 let mentionNotices = [];
 let pendingReply = null;
 let editingMessageId = null;
+/** Draft text while editing — survives accidental re-renders. */
+let editingDraft = null;
 const CHAT_PAGE_SIZE = 20;
 let chatPage = null; // null = ask server for landing page
 let chatTotalPages = 1;
@@ -564,9 +566,11 @@ function renderMessage(m) {
   const editedNote = m.edited_at
     ? `<span class="chat-msg-edited" title="Edited ${escapeHtml(formatWhen(m.edited_at))}">edited</span>`
     : "";
+  const editText =
+    editing && editingDraft != null ? editingDraft : m.body || "";
   const body = editing
     ? `<div class="chat-msg-edit-box">` +
-      `<textarea class="chat-msg-edit-input" data-edit-input="${Number(m.id)}" maxlength="500" rows="3">${escapeHtml(m.body || "")}</textarea>` +
+      `<textarea class="chat-msg-edit-input" data-edit-input="${Number(m.id)}" maxlength="500" rows="3">${escapeHtml(editText)}</textarea>` +
       `<div class="chat-msg-edit-actions">` +
       `<button type="button" class="chat-msg-edit-save" data-edit-save="${Number(m.id)}">Save</button>` +
       `<button type="button" class="chat-msg-edit-cancel" data-edit-cancel="${Number(m.id)}">Cancel</button>` +
@@ -1307,7 +1311,10 @@ async function deleteMessage(id) {
     );
     return;
   }
-  if (Number(editingMessageId) === Number(id)) editingMessageId = null;
+  if (Number(editingMessageId) === Number(id)) {
+    editingMessageId = null;
+    editingDraft = null;
+  }
   messages = messages.filter((m) => Number(m.id) !== Number(id));
   renderFeed();
   setHint("Deleted.");
@@ -1315,6 +1322,8 @@ async function deleteMessage(id) {
 
 function startEditMessage(id) {
   editingMessageId = Number(id) || null;
+  const prev = messages.find((m) => Number(m.id) === editingMessageId);
+  editingDraft = prev?.body != null ? String(prev.body) : "";
   renderFeed({ stickBottom: false });
   window.setTimeout(() => {
     const ta = document.querySelector(
@@ -1330,6 +1339,7 @@ function startEditMessage(id) {
 
 function cancelEditMessage() {
   editingMessageId = null;
+  editingDraft = null;
   renderFeed({ stickBottom: false });
 }
 
@@ -1360,6 +1370,7 @@ async function saveEditMessage(id) {
     return;
   }
   editingMessageId = null;
+  editingDraft = null;
   const idx = messages.findIndex((m) => Number(m.id) === mid);
   if (idx >= 0) {
     messages[idx] = {
@@ -1602,6 +1613,13 @@ function bindUi() {
     toggleReaction(pick.dataset.msg, pick.dataset.pickEmoji);
   });
 
+  document.getElementById("chatFeed")?.addEventListener("input", (e) => {
+    const ta = e.target.closest(".chat-msg-edit-input");
+    if (!ta || !editingMessageId) return;
+    if (Number(ta.dataset.editInput) !== Number(editingMessageId)) return;
+    editingDraft = ta.value;
+  });
+
   document.getElementById("chatFeed")?.addEventListener("click", (e) => {
     const t = e.target.closest(
       "[data-del],[data-mute],[data-react-open],[data-react-emoji],[data-reply],[data-jump-msg],[data-edit],[data-edit-save],[data-edit-cancel]"
@@ -1711,6 +1729,8 @@ async function main() {
 
   pollTimer = window.setInterval(() => {
     if (document.hidden) return;
+    // Don't rebuild the feed while an edit textarea is open.
+    if (editingMessageId) return;
     pollTick += 1;
     // Refresh the page you're on (reactions + new posts on page 1).
     loadChatPage({ page: chatPage || 1, markRead: chatPage === 1 });
@@ -1725,6 +1745,7 @@ async function main() {
       }
       return;
     }
+    if (editingMessageId) return;
     loadChatPage({ page: chatPage || 1, scrollToNew: true, markRead: false });
     refreshMentionNotices();
   });
