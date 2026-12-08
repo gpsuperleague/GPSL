@@ -236,11 +236,11 @@ BEGIN
     IF NOT public.gpsl_chat_body_has_group_tag(v_body, g) THEN
       CONTINUE;
     END IF;
+    -- Include the sender: group tags should raise Mentions on your own account too.
     FOR u IN
       SELECT rec.user_id
       FROM public.gpsl_chat_group_mention_recipients(g) rec
       WHERE rec.user_id IS NOT NULL
-        AND rec.user_id IS DISTINCT FROM p_from_uid
     LOOP
       IF u.user_id = ANY (v_seen) THEN
         CONTINUE;

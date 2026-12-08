@@ -86,6 +86,37 @@ body.chat-page {
   flex-shrink: 0;
 }
 
+.chat-top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  align-items: center;
+}
+
+.chat-push-btn {
+  border: 1px solid var(--chat-line);
+  background: transparent;
+  color: var(--chat-muted);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 28px;
+}
+
+.chat-push-btn:hover {
+  border-color: var(--chat-accent);
+  color: #fff;
+}
+
+.chat-push-btn.is-on {
+  border-color: var(--chat-accent);
+  color: #fff;
+  background: color-mix(in srgb, var(--chat-accent) 22%, transparent);
+}
+
 .chat-context {
   color: var(--chat-muted);
   font-size: 12px;

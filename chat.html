@@ -4,10 +4,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1419">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GPSL">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="apple-touch-icon" href="images/League/Logos/GPSL_icon.png">
   <title>Chat — GPSL</title>
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
-  <link rel="stylesheet" href="chat.css?v=20261208-group-mentions">
+  <link rel="stylesheet" href="chat.css?v=20261208-web-push">
 </head>
 <body class="chat-page">
   <div id="nav"></div>
@@ -21,9 +27,14 @@
         </div>
       </div>
       <div class="chat-top-right">
-        <button type="button" id="chatMentionsBtn" class="chat-mentions-btn" hidden aria-expanded="false" aria-controls="chatMentionsPanel">
-          Mentions <span id="chatMentionsCount" class="chat-mentions-count">0</span>
-        </button>
+        <div class="chat-top-actions">
+          <button type="button" id="chatPushBtn" class="chat-push-btn" hidden aria-pressed="false" title="Browser alerts for chat tags">
+            Enable alerts
+          </button>
+          <button type="button" id="chatMentionsBtn" class="chat-mentions-btn" hidden aria-expanded="false" aria-controls="chatMentionsPanel">
+            Mentions <span id="chatMentionsCount" class="chat-mentions-count">0</span>
+          </button>
+        </div>
         <div id="chatContext" class="chat-context">Loading…</div>
       </div>
     </header>
@@ -113,6 +124,6 @@
       </div>
     </section>
   </div>
-  <script type="module" src="chat.js?v=20261208-group-mentions"></script>
+  <script type="module" src="chat.js?v=20261208-web-push"></script>
 </body>
 </html>

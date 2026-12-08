@@ -27,6 +27,7 @@ import {
   SECTION_RECENT,
   SECTION_HELP,
 } from "./reference.js?v=20261208-handbook";
+import { SECTION_NOTIFICATIONS } from "./notifications.js?v=20261208-web-push";
 
 export const LEARNING_GPSL_META_HTML = `A guide for new and returning owners &mdash; how the site works, where to go, and the main league rules
   you need day to day. <b>Brand new?</b> Open the
@@ -38,7 +39,8 @@ export const LEARNING_GPSL_META_HTML = `A guide for new and returning owners &md
   <a href="awaiting_club.html">Owner details</a>.
   Once you have a club, most actions start from your
   <a href="inbox.html">Inbox</a> or the <a href="dashboard.html">Dashboard</a>.
-  Deadlines, fines, and points: <a href="#discipline">Discipline &amp; fines</a>.`;
+  Deadlines, fines, and points: <a href="#discipline">Discipline &amp; fines</a>.
+  Chat tags on your phone or PC: <a href="#browser-alerts">Browser &amp; phone alerts</a>.`;
 
 /** @type {{ id: string, title: string, blocks: object[] }[]} */
 export const LEARNING_GPSL_SECTIONS = [
@@ -61,6 +63,7 @@ export const LEARNING_GPSL_SECTIONS = [
   SECTION_OWNERS,
   SECTION_CENTRAL_BANK,
   SECTION_SEASON,
+  SECTION_NOTIFICATIONS,
   SECTION_RECENT,
   SECTION_HELP,
 ];

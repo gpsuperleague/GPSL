@@ -6,6 +6,7 @@ import {
   refreshChatNavBadge,
   GLOBAL_JS_VERSION,
 } from "./global.js";
+import { bindPushToggleButton, kickPushDispatch } from "./push_notifications.js";
 
 const MAX_CHARS = 500;
 const POLL_MS = 4000;
@@ -1370,6 +1371,10 @@ async function sendMessage({ body = null, gifUrl = null } = {}) {
   setHint(gif && isStaff ? "GIF sent (and saved to pack if new)." : "");
   chatPage = 1;
   await loadChatPage({ page: 1, stickBottom: true, markRead: true });
+  if (text && text.includes("@")) {
+    refreshMentionNotices().catch(() => {});
+    kickPushDispatch().catch(() => {});
+  }
 }
 
 async function deleteMessage(id) {
@@ -1803,6 +1808,9 @@ async function main() {
   updateCharCount();
   await loadReactionEmojis();
   await loadGifPack();
+  await bindPushToggleButton(document.getElementById("chatPushBtn"), {
+    onHint: (text, isErr) => setHint(text, isErr),
+  });
   // null page → server picks landing page at first unread / last-read.
   chatPage = null;
   await loadChatPage({ page: null, scrollToNew: true, markRead: false });
