@@ -5,6 +5,7 @@ import { normalizeClubKey } from "./competition.js";
 /** User-facing inbox filters → message_type sets (null = all). */
 export const INBOX_CATEGORY_FILTERS = [
   { id: "all", label: "All" },
+  { id: "messages", label: "Messages" },
   { id: "fixture_management", label: "Fixture management" },
   { id: "discipline", label: "Discipline" },
   { id: "fines", label: "Fines" },
@@ -16,6 +17,7 @@ export const INBOX_CATEGORY_FILTERS = [
 ];
 
 const INBOX_CATEGORY_TYPES = {
+  messages: new Set(["owner_dm", "owner_dm_sent", "chat_mention"]),
   fixture_management: new Set([
     "result_submitted",
     "result_to_confirm",

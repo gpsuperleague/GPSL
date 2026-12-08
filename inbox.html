@@ -92,6 +92,35 @@
       text-decoration:underline; cursor:pointer; padding:0;
     }
     .inbox-cal-note { font-size:12px; color:#8a9; align-self:center; }
+    .inbox-dm-compose {
+      display:flex; flex-direction:column; gap:10px;
+      background:#1d2430; border:1px solid #2f4a6b; border-radius:8px;
+      padding:12px; margin-bottom:14px;
+    }
+    .inbox-dm-compose[hidden] { display:none !important; }
+    .inbox-dm-compose h2 {
+      margin:0; font-size:14px; color:var(--gpsl-accent, #ff9900);
+    }
+    .inbox-dm-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .inbox-dm-compose input[type="search"],
+    .inbox-dm-compose textarea {
+      width:100%; box-sizing:border-box; background:#111; color:#eee;
+      border:1px solid #444; border-radius:6px; padding:8px 10px; font:inherit;
+    }
+    .inbox-dm-compose textarea { min-height:88px; resize:vertical; }
+    .inbox-dm-pick {
+      max-height:160px; overflow:auto; border:1px solid #333; border-radius:6px;
+      background:#151515;
+    }
+    .inbox-dm-pick button {
+      display:flex; width:100%; text-align:left; gap:8px; align-items:center;
+      background:none; border:none; border-bottom:1px solid #222; color:#ddd;
+      padding:8px 10px; cursor:pointer; font:inherit;
+    }
+    .inbox-dm-pick button:hover { background:#222; }
+    .inbox-dm-pick .tag { font-weight:700; color:#fff; }
+    .inbox-dm-pick .club { color:#888; font-size:12px; }
+    .inbox-dm-selected { font-size:13px; color:#9ab; }
   </style>
 </head>
 <body>
@@ -101,7 +130,20 @@
     <p id="pageMeta" class="meta">Loading…</p>
 
     <div class="panel">
+      <div id="inboxDmCompose" class="inbox-dm-compose" hidden>
+        <h2>Message another owner</h2>
+        <p class="inbox-dm-selected" id="inboxDmSelected">Pick an owner below, write your message, then Send.</p>
+        <input type="search" id="inboxDmSearch" placeholder="Search owner tag or club…" autocomplete="off">
+        <div id="inboxDmPick" class="inbox-dm-pick" hidden></div>
+        <textarea id="inboxDmBody" maxlength="1000" placeholder="Write a private message…"></textarea>
+        <div class="inbox-dm-row">
+          <button type="button" id="inboxDmSendBtn" class="button" disabled>Send message</button>
+          <button type="button" id="inboxDmClearBtn" class="button secondary">Clear</button>
+          <span id="inboxDmChars" style="font-size:12px;color:#888;margin-left:auto">0 / 1000</span>
+        </div>
+      </div>
       <div id="inboxToolbar" class="inbox-toolbar" hidden>
+        <button type="button" id="inboxNewDmBtn" class="button">Message owner</button>
         <button type="button" id="markAllReadBtn" class="button secondary">Mark all as read</button>
         <button type="button" id="selectAllReadyBtn" class="button secondary" disabled>Select All</button>
         <button type="button" id="archiveSelectedBtn" class="button secondary" disabled>Archive selected</button>
@@ -120,6 +162,6 @@
       <div id="inboxStatus"></div>
     </div>
   </div>
-  <script type="module" src="inbox.js?v=20261202-direct-offer"></script>
+  <script type="module" src="inbox.js?v=20261208-owner-dm"></script>
 </body>
 </html>

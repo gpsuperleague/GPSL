@@ -1,6 +1,6 @@
 import { supabase, initGlobal, refreshInboxNavBadge, getAuthUserFast } from "./global.js";
 import { rejectFixtureResult, normalizeClubKey } from "./competition.js";
-import { loadInboxMessages, INBOX_CATEGORY_FILTERS, filterInboxByCategory } from "./competition_inbox.js?v=20261121-ko-sent";
+import { loadInboxMessages, INBOX_CATEGORY_FILTERS, filterInboxByCategory } from "./competition_inbox.js?v=20261208-owner-dm";
 import { inboxActionForMessage } from "./competition_inbox_actions.js?v=20261202-direct-offer";
 import {
   acceptProposal,
@@ -27,6 +27,9 @@ let myOwnerId = null;
 let viewArchived = false;
 /** Multi-select category ids. Empty = All. */
 let activeCategories = new Set();
+/** @type {{ owner_id: string, tag: string, club_short_name: string }|null} */
+let dmSelected = null;
+let dmSearchTimer = null;
 
 function selectedCategoryList() {
   return Array.from(activeCategories);
@@ -714,6 +717,37 @@ async function renderInbox() {
     if (
       !viewArchived &&
       !isArchived &&
+      (msg.message_type === "owner_dm" || msg.message_type === "owner_dm_sent") &&
+      myClub.short
+    ) {
+      const replyTo =
+        msg.message_type === "owner_dm"
+          ? msg.from_owner_id
+          : String(msg.action_href || "").match(/[?&]dm=([0-9a-f-]{36})/i)?.[1];
+      if (replyTo && String(replyTo) !== String(myOwnerId)) {
+        const replyBtn = document.createElement("button");
+        replyBtn.className = "button secondary";
+        replyBtn.textContent = msg.message_type === "owner_dm" ? "Reply" : "Message again";
+        replyBtn.onclick = async () => {
+          try {
+            await markRead(msg.id);
+          } catch {
+            /* ignore */
+          }
+          const tagMatch = String(msg.title || "").match(/@([^\s(]+)/);
+          openDmCompose(
+            String(replyTo),
+            tagMatch?.[1] || "",
+            ""
+          );
+        };
+        actions.appendChild(replyBtn);
+      }
+    }
+
+    if (
+      !viewArchived &&
+      !isArchived &&
       msg.message_type === "season1_invite" &&
       !msg.read_at
     ) {
@@ -958,6 +992,180 @@ async function renderInbox() {
   updateToolbarButtons();
 }
 
+function setDmSelected(owner) {
+  dmSelected = owner
+    ? {
+        owner_id: String(owner.owner_id),
+        tag: String(owner.tag || "owner"),
+        club_short_name: String(owner.club_short_name || ""),
+      }
+    : null;
+  const sel = document.getElementById("inboxDmSelected");
+  const sendBtn = document.getElementById("inboxDmSendBtn");
+  if (sel) {
+    sel.textContent = dmSelected
+      ? `To: @${dmSelected.tag}${dmSelected.club_short_name ? ` (${dmSelected.club_short_name})` : ""}`
+      : "Pick an owner below, write your message, then Send.";
+  }
+  if (sendBtn) sendBtn.disabled = !dmSelected;
+}
+
+function clearDmCompose({ keepOpen = true } = {}) {
+  setDmSelected(null);
+  const body = document.getElementById("inboxDmBody");
+  const search = document.getElementById("inboxDmSearch");
+  const pick = document.getElementById("inboxDmPick");
+  const chars = document.getElementById("inboxDmChars");
+  if (body) body.value = "";
+  if (search) search.value = "";
+  if (pick) {
+    pick.hidden = true;
+    pick.innerHTML = "";
+  }
+  if (chars) chars.textContent = "0 / 1000";
+  const panel = document.getElementById("inboxDmCompose");
+  if (panel && !keepOpen) panel.hidden = true;
+}
+
+async function loadDmRecipients(q = "") {
+  const pick = document.getElementById("inboxDmPick");
+  if (!pick) return;
+  const { data, error } = await supabase.rpc("owner_inbox_dm_recipients", {
+    p_q: q,
+    p_limit: 40,
+  });
+  if (error || !data?.ok) {
+    pick.hidden = false;
+    pick.innerHTML = `<p class="empty" style="padding:10px;margin:0">${
+      data?.reason === "not_owner"
+        ? "Only club owners can send private messages."
+        : error?.message || "Could not load owners — run the owner DM SQL if needed."
+    }</p>`;
+    return;
+  }
+  const owners = Array.isArray(data.owners) ? data.owners : [];
+  if (!owners.length) {
+    pick.hidden = false;
+    pick.innerHTML = `<p class="empty" style="padding:10px;margin:0">No owners match.</p>`;
+    return;
+  }
+  pick.hidden = false;
+  pick.innerHTML = owners
+    .map(
+      (o) =>
+        `<button type="button" data-dm-owner="${escapeHtml(o.owner_id)}" data-dm-tag="${escapeHtml(o.tag || "")}" data-dm-club="${escapeHtml(o.club_short_name || "")}">` +
+        `<span class="tag">@${escapeHtml(o.tag || "owner")}</span>` +
+        `<span class="club">${escapeHtml(o.club_short_name || "")}</span>` +
+        `</button>`
+    )
+    .join("");
+}
+
+function openDmCompose(preselectOwnerId = null, preselectTag = "", preselectClub = "") {
+  const panel = document.getElementById("inboxDmCompose");
+  if (!panel) return;
+  if (!myClub.short) {
+    setStatus("Link a club to your account before messaging other owners.", true);
+    return;
+  }
+  panel.hidden = false;
+  if (preselectOwnerId) {
+    setDmSelected({
+      owner_id: preselectOwnerId,
+      tag: preselectTag || "owner",
+      club_short_name: preselectClub || "",
+    });
+  }
+  loadDmRecipients("");
+  document.getElementById("inboxDmBody")?.focus();
+  panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+async function sendOwnerDm() {
+  if (!dmSelected?.owner_id) {
+    setStatus("Pick an owner first.", true);
+    return;
+  }
+  const bodyEl = document.getElementById("inboxDmBody");
+  const text = String(bodyEl?.value || "").trim();
+  if (!text) {
+    setStatus("Write a message first.", true);
+    return;
+  }
+  const sendBtn = document.getElementById("inboxDmSendBtn");
+  if (sendBtn) sendBtn.disabled = true;
+  try {
+    const { data, error } = await supabase.rpc("owner_inbox_dm_send", {
+      p_to_owner_id: dmSelected.owner_id,
+      p_body: text,
+    });
+    if (error) throw error;
+    if (!data?.ok) {
+      const reasons = {
+        empty: "Write a message first.",
+        too_long: "Message is too long (max 1000).",
+        rate: "Slow down — too many messages in the last hour.",
+        not_owner: "Only club owners can send private messages.",
+        to_not_owner: "That account is not a current club owner.",
+        bad_to: "Pick a different owner.",
+        auth: "Sign in again.",
+      };
+      throw new Error(reasons[data?.reason] || data?.reason || "Send failed");
+    }
+    setStatus(`Message sent to @${data.to_tag || dmSelected.tag}.`);
+    clearDmCompose({ keepOpen: true });
+    await renderInbox();
+    await refreshInboxNavBadge();
+  } catch (err) {
+    setStatus("❌ " + (err.message || err), true);
+  } finally {
+    if (sendBtn) sendBtn.disabled = !dmSelected;
+  }
+}
+
+function wireInboxDmUi() {
+  const newBtn = document.getElementById("inboxNewDmBtn");
+  const sendBtn = document.getElementById("inboxDmSendBtn");
+  const clearBtn = document.getElementById("inboxDmClearBtn");
+  const search = document.getElementById("inboxDmSearch");
+  const body = document.getElementById("inboxDmBody");
+  const pick = document.getElementById("inboxDmPick");
+  const chars = document.getElementById("inboxDmChars");
+
+  if (newBtn) {
+    newBtn.onclick = () => openDmCompose();
+    newBtn.hidden = !myClub.short;
+  }
+  if (sendBtn) sendBtn.onclick = () => sendOwnerDm();
+  if (clearBtn) {
+    clearBtn.onclick = () => clearDmCompose({ keepOpen: true });
+  }
+  if (search) {
+    search.addEventListener("input", () => {
+      window.clearTimeout(dmSearchTimer);
+      dmSearchTimer = window.setTimeout(() => {
+        loadDmRecipients(String(search.value || "").trim());
+      }, 180);
+    });
+  }
+  if (body && chars) {
+    body.addEventListener("input", () => {
+      chars.textContent = `${String(body.value || "").length} / 1000`;
+    });
+  }
+  if (pick) {
+    pick.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-dm-owner]");
+      if (!btn) return;
+      setDmSelected({
+        owner_id: btn.dataset.dmOwner,
+        tag: btn.dataset.dmTag || "owner",
+        club_short_name: btn.dataset.dmClub || "",
+      });
+    });
+  }
+}
+
 function showInboxLoadFailure(err) {
   console.error("inbox init:", err);
   const pageMeta = document.getElementById("pageMeta");
@@ -995,6 +1203,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     myOwnerId = user.id;
+    wireInboxDmUi();
 
     const { data: club, error: clubErr } = await supabase
       .from("Clubs")
@@ -1023,15 +1232,27 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
 
       document.getElementById("pageMeta").innerHTML =
-        `${myClub.name} — notifications for your club. ` +
+        `${myClub.name} — notifications for your club, plus private messages to other owners. ` +
         `New owner? Read <a href="learning_gpsl.html">Learning GPSL</a>.`;
+      const newDm = document.getElementById("inboxNewDmBtn");
+      if (newDm) newDm.hidden = false;
     } else {
       document.getElementById("pageMeta").innerHTML =
         `Awaiting club assignment — owner messages appear here. ` +
         `Read <a href="learning_gpsl.html">Learning GPSL</a> while you wait.`;
+      const newDm = document.getElementById("inboxNewDmBtn");
+      if (newDm) newDm.hidden = true;
     }
 
     await renderInbox();
+
+    const dmParam = new URLSearchParams(window.location.search).get("dm");
+    if (dmParam && myClub.short) {
+      openDmCompose(dmParam);
+      if (window.history?.replaceState) {
+        window.history.replaceState(null, "", "inbox.html");
+      }
+    }
   } catch (err) {
     showInboxLoadFailure(err);
   }
