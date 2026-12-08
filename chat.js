@@ -1067,7 +1067,8 @@ function looksLikeGifUrl(text) {
   if (/^https:\/\/(www\.)?tenor\.com\/?$/i.test(lower)) return false;
   if (/^https:\/\/(www\.)?tenor\.com\/view\//i.test(lower)) return false;
   if (/^https:\/\/(www\.)?giphy\.com\/?$/i.test(lower)) return false;
-  if (/\.(gif|webp)(\?|#|$)/i.test(lower)) return true;
+  if (/\/storage\/v1\/object\/public\/gpsl-chat-media\//i.test(lower)) return true;
+  if (/\.(gif|webp|png|jpe?g)(\?|#|$)/i.test(lower)) return true;
   return (
     lower.includes("media.tenor.com") ||
     lower.includes("media1.tenor.com") ||
@@ -1076,6 +1077,72 @@ function looksLikeGifUrl(text) {
     lower.includes("media.giphy.com") ||
     /giphy\.com\/media\//i.test(lower)
   );
+}
+
+const CHAT_IMAGE_MAX_BYTES = 3 * 1024 * 1024;
+const CHAT_IMAGE_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/gif",
+]);
+
+function extForImageType(mime) {
+  if (mime === "image/png") return "png";
+  if (mime === "image/webp") return "webp";
+  if (mime === "image/gif") return "gif";
+  return "jpg";
+}
+
+async function uploadChatImageFile(file) {
+  if (!file) return { ok: false, reason: "empty" };
+  const mime = String(file.type || "").toLowerCase();
+  if (!CHAT_IMAGE_TYPES.has(mime)) {
+    return { ok: false, reason: "type" };
+  }
+  if (file.size > CHAT_IMAGE_MAX_BYTES) {
+    return { ok: false, reason: "too_big" };
+  }
+  const { data: userData, error: userErr } = await supabase.auth.getUser();
+  const uid = userData?.user?.id;
+  if (userErr || !uid) return { ok: false, reason: "auth" };
+
+  const ext = extForImageType(mime);
+  const path = `${uid}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+  const { error: upErr } = await supabase.storage
+    .from("gpsl-chat-media")
+    .upload(path, file, {
+      contentType: mime,
+      cacheControl: "3600",
+      upsert: false,
+    });
+  if (upErr) {
+    return { ok: false, reason: "upload", detail: upErr.message };
+  }
+  const { data: pub } = supabase.storage.from("gpsl-chat-media").getPublicUrl(path);
+  const url = pub?.publicUrl;
+  if (!url) return { ok: false, reason: "url" };
+  return { ok: true, url };
+}
+
+async function attachChatImageFile(file) {
+  setHint("Uploading image…");
+  const res = await uploadChatImageFile(file);
+  if (!res.ok) {
+    const reasons = {
+      type: "Use PNG, JPG, WebP, or GIF.",
+      too_big: "Image is too large (max 3 MB).",
+      auth: "Sign in again, then attach the image.",
+      upload: res.detail || "Upload failed — run the chat image SQL if you have not.",
+      url: "Upload finished but no public URL came back.",
+      empty: "No image selected.",
+    };
+    setHint(reasons[res.reason] || "Could not attach image.", true);
+    return false;
+  }
+  setPendingGif(res.url, res.url);
+  setHint("Image attached — add a message if you want, then hit Send.");
+  return true;
 }
 
 function syncGifStaffUi() {
@@ -1090,6 +1157,7 @@ function setPendingGif(url, preview = null) {
   pendingGifPreview = preview || url || null;
   const wrap = document.getElementById("chatPendingGif");
   const img = document.getElementById("chatPendingGifImg");
+  const label = document.getElementById("chatPendingGifLabel");
   if (!wrap || !img) return;
   if (!pendingGifUrl) {
     wrap.hidden = true;
@@ -1097,6 +1165,12 @@ function setPendingGif(url, preview = null) {
     return;
   }
   img.src = pendingGifPreview;
+  if (label) {
+    const isGif = /\.gif(\?|#|$)/i.test(pendingGifUrl) || /giphy|tenor/i.test(pendingGifUrl);
+    label.textContent = isGif
+      ? "GIF attached — Send to post with your message"
+      : "Image attached — Send to post with your message";
+  }
   wrap.hidden = false;
 }
 
@@ -1583,6 +1657,30 @@ function bindUi() {
   });
 
   document.getElementById("chatSendBtn")?.addEventListener("click", () => sendMessage());
+  document.getElementById("chatImgBtn")?.addEventListener("click", () => {
+    document.getElementById("chatImgFile")?.click();
+  });
+  document.getElementById("chatImgFile")?.addEventListener("change", async (e) => {
+    const file = e.target?.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    await attachChatImageFile(file);
+    document.getElementById("chatBody")?.focus();
+  });
+  document.getElementById("chatBody")?.addEventListener("paste", async (e) => {
+    const items = e.clipboardData?.items;
+    if (!items?.length) return;
+    let imageFile = null;
+    for (const item of items) {
+      if (item.kind === "file" && String(item.type || "").startsWith("image/")) {
+        imageFile = item.getAsFile();
+        break;
+      }
+    }
+    if (!imageFile) return;
+    e.preventDefault();
+    await attachChatImageFile(imageFile);
+  });
   document.getElementById("chatMentionsBtn")?.addEventListener("click", () => {
     const panel = document.getElementById("chatMentionsPanel");
     setMentionsOpen(Boolean(panel?.hidden));
@@ -1809,7 +1907,11 @@ async function main() {
   await loadReactionEmojis();
   await loadGifPack();
   await bindPushToggleButton(document.getElementById("chatPushBtn"), {
-    onHint: (text, isErr) => setHint(text, isErr),
+    onHint: (text, isErr) => {
+      setHint(text, isErr);
+      if (isErr && text) setError(text);
+      else if (!isErr) setError("");
+    },
   });
   // null page → server picks landing page at first unread / last-read.
   chatPage = null;

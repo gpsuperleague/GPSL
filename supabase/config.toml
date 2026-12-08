@@ -72,3 +72,8 @@ verify_jwt = false
 # Auth checked inside (admin JWT / match-videos invoke key / service_role).
 [functions.discord-match-videos-ingest]
 verify_jwt = false
+
+# Auth checked inside (user JWT / service_role invoke key). Gateway JWT on OPTIONS
+# breaks browser CORS preflight from github.io.
+[functions.web-push-dispatch]
+verify_jwt = false

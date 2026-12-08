@@ -13,7 +13,7 @@
   <title>Chat — GPSL</title>
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
-  <link rel="stylesheet" href="chat.css?v=20261208-web-push">
+  <link rel="stylesheet" href="chat.css?v=20261208-compose-fit">
 </head>
 <body class="chat-page">
   <div id="nav"></div>
@@ -89,9 +89,9 @@
         </details>
       </div>
       <div id="chatPendingGif" class="chat-pending-gif" hidden>
-        <img id="chatPendingGifImg" alt="Selected GIF" />
-        <span>GIF attached — Send to post with your message</span>
-        <button type="button" id="chatPendingGifClear" class="chat-icon-btn" aria-label="Remove GIF">×</button>
+        <img id="chatPendingGifImg" alt="Attached image" />
+        <span id="chatPendingGifLabel">Image attached — Send to post with your message</span>
+        <button type="button" id="chatPendingGifClear" class="chat-icon-btn" aria-label="Remove attachment">×</button>
       </div>
       <div id="chatPendingReply" class="chat-pending-reply" hidden>
         <div class="chat-pending-reply-main">
@@ -107,12 +107,14 @@
         <div id="chatMentionPanel" class="chat-mention-panel" hidden role="listbox" aria-label="Mention someone"></div>
         <div class="chat-compose-row">
           <button type="button" id="chatGifBtn" class="chat-tool-btn" title="GIF" aria-label="Add GIF">GIF</button>
+          <button type="button" id="chatImgBtn" class="chat-tool-btn" title="Image or screenshot" aria-label="Add image">Img</button>
+          <input type="file" id="chatImgFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
           <textarea
             id="chatBody"
             class="chat-textarea"
             maxlength="500"
             rows="2"
-            placeholder="Message the league… use @ to tag someone"
+            placeholder="Message the league… @tag someone, or paste a screenshot"
             enterkeyhint="send"
           ></textarea>
           <button type="button" id="chatSendBtn" class="chat-send-btn">Send</button>
@@ -124,6 +126,6 @@
       </div>
     </section>
   </div>
-  <script type="module" src="chat.js?v=20261208-web-push"></script>
+  <script type="module" src="chat.js?v=20261208-chat-images"></script>
 </body>
 </html>

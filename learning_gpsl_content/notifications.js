@@ -16,6 +16,7 @@ export const SECTION_NOTIFICATIONS = {
         `Group tags (<b>@everyone</b>, <b>@owners</b>, <b>@members</b>, <b>@visitors</b>) also raise <b>Mentions</b> on your own account when you send them.`,
         `Individual tags of other people still skip notifying yourself.`,
         `You can turn alerts off again with the same button (<b>Alerts on</b>).`,
+        `In Chat you can also paste a screenshot or use <b>Img</b> to attach a PNG/JPG/WebP (max 3 MB), as well as GIFs.`,
       ],
     },
     { type: "h3", html: "Android phones" },
