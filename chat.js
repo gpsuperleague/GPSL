@@ -715,12 +715,15 @@ function renderPager() {
     `<div class="chat-pager-meta">Page ${page} of ${chatTotalPages} · ${chatTotalCount} messages ${unreadLabel}</div>`;
 }
 
+function feedIsNearBottom(feed, threshold = 80) {
+  if (!feed) return true;
+  return feed.scrollHeight - feed.scrollTop - feed.clientHeight < threshold;
+}
+
 function renderFeed({ stickBottom = false, scrollToNew = false } = {}) {
   const feed = document.getElementById("chatFeed");
   if (!feed) return;
-  const nearBottom =
-    stickBottom ||
-    feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80;
+  const wasNearBottom = feedIsNearBottom(feed);
   const prevTop = feed.scrollTop;
 
   if (!messages.length) {
@@ -747,13 +750,14 @@ function renderFeed({ stickBottom = false, scrollToNew = false } = {}) {
   feed.innerHTML = html.join("");
   renderPager();
 
+  // Only jump when explicitly asked — never because we're on page 1.
   if (scrollToNew && unreadCut != null) {
     scrollToUnreadDivider(feed);
     feed.querySelectorAll(".chat-msg-gif").forEach((img) => {
       if (img.complete) return;
       img.addEventListener("load", () => scrollToUnreadDivider(feed), { once: true });
     });
-  } else if (nearBottom || chatPage === 1) {
+  } else if (stickBottom || wasNearBottom) {
     pinFeedBottom(feed);
     feed.querySelectorAll(".chat-msg-gif").forEach((img) => {
       if (img.complete) return;
@@ -843,16 +847,11 @@ async function loadChatPage({
     data.first_unread_id != null ? Number(data.first_unread_id) : null;
   unreadCount = Number(data.unread_count) || 0;
 
-  const stick =
-    stickBottom != null
-      ? stickBottom
-      : chatPage === 1;
-  const jumpNew =
-    scrollToNew ||
-    (firstUnreadId != null &&
-      messages.some((m) => Number(m.id) === Number(firstUnreadId)));
+  // Preserve scroll unless caller asks to stick/jump. Poll must not yank the view.
+  const stick = stickBottom === true;
+  const jumpNew = scrollToNew === true;
 
-  renderFeed({ stickBottom: stick && !jumpNew, scrollToNew: jumpNew });
+  renderFeed({ stickBottom: stick, scrollToNew: jumpNew });
 
   if (markRead || chatPage === 1) scheduleMarkReadForVisible();
 }
@@ -1746,7 +1745,8 @@ async function main() {
       return;
     }
     if (editingMessageId) return;
-    loadChatPage({ page: chatPage || 1, scrollToNew: true, markRead: false });
+    // Quiet refresh — don't yank scroll back to latest / unread.
+    loadChatPage({ page: chatPage || 1, stickBottom: false, scrollToNew: false, markRead: false });
     refreshMentionNotices();
   });
 

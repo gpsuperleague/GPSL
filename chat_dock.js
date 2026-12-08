@@ -357,6 +357,9 @@ export function mountChatDock(
   function renderFeed({ stickBottom = false, scrollToNew = false } = {}) {
     const feed = $("feed");
     if (!feed) return;
+    const wasNearBottom =
+      feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80;
+    const prevTop = feed.scrollTop;
     if (!messages.length) {
       feed.innerHTML = `<p class="cd-empty">No messages yet.</p>`;
       renderPager();
@@ -377,8 +380,10 @@ export function mountChatDock(
       const line = feed.querySelector(".cd-new-divider");
       if (line) scrollFeedToEl(line);
       else feed.scrollTop = feed.scrollHeight;
-    } else if (stickBottom || chatPage === 1) {
+    } else if (stickBottom || wasNearBottom) {
       feed.scrollTop = feed.scrollHeight;
+    } else {
+      feed.scrollTop = prevTop;
     }
   }
 
@@ -469,11 +474,10 @@ export function mountChatDock(
     firstUnreadId =
       data.first_unread_id != null ? Number(data.first_unread_id) : null;
     unreadCount = Number(data.unread_count) || 0;
-    const jump =
-      scrollToNew ||
-      (firstUnreadId != null &&
-        messages.some((m) => Number(m.id) === Number(firstUnreadId)));
-    renderFeed({ stickBottom: stickBottom && !jump, scrollToNew: jump });
+    renderFeed({
+      stickBottom: stickBottom === true,
+      scrollToNew: scrollToNew === true,
+    });
     if (mark || chatPage === 1) scheduleMarkRead();
     updateFabUnread();
   }
