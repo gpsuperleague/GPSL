@@ -413,6 +413,18 @@
   font-weight: 700;
 }
 
+.cd-at-group {
+  color: #ffe099;
+  background: rgba(255, 153, 0, 0.16);
+  border-radius: 4px;
+  padding: 0 3px;
+}
+
+.cd-mention-item-group span:first-child {
+  color: #ffe099;
+  font-weight: 800;
+}
+
 .cd-msg-gif {
   display: block;
   max-width: 100%;

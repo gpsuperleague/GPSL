@@ -66,12 +66,17 @@ function formatWhen(iso) {
   }
 }
 
+const CHAT_GROUP_TAGS = new Set(["everyone", "owners", "members", "visitors"]);
+
 function formatBody(text) {
   const raw = String(text ?? "");
   if (!raw) return "";
   return escapeHtml(raw).replace(
     /(^|[\s([{])@([A-Za-z0-9_.\-]{2,48})/g,
-    (_, pre, tag) => `${pre}<span class="cd-at">@${tag}</span>`
+    (_, pre, tag) => {
+      const group = CHAT_GROUP_TAGS.has(String(tag).toLowerCase());
+      return `${pre}<span class="cd-at${group ? " cd-at-group" : ""}">@${tag}</span>`;
+    }
   );
 }
 
@@ -884,15 +889,21 @@ export function mountChatDock(
     }
     panel.hidden = false;
     panel.innerHTML = mentionHits
-      .map(
-        (h, i) =>
-          `<button type="button" class="cd-mention-item${i === mentionIndex ? " active" : ""}" data-mention-i="${i}">` +
+      .map((h, i) => {
+        const isGroup =
+          h.kind === "group" || CHAT_GROUP_TAGS.has(String(h.tag || "").toLowerCase());
+        const sub = isGroup ? h.label || h.blurb || "Group" : h.club_short_name || "";
+        return (
+          `<button type="button" class="cd-mention-item${i === mentionIndex ? " active" : ""}${
+            isGroup ? " cd-mention-item-group" : ""
+          }" data-mention-i="${i}">` +
           `<span>@${escapeHtml(h.tag)}</span>` +
-          (h.club_short_name
-            ? `<span style="color:var(--cd-accent);font-size:11px">${escapeHtml(h.club_short_name)}</span>`
+          (sub
+            ? `<span style="color:var(--cd-accent);font-size:11px">${escapeHtml(sub)}</span>`
             : "") +
           `</button>`
-      )
+        );
+      })
       .join("");
   }
 

@@ -94,13 +94,18 @@ function clubBadgeUrl(short) {
   return code ? `images/club_badges/${code}.png` : null;
 }
 
+const CHAT_GROUP_TAGS = new Set(["everyone", "owners", "members", "visitors"]);
+
 function formatChatBody(text) {
   const raw = String(text ?? "");
   if (!raw) return "";
   // Highlight a single @tag token only — do not eat the rest of the sentence.
   return escapeHtml(raw).replace(
     /(^|[\s([{])@([A-Za-z0-9_.\-]{2,48})/g,
-    (_, pre, tag) => `${pre}<span class="chat-at">@${tag}</span>`
+    (_, pre, tag) => {
+      const group = CHAT_GROUP_TAGS.has(String(tag).toLowerCase());
+      return `${pre}<span class="chat-at${group ? " chat-at-group" : ""}">@${tag}</span>`;
+    }
   );
 }
 
@@ -127,17 +132,25 @@ function renderMentionPanel() {
   panel.hidden = false;
   panel.innerHTML = mentionHits
     .map((h, i) => {
-      const badge = clubBadgeUrl(h.club_short_name);
+      const isGroup = h.kind === "group" || CHAT_GROUP_TAGS.has(String(h.tag || "").toLowerCase());
+      const badge = !isGroup ? clubBadgeUrl(h.club_short_name) : null;
       const active = i === mentionIndex ? " active" : "";
+      const sub = isGroup
+        ? h.label || h.blurb || "Group notify"
+        : h.club_short_name || "";
       return (
-        `<button type="button" class="chat-mention-item${active}" role="option" data-mention-i="${i}">` +
+        `<button type="button" class="chat-mention-item${active}${
+          isGroup ? " chat-mention-item-group" : ""
+        }" role="option" data-mention-i="${i}">` +
         (badge
           ? `<img src="${escapeHtml(badge)}" alt="" onerror="this.remove()">`
-          : `<span class="chat-avatar-fallback" style="width:22px;height:22px;font-size:11px;display:grid;place-items:center">@</span>`) +
+          : `<span class="chat-avatar-fallback${
+              isGroup ? " chat-avatar-group" : ""
+            }" style="width:22px;height:22px;font-size:11px;display:grid;place-items:center">${
+              isGroup ? "#" : "@"
+            }</span>`) +
         `<span class="chat-mention-tag">@${escapeHtml(h.tag)}</span>` +
-        (h.club_short_name
-          ? `<span class="chat-mention-club">${escapeHtml(h.club_short_name)}</span>`
-          : "") +
+        (sub ? `<span class="chat-mention-club">${escapeHtml(sub)}</span>` : "") +
         `</button>`
       );
     })

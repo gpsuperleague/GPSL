@@ -695,6 +695,23 @@ body.chat-page {
   font-weight: 700;
 }
 
+.chat-at-group {
+  color: #ffe099;
+  background: rgba(255, 153, 0, 0.16);
+  border-radius: 4px;
+  padding: 0 3px;
+}
+
+.chat-mention-item-group .chat-mention-tag {
+  color: #ffe099;
+}
+
+.chat-avatar-group {
+  background: #3a2a10 !important;
+  color: #ffe099 !important;
+  border: 1px solid #664400;
+}
+
 .chat-supporter-pill {
   display: inline-flex;
   align-items: center;
