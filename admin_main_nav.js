@@ -344,6 +344,13 @@ export const ADMIN_MAIN_NAV = [
           null,
           "Run the One of our Own / homegrown star draw for eligible clubs."
         ),
+        L(
+          "Club Youth Setup",
+          "admin_club_youth.html",
+          null,
+          null,
+          "Wage-contract youth pathway (U21 ≤65). Tier caps 1★=3 / 2★=4 / 3★=5. Off until enabled; no owner auction until first youth draft."
+        ),
       ]),
       group("Club, Stadium & Manager", [
         L(

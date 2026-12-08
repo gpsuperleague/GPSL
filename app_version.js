@@ -1,2 +1,2 @@
 /** Bump when shipping cache-sensitive global/nav assets. */
-export const APP_VERSION = "20261207-chat-unread-badge";
+export const APP_VERSION = "20261208-club-youth-admin";
