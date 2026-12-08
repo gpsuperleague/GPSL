@@ -1,8 +1,8 @@
 import {
   TRAINING_GROUND_UI_ACTIVE,
   formatTrainingGroundMoney,
-} from "./training_ground_rules.js?v=20261208-tg2";
-import { trainingGroundArtHtml } from "./training_ground_art.js?v=20261208-tg2";
+} from "./training_ground_rules.js?v=20261208-tg3";
+import { trainingGroundArtHtml } from "./training_ground_art.js?v=20261208-tg3";
 
 function esc(s) {
   return String(s ?? "")
@@ -81,8 +81,16 @@ export const TRAINING_GROUND_MEDICAL_CSS = `
   flex: 0 0 220px; max-width: 100%;
   opacity: 0.85;
 }
+.tg-med-art .tg-art-figure { margin: 0; position: relative; }
 .tg-med-art .tg-art {
-  width: 100%; height: auto; display: block; border-radius: 10px;
+  width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
+  display: block; border-radius: 10px; background: #0a1218;
+}
+.tg-med-art .tg-art-caption {
+  position: absolute; left: 8px; right: 8px; bottom: 8px;
+  margin: 0; padding: 4px 8px; border-radius: 4px;
+  font-size: 11px; font-family: Georgia, serif; color: #e8eef4;
+  background: rgba(8,12,18,0.72); text-align: center;
 }
 .tg-med-copy { flex: 1; min-width: 200px; }
 .tg-med-kicker {

@@ -30,7 +30,7 @@ import { mountStadiumCommercial } from "./stadium_commercial.js?v=20261010-perf-
 import {
   mountTrainingGroundStadium,
   TRAINING_GROUND_STADIUM_CSS,
-} from "./training_ground_stadium.js?v=20261208-tg2";
+} from "./training_ground_stadium.js?v=20261208-tg3";
 
 (function injectTgCss() {
   if (document.getElementById("tgStadiumCss")) return;

@@ -2,8 +2,8 @@ import {
   TRAINING_GROUND_UI_ACTIVE,
   formatTrainingGroundMoney,
   trainingGroundDisabledReason,
-} from "./training_ground_rules.js?v=20261208-tg2";
-import { trainingGroundArtHtml } from "./training_ground_art.js?v=20261208-tg2";
+} from "./training_ground_rules.js?v=20261208-tg3";
+import { trainingGroundArtHtml } from "./training_ground_art.js?v=20261208-tg3";
 import { formatMoney } from "./competition.js";
 
 function esc(s) {
@@ -200,19 +200,17 @@ export const TRAINING_GROUND_STADIUM_CSS = `
   display: flex; gap: 14px; align-items: flex-start; margin-bottom: 16px;
   padding: 12px; border: 1px solid #333; border-radius: 8px; background: #151515;
 }
-.tg-current-art { width: 140px; flex-shrink: 0; }
-.tg-current-art .tg-art { width: 100%; height: auto; display: block; border-radius: 8px; }
+.tg-current-art { width: 200px; flex-shrink: 0; }
 .tg-current-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #888; }
 .tg-current-name { font-size: 18px; font-weight: 700; color: var(--gpsl-accent, #ff9900); margin: 4px 0; }
 .tg-current-meta { font-size: 12px; color: #aaa; line-height: 1.45; }
 .tg-list { display: flex; flex-direction: column; gap: 10px; }
 .tg-row {
-  display: grid; grid-template-columns: 120px 1fr auto; gap: 12px; align-items: center;
+  display: grid; grid-template-columns: 160px 1fr auto; gap: 12px; align-items: center;
   padding: 10px; border: 1px solid #333; border-radius: 8px; background: #1a1a1a;
 }
 .tg-row--current { border-color: #5a4313; background: #221c10; }
 .tg-row--blocked { opacity: 0.55; }
-.tg-row-art .tg-art { width: 100%; height: auto; display: block; border-radius: 6px; }
 .tg-row-title { font-weight: 700; color: #eee; }
 .tg-row-meta { font-size: 12px; color: #9dceb0; margin-top: 2px; }
 .tg-row-meta b { color: #c8e8d0; }
@@ -223,7 +221,17 @@ export const TRAINING_GROUND_STADIUM_CSS = `
 .tg-vs--better { color: #7ed9a8; font-weight: 600; }
 .tg-vs--worse { color: #e8a0a0; }
 .tg-row-cost { font-size: 12px; color: #888; margin-top: 4px; }
-.tg-art { width: 100%; height: auto; display: block; border-radius: 8px; }
+.tg-art-figure { margin: 0; position: relative; }
+.tg-art {
+  width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
+  display: block; border-radius: 8px; background: #121820;
+}
+.tg-art-caption {
+  position: absolute; left: 6px; right: 6px; bottom: 6px;
+  margin: 0; padding: 3px 6px; border-radius: 4px;
+  font-size: 10px; font-family: Georgia, serif; color: #e8eef4;
+  background: rgba(8,12,18,0.72); text-align: center;
+}
 .tg-pill {
   display: inline-block; font-size: 11px; padding: 4px 8px; border-radius: 4px;
   border: 1px solid #444; color: #aaa;

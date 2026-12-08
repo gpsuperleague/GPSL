@@ -8,7 +8,7 @@ import {
 import {
   mountTrainingGroundMedical,
   TRAINING_GROUND_MEDICAL_CSS,
-} from "./training_ground_medical.js?v=20261208-tg2";
+} from "./training_ground_medical.js?v=20261208-tg3";
 
 (function injectTgMedCss() {
   if (document.getElementById("tgMedCss")) return;

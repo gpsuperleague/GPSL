@@ -176,19 +176,39 @@ async function countChatMentionUnread(room = "league") {
   }
 }
 
-/** Once the unread RPC is missing (404), stop calling it this session. */
-let chatUnreadRpcMissing = false;
+/** Skip unread RPC after 404 until SQL is applied (persists for this browser tab). */
+const CHAT_UNREAD_RPC_MISS_KEY = "gpsl_chat_unread_rpc_missing";
+
+function chatUnreadRpcMissing() {
+  try {
+    return sessionStorage.getItem(CHAT_UNREAD_RPC_MISS_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markChatUnreadRpcMissing() {
+  try {
+    sessionStorage.setItem(CHAT_UNREAD_RPC_MISS_KEY, "1");
+  } catch {
+    /* ignore */
+  }
+}
 
 async function countChatUnread(room = "league") {
-  if (chatUnreadRpcMissing) return 0;
+  if (chatUnreadRpcMissing()) return 0;
   try {
     const { data, error } = await supabase.rpc("gpsl_chat_unread_count", {
       p_room: room,
     });
     if (error) {
-      const msg = String(error.message || error.code || "");
-      if (/could not find|PGRST202|404|does not exist/i.test(msg)) {
-        chatUnreadRpcMissing = true;
+      const msg = String(error.message || error.code || error.status || "");
+      const status = Number(error.status) || 0;
+      if (
+        status === 404 ||
+        /could not find|PGRST202|404|does not exist|Not Found/i.test(msg)
+      ) {
+        markChatUnreadRpcMissing();
       }
       return 0;
     }
