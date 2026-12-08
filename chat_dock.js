@@ -195,6 +195,7 @@ export function mountChatDock(
   let unreadCount = 0;
   let markReadTimer = null;
   let destroyed = false;
+  let editingMessageId = null;
 
   function setHint(text, isErr = false) {
     const el = $("hint");
@@ -245,13 +246,15 @@ export function mountChatDock(
       ? `<img class="cd-avatar" src="${escapeHtml(badge)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.hidden=false">`
       : "";
     const fallback = `<div class="cd-avatar-fallback"${badge ? " hidden" : ""}>${letter}</div>`;
-    const canDelete =
-      isStaff ||
-      (me?.user_id &&
-        m.user_id === me.user_id &&
-        Date.now() - new Date(m.created_at).getTime() < 2 * 60 * 1000);
+    const isOwn = Boolean(me?.user_id && m.user_id === me.user_id);
+    const canOwnMod = isOwn && !me?.muted;
+    const canDelete = isStaff || canOwnMod;
+    const canEdit = canOwnMod;
     const del = canDelete
       ? `<button type="button" class="cd-del-btn" data-del="${Number(m.id)}">Del</button>`
+      : "";
+    const edit = canEdit
+      ? `<button type="button" class="cd-reply-btn" data-edit="${Number(m.id)}">Edit</button>`
       : "";
     const mute =
       isStaff && me?.user_id && m.user_id !== me.user_id
@@ -269,9 +272,20 @@ export function mountChatDock(
                 : "Message"
         )}</button>`
       : "";
-    const body = m.body
-      ? `<div class="cd-msg-body">${formatBody(m.body)}</div>`
+    const editing = Number(editingMessageId) === Number(m.id);
+    const editedNote = m.edited_at
+      ? `<span class="cd-msg-edited" title="Edited ${escapeHtml(formatWhen(m.edited_at))}">edited</span>`
       : "";
+    const body = editing
+      ? `<div class="cd-msg-edit-box">` +
+        `<textarea class="cd-msg-edit-input" data-edit-input="${Number(m.id)}" maxlength="500" rows="2">${escapeHtml(m.body || "")}</textarea>` +
+        `<div class="cd-msg-edit-actions">` +
+        `<button type="button" class="cd-reply-btn" data-edit-save="${Number(m.id)}">Save</button>` +
+        `<button type="button" class="cd-del-btn" data-edit-cancel="${Number(m.id)}">Cancel</button>` +
+        `</div></div>`
+      : m.body
+        ? `<div class="cd-msg-body">${formatBody(m.body)}</div>`
+        : "";
     const gif = m.gif_url
       ? `<a href="${escapeHtml(m.gif_url)}" target="_blank" rel="noopener noreferrer"><img class="cd-msg-gif" src="${escapeHtml(m.gif_url)}" alt="GIF" loading="lazy"></a>`
       : "";
@@ -284,9 +298,10 @@ export function mountChatDock(
           ${m.club_short_name ? `<span class="cd-msg-club">${escapeHtml(m.club_short_name)}</span>` : ""}
           ${m.is_supporter ? `<span class="cd-supporter">Supporter</span>` : ""}
           <span class="cd-msg-time">${escapeHtml(formatWhen(m.created_at))}</span>
+          ${editedNote}
         </div>
         ${reply}${body}${gif}
-        <div class="cd-msg-actions">${reactionRow(m)}${replyBtn}${del}${mute}</div>
+        <div class="cd-msg-actions">${reactionRow(m)}${replyBtn}${edit}${del}${mute}</div>
       </div>
     </article>`;
   }
@@ -896,7 +911,7 @@ export function mountChatDock(
 
     $("feed")?.addEventListener("click", (e) => {
       const t = e.target.closest(
-        "[data-del],[data-mute],[data-react-open],[data-react-emoji],[data-reply],[data-jump-msg]"
+        "[data-del],[data-mute],[data-react-open],[data-react-emoji],[data-reply],[data-jump-msg],[data-edit],[data-edit-save],[data-edit-cancel]"
       );
       if (!t) {
         closeReact();
@@ -906,7 +921,73 @@ export function mountChatDock(
         if (!confirm("Delete this message?")) return;
         supabase
           .rpc("gpsl_chat_delete", { p_message_id: Number(t.dataset.del) })
-          .then(() => loadPage({ page: chatPage || 1 }));
+          .then(({ data, error }) => {
+            if (error || !data?.ok) {
+              setHint(
+                data?.reason === "rolled_off"
+                  ? "Message has scrolled off the room cap."
+                  : error?.message || data?.reason || "Could not delete.",
+                true
+              );
+              return;
+            }
+            if (Number(editingMessageId) === Number(t.dataset.del)) {
+              editingMessageId = null;
+            }
+            loadPage({ page: chatPage || 1 });
+          });
+        return;
+      }
+      if (t.dataset.editSave) {
+        const mid = Number(t.dataset.editSave);
+        const ta = root.querySelector(`.cd-msg-edit-input[data-edit-input="${mid}"]`);
+        const text = String(ta?.value || "").trim();
+        const prev = messages.find((m) => Number(m.id) === mid);
+        if (!text && !prev?.gif_url) {
+          setHint("Message can’t be empty.", true);
+          return;
+        }
+        supabase
+          .rpc("gpsl_chat_edit", { p_message_id: mid, p_body: text || null })
+          .then(({ data, error }) => {
+            if (error || !data?.ok) {
+              setHint(
+                data?.reason === "rolled_off"
+                  ? "Message has scrolled off the room cap."
+                  : error?.message || data?.reason || "Could not edit.",
+                true
+              );
+              return;
+            }
+            editingMessageId = null;
+            const idx = messages.findIndex((m) => Number(m.id) === mid);
+            if (idx >= 0) {
+              messages[idx] = {
+                ...messages[idx],
+                body: data.body != null ? data.body : text || null,
+                edited_at:
+                  data.edited_at ||
+                  messages[idx].edited_at ||
+                  new Date().toISOString(),
+              };
+            }
+            renderFeed({ stickBottom: false });
+          });
+        return;
+      }
+      if (t.dataset.editCancel) {
+        editingMessageId = null;
+        renderFeed({ stickBottom: false });
+        return;
+      }
+      if (t.dataset.edit) {
+        editingMessageId = Number(t.dataset.edit) || null;
+        renderFeed({ stickBottom: false });
+        window.setTimeout(() => {
+          root
+            .querySelector(`.cd-msg-edit-input[data-edit-input="${editingMessageId}"]`)
+            ?.focus();
+        }, 0);
         return;
       }
       if (t.dataset.mute) {
@@ -1024,7 +1105,14 @@ export function mountChatDock(
   }
 
   function onDocKey(e) {
-    if (e.key === "Escape") closeReact();
+    if (e.key === "Escape") {
+      if (editingMessageId) {
+        editingMessageId = null;
+        renderFeed({ stickBottom: false });
+        return;
+      }
+      closeReact();
+    }
   }
 
   async function start() {

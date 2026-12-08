@@ -448,6 +448,40 @@ body.chat-page {
   margin-left: auto;
 }
 
+.chat-msg-edited {
+  font-size: 10px;
+  color: var(--chat-muted);
+  font-style: italic;
+  margin-left: 6px;
+  cursor: help;
+}
+
+.chat-msg-edit-box {
+  margin-top: 4px;
+}
+
+.chat-msg-edit-input {
+  width: 100%;
+  min-height: 64px;
+  max-height: 160px;
+  resize: vertical;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid var(--chat-line);
+  background: var(--chat-panel-2);
+  color: var(--chat-ink);
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.chat-msg-edit-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
 .chat-msg-body {
   font-size: 15px;
   line-height: 1.4;
@@ -509,6 +543,9 @@ body.chat-page {
 .chat-react-add,
 .chat-msg-del,
 .chat-msg-mute,
+.chat-msg-edit,
+.chat-msg-edit-save,
+.chat-msg-edit-cancel,
 .chat-msg-reply-btn {
   border: 1px solid var(--chat-line);
   background: transparent;
@@ -521,9 +558,17 @@ body.chat-page {
   touch-action: manipulation;
 }
 
-.chat-msg-reply-btn:hover {
+.chat-msg-reply-btn:hover,
+.chat-msg-edit:hover {
   color: var(--chat-accent);
   border-color: var(--chat-accent);
+}
+
+.chat-msg-edit-save {
+  background: var(--chat-accent, #3ecf8e);
+  border-color: transparent;
+  color: #06120c;
+  font-weight: 700;
 }
 
 .chat-msg-del:hover,
@@ -1122,6 +1167,9 @@ body.chat-page {
   .chat-react-add,
   .chat-msg-del,
   .chat-msg-mute,
+  .chat-msg-edit,
+  .chat-msg-edit-save,
+  .chat-msg-edit-cancel,
   .chat-msg-reply-btn {
     min-height: 32px;
     padding: 5px 10px;

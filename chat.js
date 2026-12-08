@@ -61,6 +61,7 @@ let pollTick = 0;
 let gifSearchReady = false;
 let mentionNotices = [];
 let pendingReply = null;
+let editingMessageId = null;
 const CHAT_PAGE_SIZE = 20;
 let chatPage = null; // null = ask server for landing page
 let chatTotalPages = 1;
@@ -517,11 +518,11 @@ function renderMessage(m) {
     : "";
   const fallback = `<div class="chat-avatar-fallback"${badge ? " hidden" : ""}>${letter}</div>`;
 
-  const canDelete =
-    isStaff ||
-    (me?.user_id &&
-      m.user_id === me.user_id &&
-      Date.now() - new Date(m.created_at).getTime() < 2 * 60 * 1000);
+  const isOwn = Boolean(me?.user_id && m.user_id === me.user_id);
+  // Visible feed is already within the 1000-message cap; server re-checks.
+  const canOwnMod = isOwn && !me?.muted;
+  const canDelete = isStaff || canOwnMod;
+  const canEdit = canOwnMod;
 
   const staffMute =
     isStaff && me?.user_id && m.user_id !== me.user_id
@@ -530,6 +531,9 @@ function renderMessage(m) {
 
   const delBtn = canDelete
     ? `<button type="button" class="chat-msg-del" data-del="${Number(m.id)}">Delete</button>`
+    : "";
+  const editBtn = canEdit
+    ? `<button type="button" class="chat-msg-edit" data-edit="${Number(m.id)}">Edit</button>`
     : "";
 
   const replyBtn = `<button type="button" class="chat-msg-reply-btn" data-reply="${Number(m.id)}">Reply</button>`;
@@ -549,9 +553,20 @@ function renderMessage(m) {
       `</button>`
     : "";
 
-  const body = m.body
-    ? `<div class="chat-msg-body">${formatChatBody(m.body)}</div>`
+  const editing = Number(editingMessageId) === Number(m.id);
+  const editedNote = m.edited_at
+    ? `<span class="chat-msg-edited" title="Edited ${escapeHtml(formatWhen(m.edited_at))}">edited</span>`
     : "";
+  const body = editing
+    ? `<div class="chat-msg-edit-box">` +
+      `<textarea class="chat-msg-edit-input" data-edit-input="${Number(m.id)}" maxlength="500" rows="3">${escapeHtml(m.body || "")}</textarea>` +
+      `<div class="chat-msg-edit-actions">` +
+      `<button type="button" class="chat-msg-edit-save" data-edit-save="${Number(m.id)}">Save</button>` +
+      `<button type="button" class="chat-msg-edit-cancel" data-edit-cancel="${Number(m.id)}">Cancel</button>` +
+      `</div></div>`
+    : m.body
+      ? `<div class="chat-msg-body">${formatChatBody(m.body)}</div>`
+      : "";
   const gif = m.gif_url
     ? `<a class="chat-msg-gif-link" href="${escapeHtml(m.gif_url)}" target="_blank" rel="noopener noreferrer">` +
       `<img class="chat-msg-gif" src="${escapeHtml(m.gif_url)}" alt="GIF" loading="lazy">` +
@@ -567,9 +582,11 @@ function renderMessage(m) {
           ${m.club_short_name ? `<span class="chat-msg-club">${escapeHtml(m.club_short_name)}</span>` : ""}
           ${m.is_supporter ? `<span class="chat-supporter-pill" title="Ko-fi Supporter">Supporter</span>` : ""}
           <span class="chat-msg-time">${escapeHtml(formatWhen(m.created_at))}</span>
+          ${editedNote}
           <div class="chat-msg-hoverbar">
             <button type="button" class="chat-react-hover-btn" data-react-open="${Number(m.id)}" title="Add reaction" aria-label="Add reaction" aria-expanded="false">😊</button>
             ${replyBtn}
+            ${editBtn}
             ${delBtn}
             ${staffMute}
           </div>
@@ -583,6 +600,7 @@ function renderMessage(m) {
           </div>
           <div class="chat-msg-mobile-mod">
             ${replyBtn}
+            ${editBtn}
             ${delBtn}
             ${staffMute}
           </div>
@@ -1273,12 +1291,78 @@ async function deleteMessage(id) {
     p_message_id: Number(id),
   });
   if (error || !data?.ok) {
-    setHint(error?.message || "Could not delete.", true);
+    const reason = data?.reason;
+    setHint(
+      reason === "rolled_off"
+        ? "Message has scrolled off the room cap."
+        : error?.message || reason || "Could not delete.",
+      true
+    );
     return;
   }
+  if (Number(editingMessageId) === Number(id)) editingMessageId = null;
   messages = messages.filter((m) => Number(m.id) !== Number(id));
   renderFeed();
   setHint("Deleted.");
+}
+
+function startEditMessage(id) {
+  editingMessageId = Number(id) || null;
+  renderFeed({ stickBottom: false });
+  window.setTimeout(() => {
+    const ta = document.querySelector(
+      `.chat-msg-edit-input[data-edit-input="${editingMessageId}"]`
+    );
+    ta?.focus();
+    if (ta) {
+      const len = ta.value.length;
+      ta.setSelectionRange(len, len);
+    }
+  }, 0);
+}
+
+function cancelEditMessage() {
+  editingMessageId = null;
+  renderFeed({ stickBottom: false });
+}
+
+async function saveEditMessage(id) {
+  const mid = Number(id);
+  if (!mid || me?.muted) return;
+  const ta = document.querySelector(`.chat-msg-edit-input[data-edit-input="${mid}"]`);
+  const text = String(ta?.value || "").trim();
+  const prev = messages.find((m) => Number(m.id) === mid);
+  if (!text && !prev?.gif_url) {
+    setHint("Message can’t be empty.", true);
+    return;
+  }
+  const { data, error } = await supabase.rpc("gpsl_chat_edit", {
+    p_message_id: mid,
+    p_body: text || null,
+  });
+  if (error || !data?.ok) {
+    const reason = data?.reason;
+    setHint(
+      reason === "rolled_off"
+        ? "Message has scrolled off the room cap."
+        : reason === "too_long"
+          ? "Max 500 characters."
+          : error?.message || reason || "Could not edit.",
+      true
+    );
+    return;
+  }
+  editingMessageId = null;
+  const idx = messages.findIndex((m) => Number(m.id) === mid);
+  if (idx >= 0) {
+    messages[idx] = {
+      ...messages[idx],
+      body: data.body != null ? data.body : text || null,
+      edited_at: data.edited_at || messages[idx].edited_at || new Date().toISOString(),
+    };
+  }
+  setHint(data.changed === false ? "" : "Edited.");
+  renderFeed({ stickBottom: false });
 }
 
 async function muteUser(userId, tag) {
@@ -1513,7 +1597,7 @@ function bindUi() {
 
   document.getElementById("chatFeed")?.addEventListener("click", (e) => {
     const t = e.target.closest(
-      "[data-del],[data-mute],[data-react-open],[data-react-emoji],[data-reply],[data-jump-msg]"
+      "[data-del],[data-mute],[data-react-open],[data-react-emoji],[data-reply],[data-jump-msg],[data-edit],[data-edit-save],[data-edit-cancel]"
     );
     if (!t) {
       closeReactFloating();
@@ -1521,6 +1605,18 @@ function bindUi() {
     }
     if (t.dataset.del) {
       deleteMessage(t.dataset.del);
+      return;
+    }
+    if (t.dataset.editSave) {
+      saveEditMessage(t.dataset.editSave);
+      return;
+    }
+    if (t.dataset.editCancel) {
+      cancelEditMessage();
+      return;
+    }
+    if (t.dataset.edit) {
+      startEditMessage(t.dataset.edit);
       return;
     }
     if (t.dataset.mute) {
@@ -1547,7 +1643,13 @@ function bindUi() {
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeReactFloating();
+    if (e.key === "Escape") {
+      if (editingMessageId) {
+        cancelEditMessage();
+        return;
+      }
+      closeReactFloating();
+    }
   });
   document.addEventListener("click", (e) => {
     if (e.target.closest("#chatReactFloating, [data-react-open]")) return;
