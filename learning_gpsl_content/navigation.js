@@ -113,6 +113,7 @@ export const SECTION_NAVIGATION = {
       items: [
         { href: "learning_gpsl.html", label: "Learning GPSL" },
         { href: "learning_gpsl.html#discipline", label: "Discipline & fines" },
+        { href: "learning_gpsl.html#browser-alerts", label: "Browser & phone alerts" },
         { href: "waiting_list.html", label: "Waiting list" },
         { href: "fun_records.html", label: "Fun Records" },
         { href: "owner_rankings.html", label: "Owner rankings" },

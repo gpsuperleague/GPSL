@@ -185,6 +185,16 @@ export const SECTION_RECENT = {
         recording tariffs, and how manual points deductions work in one section:
         <a href="#discipline">Discipline &amp; fines</a>.`,
     },
+    { type: "h3", html: "Browser &amp; phone chat alerts" },
+    {
+      type: "ul",
+      items: [
+        `Chat can send browser notifications when you are tagged — no Discord required.`,
+        `Enable from <a href="chat.html">Chat</a> (<b>Enable alerts</b>). Full device steps:
+          <a href="#browser-alerts">Browser &amp; phone alerts</a> (Android, iPhone/iPad Home Screen, tablets, laptops/PCs).`,
+        `Group tags like <b>@everyone</b> also raise Mentions on the account that sent them.`,
+      ],
+    },
     { type: "h3", html: "Manager draft auto-settlement" },
     {
       type: "ul",
@@ -225,6 +235,7 @@ export const SECTION_HELP = {
         `Use this page and the linked screens; rules on squad, finances, and match day are also shown in context where they apply.`,
         `Deadlines, fines, points deductions, and repeat offences: <a href="#discipline">Discipline &amp; fines</a>.`,
         `Ask in league chat (Natter) for day-to-day questions. League admins can assist with disputes, fines, account linking, and technical issues.`,
+        `Chat mention alerts on phones and PCs: <a href="#browser-alerts">Browser &amp; phone alerts</a>.`,
       ],
     },
   ],

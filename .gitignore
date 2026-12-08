@@ -34,3 +34,7 @@ Thumbs.db
 # Discord bot local runtime
 node_modules/
 discord-bots/**/.env
+
+# Local secrets — never commit
+*.local.txt
+vapid_secrets.local.txt
