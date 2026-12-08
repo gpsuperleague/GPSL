@@ -238,23 +238,24 @@ body.chat-page {
   gap: 10px;
   padding: 4px 2px 2px;
   min-height: 0;
-  scroll-behavior: smooth;
+  /* Keep auto — smooth fights scroll restoration on poll re-renders. */
+  scroll-behavior: auto;
 }
 
 .chat-jump-latest {
   position: absolute;
   right: 10px;
   bottom: 10px;
-  z-index: 15;
-  border: 1px solid var(--chat-line);
+  z-index: 40;
+  border: 1px solid var(--chat-accent);
   border-radius: 999px;
-  background: #1a222c;
-  color: var(--chat-accent);
+  background: #15202b;
+  color: #9fd4ff;
   font-weight: 800;
   font-size: 12px;
   padding: 8px 12px;
   cursor: pointer;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
   touch-action: manipulation;
 }
 

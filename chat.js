@@ -72,6 +72,8 @@ let lastReadMessageId = null;
 let firstUnreadId = null;
 let unreadCount = 0;
 let markReadTimer = null;
+/** User is watching the live bottom — only then may poll stick to latest. */
+let stickToLatest = true;
 
 function sameChatUser(a, b) {
   const x = String(a || "").trim().toLowerCase();
@@ -717,7 +719,48 @@ function renderPager() {
 
 function feedIsNearBottom(feed, threshold = 80) {
   if (!feed) return true;
+  // Not scrollable yet — treat as bottom without forcing a follow.
+  if (feed.scrollHeight <= feed.clientHeight + 4) return true;
   return feed.scrollHeight - feed.scrollTop - feed.clientHeight < threshold;
+}
+
+function captureFeedAnchor(feed) {
+  if (!feed) return null;
+  const nodes = feed.querySelectorAll(".chat-msg[data-id]");
+  for (const el of nodes) {
+    const bottom = el.offsetTop + el.offsetHeight;
+    if (bottom > feed.scrollTop + 8) {
+      return {
+        id: Number(el.dataset.id),
+        offset: el.offsetTop - feed.scrollTop,
+      };
+    }
+  }
+  return { top: feed.scrollTop };
+}
+
+function restoreFeedAnchor(feed, anchor) {
+  if (!feed || !anchor) return;
+  const prev = feed.style.scrollBehavior;
+  feed.style.scrollBehavior = "auto";
+  if (anchor.id) {
+    const el = feed.querySelector(`.chat-msg[data-id="${anchor.id}"]`);
+    if (el) {
+      feed.scrollTop = Math.max(0, el.offsetTop - (anchor.offset || 0));
+      feed.style.scrollBehavior = prev;
+      return;
+    }
+  }
+  if (anchor.top != null) feed.scrollTop = anchor.top;
+  feed.style.scrollBehavior = prev;
+}
+
+function updateStickToLatestFromScroll() {
+  const feed = document.getElementById("chatFeed");
+  if (!feed) return;
+  // Only auto-follow while on the newest page and actually at the bottom.
+  stickToLatest = Number(chatPage || 1) === 1 && feedIsNearBottom(feed, 100);
+  syncJumpLatestBtn();
 }
 
 function syncJumpLatestBtn() {
@@ -725,11 +768,12 @@ function syncJumpLatestBtn() {
   const feed = document.getElementById("chatFeed");
   if (!btn || !feed) return;
   const away =
-    Number(chatPage || 1) > 1 || !feedIsNearBottom(feed, 120);
+    Number(chatPage || 1) > 1 || !feedIsNearBottom(feed, 100) || !stickToLatest;
   btn.hidden = !away;
 }
 
 async function jumpToLatest() {
+  stickToLatest = true;
   await loadChatPage({ page: 1, stickBottom: true, scrollToNew: false, markRead: true });
   pinFeedBottom(document.getElementById("chatFeed"));
   syncJumpLatestBtn();
@@ -738,12 +782,13 @@ async function jumpToLatest() {
 function renderFeed({ stickBottom = false, scrollToNew = false } = {}) {
   const feed = document.getElementById("chatFeed");
   if (!feed) return;
-  const wasNearBottom = feedIsNearBottom(feed);
-  const prevTop = feed.scrollTop;
+  const anchor = captureFeedAnchor(feed);
+  const shouldStick = stickBottom === true || stickToLatest;
 
   if (!messages.length) {
     feed.innerHTML = `<p class="chat-empty">No messages yet — say hello.</p>`;
     renderPager();
+    syncJumpLatestBtn();
     return;
   }
 
@@ -765,21 +810,24 @@ function renderFeed({ stickBottom = false, scrollToNew = false } = {}) {
   feed.innerHTML = html.join("");
   renderPager();
 
-  // Only jump when explicitly asked — never because we're on page 1.
+  // Never pin just because we're on page 1 — only when following latest.
   if (scrollToNew && unreadCut != null) {
     scrollToUnreadDivider(feed);
-    feed.querySelectorAll(".chat-msg-gif").forEach((img) => {
-      if (img.complete) return;
-      img.addEventListener("load", () => scrollToUnreadDivider(feed), { once: true });
-    });
-  } else if (stickBottom || wasNearBottom) {
+    stickToLatest = feedIsNearBottom(feed, 100);
+  } else if (shouldStick) {
     pinFeedBottom(feed);
     feed.querySelectorAll(".chat-msg-gif").forEach((img) => {
       if (img.complete) return;
-      img.addEventListener("load", () => pinFeedBottom(feed), { once: true });
+      img.addEventListener(
+        "load",
+        () => {
+          if (stickToLatest) pinFeedBottom(feed);
+        },
+        { once: true }
+      );
     });
   } else {
-    feed.scrollTop = prevTop;
+    restoreFeedAnchor(feed, anchor);
   }
   syncJumpLatestBtn();
 }
@@ -869,7 +917,8 @@ async function loadChatPage({
 
   renderFeed({ stickBottom: stick, scrollToNew: jumpNew });
 
-  if (markRead || chatPage === 1) scheduleMarkReadForVisible();
+  // Don't auto-mark-read while browsing older history on page 1.
+  if (markRead || (chatPage === 1 && stickToLatest)) scheduleMarkReadForVisible();
 }
 
 /** Legacy list RPC until gpsl_chat_page is applied. */
@@ -1445,9 +1494,13 @@ function bindUi() {
   document.getElementById("chatJumpLatest")?.addEventListener("click", () => {
     jumpToLatest();
   });
-  document.getElementById("chatFeed")?.addEventListener("scroll", () => {
-    syncJumpLatestBtn();
-  }, { passive: true });
+  document.getElementById("chatFeed")?.addEventListener(
+    "scroll",
+    () => {
+      updateStickToLatestFromScroll();
+    },
+    { passive: true }
+  );
 
   document.getElementById("chatPager")?.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-chat-page]");
@@ -1755,7 +1808,12 @@ async function main() {
     if (editingMessageId) return;
     pollTick += 1;
     // Refresh the page you're on (reactions + new posts on page 1).
-    loadChatPage({ page: chatPage || 1, markRead: chatPage === 1 });
+    loadChatPage({
+      page: chatPage || 1,
+      stickBottom: false,
+      scrollToNew: false,
+      markRead: chatPage === 1 && stickToLatest,
+    });
     if (pollTick % 3 === 0) refreshMentionNotices();
   }, POLL_MS);
 
@@ -1769,7 +1827,12 @@ async function main() {
     }
     if (editingMessageId) return;
     // Quiet refresh — don't yank scroll back to latest / unread.
-    loadChatPage({ page: chatPage || 1, stickBottom: false, scrollToNew: false, markRead: false });
+    loadChatPage({
+      page: chatPage || 1,
+      stickBottom: false,
+      scrollToNew: false,
+      markRead: false,
+    });
     refreshMentionNotices();
   });
 

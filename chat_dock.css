@@ -300,16 +300,16 @@
   position: absolute;
   right: 8px;
   bottom: 8px;
-  z-index: 20;
-  border: 1px solid var(--cd-line);
+  z-index: 40;
+  border: 1px solid var(--cd-accent);
   border-radius: 999px;
-  background: #1a222c;
-  color: var(--cd-accent);
+  background: #15202b;
+  color: #9fd4ff;
   font-weight: 800;
   font-size: 11px;
   padding: 6px 10px;
   cursor: pointer;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
 }
 
 .cd-jump-latest[hidden] {

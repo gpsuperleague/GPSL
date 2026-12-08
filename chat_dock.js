@@ -206,6 +206,8 @@ export function mountChatDock(
   let destroyed = false;
   let editingMessageId = null;
   let editingDraft = null;
+  /** Only follow the live bottom when the user is actually there. */
+  let stickToLatest = true;
 
   function setHint(text, isErr = false) {
     const el = $("hint");
@@ -357,22 +359,56 @@ export function mountChatDock(
       `<div class="cd-pager-meta">Page ${page}/${chatTotalPages}${unreadCount ? ` · ${unreadCount} new` : ""}</div>`;
   }
 
+  function feedNearBottom(feed, threshold = 100) {
+    if (!feed) return true;
+    if (feed.scrollHeight <= feed.clientHeight + 4) return true;
+    return feed.scrollHeight - feed.scrollTop - feed.clientHeight < threshold;
+  }
+
+  function captureFeedAnchor(feed) {
+    if (!feed) return null;
+    const nodes = feed.querySelectorAll(".cd-msg[data-id]");
+    for (const el of nodes) {
+      if (el.offsetTop + el.offsetHeight > feed.scrollTop + 8) {
+        return { id: Number(el.dataset.id), offset: el.offsetTop - feed.scrollTop };
+      }
+    }
+    return { top: feed.scrollTop };
+  }
+
+  function restoreFeedAnchor(feed, anchor) {
+    if (!feed || !anchor) return;
+    if (anchor.id) {
+      const el = feed.querySelector(`.cd-msg[data-id="${anchor.id}"]`);
+      if (el) {
+        feed.scrollTop = Math.max(0, el.offsetTop - (anchor.offset || 0));
+        return;
+      }
+    }
+    if (anchor.top != null) feed.scrollTop = anchor.top;
+  }
+
+  function updateStickToLatestFromScroll() {
+    const feed = $("feed");
+    if (!feed) return;
+    stickToLatest = Number(chatPage || 1) === 1 && feedNearBottom(feed, 100);
+    syncJumpLatestBtn();
+  }
+
   function syncJumpLatestBtn() {
     const btn = $("jumpLatest");
     const feed = $("feed");
     if (!btn || !feed) return;
-    const nearBottom =
-      feed.scrollHeight - feed.scrollTop - feed.clientHeight < 120;
-    const away = Number(chatPage || 1) > 1 || !nearBottom;
+    const away =
+      Number(chatPage || 1) > 1 || !feedNearBottom(feed, 100) || !stickToLatest;
     btn.hidden = !away;
   }
 
   function renderFeed({ stickBottom = false, scrollToNew = false } = {}) {
     const feed = $("feed");
     if (!feed) return;
-    const wasNearBottom =
-      feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80;
-    const prevTop = feed.scrollTop;
+    const anchor = captureFeedAnchor(feed);
+    const shouldStick = stickBottom === true || stickToLatest;
     if (!messages.length) {
       feed.innerHTML = `<p class="cd-empty">No messages yet.</p>`;
       renderPager();
@@ -394,10 +430,11 @@ export function mountChatDock(
       const line = feed.querySelector(".cd-new-divider");
       if (line) scrollFeedToEl(line);
       else feed.scrollTop = feed.scrollHeight;
-    } else if (stickBottom || wasNearBottom) {
+      stickToLatest = feedNearBottom(feed, 100);
+    } else if (shouldStick) {
       feed.scrollTop = feed.scrollHeight;
     } else {
-      feed.scrollTop = prevTop;
+      restoreFeedAnchor(feed, anchor);
     }
     syncJumpLatestBtn();
   }
@@ -493,7 +530,7 @@ export function mountChatDock(
       stickBottom: stickBottom === true,
       scrollToNew: scrollToNew === true,
     });
-    if (mark || chatPage === 1) scheduleMarkRead();
+    if (mark || (chatPage === 1 && stickToLatest)) scheduleMarkRead();
     updateFabUnread();
   }
 
@@ -891,6 +928,7 @@ export function mountChatDock(
 
   function bind() {
     $("jumpLatest")?.addEventListener("click", () => {
+      stickToLatest = true;
       loadPage({ page: 1, stickBottom: true, scrollToNew: false, mark: true }).then(() => {
         const feed = $("feed");
         if (feed) feed.scrollTop = feed.scrollHeight;
@@ -900,7 +938,7 @@ export function mountChatDock(
     $("feed")?.addEventListener(
       "scroll",
       () => {
-        syncJumpLatestBtn();
+        updateStickToLatestFromScroll();
       },
       { passive: true }
     );
@@ -1193,7 +1231,12 @@ export function mountChatDock(
     pollTimer = window.setInterval(() => {
       if (document.hidden || destroyed) return;
       if (editingMessageId) return;
-      loadPage({ page: chatPage || 1, mark: chatPage === 1 });
+      loadPage({
+        page: chatPage || 1,
+        stickBottom: false,
+        scrollToNew: false,
+        mark: chatPage === 1 && stickToLatest,
+      });
       refreshMentions();
     }, POLL_MS);
   }
