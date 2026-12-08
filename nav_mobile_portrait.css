@@ -1,0 +1,172 @@
+/**
+ * Phone PORTRAIT only — slim bar + Menu page entry.
+ * Desktop and landscape are untouched: every rule that changes layout sits
+ * inside (max-width: 720px) and (orientation: portrait).
+ */
+
+/* Hidden everywhere except portrait (see media query below). */
+#nav .gpsl-portrait-menu-link {
+  display: none;
+}
+
+@media (max-width: 720px) and (orientation: portrait) {
+  /* Desktop mega-menu row off — full list lives on menu.html */
+  #nav .gpsl-nav-row-menus {
+    display: none !important;
+  }
+
+  /* Hide schedule / ticker strips under nav on portrait — they fight for space */
+  #nav .transfer-news-strip,
+  #nav #seasonScheduleStrip,
+  #seasonScheduleStrip {
+    display: none !important;
+  }
+
+  #nav .gpsl-nav-bar {
+    padding: 0 !important;
+  }
+
+  #nav .gpsl-nav-row-status {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: stretch !important;
+    gap: 8px;
+    padding: 8px 10px !important;
+    box-sizing: border-box;
+    min-height: 56px;
+  }
+
+  #nav .gpsl-nav-status-left {
+    display: none !important;
+  }
+
+  #nav .gpsl-nav-actions-primary {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    border: none !important;
+    padding: 0 !important;
+    background: transparent !important;
+    overflow: visible !important;
+  }
+
+  /* Primary chip — Menu */
+  #nav .gpsl-portrait-menu-link {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex: 0 0 auto;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 14px !important;
+    border-radius: 10px;
+    border: 1px solid #c9a227;
+    background: linear-gradient(180deg, #ffe566 0%, #e8c84a 45%, #b8921f 100%);
+    color: #111 !important;
+    font-weight: 800;
+    font-size: 14px;
+    text-decoration: none;
+    white-space: nowrap;
+    box-sizing: border-box;
+  }
+
+  #nav .gpsl-portrait-menu-link.active {
+    box-shadow: inset 0 0 0 2px #111;
+  }
+
+  #nav .gpsl-portrait-menu-mark {
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  /* Icon shortcuts: equal tap tiles, never squashed */
+  #nav .gpsl-nav-actions-primary .nav-shortcut {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 44px !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 10px !important;
+    box-sizing: border-box !important;
+  }
+
+  #nav .gpsl-nav-actions-primary .nav-shortcut img,
+  #nav .gpsl-nav-actions-primary .nav-shortcut svg {
+    width: 22px !important;
+    height: 22px !important;
+    max-width: 22px !important;
+    max-height: 22px !important;
+    object-fit: contain !important;
+    flex-shrink: 0 !important;
+  }
+
+  #nav .gpsl-nav-actions-primary .nav-dashboard-home-badge,
+  #nav .gpsl-nav-actions-primary .nav-dashboard-home-badge img {
+    width: 28px !important;
+    height: 28px !important;
+    max-width: 28px !important;
+    max-height: 28px !important;
+    object-fit: contain !important;
+  }
+
+  /* Text off — icons only in the slim bar */
+  #nav .gpsl-nav-actions-primary .nav-dashboard-home-label,
+  #nav .gpsl-nav-actions-primary .nav-natter-label,
+  #nav .gpsl-nav-actions-primary .nav-chat-label,
+  #nav .gpsl-nav-actions-primary .nav-season-calendar-label,
+  #nav .gpsl-nav-actions-primary .nav-handbook-label,
+  #nav .gpsl-nav-actions-primary .nav-fantasy-label,
+  #nav .gpsl-nav-actions-primary .nav-gpsl-sport-label,
+  #nav .gpsl-nav-actions-primary .nav-inbox-label {
+    display: none !important;
+  }
+
+  /* Park secondary shortcuts inside Menu page — keep bar to Menu + core icons */
+  #nav .gpsl-nav-actions-primary .nav-handbook,
+  #nav .gpsl-nav-actions-primary .nav-season-calendar,
+  #nav .gpsl-nav-actions-primary .nav-owner-calendar,
+  #nav .gpsl-nav-actions-primary .nav-natter,
+  #nav .gpsl-nav-actions-primary .nav-fantasy,
+  #nav .gpsl-nav-actions-primary .nav-gpsl-sport,
+  #nav .gpsl-nav-actions-primary #gpslSportNavBtn,
+  #nav .gpsl-nav-actions-primary .nav-theme-toggle,
+  #nav .gpsl-nav-actions-primary [id="gpslThemeToggle"],
+  #nav .gpsl-nav-actions-primary .nav-shortcut-handpick,
+  #nav .gpsl-nav-actions-primary .nav-shortcut-qualifying {
+    display: none !important;
+  }
+
+  #nav .gpsl-nav-actions-primary .nav-logout,
+  #nav .gpsl-nav-actions-primary #logoutBtn {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 44px !important;
+    max-width: none !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 12px !important;
+    border-radius: 10px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+  }
+
+  /* Visitor chip: don't stretch the bar */
+  #nav .gpsl-nav-actions-primary > span.nav-shortcut {
+    display: none !important;
+  }
+}

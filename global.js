@@ -1758,6 +1758,15 @@ function ensureNavStyles() {
     justify-content:center!important;border-left:none!important;border-top:1px solid #333!important;
   }
 }
+@media (max-width:720px) and (orientation:portrait){
+  #nav .gpsl-nav-row-menus{display:none!important;}
+  #nav .gpsl-nav-status-left{display:none!important;}
+  #nav .gpsl-portrait-menu-link{display:inline-flex!important;}
+  #nav .gpsl-nav-actions-primary{
+    flex:1 1 auto!important;width:100%!important;max-width:100%!important;margin-left:0!important;
+    justify-content:flex-start!important;border:none!important;border-top:none!important;
+  }
+}
 `.replace(/\s+/g, " ").trim();
     document.head.appendChild(style);
   }
@@ -1785,6 +1794,20 @@ function ensureNavStyles() {
       force.href = `nav_force_horizontal.css?v=${GLOBAL_JS_VERSION}`;
     }
     document.head.appendChild(force);
+  }
+  if (!document.getElementById("gpsl-nav-mobile-portrait")) {
+    const portrait = document.createElement("link");
+    portrait.id = "gpsl-nav-mobile-portrait";
+    portrait.rel = "stylesheet";
+    try {
+      portrait.href = new URL(
+        `nav_mobile_portrait.css?v=${GLOBAL_JS_VERSION}`,
+        import.meta.url
+      ).href;
+    } catch {
+      portrait.href = `nav_mobile_portrait.css?v=${GLOBAL_JS_VERSION}`;
+    }
+    document.head.appendChild(portrait);
   }
   if (!document.getElementById("gpsl-sport-styles")) {
     const sport = document.createElement("link");
@@ -3736,6 +3759,13 @@ export async function buildNav() {
   html += `<div class="gpsl-nav-row gpsl-nav-row-status">`;
   html += `<div id="gpslNavStatusLeft" class="gpsl-nav-status-left"></div>`;
   html += `<div class="gpsl-nav-actions gpsl-nav-actions-primary">`;
+  // Phone portrait only (CSS): opens dedicated menu.html — desktop keeps dropdowns.
+  const menuActive = pathNorm === "menu.html";
+  html +=
+    `<a href="menu.html" class="gpsl-portrait-menu-link${menuActive ? " active" : ""}" ` +
+    `title="Open the phone menu">` +
+    `<span class="gpsl-portrait-menu-mark" aria-hidden="true">☰</span>` +
+    `<span>Menu</span></a>`;
   if (isVisitorNav) {
     html += renderNavHandbookLink(handbookActive);
     html += renderNavChatLink(chatActive, chatNavBadge.count, {
@@ -3821,6 +3851,35 @@ export async function buildNav() {
   html += `</div></div></div>`; // actions, status row, nav-bar
 
   nav.innerHTML = html;
+
+  // Snapshot for menu.html (phone portrait full-page menu).
+  try {
+    window.GPSL_MOBILE_MENU = {
+      homeHref,
+      sections: navSections
+        .map((section) => {
+          const items = navItemsForSection(section)
+            .filter((it) => it?.href && !it.heading && !it.adminMainMega && !it.testingMega && !it.modPreviewMega)
+            .map((it) => ({
+              href: it.href,
+              label: it.label,
+              page: it.page,
+              active: isNavItemActive(it, pathname, search),
+            }));
+          return {
+            id: section.id,
+            label: section.label,
+            hasActive: items.some((it) => it.active),
+            open: section.id === openSectionId,
+            items,
+          };
+        })
+        .filter((s) => s.items.length),
+    };
+  } catch (menuModelErr) {
+    console.warn("GPSL_MOBILE_MENU snapshot skipped:", menuModelErr);
+  }
+
   // Admin mega-menu is static — hide Handpick approvals unless a process is active
   if (!handpickNavVisible) {
     nav.querySelectorAll('a[href*="handpick_squad"]').forEach((a) => {

@@ -1,0 +1,216 @@
+/* menu.html only — do not affect other pages */
+
+body.page-mobile-menu {
+  background: #111;
+  color: #eee;
+}
+
+body.page-mobile-menu .mobile-menu-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 12px 12px 56px;
+  box-sizing: border-box;
+}
+
+body.page-mobile-menu .mobile-menu-page h1 {
+  margin: 0 0 6px;
+  color: #ffcc66;
+  font-size: 1.5rem;
+}
+
+body.page-mobile-menu .mobile-menu-lead {
+  margin: 0 0 14px;
+  color: #999;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+body.page-mobile-menu .mobile-menu-lead a {
+  color: #ffcc66;
+}
+
+body.page-mobile-menu .mm-section {
+  margin: 0 0 10px;
+  border: 1px solid #333;
+  border-radius: 12px;
+  background: #161616;
+  overflow: hidden;
+}
+
+body.page-mobile-menu .mm-section[open] {
+  border-color: #664400;
+  background: #1a1510;
+}
+
+body.page-mobile-menu .mm-section-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 52px;
+  padding: 12px 14px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffe099;
+  user-select: none;
+}
+
+body.page-mobile-menu .mm-section-summary::-webkit-details-marker {
+  display: none;
+}
+
+body.page-mobile-menu .mm-section-summary::after {
+  content: "▸";
+  color: #c9a227;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+body.page-mobile-menu .mm-section[open] > .mm-section-summary::after {
+  content: "▾";
+}
+
+body.page-mobile-menu .mm-section.has-active > .mm-section-summary {
+  color: #fff;
+}
+
+body.page-mobile-menu .mm-links {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid #333;
+}
+
+body.page-mobile-menu .mm-link {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  min-height: 52px;
+  padding: 10px 14px 10px 12px;
+  color: #ddd;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 600;
+  border-top: 1px solid #2a2a2a;
+  box-sizing: border-box;
+}
+
+body.page-mobile-menu .mm-link:first-child {
+  border-top: none;
+}
+
+body.page-mobile-menu .mm-link:active,
+body.page-mobile-menu .mm-link:hover {
+  background: #221a10;
+  color: #ffe566;
+}
+
+body.page-mobile-menu .mm-link.active {
+  background: #2a1c0c;
+  color: #ffe566;
+  box-shadow: inset 3px 0 0 #ff9900;
+}
+
+body.page-mobile-menu .mm-link-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #101010;
+  border: 1px solid #2e2e2e;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+body.page-mobile-menu .mm-link-icon img,
+body.page-mobile-menu .mm-link-icon svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+  max-width: 24px;
+  max-height: 24px;
+  object-fit: contain;
+}
+
+/* Trophy art is taller — give it the full tile without squash */
+body.page-mobile-menu .mm-link-icon.is-trophy img {
+  width: 28px;
+  height: 32px;
+  max-width: 28px;
+  max-height: 32px;
+}
+
+body.page-mobile-menu .mm-link-icon .nav-menu-icon,
+body.page-mobile-menu .mm-link-icon .nav-first-aid,
+body.page-mobile-menu .mm-link-icon .nav-rewards-icon {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+}
+
+body.page-mobile-menu .mm-link-icon .nav-menu-icon img,
+body.page-mobile-menu .mm-link-icon .nav-menu-icon svg,
+body.page-mobile-menu .mm-link-icon .nav-first-aid svg,
+body.page-mobile-menu .mm-link-icon .nav-rewards-icon img {
+  width: 24px !important;
+  height: 24px !important;
+}
+
+body.page-mobile-menu .mm-link-icon .nav-club-badge,
+body.page-mobile-menu .mm-link-icon .nav-nat-flag {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+body.page-mobile-menu .mm-link-icon .nav-link-marker {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #666;
+}
+
+body.page-mobile-menu .mm-link-label {
+  min-width: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+body.page-mobile-menu .mm-heading {
+  padding: 10px 14px 6px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #888;
+  border-top: 1px solid #2a2a2a;
+}
+
+body.page-mobile-menu .mm-empty {
+  padding: 20px 14px;
+  color: #888;
+  font-size: 14px;
+}
+
+body.page-mobile-menu .mm-desktop-note {
+  display: none;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid #333;
+  border-radius: 8px;
+  background: #1a1a1a;
+  color: #aaa;
+  font-size: 13px;
+}
+
+@media (min-width: 721px), (max-width: 720px) and (orientation: landscape) {
+  body.page-mobile-menu .mm-desktop-note {
+    display: block;
+  }
+}

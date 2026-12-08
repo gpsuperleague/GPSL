@@ -96,7 +96,12 @@ export async function enforceOwnerClubGate() {
       if (qualifying?.subject === true && self?.has_club !== true) {
         markPreClubSession("qualifying.html");
         window.GPSL_QUALIFYING = true;
-        if (page === "qualifying" || page === "getting_started" || isMemberAllowedPage(page)) {
+        if (
+          page === "qualifying" ||
+          page === "getting_started" ||
+          page === "menu" ||
+          isMemberAllowedPage(page)
+        ) {
           await applyPreClubBrowseChromeIfNeeded(page);
           return;
         }

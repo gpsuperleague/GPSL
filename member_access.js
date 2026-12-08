@@ -29,6 +29,7 @@ export const MEMBER_ACTION_PAGES = new Set([
   "learning_gpsl",
   "video_tutorials",
   "chat",
+  "menu",
   // Holiday Champions League only — apply / pick authentic clubs.
   "champions_league",
 ]);
@@ -47,6 +48,7 @@ export const VISITOR_ALLOWED_PAGES = new Set([
   "learning_gpsl",
   "video_tutorials",
   "chat",
+  "menu",
   "welcome_gpsl",
   "join_gpsl",
 ]);
