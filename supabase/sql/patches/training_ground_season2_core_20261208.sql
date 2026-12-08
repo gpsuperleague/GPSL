@@ -170,6 +170,31 @@ $$;
 
 GRANT EXECUTE ON FUNCTION public.gpsl_training_ground_ensure_club(text) TO authenticated;
 
+CREATE OR REPLACE FUNCTION public.gpsl_training_ground_club_row(p_club text)
+RETURNS public.gpsl_club_training_ground
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_row public.gpsl_club_training_ground;
+  v_club text := nullif(btrim(p_club), '');
+BEGIN
+  IF v_club IS NULL THEN
+    RETURN NULL;
+  END IF;
+  SELECT * INTO v_row FROM public.gpsl_club_training_ground WHERE club_short_name = v_club;
+  IF NOT FOUND THEN
+    v_row.club_short_name := v_club;
+    v_row.level_id := 'none';
+  END IF;
+  RETURN v_row;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.gpsl_training_ground_club_row(text) TO authenticated, anon;
+
 CREATE OR REPLACE FUNCTION public.gpsl_training_ground_base_chance(p_club text)
 RETURNS numeric
 LANGUAGE plpgsql
@@ -181,8 +206,8 @@ DECLARE
   v_row public.gpsl_club_training_ground;
   v_meta jsonb;
 BEGIN
-  v_row := public.gpsl_training_ground_ensure_club(p_club);
-  v_meta := public.gpsl_training_ground_level_meta(v_row.level_id);
+  v_row := public.gpsl_training_ground_club_row(p_club);
+  v_meta := public.gpsl_training_ground_level_meta(coalesce(v_row.level_id, 'none'));
   RETURN coalesce((v_meta ->> 'risk')::numeric, 0.20);
 END;
 $$;
@@ -221,10 +246,11 @@ GRANT EXECUTE ON FUNCTION public.gpsl_training_ground_physio_reduction(text) TO 
 -- ---------------------------------------------------------------------------
 -- Admin + owner board RPCs
 -- ---------------------------------------------------------------------------
+-- VOLATILE: PostgREST rejects POST on STABLE (supabase-js always POSTs → 405)
 CREATE OR REPLACE FUNCTION public.gpsl_training_ground_status()
 RETURNS jsonb
 LANGUAGE plpgsql
-STABLE
+VOLATILE
 SECURITY DEFINER
 SET search_path = public
 AS $$
@@ -282,7 +308,7 @@ GRANT EXECUTE ON FUNCTION public.gpsl_training_ground_set_enabled(boolean) TO au
 CREATE OR REPLACE FUNCTION public.gpsl_training_ground_my_board(p_club text DEFAULT NULL)
 RETURNS jsonb
 LANGUAGE plpgsql
-STABLE
+VOLATILE
 SECURITY DEFINER
 SET search_path = public
 AS $$
@@ -299,6 +325,7 @@ DECLARE
   v_bought_this boolean := false;
   v_levels jsonb := '[]'::jsonb;
   v_preview text;
+  v_level_id text;
 BEGIN
   IF v_uid IS NULL THEN
     RETURN jsonb_build_object('ok', false, 'reason', 'auth');
@@ -320,10 +347,11 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'reason', 'no_settings', 'enabled', false);
   END IF;
 
-  v_row := public.gpsl_training_ground_ensure_club(v_club);
+  v_row := public.gpsl_training_ground_club_row(v_club);
+  v_level_id := coalesce(v_row.level_id, 'none');
   v_tier := public.competition_club_tier(v_club);
   v_max := public.gpsl_training_ground_max_for_tier(v_tier);
-  v_meta := public.gpsl_training_ground_level_meta(v_row.level_id);
+  v_meta := public.gpsl_training_ground_level_meta(v_level_id);
 
   IF to_regprocedure('public.medical_injury_chance_reduction(text)') IS NOT NULL THEN
     v_physio := public.gpsl_training_ground_physio_reduction(v_club);
@@ -349,10 +377,10 @@ BEGIN
         (public.gpsl_training_ground_level_meta(lvl) ->> 'sort')::int
           <= (public.gpsl_training_ground_level_meta(v_max) ->> 'sort')::int
         AND (public.gpsl_training_ground_level_meta(lvl) ->> 'sort')::int > 0,
-      'current', lvl = v_row.level_id,
+      'current', lvl = v_level_id,
       'upgrade',
         (public.gpsl_training_ground_level_meta(lvl) ->> 'sort')::int
-          > (public.gpsl_training_ground_level_meta(v_row.level_id) ->> 'sort')::int
+          > (public.gpsl_training_ground_level_meta(v_level_id) ->> 'sort')::int
         AND (public.gpsl_training_ground_level_meta(lvl) ->> 'sort')::int
           <= (public.gpsl_training_ground_level_meta(v_max) ->> 'sort')::int
     ) AS obj
@@ -366,7 +394,7 @@ BEGIN
     'club_short_name', v_club,
     'club_tier', v_tier,
     'max_level_id', v_max,
-    'level_id', v_row.level_id,
+    'level_id', v_level_id,
     'level', v_meta,
     'physio_reduction_pct', round(v_physio * 100, 2),
     'physio_max_pct', round(v_settings.physio_max_reduction * 100, 2),
