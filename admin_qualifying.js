@@ -182,6 +182,7 @@ async function loadQueue() {
             : `<div class="q-actions">
                  <input type="text" data-club="${r.owner_id}" maxlength="8" placeholder="Club short name" value="${escapeHtml(r.handpick_club || "")}">
                  <button type="button" class="button" data-grant="${r.owner_id}">Name this club for handpick</button>
+                 <button type="button" class="button secondary" data-clear-queue="${r.id}">Remove from list</button>
                </div>`
         }
       </article>`;
@@ -196,6 +197,9 @@ async function loadQueue() {
   });
   list.querySelectorAll("[data-grant]").forEach((btn) => {
     btn.onclick = () => grant(btn.getAttribute("data-grant"));
+  });
+  list.querySelectorAll("[data-clear-queue]").forEach((btn) => {
+    btn.onclick = () => clearFromQueue(Number(btn.getAttribute("data-clear-queue")));
   });
   const progressNote = progress.error
     ? ""
@@ -242,6 +246,40 @@ async function grant(ownerId) {
     return;
   }
   setStatus("status", `${data.club_name || data.club} named for 7 days.`, true);
+  await loadQueue();
+}
+
+async function clearFromQueue(videoId) {
+  if (
+    !confirm(
+      "Remove this recording from the admin list?\n\nApproval stays on file — they just leave this queue."
+    )
+  ) {
+    return;
+  }
+  setStatus("status", "Removing from list…");
+  const { data, error } = await supabase.rpc("admin_qualifying_clear_from_queue", {
+    p_video_id: videoId,
+    p_upload_code: null,
+  });
+  if (error) {
+    setStatus(
+      "status",
+      error.message ||
+        "Could not clear. Run supabase/sql/patches/admin_qualifying_clear_queue_20261208.sql first.",
+      false
+    );
+    return;
+  }
+  if (!data?.ok) {
+    setStatus("status", data?.reason || "Could not clear.", false);
+    return;
+  }
+  setStatus(
+    "status",
+    `Removed ${data.owner_tag || "member"} (${data.upload_code || videoId}) from the list.`,
+    true
+  );
   await loadQueue();
 }
 
