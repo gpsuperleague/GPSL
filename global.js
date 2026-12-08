@@ -176,12 +176,23 @@ async function countChatMentionUnread(room = "league") {
   }
 }
 
+/** Once the unread RPC is missing (404), stop calling it this session. */
+let chatUnreadRpcMissing = false;
+
 async function countChatUnread(room = "league") {
+  if (chatUnreadRpcMissing) return 0;
   try {
     const { data, error } = await supabase.rpc("gpsl_chat_unread_count", {
       p_room: room,
     });
-    if (error || !data?.ok) return 0;
+    if (error) {
+      const msg = String(error.message || error.code || "");
+      if (/could not find|PGRST202|404|does not exist/i.test(msg)) {
+        chatUnreadRpcMissing = true;
+      }
+      return 0;
+    }
+    if (!data?.ok) return 0;
     return Number(data.count) || 0;
   } catch {
     return 0;

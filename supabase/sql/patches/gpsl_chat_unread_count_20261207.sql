@@ -1,10 +1,11 @@
 -- Nav badge: unread message count per room (after last_read). No read-state → 0 (avoid first-visit spam).
 NOTIFY pgrst, 'reload schema';
 
+-- VOLATILE: supabase-js POSTs; STABLE would 405 after apply.
 CREATE OR REPLACE FUNCTION public.gpsl_chat_unread_count(p_room text DEFAULT 'league')
 RETURNS jsonb
 LANGUAGE plpgsql
-STABLE
+VOLATILE
 SECURITY DEFINER
 SET search_path = public
 AS $$

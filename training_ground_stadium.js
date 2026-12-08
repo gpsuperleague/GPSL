@@ -2,8 +2,8 @@ import {
   TRAINING_GROUND_UI_ACTIVE,
   formatTrainingGroundMoney,
   trainingGroundDisabledReason,
-} from "./training_ground_rules.js?v=20261208-tg";
-import { trainingGroundArtHtml } from "./training_ground_art.js?v=20261208-tg";
+} from "./training_ground_rules.js?v=20261208-tg2";
+import { trainingGroundArtHtml } from "./training_ground_art.js?v=20261208-tg2";
 import { formatMoney } from "./competition.js";
 
 function esc(s) {
@@ -14,10 +14,32 @@ function esc(s) {
     .replace(/"/g, "&quot;");
 }
 
-function riskLabel(pct) {
-  const n = Number(pct);
-  if (!Number.isFinite(n)) return "—";
-  return `${n}% match injury risk (no physios)`;
+function fmtPct(n) {
+  const v = Number(n);
+  if (!Number.isFinite(v)) return "—";
+  return `${Number.isInteger(v) ? v : +v.toFixed(2)}%`;
+}
+
+/** Per-level risk copy: ground base, with current physios, delta vs current setup. */
+function riskLinesHtml(lv, physioPct, currentCombinedPct) {
+  const ground = Number(lv.risk) * 100;
+  const withStaff = Math.max(0, +(ground - (Number(physioPct) || 0)).toFixed(2));
+  const cur = Number(currentCombinedPct);
+  const delta = Number.isFinite(cur) ? +(cur - withStaff).toFixed(2) : null;
+  let vs = "";
+  if (lv.current) {
+    vs = `<span class="tg-vs tg-vs--now">Your current match chance</span>`;
+  } else if (delta != null && delta > 0.049) {
+    vs = `<span class="tg-vs tg-vs--better">−${esc(fmtPct(delta).replace("%", ""))} pts vs your current setup</span>`;
+  } else if (delta != null && delta < -0.049) {
+    vs = `<span class="tg-vs tg-vs--worse">+${esc(fmtPct(Math.abs(delta)).replace("%", ""))} pts vs your current setup</span>`;
+  } else if (delta != null) {
+    vs = `<span class="tg-vs">Same as your current setup</span>`;
+  }
+  return `
+    <div class="tg-row-meta">Ground <b>${esc(fmtPct(ground))}</b> · with your physios <b class="tg-with-staff">${esc(fmtPct(withStaff))}</b></div>
+    <div class="tg-row-delta">${vs}</div>
+  `;
 }
 
 /**
@@ -61,6 +83,9 @@ export async function mountTrainingGroundStadium(supabase, clubShortName, opts =
       : `<p class="tg-banner tg-banner--open">Purchases open — one upgrade per season. You may jump to the highest tier your club size allows.</p>`;
 
   const currentArt = trainingGroundArtHtml(board.level_id || "none");
+  const physioPct = Number(board.physio_reduction_pct) || 0;
+  const combinedPct = Number(board.combined_risk_pct);
+  const groundPct = Number(level.risk) * 100;
 
   const rows = levels
     .map((lv) => {
@@ -94,7 +119,7 @@ export async function mountTrainingGroundStadium(supabase, clubShortName, opts =
         <div class="tg-row-art">${trainingGroundArtHtml(id)}</div>
         <div class="tg-row-body">
           <div class="tg-row-title">${esc(lv.label)}</div>
-          <div class="tg-row-meta">${esc(riskLabel(Number(lv.risk) * 100))}</div>
+          ${riskLinesHtml(lv, physioPct, combinedPct)}
           <div class="tg-row-cost">Buy ${esc(formatTrainingGroundMoney(lv.buy))} · Maintain ${esc(formatTrainingGroundMoney(lv.maintain))}/season</div>
         </div>
         <div class="tg-row-action">${action}</div>
@@ -110,14 +135,15 @@ export async function mountTrainingGroundStadium(supabase, clubShortName, opts =
         <div class="tg-current-label">Your training ground</div>
         <div class="tg-current-name">${esc(level.label || "None")}</div>
         <div class="tg-current-meta">
-          Club size max: <b>${esc(board.max_level_id)}</b>
-          · Risk with this ground: <b>${esc(Number(level.risk) * 100)}%</b> (before physios)
-          · Combined with medical: <b>${esc(board.combined_risk_pct)}%</b>
+          Club size max: <b>${esc(board.max_level_id)}</b><br>
+          Ground <b>${esc(fmtPct(groundPct))}</b>
+          · your physios <b>−${esc(fmtPct(physioPct))}</b>
+          · <b class="tg-with-staff">match injury chance ${esc(fmtPct(combinedPct))}</b>
         </div>
       </div>
     </div>
     <div class="tg-list">${rows}</div>
-    <p class="note" id="tgStadiumHint">${esc(reason || "Payment posts as Training ground purchase on Club Finances. Yearly upkeep posts at Close Finances.")}</p>
+    <p class="note" id="tgStadiumHint">${esc(reason || "Each tier shows chance with your current physio staff. Payment posts as Training ground purchase; yearly upkeep at Close Finances.")}</p>
   `;
 
   body.querySelectorAll("button.tg-buy").forEach((btn) => {
@@ -189,7 +215,15 @@ export const TRAINING_GROUND_STADIUM_CSS = `
 .tg-row-art .tg-art { width: 100%; height: auto; display: block; border-radius: 6px; }
 .tg-row-title { font-weight: 700; color: #eee; }
 .tg-row-meta { font-size: 12px; color: #9dceb0; margin-top: 2px; }
+.tg-row-meta b { color: #c8e8d0; }
+.tg-with-staff { color: #7ed9a8 !important; }
+.tg-row-delta { font-size: 12px; margin-top: 3px; }
+.tg-vs { color: #888; }
+.tg-vs--now { color: #ffcc66; }
+.tg-vs--better { color: #7ed9a8; font-weight: 600; }
+.tg-vs--worse { color: #e8a0a0; }
 .tg-row-cost { font-size: 12px; color: #888; margin-top: 4px; }
+.tg-art { width: 100%; height: auto; display: block; border-radius: 8px; }
 .tg-pill {
   display: inline-block; font-size: 11px; padding: 4px 8px; border-radius: 4px;
   border: 1px solid #444; color: #aaa;

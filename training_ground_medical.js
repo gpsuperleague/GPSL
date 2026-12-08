@@ -1,8 +1,8 @@
 import {
   TRAINING_GROUND_UI_ACTIVE,
   formatTrainingGroundMoney,
-} from "./training_ground_rules.js?v=20261208-tg";
-import { trainingGroundArtHtml } from "./training_ground_art.js?v=20261208-tg";
+} from "./training_ground_rules.js?v=20261208-tg2";
+import { trainingGroundArtHtml } from "./training_ground_art.js?v=20261208-tg2";
 
 function esc(s) {
   return String(s ?? "")
@@ -56,11 +56,14 @@ export async function mountTrainingGroundMedical(supabase, opts = {}) {
         <h3 class="tg-med-title">${esc(level.label || "None")}</h3>
         <p class="med-intro" style="margin:8px 0 12px;">${esc(lockedNote)}</p>
         <dl class="tg-med-stats">
-          <div><dt>Ground risk</dt><dd>${esc(groundPct)}%</dd></div>
-          <div><dt>Physio cut</dt><dd>−${esc(physioPct)}% <span class="med-muted">(max −${esc(board.physio_max_pct)}%)</span></dd></div>
-          <div><dt>Combined chance</dt><dd class="tg-med-combined">${esc(combined)}%</dd></div>
+          <div><dt>Training ground</dt><dd>${esc(groundPct)}%</dd></div>
+          <div><dt>Your physios</dt><dd>−${esc(physioPct)}% <span class="med-muted">(max −${esc(board.physio_max_pct)}%)</span></dd></div>
+          <div><dt>Match injury chance</dt><dd class="tg-med-combined">${esc(combined)}%</dd></div>
           <div><dt>Maintain</dt><dd>${esc(formatTrainingGroundMoney(level.maintain))}/season</dd></div>
         </dl>
+        <p class="med-muted" style="margin:10px 0 0;">
+          Ground sets the base; physios cut on top. Upgrade the ground on Stadium to lower the base further.
+        </p>
         <p class="med-muted" style="margin:12px 0 0;">
           Buy / upgrade: <a href="stadium.html">Stadium → Training ground</a>.
           Season 2 also uses a ${esc(board.cooldown_matches)}-match gap after an injury.
