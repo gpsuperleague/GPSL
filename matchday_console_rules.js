@@ -250,7 +250,7 @@ export function prematchConsoleChecklistHtml(opts = {}) {
     ],
     [
       "Stadium",
-      "Use the assigned in-game stadium (Use this stadium in game on the fixture). Home-kit colours, standard borders only.",
+      "Use the assigned in-game stadium. Colours / standard borders only if it is a Konami custom stadium.",
     ],
   ]
     .map(
@@ -286,11 +286,10 @@ export function getMatchdayConsoleRulesCards() {
       },
       {
         heading: "Stadium",
-        tip: "Load the home club’s assigned in-game stadium. Home-kit colours, standard borders only.",
+        tip: "Load the home club’s assigned in-game stadium. Home-kit colours and standard borders only apply to Konami custom stadiums.",
         items: [
-          "<b>In game:</b> load the stadium named <b>Use this stadium in game</b> on the fixture, on <a href=\"stadium.html\">Stadium</a>, and on Club Details. It is one of Konami’s provided stadiums.",
-          "<b>Colours:</b> decorate it in <b>home kit</b> colours.",
-          "<b>Accessories:</b> <b>standard borders only</b> — no statues, Halloween, or other extras.",
+          "<b>In game:</b> load the stadium named <b>Use this stadium in game</b> on the fixture, on <a href=\"stadium.html\">Stadium</a>, and on Club Details.",
+          "<b>Colours / accessories (Konami custom stadium only):</b> if the assigned ground is a <b>custom</b> stadium, use <b>home kit</b> colours and <b>standard borders only</b> — no statues, Halloween, or other extras. Licensed / preset stadiums: leave as provided.",
           "The real ground name on those pages is the club’s stadium in GPSL. Capacity and gate money use that ground.",
           `See <a href="stadium.html">Stadium</a> and <a href="learning_gpsl.html#matchday">Learning GPSL</a>.`,
         ],

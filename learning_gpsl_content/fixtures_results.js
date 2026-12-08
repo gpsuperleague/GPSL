@@ -98,7 +98,7 @@ export const SECTION_MATCHDAY_CHECKLIST = {
               html: `<b>Stadium</b>`,
               children: [
                 `Licensed: OK`,
-                `Load the assigned in-game stadium (Use this stadium in game). Home colours, standard borders only`,
+                `Load the assigned in-game stadium (Use this stadium in game). Home colours + standard borders only if it is a Konami custom stadium`,
               ],
             },
             {
@@ -434,9 +434,8 @@ export const SECTION_MATCHDAY = {
     {
       type: "ul",
       items: [
-        `<b>In game:</b> load the stadium named <b>Use this stadium in game</b> on the fixture, on <a href="stadium.html">Stadium</a>, and on Club Details. It is one of Konami’s provided stadiums.`,
-        `<b>Colours:</b> decorate it in your <b>home kit</b> colours.`,
-        `<b>Accessories:</b> standard borders only — <b>no</b> statues, seasonal props, Halloween, or other extras.`,
+        `<b>In game:</b> load the stadium named <b>Use this stadium in game</b> on the fixture, on <a href="stadium.html">Stadium</a>, and on Club Details.`,
+        `<b>Colours / accessories (Konami custom stadium only):</b> if the assigned ground is a <b>custom</b> stadium, decorate it in your <b>home kit</b> colours and use <b>standard borders only</b> — no statues, seasonal props, Halloween, or other extras. Licensed / preset stadiums: leave as provided.`,
         `The real stadium name on those pages is the club’s ground in GPSL. Capacity and gate money use that ground.`,
       ],
     },
