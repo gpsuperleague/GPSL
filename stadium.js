@@ -455,6 +455,19 @@ document.addEventListener("DOMContentLoaded", async () => {
       ? `Use this stadium in game: ${ingameName}`
       : "";
   }
+  const designated = document.getElementById("efootballDesignatedStadium");
+  const inGameRule = document.getElementById("efootballInGameRule");
+  if (designated) {
+    designated.hidden = !ingameName;
+    designated.textContent = ingameName
+      ? `Load this stadium in game: ${ingameName}`
+      : "";
+  }
+  if (inGameRule) {
+    inGameRule.innerHTML = ingameName
+      ? `<b>In game:</b> load <b>${escapeHtmlStadium(ingameName)}</b> — not the real ground name in Venue.`
+      : `<b>In game:</b> load your designated Konami stadium (see Venue above when assigned) — not the real ground name.`;
+  }
   document.getElementById("stadiumCapacity").textContent = Number(
     club.Capacity || 0
   ).toLocaleString("en-GB");
@@ -509,4 +522,12 @@ function ordinal(n) {
   const s = ["th", "st", "nd", "rd"];
   const v = n % 100;
   return s[(v - 20) % 10] || s[v] || s[0];
+}
+
+function escapeHtmlStadium(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
