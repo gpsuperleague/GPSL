@@ -100,6 +100,17 @@ export const SECTION_RECENT = {
       type: "p",
       html: `Summary of newer features and rule changes — also woven into the sections above.`,
     },
+    { type: "h3", html: "December 2026 — joining, membership &amp; Season 2 risk" },
+    {
+      type: "ul",
+      items: [
+        `<b>Welcome pack</b> — <a href="welcome_gpsl.html">welcome_gpsl.html</a> covers browse → apply → learn; Discord role jargon removed for new joiners.`,
+        `<b>Join / leave announcements</b> — new members, step-downs, and leaves post to league chat and the news ticker.`,
+        `<b>Membership</b> — <a href="owner_details.html">Owner Details</a>: step down to the waiting list, or leave as a visitor (confirm phrases required).`,
+        `<b>Training ground (Season 2)</b> — base injury risk 20%→10% by ground tier; physios cut up to 5%; one buy per season; club-size caps; maintenance at Close Finances. Buy on <a href="stadium.html">Stadium</a>; Medical shows the same board read-only. Purchases wait on the admin Season 2 switch.`,
+        `<b>eFootball stadium rules</b> — load the designated home ground; custom stadiums only for home colours and standard borders (see Match Day).`,
+      ],
+    },
     { type: "h3", html: "November 2026 — mid-season &amp; scouting" },
     {
       type: "ul",
@@ -207,11 +218,12 @@ export const SECTION_HELP = {
     {
       type: "ul",
       items: [
+        `Brand new? Open the <a href="welcome_gpsl.html">welcome pack</a>, then <a href="join_gpsl.html">apply to join</a>.`,
         `If you do not have a club yet, start with <a href="#waiting-room">The Waiting Room</a> and your <a href="waiting_list.html">waiting list</a> place.`,
         `With a club, check your <a href="inbox.html">Inbox</a> first — it is the hub for anything needing action.`,
         `Use this page and the linked screens; rules on squad, finances, and match day are also shown in context where they apply.`,
         `Deadlines, fines, points deductions, and repeat offences: <a href="#discipline">Discipline &amp; fines</a>.`,
-        `League admins can assist with disputes, fines, account linking, and technical issues.`,
+        `Ask in league chat (Natter) for day-to-day questions. League admins can assist with disputes, fines, account linking, and technical issues.`,
       ],
     },
   ],

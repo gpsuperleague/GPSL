@@ -140,7 +140,7 @@ export const SECTION_DISCIPLINE = {
         `<b>Scheduling — overdue reply</b> — warn once, then fine at later locks while still overdue.`,
         `<b>Missing videos</b> — 1st and 2nd full misses are −1 each; the <b>third</b> miss is −3 (once that escalate per club per season; no next-season carry). Later misses are −1 again.`,
         `<b>Recording / pitch / eligibility</b> — each upheld report is fined from the tariff. Repeat or aggravated cases can add <b>further fines</b>, <b>manual points deductions</b>, forced rearrangements, or other sanctions decided by league admin.`,
-        `<b>Disputes</b> — raise calmly on Discord with evidence (video timestamps help). Site errors may be compensated (League Compensation tariff).`,
+        `<b>Disputes</b> — raise calmly with league admin (video timestamps help). Site errors may be compensated (League Compensation tariff).`,
       ],
     },
     {

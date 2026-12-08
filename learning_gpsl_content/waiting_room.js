@@ -6,19 +6,32 @@ export const SECTION_WAITING_ROOM = {
   blocks: [
     {
       type: "p",
-      html: `Until you own a club, the site opens <b>The Waiting Room</b> — a short menu only:
+      html: `New to GPSL? Start with the <a href="welcome_gpsl.html">welcome pack</a>, then
+        <a href="join_gpsl.html">apply to join</a>. That creates your account and puts you on the
+        <b>waiting list</b>. Until you own a club, the site opens <b>The Waiting Room</b> — a short menu only:
         waiting list, owner details, club / player / manager databases, and the club draft auction.
         Admin invites you from the waiting list when a club slot is ready; then you bid from your starting bank balance.`,
     },
     {
       type: "links",
       items: [
+        { href: "welcome_gpsl.html", label: "Welcome pack" },
+        { href: "join_gpsl.html", label: "Apply to join" },
         { href: "waiting_list.html", label: "Owner waiting list" },
         { href: "awaiting_club.html", label: "Owner details" },
         { href: "club_auction.html", label: "Club draft auction" },
         { href: "club_database.html", label: "Club Database" },
         { href: "GPDB.html", label: "Player Database" },
         { href: "MGDB.html", label: "Manager Database" },
+      ],
+    },
+    { type: "h3", html: "Your place in GPSL" },
+    {
+      type: "ul",
+      items: [
+        `<b>Visitor</b> — browse tables, cups, and markets read-only (optional before you apply).`,
+        `<b>Member</b> — GPSL account on the waiting list, no club yet.`,
+        `<b>Owner</b> — you have an assigned club; full menus unlock.`,
       ],
     },
     { type: "h3", html: "Before you can bid" },
@@ -66,6 +79,15 @@ export const SECTION_WAITING_ROOM = {
         `Shortcuts on Handpick: Club Finances, Current squad, and the <a href="learning_gpsl.html">GPSL Handbook</a>.`,
         `Admin signs approved wishlists at market value (+ income tax). Tags are not contracts until approved.`,
         `Your first season at the club includes <b>3 slots</b> to release or list players — <a href="#squad--new-owner-release">New Owner release</a>.`,
+      ],
+    },
+    { type: "h3", html: "Step down or leave" },
+    {
+      type: "ul",
+      items: [
+        `<b>Step down</b> — on <a href="owner_details.html">Owner Details</a> → Membership. Vacates your club and returns you to the waiting list as a returning member. Type <b>step down</b> to confirm.`,
+        `<b>Leave to visitor</b> — same page, after you have no club. Browse only. Type <b>leave gpsl</b> to confirm.`,
+        `Joins, step-downs, and leaves are announced in league chat and on the news ticker.`,
       ],
     },
   ],

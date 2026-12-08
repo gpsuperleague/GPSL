@@ -1,4 +1,4 @@
-/** Medical Room — doctor, physios, specialist consultants */
+/** Medical Room — doctor, physios, specialist consultants, training ground */
 
 export const SECTION_MEDICAL = {
   id: "medical-room",
@@ -8,7 +8,29 @@ export const SECTION_MEDICAL = {
       type: "p",
       html: `Open <a href="medical_room.html">Medical Room</a> from My Club. Hire a <b>club doctor</b> and
         <b>physios</b>, then use <b>specialist consultant</b> tokens to shorten injuries.
+        Your <b>training ground</b> sets the base match injury risk (buy/upgrade on
+        <a href="stadium.html">Stadium</a>; Medical shows the same figures read-only).
         Staff hiring is open in <b>GPSL June–August and January</b>.`,
+    },
+    { type: "h3", html: "Training ground (Season 2)" },
+    {
+      type: "p",
+      html: `Base match injury risk starts at <b>20%</b> with no ground and steps down as you upgrade.
+        Physios then cut up to <b>5%</b> more off that base. Buy or upgrade on
+        <a href="stadium.html">Stadium</a> when admin turns Season 2 purchases on
+        (grounds stay visible while locked).`,
+    },
+    {
+      type: "ul",
+      items: [
+        `<b>None</b> — 20% base risk.`,
+        `<b>Local Field</b> — ₿1m buy · ₿500k/year · 17.5%.`,
+        `<b>3G Training Pitch</b> — ₿2.5m buy · ₿1.25m/year · 15%.`,
+        `<b>Managed Training Ground</b> — ₿7.5m buy · ₿2.5m/year · 12.5%.`,
+        `<b>Club developed Training facility</b> — ₿15m buy · ₿3.5m/year · 10%.`,
+        `<b>One purchase per season</b> — you jump straight to the highest tier your club size allows (small → 3G max; medium → Managed max; big → full facility).`,
+        `<b>Yearly maintenance</b> posts at <b>Close Finances</b> (same season accounts as stadium upkeep).`,
+      ],
     },
     { type: "h3", html: "How an injury happens" },
     {
@@ -16,9 +38,8 @@ export const SECTION_MEDICAL = {
       items: [
         `After a <b>played</b> league or cup match, from <b>August</b> onward, each club is rolled <b>once</b> if someone from that club actually played. <b>June and July do not roll.</b>`,
         `A club stops at <b>4 injuries</b> in a season: at most <b>1 major</b>, <b>2 moderate</b>, and <b>4 minor</b>, and never more than 4 in total.`,
-        `After an injury, <b>5</b> of that club’s matches must pass before it can be hit again.`,
-        `The chance is paced across the matches still left, held between <b>3% and 12%</b>, so a club is steered toward those 4 rather than hit at random all year. Physios then take their percentages off. Each club also has a small season-long swing, so two similar clubs are not identical.`,
-        `Players who appeared while at <b>Fitness Concern</b> or <b>Injury Risk</b> push that match’s chance up. The extra is capped.`,
+        `After an injury, a short gap of that club’s matches must pass before it can be hit again (<b>3</b> under the Season 2 model; older seasons used 5).`,
+        `Risk starts from your <b>training ground</b> %, then physios take up to <b>5%</b> off. Fitness Concern / Injury Risk appearances can still push a given match up (capped). Each club also has a small season-long swing.`,
         `The player is picked from those who played. Your last fit goalkeeper is left out of the draw.`,
         `<b>Injured</b> — still has matches to miss, and cannot be selected for those. <b>Regaining fitness</b> — the missed matches are done; he can play while the meter climbs back. Length comes from the injury itself.`,
       ],
@@ -83,6 +104,7 @@ export const SECTION_MEDICAL = {
       type: "links",
       items: [
         { href: "medical_room.html", label: "Medical Room" },
+        { href: "stadium.html", label: "Stadium (buy training ground)" },
         { href: "club_prizes.html", label: "Rewards Centre (tokens)" },
         { href: "injuries.html", label: "Injuries" },
         { href: "squad.html", label: "Squad" },

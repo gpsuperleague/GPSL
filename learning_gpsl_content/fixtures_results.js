@@ -33,14 +33,14 @@ export const SECTION_MATCHDAY_CHECKLIST = {
         `<b>Taking over a club mid-season?</b> You start locked until you complete the checklist`,
         `<b>Main sponsor</b> is recommended, not required — you have until the end of the month you take over to choose (one is picked for you after that). Taking over a club that already has a sponsor keeps that deal`,
         `<b>Friendlies</b> are not locked`,
-        `Stuck on an item only an admin can fix (e.g. Discord tag)? Ask an admin — they can unlock your club`,
+        `Stuck on an item only an admin can fix (e.g. owner tag)? Ask an admin — they can unlock your club`,
       ],
     },
 
     { type: "h3", html: "Pre-matchday — fixture management" },
     {
       type: "tip",
-      html: `Default: fixtures can be talked about in Discord, but must be <b>finalised using the GPSL fixture management system</b>.
+      html: `Default: you can talk kick-offs anywhere, but they must be <b>finalised using the GPSL fixture management system</b>.
         Exception: if <b>both</b> clubs have <b>GPSL match system OFF</b>, they arrange fully off-site (see Match scheduling).`,
     },
     {
@@ -362,7 +362,7 @@ export const SECTION_MATCH_SCHEDULING = {
         <a href="docs/gpsl-month-end-unplayed.html">Month end &amp; unplayed fixtures</a>.
         Prefer a pathway walkthrough?
         <a href="docs/gpsl-arrange-a-match.html">How to arrange a match</a>.
-        Site error? Ask league admin on Discord about compensation.`,
+        Site error? Ask a league admin about compensation.`,
     },
 
     { type: "h3", html: "Match videos (Discord)" },
