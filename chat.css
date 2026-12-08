@@ -220,6 +220,14 @@ body.chat-page {
   flex-shrink: 0;
 }
 
+.chat-feed-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .chat-feed {
   flex: 1 1 auto;
   overflow-y: auto;
@@ -230,7 +238,34 @@ body.chat-page {
   gap: 10px;
   padding: 4px 2px 2px;
   min-height: 0;
-  scroll-behavior: smooth;
+  /* Keep auto — smooth fights scroll restoration on poll re-renders. */
+  scroll-behavior: auto;
+}
+
+.chat-jump-latest {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 40;
+  border: 1px solid var(--chat-accent);
+  border-radius: 999px;
+  background: #15202b;
+  color: #9fd4ff;
+  font-weight: 800;
+  font-size: 12px;
+  padding: 8px 12px;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  touch-action: manipulation;
+}
+
+.chat-jump-latest:hover {
+  border-color: var(--chat-accent);
+  background: #222c38;
+}
+
+.chat-jump-latest[hidden] {
+  display: none !important;
 }
 
 .chat-new-divider {
@@ -448,6 +483,40 @@ body.chat-page {
   margin-left: auto;
 }
 
+.chat-msg-edited {
+  font-size: 10px;
+  color: var(--chat-muted);
+  font-style: italic;
+  margin-left: 6px;
+  cursor: help;
+}
+
+.chat-msg-edit-box {
+  margin-top: 4px;
+}
+
+.chat-msg-edit-input {
+  width: 100%;
+  min-height: 64px;
+  max-height: 160px;
+  resize: vertical;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid var(--chat-line);
+  background: var(--chat-panel-2);
+  color: var(--chat-ink);
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.chat-msg-edit-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
 .chat-msg-body {
   font-size: 15px;
   line-height: 1.4;
@@ -509,6 +578,9 @@ body.chat-page {
 .chat-react-add,
 .chat-msg-del,
 .chat-msg-mute,
+.chat-msg-edit,
+.chat-msg-edit-save,
+.chat-msg-edit-cancel,
 .chat-msg-reply-btn {
   border: 1px solid var(--chat-line);
   background: transparent;
@@ -521,9 +593,17 @@ body.chat-page {
   touch-action: manipulation;
 }
 
-.chat-msg-reply-btn:hover {
+.chat-msg-reply-btn:hover,
+.chat-msg-edit:hover {
   color: var(--chat-accent);
   border-color: var(--chat-accent);
+}
+
+.chat-msg-edit-save {
+  background: var(--chat-accent, #3ecf8e);
+  border-color: transparent;
+  color: #06120c;
+  font-weight: 700;
 }
 
 .chat-msg-del:hover,
@@ -1122,6 +1202,9 @@ body.chat-page {
   .chat-react-add,
   .chat-msg-del,
   .chat-msg-mute,
+  .chat-msg-edit,
+  .chat-msg-edit-save,
+  .chat-msg-edit-cancel,
   .chat-msg-reply-btn {
     min-height: 32px;
     padding: 5px 10px;

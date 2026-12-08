@@ -31,6 +31,12 @@ const CUSTOM_REACTIONS = {
   },
 };
 
+function sameChatUser(a, b) {
+  const x = String(a || "").trim().toLowerCase();
+  const y = String(b || "").trim().toLowerCase();
+  return Boolean(x && y && x === y);
+}
+
 function escapeHtml(text) {
   return String(text ?? "")
     .replace(/&/g, "&amp;")
@@ -105,9 +111,12 @@ function dockMarkup({ title = "Chat", leagueLink = true } = {}) {
       <div data-cd="mentionsList"></div>
     </section>
     <div class="cd-error" data-cd="error" hidden></div>
-    <main class="cd-feed" data-cd="feed" aria-live="polite">
-      <p class="cd-empty">Loading…</p>
-    </main>
+    <div class="cd-feed-wrap">
+      <main class="cd-feed" data-cd="feed" aria-live="polite">
+        <p class="cd-empty">Loading…</p>
+      </main>
+      <button type="button" class="cd-jump-latest" data-cd="jumpLatest" hidden>Latest ↓</button>
+    </div>
     <nav class="cd-pager" data-cd="pager" hidden></nav>
     <section class="cd-compose" data-cd="compose" hidden>
       <div class="cd-gif-panel" data-cd="gifPanel" hidden>
@@ -195,6 +204,10 @@ export function mountChatDock(
   let unreadCount = 0;
   let markReadTimer = null;
   let destroyed = false;
+  let editingMessageId = null;
+  let editingDraft = null;
+  /** Only follow the live bottom when the user is actually there. */
+  let stickToLatest = true;
 
   function setHint(text, isErr = false) {
     const el = $("hint");
@@ -245,13 +258,15 @@ export function mountChatDock(
       ? `<img class="cd-avatar" src="${escapeHtml(badge)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.hidden=false">`
       : "";
     const fallback = `<div class="cd-avatar-fallback"${badge ? " hidden" : ""}>${letter}</div>`;
-    const canDelete =
-      isStaff ||
-      (me?.user_id &&
-        m.user_id === me.user_id &&
-        Date.now() - new Date(m.created_at).getTime() < 2 * 60 * 1000);
+    const isOwn = sameChatUser(me?.user_id, m.user_id);
+    const canOwnMod = isOwn && !me?.muted;
+    const canDelete = isStaff || canOwnMod;
+    const canEdit = canOwnMod || isStaff;
     const del = canDelete
       ? `<button type="button" class="cd-del-btn" data-del="${Number(m.id)}">Del</button>`
+      : "";
+    const edit = canEdit
+      ? `<button type="button" class="cd-reply-btn" data-edit="${Number(m.id)}">Edit</button>`
       : "";
     const mute =
       isStaff && me?.user_id && m.user_id !== me.user_id
@@ -269,9 +284,22 @@ export function mountChatDock(
                 : "Message"
         )}</button>`
       : "";
-    const body = m.body
-      ? `<div class="cd-msg-body">${formatBody(m.body)}</div>`
+    const editing = Number(editingMessageId) === Number(m.id);
+    const editedNote = m.edited_at
+      ? `<span class="cd-msg-edited" title="Edited ${escapeHtml(formatWhen(m.edited_at))}">edited</span>`
       : "";
+    const editText =
+      editing && editingDraft != null ? editingDraft : m.body || "";
+    const body = editing
+      ? `<div class="cd-msg-edit-box">` +
+        `<textarea class="cd-msg-edit-input" data-edit-input="${Number(m.id)}" maxlength="500" rows="2">${escapeHtml(editText)}</textarea>` +
+        `<div class="cd-msg-edit-actions">` +
+        `<button type="button" class="cd-reply-btn" data-edit-save="${Number(m.id)}">Save</button>` +
+        `<button type="button" class="cd-del-btn" data-edit-cancel="${Number(m.id)}">Cancel</button>` +
+        `</div></div>`
+      : m.body
+        ? `<div class="cd-msg-body">${formatBody(m.body)}</div>`
+        : "";
     const gif = m.gif_url
       ? `<a href="${escapeHtml(m.gif_url)}" target="_blank" rel="noopener noreferrer"><img class="cd-msg-gif" src="${escapeHtml(m.gif_url)}" alt="GIF" loading="lazy"></a>`
       : "";
@@ -284,9 +312,10 @@ export function mountChatDock(
           ${m.club_short_name ? `<span class="cd-msg-club">${escapeHtml(m.club_short_name)}</span>` : ""}
           ${m.is_supporter ? `<span class="cd-supporter">Supporter</span>` : ""}
           <span class="cd-msg-time">${escapeHtml(formatWhen(m.created_at))}</span>
+          ${editedNote}
         </div>
         ${reply}${body}${gif}
-        <div class="cd-msg-actions">${reactionRow(m)}${replyBtn}${del}${mute}</div>
+        <div class="cd-msg-actions">${reactionRow(m)}${replyBtn}${edit}${del}${mute}</div>
       </div>
     </article>`;
   }
@@ -330,12 +359,60 @@ export function mountChatDock(
       `<div class="cd-pager-meta">Page ${page}/${chatTotalPages}${unreadCount ? ` · ${unreadCount} new` : ""}</div>`;
   }
 
+  function feedNearBottom(feed, threshold = 100) {
+    if (!feed) return true;
+    if (feed.scrollHeight <= feed.clientHeight + 4) return true;
+    return feed.scrollHeight - feed.scrollTop - feed.clientHeight < threshold;
+  }
+
+  function captureFeedAnchor(feed) {
+    if (!feed) return null;
+    const nodes = feed.querySelectorAll(".cd-msg[data-id]");
+    for (const el of nodes) {
+      if (el.offsetTop + el.offsetHeight > feed.scrollTop + 8) {
+        return { id: Number(el.dataset.id), offset: el.offsetTop - feed.scrollTop };
+      }
+    }
+    return { top: feed.scrollTop };
+  }
+
+  function restoreFeedAnchor(feed, anchor) {
+    if (!feed || !anchor) return;
+    if (anchor.id) {
+      const el = feed.querySelector(`.cd-msg[data-id="${anchor.id}"]`);
+      if (el) {
+        feed.scrollTop = Math.max(0, el.offsetTop - (anchor.offset || 0));
+        return;
+      }
+    }
+    if (anchor.top != null) feed.scrollTop = anchor.top;
+  }
+
+  function updateStickToLatestFromScroll() {
+    const feed = $("feed");
+    if (!feed) return;
+    stickToLatest = Number(chatPage || 1) === 1 && feedNearBottom(feed, 100);
+    syncJumpLatestBtn();
+  }
+
+  function syncJumpLatestBtn() {
+    const btn = $("jumpLatest");
+    const feed = $("feed");
+    if (!btn || !feed) return;
+    const away =
+      Number(chatPage || 1) > 1 || !feedNearBottom(feed, 100) || !stickToLatest;
+    btn.hidden = !away;
+  }
+
   function renderFeed({ stickBottom = false, scrollToNew = false } = {}) {
     const feed = $("feed");
     if (!feed) return;
+    const anchor = captureFeedAnchor(feed);
+    const shouldStick = stickBottom === true || stickToLatest;
     if (!messages.length) {
       feed.innerHTML = `<p class="cd-empty">No messages yet.</p>`;
       renderPager();
+      syncJumpLatestBtn();
       return;
     }
     const ordered = [...messages].sort((a, b) => Number(a.id) - Number(b.id));
@@ -353,9 +430,13 @@ export function mountChatDock(
       const line = feed.querySelector(".cd-new-divider");
       if (line) scrollFeedToEl(line);
       else feed.scrollTop = feed.scrollHeight;
-    } else if (stickBottom || chatPage === 1) {
+      stickToLatest = feedNearBottom(feed, 100);
+    } else if (shouldStick) {
       feed.scrollTop = feed.scrollHeight;
+    } else {
+      restoreFeedAnchor(feed, anchor);
     }
+    syncJumpLatestBtn();
   }
 
   function applyMe(data) {
@@ -445,12 +526,11 @@ export function mountChatDock(
     firstUnreadId =
       data.first_unread_id != null ? Number(data.first_unread_id) : null;
     unreadCount = Number(data.unread_count) || 0;
-    const jump =
-      scrollToNew ||
-      (firstUnreadId != null &&
-        messages.some((m) => Number(m.id) === Number(firstUnreadId)));
-    renderFeed({ stickBottom: stickBottom && !jump, scrollToNew: jump });
-    if (mark || chatPage === 1) scheduleMarkRead();
+    renderFeed({
+      stickBottom: stickBottom === true,
+      scrollToNew: scrollToNew === true,
+    });
+    if (mark || (chatPage === 1 && stickToLatest)) scheduleMarkRead();
     updateFabUnread();
   }
 
@@ -847,6 +927,22 @@ export function mountChatDock(
   }
 
   function bind() {
+    $("jumpLatest")?.addEventListener("click", () => {
+      stickToLatest = true;
+      loadPage({ page: 1, stickBottom: true, scrollToNew: false, mark: true }).then(() => {
+        const feed = $("feed");
+        if (feed) feed.scrollTop = feed.scrollHeight;
+        syncJumpLatestBtn();
+      });
+    });
+    $("feed")?.addEventListener(
+      "scroll",
+      () => {
+        updateStickToLatestFromScroll();
+      },
+      { passive: true }
+    );
+
     $("send")?.addEventListener("click", () => sendMessage());
     $("body")?.addEventListener("input", onBodyInput);
     $("body")?.addEventListener("keydown", (e) => {
@@ -894,9 +990,16 @@ export function mountChatDock(
       loadPage({ page: next, stickBottom: next === 1, mark: next === 1 });
     });
 
+    $("feed")?.addEventListener("input", (e) => {
+      const ta = e.target.closest(".cd-msg-edit-input");
+      if (!ta || !editingMessageId) return;
+      if (Number(ta.dataset.editInput) !== Number(editingMessageId)) return;
+      editingDraft = ta.value;
+    });
+
     $("feed")?.addEventListener("click", (e) => {
       const t = e.target.closest(
-        "[data-del],[data-mute],[data-react-open],[data-react-emoji],[data-reply],[data-jump-msg]"
+        "[data-del],[data-mute],[data-react-open],[data-react-emoji],[data-reply],[data-jump-msg],[data-edit],[data-edit-save],[data-edit-cancel]"
       );
       if (!t) {
         closeReact();
@@ -906,7 +1009,77 @@ export function mountChatDock(
         if (!confirm("Delete this message?")) return;
         supabase
           .rpc("gpsl_chat_delete", { p_message_id: Number(t.dataset.del) })
-          .then(() => loadPage({ page: chatPage || 1 }));
+          .then(({ data, error }) => {
+            if (error || !data?.ok) {
+              setHint(
+                data?.reason === "rolled_off"
+                  ? "Message has scrolled off the room cap."
+                  : error?.message || data?.reason || "Could not delete.",
+                true
+              );
+              return;
+            }
+            if (Number(editingMessageId) === Number(t.dataset.del)) {
+              editingMessageId = null;
+            }
+            loadPage({ page: chatPage || 1 });
+          });
+        return;
+      }
+      if (t.dataset.editSave) {
+        const mid = Number(t.dataset.editSave);
+        const ta = root.querySelector(`.cd-msg-edit-input[data-edit-input="${mid}"]`);
+        const text = String(ta?.value || "").trim();
+        const prev = messages.find((m) => Number(m.id) === mid);
+        if (!text && !prev?.gif_url) {
+          setHint("Message can’t be empty.", true);
+          return;
+        }
+        supabase
+          .rpc("gpsl_chat_edit", { p_message_id: mid, p_body: text || null })
+          .then(({ data, error }) => {
+            if (error || !data?.ok) {
+              setHint(
+                data?.reason === "rolled_off"
+                  ? "Message has scrolled off the room cap."
+                  : error?.message || data?.reason || "Could not edit.",
+                true
+              );
+              return;
+            }
+            editingMessageId = null;
+            editingDraft = null;
+            const idx = messages.findIndex((m) => Number(m.id) === mid);
+            if (idx >= 0) {
+              messages[idx] = {
+                ...messages[idx],
+                body: data.body != null ? data.body : text || null,
+                edited_at:
+                  data.edited_at ||
+                  messages[idx].edited_at ||
+                  new Date().toISOString(),
+              };
+            }
+            renderFeed({ stickBottom: false });
+          });
+        return;
+      }
+      if (t.dataset.editCancel) {
+        editingMessageId = null;
+        editingDraft = null;
+        renderFeed({ stickBottom: false });
+        return;
+      }
+      if (t.dataset.edit) {
+        editingMessageId = Number(t.dataset.edit) || null;
+        const prev = messages.find((m) => Number(m.id) === editingMessageId);
+        editingDraft = prev?.body != null ? String(prev.body) : "";
+        renderFeed({ stickBottom: false });
+        window.setTimeout(() => {
+          root
+            .querySelector(`.cd-msg-edit-input[data-edit-input="${editingMessageId}"]`)
+            ?.focus();
+        }, 0);
         return;
       }
       if (t.dataset.mute) {
@@ -1024,7 +1197,15 @@ export function mountChatDock(
   }
 
   function onDocKey(e) {
-    if (e.key === "Escape") closeReact();
+    if (e.key === "Escape") {
+      if (editingMessageId) {
+        editingMessageId = null;
+        editingDraft = null;
+        renderFeed({ stickBottom: false });
+        return;
+      }
+      closeReact();
+    }
   }
 
   async function start() {
@@ -1049,7 +1230,13 @@ export function mountChatDock(
     await refreshMentions();
     pollTimer = window.setInterval(() => {
       if (document.hidden || destroyed) return;
-      loadPage({ page: chatPage || 1, mark: chatPage === 1 });
+      if (editingMessageId) return;
+      loadPage({
+        page: chatPage || 1,
+        stickBottom: false,
+        scrollToNew: false,
+        mark: chatPage === 1 && stickToLatest,
+      });
       refreshMentions();
     }, POLL_MS);
   }
