@@ -449,6 +449,107 @@ function showLoadError(message) {
   }
 }
 
+function setMembershipStatus(message, isError = false) {
+  const el = document.getElementById("membershipStatus");
+  if (!el) return;
+  el.textContent = message || "";
+  el.classList.toggle("is-error", isError);
+}
+
+function paintMembershipBlocks(hasClub) {
+  const summary = document.getElementById("membershipSummary");
+  const stepBlock = document.getElementById("membershipStepDownBlock");
+  const leaveBlock = document.getElementById("membershipLeaveBlock");
+  if (summary) {
+    summary.textContent = hasClub
+      ? "You own a club. Step down to return to the waiting list, or leave as a visitor after that."
+      : "You have no club. You can leave GPSL and browse as a visitor.";
+  }
+  if (stepBlock) stepBlock.hidden = !hasClub;
+  if (leaveBlock) leaveBlock.hidden = !!hasClub;
+}
+
+function wireMembershipControls({ hasClub }) {
+  paintMembershipBlocks(hasClub);
+
+  const stepBtn = document.getElementById("stepDownBtn");
+  const stepInput = document.getElementById("stepDownConfirmInput");
+  const leaveBtn = document.getElementById("leaveVisitorBtn");
+  const leaveInput = document.getElementById("leaveConfirmInput");
+
+  stepBtn?.addEventListener("click", async () => {
+    const confirm = (stepInput?.value || "").trim();
+    setMembershipStatus("");
+    if (confirm.toLowerCase() !== "step down") {
+      setMembershipStatus('Type "step down" exactly to confirm.', true);
+      return;
+    }
+    stepBtn.disabled = true;
+    try {
+      const { data, error } = await supabase.rpc("owner_self_step_down_from_club", {
+        p_confirm: confirm,
+      });
+      if (error) {
+        setMembershipStatus(error.message || "Could not step down.", true);
+        return;
+      }
+      if (!data?.ok) {
+        const need = data?.need ? ` (${data.need})` : "";
+        setMembershipStatus(
+          `Could not step down${data?.reason ? `: ${data.reason}` : ""}${need}.`,
+          true
+        );
+        return;
+      }
+      setMembershipStatus("Stepped down — returning to the waiting list…");
+      window.location.href = "waiting_list.html";
+    } catch (err) {
+      setMembershipStatus(err?.message || "Could not step down.", true);
+    } finally {
+      stepBtn.disabled = false;
+    }
+  });
+
+  leaveBtn?.addEventListener("click", async () => {
+    const confirm = (leaveInput?.value || "").trim();
+    setMembershipStatus("");
+    if (confirm.toLowerCase() !== "leave gpsl") {
+      setMembershipStatus('Type "leave gpsl" exactly to confirm.', true);
+      return;
+    }
+    leaveBtn.disabled = true;
+    try {
+      const { data, error } = await supabase.rpc("owner_self_leave_to_visitor", {
+        p_confirm: confirm,
+      });
+      if (error) {
+        setMembershipStatus(error.message || "Could not leave.", true);
+        return;
+      }
+      if (!data?.ok) {
+        setMembershipStatus(
+          data?.detail ||
+            data?.reason ||
+            "Could not leave. Step down from your club first if you still own one.",
+          true
+        );
+        return;
+      }
+      setMembershipStatus("Left GPSL — signing out…");
+      try {
+        await supabase.auth.signOut();
+      } catch {
+        /* ignore */
+      }
+      window.location.href = "progress.html";
+    } catch (err) {
+      setMembershipStatus(err?.message || "Could not leave.", true);
+    } finally {
+      leaveBtn.disabled = false;
+    }
+  });
+}
+
 let holidayEditingId = null;
 
 function setHolidayHint(message, isError = false) {
@@ -1384,15 +1485,19 @@ async function initOwnerDetailsPage() {
   if (error) {
     console.error("Owner Details club load:", error);
     showLoadError(
-      `Could not load owner details (${error.message}). Check Supabase Clubs access.`
+      `Could not load club details (${error.message}). Account settings below still work.`
     );
-    return;
   }
 
-  if (!club?.ShortName) {
+  const hasClub = !!club?.ShortName;
+  wireMembershipControls({ hasClub });
+
+  if (!hasClub) {
     showLoadError(
-      "No club is linked to your account. Ask an admin to link your club under Owner administration."
+      "No club is linked to your account. You can still manage login settings and leave GPSL as a visitor below."
     );
+    storedTag = null;
+    await loadOwnerBadgeState(user.id, null);
     return;
   }
 

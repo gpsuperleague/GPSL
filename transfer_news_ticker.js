@@ -1,6 +1,7 @@
 /**
- * Transfer news ticker — gold/black brand + RTL marquee under nav actions.
- * Active GPSL months: June, July, August, January.
+ * Transfer / league news ticker — gold/black brand + RTL marquee under nav actions.
+ * Transfer window months: June, July, August, January.
+ * League join/leave stories show year-round via gpsl_league_ticker_feed.
  *
  * Test: dashboard.html?transfer_news_test=august
  */
@@ -51,6 +52,13 @@ function demoStories(month) {
       href: "transfer_center.html",
     },
     {
+      id: "demo-join",
+      kind: "join",
+      headline: "DONE DEAL — Demo Owner joins GPSL",
+      body: "Waiting list",
+      href: "waiting_list.html",
+    },
+    {
       id: "demo-2",
       kind: "draft",
       headline: "DRAFT DEAL — Demo Keeper joins Liverpool",
@@ -85,7 +93,61 @@ function storyLabel(story) {
   const h = String(story?.headline || "").trim();
   const b = String(story?.body || "").trim();
   if (h && b) return `${h}  ·  ${b}`;
-  return h || b || "Transfer news";
+  return h || b || "League news";
+}
+
+function isTransferWindowMonth(d = new Date()) {
+  const name = d
+    .toLocaleString("en-GB", { month: "long", timeZone: "Europe/London" })
+    .toLowerCase();
+  return WINDOW_MONTHS.has(name);
+}
+
+function mergeStories(primary, secondary, limit = 8) {
+  const out = [];
+  const seen = new Set();
+  for (const list of [primary || [], secondary || []]) {
+    for (const s of list) {
+      if (!s) continue;
+      const key = String(s.id || `${s.kind}:${s.headline}`);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(s);
+      if (out.length >= limit) return out;
+    }
+  }
+  return out;
+}
+
+async function fetchLeagueTickerStories() {
+  try {
+    const { data, error } = await supabase.rpc("gpsl_league_ticker_feed");
+    if (error) {
+      console.warn("league ticker feed:", error.message);
+      return [];
+    }
+    if (!data?.visible || !Array.isArray(data.stories)) return [];
+    return data.stories;
+  } catch (err) {
+    console.warn("league ticker feed:", err);
+    return [];
+  }
+}
+
+async function fetchTransferTickerStories(forceMonth) {
+  try {
+    const args = forceMonth ? { p_force_month: forceMonth } : undefined;
+    const { data, error } = await supabase.rpc("gpsl_transfer_news_feed", args);
+    if (error) {
+      console.warn("transfer news feed:", error.message);
+      return [];
+    }
+    if (!data?.visible || !Array.isArray(data.stories)) return [];
+    return data.stories;
+  } catch (err) {
+    console.warn("transfer news feed:", err);
+    return [];
+  }
 }
 
 /** Sit on the row directly under Calendar / Natter / … / Logout. */
@@ -129,7 +191,7 @@ export function ensureTransferNewsStripMount() {
 function renderMarqueeTrack(stories) {
   const items = stories
     .map((s) => {
-      const href = escapeHtml(s.href || "transfer_center.html");
+      const href = escapeHtml(s.href || "waiting_list.html");
       const kind = escapeHtml(s.kind || "transfer");
       const label = escapeHtml(storyLabel(s));
       return (
@@ -150,7 +212,26 @@ function renderMarqueeTrack(stories) {
   );
 }
 
-function paintMarquee(stories) {
+function brandHtml(mode) {
+  if (mode === "league") {
+    return (
+      `<div class="tn-brand" aria-hidden="true">` +
+      `<span class="tn-brand-transfer">LEAGUE</span>` +
+      `<span class="tn-brand-chevron">&gt;&gt;</span>` +
+      `<span class="tn-brand-news">NEWS</span>` +
+      `</div>`
+    );
+  }
+  return (
+    `<div class="tn-brand" aria-hidden="true">` +
+    `<span class="tn-brand-transfer">TRANSFER</span>` +
+    `<span class="tn-brand-chevron">&gt;&gt;</span>` +
+    `<span class="tn-brand-news">NEWS</span>` +
+    `</div>`
+  );
+}
+
+function paintMarquee(stories, brandMode) {
   const el = document.getElementById("transferNewsStrip");
   if (!el) return;
 
@@ -165,11 +246,7 @@ function paintMarquee(stories) {
 
   el.innerHTML =
     `<div class="tn-shell">` +
-    `<div class="tn-brand" aria-hidden="true">` +
-    `<span class="tn-brand-transfer">TRANSFER</span>` +
-    `<span class="tn-brand-chevron">&gt;&gt;</span>` +
-    `<span class="tn-brand-news">NEWS</span>` +
-    `</div>` +
+    brandHtml(brandMode) +
     `<div class="tn-viewport">` +
     renderMarqueeTrack(stories) +
     `</div>` +
@@ -183,9 +260,9 @@ function paintMarquee(stories) {
   el.hidden = false;
 }
 
-function showStories(stories) {
-  __stories = (stories || []).slice(0, 5);
-  paintMarquee(__stories);
+function showStories(stories, brandMode = "transfer") {
+  __stories = (stories || []).slice(0, 8);
+  paintMarquee(__stories, brandMode);
 }
 
 export async function refreshTransferNewsStrip() {
@@ -193,41 +270,25 @@ export async function refreshTransferNewsStrip() {
   if (!el) return;
 
   const force = testForceMonth();
+  const leagueStories = await fetchLeagueTickerStories();
 
   if (force) {
-    try {
-      const { data, error } = await supabase.rpc("gpsl_transfer_news_feed", {
-        p_force_month: force,
-      });
-      if (!error && data?.visible && Array.isArray(data.stories) && data.stories.length) {
-        showStories(data.stories);
-        return;
-      }
-      if (error) console.warn("transfer news feed (test):", error.message);
-    } catch (err) {
-      console.warn("transfer news feed (test):", err);
-    }
-    showStories(demoStories(force));
+    let transferStories = await fetchTransferTickerStories(force);
+    if (!transferStories.length) transferStories = demoStories(force);
+    showStories(mergeStories(transferStories, leagueStories), "transfer");
     return;
   }
 
-  try {
-    const { data, error } = await supabase.rpc("gpsl_transfer_news_feed");
-    if (error) {
-      console.warn("transfer news feed:", error.message);
-      showStories([]);
-      return;
-    }
-    const stories = Array.isArray(data?.stories) ? data.stories : [];
-    if (!data?.visible || !stories.length) {
-      showStories([]);
-      return;
-    }
-    showStories(stories);
-  } catch (err) {
-    console.warn("transfer news strip:", err);
-    showStories([]);
+  const inWindow = isTransferWindowMonth();
+  if (inWindow) {
+    const transferStories = await fetchTransferTickerStories();
+    const merged = mergeStories(transferStories, leagueStories);
+    showStories(merged, "transfer");
+    return;
   }
+
+  // Outside transfer months: league join/leave news only
+  showStories(leagueStories, "league");
 }
 
 export function initTransferNewsStrip() {

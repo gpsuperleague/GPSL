@@ -2171,6 +2171,22 @@ button.nav-admin-trigger {
   color: #ffe566;
 }
 
+.tn-kind-join .tn-bullet {
+  color: #6fbf73;
+}
+
+.tn-kind-leave .tn-bullet {
+  color: #d48a8a;
+}
+
+.tn-kind-join .tn-text {
+  color: #d7f0d8;
+}
+
+.tn-kind-leave .tn-text {
+  color: #f0d7d7;
+}
+
 .tn-sep {
   color: #444;
   padding: 0 2px;
