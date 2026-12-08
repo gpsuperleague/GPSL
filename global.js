@@ -3963,7 +3963,7 @@ export async function initGlobal() {
     console.warn("member view-only chrome:", err);
   }
 
-  if (document.getElementById("nav") && window.GPSL_VISITOR) {
+  if (document.getElementById("nav") && (window.GPSL_VISITOR || window.GPSL_PRE_CLUB)) {
     import(`./transfer_news_ticker.js?v=${GLOBAL_JS_VERSION}`)
       .then((m) => m.initTransferNewsStrip())
       .catch((err) => console.warn("Transfer news strip skipped:", err));

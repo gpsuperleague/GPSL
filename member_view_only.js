@@ -1,6 +1,5 @@
 /**
- * Pre-club owners: sticky note that the menu is limited until they have a club.
- * (Full browse view-only was removed — access is gated to a short allow-list.)
+ * Pre-club owners: sticky note — Waiting Room actions + chat + read-only browse.
  */
 
 const BAR_ID = "gpslMemberViewOnlyBar";
@@ -34,18 +33,26 @@ export function applyMemberViewOnlyChrome({ homeHref = "waiting_list.html" } = {
       #${BAR_ID} a:hover { background: #332810; }
       #${BAR_ID} .gpsl-vo-note { color: #bbb; }
       #${BAR_ID} .gpsl-vo-bank { color: #9f9; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      #${BAR_ID} a.gpsl-vo-chat {
+        background: #243545; border-color: #3a5a75; color: #cfe6ff;
+      }
     `;
     document.head.appendChild(style);
   }
+
+  const homeLabel = String(homeHref || "").includes("qualifying")
+    ? "Home · Qualifying"
+    : "Home · Waiting list";
 
   if (!document.getElementById(BAR_ID)) {
     const bar = document.createElement("div");
     bar.id = BAR_ID;
     bar.innerHTML = `
-      <span class="gpsl-vo-note">No club yet — waiting list, owner details, databases, scouting, and club draft auction only.</span>
-      <span style="display:flex;align-items:center;gap:12px;">
+      <span class="gpsl-vo-note">No club yet — use <b>Chat</b>, finish setup, and browse the league <b>read only</b> (tables, cups, markets, auctions).</span>
+      <span style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;">
         <span class="gpsl-vo-bank" id="gpslPreClubBank" hidden></span>
-        <a class="gpsl-view-ok" href="${homeHref}">Home · Waiting list</a>
+        <a class="gpsl-vo-chat" href="chat.html">Open Chat</a>
+        <a class="gpsl-view-ok" href="${homeHref}">${homeLabel}</a>
       </span>
     `;
     document.body.prepend(bar);

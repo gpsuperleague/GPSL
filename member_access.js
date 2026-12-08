@@ -13,10 +13,12 @@ export const AUTH_PAGES = new Set([
 ]);
 
 /**
- * Pre-club owners (waiting list + club auction invitees):
- * waiting list, owner setup, databases, club draft auction, Learning GPSL.
+ * Pre-club action surface (writable / onboarding).
+ * Waiting list, owner setup, databases, club draft auction, Learning GPSL, chat.
  */
-export const MEMBER_ALLOWED_PAGES = new Set([
+export const MEMBER_ACTION_PAGES = new Set([
+  "qualifying",
+  "getting_started",
   "waiting_list",
   "awaiting_club",
   "club_auction",
@@ -47,6 +49,23 @@ export const VISITOR_ALLOWED_PAGES = new Set([
   "chat",
   "welcome_gpsl",
   "join_gpsl",
+]);
+
+/**
+ * League pages pre-club members may browse read-only (same surface as visitors).
+ * Club-owner write pages stay blocked.
+ */
+export const MEMBER_BROWSE_PAGES = new Set([
+  ...VISITOR_ALLOWED_PAGES,
+  "fixtures",
+  "league_stats",
+  "inbox",
+]);
+
+/** Pre-club owners (waiting list + club auction invitees + qualifying). */
+export const MEMBER_ALLOWED_PAGES = new Set([
+  ...MEMBER_ACTION_PAGES,
+  ...MEMBER_BROWSE_PAGES,
 ]);
 
 export const VISITOR_NAV_ITEMS = [
@@ -117,6 +136,14 @@ export function isMemberAllowedPage(page = normalizePageId()) {
   return MEMBER_ALLOWED_PAGES.has(page);
 }
 
+export function isMemberBrowsePage(page = normalizePageId()) {
+  return MEMBER_BROWSE_PAGES.has(page) && !MEMBER_ACTION_PAGES.has(page);
+}
+
+export function isMemberActionPage(page = normalizePageId()) {
+  return MEMBER_ACTION_PAGES.has(page);
+}
+
 export function isAuctionOnboardingPage(page = normalizePageId()) {
   return AUCTION_ONBOARDING_PAGES.has(page);
 }
@@ -145,6 +172,18 @@ export const PRE_CLUB_NAV_ITEMS = [
     href: "awaiting_club.html",
     label: "Owner details",
     page: "awaiting_club",
+  },
+  { href: "chat.html", label: "Chat", page: "chat" },
+  { href: "progress.html", label: "Tables", page: "progress" },
+  { href: "cups.html", label: "Cups", page: "cups" },
+  { href: "fixtures.html", label: "Fixtures", page: "fixtures" },
+  { href: "all_listings.html", label: "Transfer market", page: "all_listings" },
+  { href: "owner_rankings.html", label: "Owner rankings", page: "owner_rankings" },
+  { href: "draftauction.html", label: "Player draft auction", page: "draftauction" },
+  {
+    href: "manager_draftauction.html",
+    label: "Manager auction",
+    page: "manager_draftauction",
   },
   {
     href: "club_database.html",

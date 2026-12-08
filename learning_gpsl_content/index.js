@@ -3,7 +3,7 @@
  * Edit individual modules; this file only assembles order + intro meta.
  */
 
-import { SECTION_WAITING_ROOM } from "./waiting_room.js?v=20261208-join-leave";
+import { SECTION_WAITING_ROOM } from "./waiting_room.js?v=20261208-preclub-browse";
 import { SECTION_NAVIGATION } from "./navigation.js?v=20261110-handbook-wire";
 import {
   SECTION_MY_CLUB,

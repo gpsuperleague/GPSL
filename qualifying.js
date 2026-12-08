@@ -383,6 +383,7 @@ function render(s) {
         <p class="friendly-sub"><b>Set (confirm) owner tag</b></p>
         <ul class="step-todo">
           <li>Letters and numbers only, 2 to 32 characters.</li>
+          <li>While you qualify: use <a href="chat.html"><b>Chat</b></a> and browse the league <b>read only</b> (tables, cups, markets).</li>
         </ul>
         <label>Owner tag
           <input id="tagInput" type="text" maxlength="32" value="${escapeHtml(s.owner_tag || "")}">

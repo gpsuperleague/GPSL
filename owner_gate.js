@@ -6,6 +6,7 @@ import { getAuthUser } from "./supabase_client.js";
 import {
   isAuthPage,
   isMemberAllowedPage,
+  isMemberBrowsePage,
   isAuctionOnboardingPage,
   isClubOwnerPage,
   memberDefaultHome,
@@ -15,7 +16,7 @@ import {
   isVisitorUser,
   isVisitorAllowedPage,
   visitorHome,
-} from "./member_access.js?v=20261205-qual-journey";
+} from "./member_access.js?v=20261208-preclub-browse";
 
 function isAdminPath() {
   const p = (window.location.pathname || "").toLowerCase();
@@ -32,8 +33,20 @@ function redirectTo(url) {
 function markPreClubSession(homeHref) {
   window.GPSL_PRE_CLUB = true;
   window.GPSL_MEMBER_HOME = homeHref;
-  // No full-site view-only chrome — menu is already restricted.
-  window.GPSL_MEMBER_VIEW_ONLY = false;
+  // Browse pages use visitor-style read-only chrome; action pages stay writable.
+  window.GPSL_MEMBER_VIEW_ONLY = true;
+}
+
+async function applyPreClubBrowseChromeIfNeeded(page) {
+  if (!isMemberBrowsePage(page)) return;
+  try {
+    const { applySpectatorReadOnlyChrome } = await import(
+      `./visitor_chrome.js?v=20261208-preclub-browse`
+    );
+    applySpectatorReadOnlyChrome();
+  } catch (chromeErr) {
+    console.warn("Pre-club browse chrome skipped:", chromeErr);
+  }
 }
 
 export async function enforceOwnerClubGate() {
@@ -53,7 +66,9 @@ export async function enforceOwnerClubGate() {
       return;
     }
     try {
-      const { applyVisitorChrome } = await import("./visitor_chrome.js?v=20261031-apply");
+      const { applyVisitorChrome } = await import(
+        `./visitor_chrome.js?v=20261208-preclub-browse`
+      );
       applyVisitorChrome();
     } catch (chromeErr) {
       console.warn("Visitor chrome skipped:", chromeErr);
@@ -73,33 +88,19 @@ export async function enforceOwnerClubGate() {
 
   if (self?.has_club) return;
 
-  // Qualifying progress stays on the qualifying page until they have a club.
-  // Step 5 sends them on: waiting list to pick a club, or the auction list.
+  // Qualifying progress stays sticky-home until they have a club, but they may
+  // use chat + visitor-like browse of the league from day one.
   if (!self?.is_archived) {
     try {
       const { data: qualifying } = await supabase.rpc("owner_qualifying_state");
       if (qualifying?.subject === true && self?.has_club !== true) {
         markPreClubSession("qualifying.html");
-        const stay = new Set([
-          "qualifying",
-          "learning_gpsl",
-          "getting_started",
-          "video_tutorials",
-          "chat",
-          "champions_league",
-        ]);
-        if (qualifying.video_approved === true) {
-          [
-            "waiting_list",
-            "awaiting_club",
-            "club_auction",
-            "club_database",
-            "gpdb",
-            "mgdb",
-            "scouting",
-          ].forEach((id) => stay.add(id));
+        window.GPSL_QUALIFYING = true;
+        if (page === "qualifying" || page === "getting_started" || isMemberAllowedPage(page)) {
+          await applyPreClubBrowseChromeIfNeeded(page);
+          return;
         }
-        if (!stay.has(page)) redirectTo("qualifying.html");
+        redirectTo("qualifying.html");
         return;
       }
     } catch (qErr) {
@@ -115,14 +116,20 @@ export async function enforceOwnerClubGate() {
 
   if (self?.needs_club_auction || self?.status === "awaiting_club_auction") {
     markPreClubSession(auctionOnboardingHome());
-    if (isAuctionOnboardingPage(page)) return;
+    if (isAuctionOnboardingPage(page)) {
+      await applyPreClubBrowseChromeIfNeeded(page);
+      return;
+    }
     redirectTo(auctionOnboardingHome());
     return;
   }
 
   if (self?.is_member) {
     markPreClubSession(memberDefaultHome());
-    if (isMemberAllowedPage(page)) return;
+    if (isMemberAllowedPage(page)) {
+      await applyPreClubBrowseChromeIfNeeded(page);
+      return;
+    }
     if (isClubOwnerPage(page)) {
       redirectTo(memberDefaultHome());
       return;
@@ -135,11 +142,13 @@ export async function enforceOwnerClubGate() {
   markPreClubSession(memberDefaultHome());
   if (!isMemberAllowedPage(page)) {
     redirectTo(memberDefaultHome());
+    return;
   }
+  await applyPreClubBrowseChromeIfNeeded(page);
 }
 
 export {
   isMemberAllowedPage,
   isClubOwnerPage,
   normalizePageId,
-} from "./member_access.js?v=20261205-qual-journey";
+} from "./member_access.js?v=20261208-preclub-browse";

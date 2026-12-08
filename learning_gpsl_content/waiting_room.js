@@ -7,9 +7,10 @@ export const SECTION_WAITING_ROOM = {
     {
       type: "p",
       html: `New to GPSL? Start with the <a href="welcome_gpsl.html">welcome pack</a>, then
-        <a href="join_gpsl.html">apply to join</a>. That creates your account and puts you on the
-        <b>waiting list</b>. Until you own a club, the site opens <b>The Waiting Room</b> — a short menu only:
-        waiting list, owner details, club / player / manager databases, and the club draft auction.
+        <a href="join_gpsl.html">apply to join</a>. After apply you go through
+        <a href="qualifying.html">Qualifying</a>. Until you own a club, the site opens
+        <b>The Waiting Room</b>: setup pages plus <b>Chat</b> and a <b>read-only browse</b> of the
+        league (tables, cups, fixtures, markets, auctions — same spectator view as visitors).
         Admin invites you from the waiting list when a club slot is ready; then you bid from your starting bank balance.`,
     },
     {
@@ -17,6 +18,9 @@ export const SECTION_WAITING_ROOM = {
       items: [
         { href: "welcome_gpsl.html", label: "Welcome pack" },
         { href: "join_gpsl.html", label: "Apply to join" },
+        { href: "qualifying.html", label: "Qualifying" },
+        { href: "chat.html", label: "Chat" },
+        { href: "progress.html", label: "Tables (browse)" },
         { href: "waiting_list.html", label: "Owner waiting list" },
         { href: "awaiting_club.html", label: "Owner details" },
         { href: "club_auction.html", label: "Club draft auction" },
@@ -30,7 +34,7 @@ export const SECTION_WAITING_ROOM = {
       type: "ul",
       items: [
         `<b>Visitor</b> — browse tables, cups, and markets read-only (optional before you apply).`,
-        `<b>Member</b> — GPSL account on the waiting list, no club yet.`,
+        `<b>Member / qualifying</b> — GPSL account: finish setup, use <a href="chat.html">Chat</a>, browse the league read-only, waiting list once approved.`,
         `<b>Owner</b> — you have an assigned club; full menus unlock.`,
       ],
     },

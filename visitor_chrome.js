@@ -84,10 +84,15 @@ function injectBanner() {
   }
 }
 
-export function applyVisitorChrome() {
-  window.GPSL_VISITOR = true;
+/** Hide bid/offer controls without marking the session as a Discord visitor. */
+export function applySpectatorReadOnlyChrome() {
   document.documentElement.classList.add("gpsl-visitor");
   injectStyle();
+}
+
+export function applyVisitorChrome() {
+  window.GPSL_VISITOR = true;
+  applySpectatorReadOnlyChrome();
   if (document.body) {
     injectBanner();
   } else {

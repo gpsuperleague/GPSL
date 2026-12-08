@@ -11,6 +11,35 @@
     main { max-width: 1280px; margin: 0 auto; padding: 24px 16px 64px; box-sizing: border-box; }
     h1 { color: #ffcc66; font-size: 28px; margin: 0 0 8px; }
     .lead { color: #aaa; line-height: 1.5; margin: 0 0 16px; }
+    .qual-access-callout {
+      margin: 0 0 18px;
+      padding: 14px 16px;
+      border: 1px solid #3a5a75;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #1a2834 0%, #141c24 100%);
+      color: #cfe6ff;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .qual-access-callout strong { color: #8fd0ff; }
+    .qual-access-callout .qual-access-actions {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
+    }
+    .qual-access-callout a.qual-access-btn {
+      display: inline-block;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 13px;
+      text-decoration: none;
+      background: #ff9900;
+      color: #111;
+    }
+    .qual-access-callout a.qual-access-btn.secondary {
+      background: #243545;
+      color: #cfe6ff;
+      border: 1px solid #3a5a75;
+    }
     .qual-steps-block { margin: 0 0 28px; }
     .qual-steps-heading {
       margin: 0 0 12px;
@@ -476,14 +505,32 @@
     <h1>Become an owner</h1>
     <div id="staffBanner" hidden></div>
     <p class="lead" id="lead">Five steps. Each one unlocks the next. A club stays closed until the video is approved. During the season you then pick an empty club. Between seasons you join the next auction.</p>
+    <aside class="qual-access-callout" aria-label="Chat and browse while you qualify">
+      <strong>While you qualify you already have site access.</strong>
+      Use <b>Chat</b> to talk to the league, and browse tables, cups, fixtures, markets and auctions
+      <b>read only</b> — same spectator view as visitors. Club pages unlock after you take a club.
+      <div class="qual-access-actions">
+        <a class="qual-access-btn" href="chat.html">Open Chat</a>
+        <a class="qual-access-btn secondary" href="progress.html">Browse tables</a>
+        <a class="qual-access-btn secondary" href="learning_gpsl.html">Handbook</a>
+      </div>
+    </aside>
     <section class="qual-steps-block" aria-labelledby="qualStepsHeading">
       <h2 class="qual-steps-heading" id="qualStepsHeading">Steps to qualify</h2>
-      <p class="qual-steps-sub">Work left to right. The highlighted step is where you are now.</p>
+      <p class="qual-steps-sub">Work left to right. The highlighted step is where you are now. Chat and browse stay available the whole time.</p>
       <div id="steps"></div>
     </section>
     <section class="qual-resources" aria-labelledby="qualResourcesHeading">
       <h2 class="qual-resources-heading" id="qualResourcesHeading">Useful resources</h2>
       <nav class="qual-guides" aria-label="Useful resources">
+        <a href="chat.html">
+          <span class="qual-guide-title">League Chat</span>
+          <span class="qual-guide-note">Ask owners and staff on the site — open from day one.</span>
+        </a>
+        <a href="progress.html">
+          <span class="qual-guide-title">Browse the league</span>
+          <span class="qual-guide-note">Tables, cups, fixtures, markets — read only until you have a club.</span>
+        </a>
         <a href="https://discord.com/channels/1483974134361886802/1572203558500311040" target="_blank" rel="noopener">
           <span class="qual-guide-title">Qualifying friendlies</span>
           <span class="qual-guide-note">Post matching @tag 2-1 @tag lines. Five within 7 days.</span>
@@ -491,10 +538,6 @@
         <a href="https://discord.com/channels/1483974134361886802/1572211108230463639" target="_blank" rel="noopener">
           <span class="qual-guide-title">Qualifying videos</span>
           <span class="qual-guide-note">Optional Discord route — or paste the film URL in step 3.</span>
-        </a>
-        <a class="span-2" href="https://discord.com/channels/1483974134361886802/1536360993368580136" target="_blank" rel="noopener">
-          <span class="qual-guide-title">Q&amp;A</span>
-          <span class="qual-guide-note">Ask here — not in friendlies or videos.</span>
         </a>
         <a href="getting_started.html">
           <span class="qual-guide-title">Beginner's guide</span>
@@ -508,6 +551,6 @@
     </section>
     <div id="status"></div>
   </main>
-  <script type="module" src="qualifying.js?v=20261205-join-wl"></script>
+  <script type="module" src="qualifying.js?v=20261208-chat-browse"></script>
 </body>
 </html>

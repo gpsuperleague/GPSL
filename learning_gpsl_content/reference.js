@@ -105,6 +105,7 @@ export const SECTION_RECENT = {
       type: "ul",
       items: [
         `<b>Welcome pack</b> — <a href="welcome_gpsl.html">welcome_gpsl.html</a> covers browse → apply → learn; Discord role jargon removed for new joiners.`,
+        `<b>Qualifying access</b> — from day one: <a href="chat.html">Chat</a> plus visitor-style read-only browse (tables, cups, fixtures, markets). Called out on <a href="qualifying.html">Qualifying</a>.`,
         `<b>Join / leave announcements</b> — new members, step-downs, and leaves post to league chat and the news ticker.`,
         `<b>Membership</b> — <a href="owner_details.html">Owner Details</a>: step down to the waiting list, or leave as a visitor (confirm phrases required).`,
         `<b>Training ground (Season 2)</b> — base injury risk 20%→10% by ground tier; physios cut up to 5%; one buy per season; club-size caps; maintenance at Close Finances. Buy on <a href="stadium.html">Stadium</a>; Medical shows the same board read-only. Purchases wait on the admin Season 2 switch.`,
