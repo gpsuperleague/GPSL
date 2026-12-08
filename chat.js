@@ -720,6 +720,21 @@ function feedIsNearBottom(feed, threshold = 80) {
   return feed.scrollHeight - feed.scrollTop - feed.clientHeight < threshold;
 }
 
+function syncJumpLatestBtn() {
+  const btn = document.getElementById("chatJumpLatest");
+  const feed = document.getElementById("chatFeed");
+  if (!btn || !feed) return;
+  const away =
+    Number(chatPage || 1) > 1 || !feedIsNearBottom(feed, 120);
+  btn.hidden = !away;
+}
+
+async function jumpToLatest() {
+  await loadChatPage({ page: 1, stickBottom: true, scrollToNew: false, markRead: true });
+  pinFeedBottom(document.getElementById("chatFeed"));
+  syncJumpLatestBtn();
+}
+
 function renderFeed({ stickBottom = false, scrollToNew = false } = {}) {
   const feed = document.getElementById("chatFeed");
   if (!feed) return;
@@ -766,6 +781,7 @@ function renderFeed({ stickBottom = false, scrollToNew = false } = {}) {
   } else {
     feed.scrollTop = prevTop;
   }
+  syncJumpLatestBtn();
 }
 
 function applyMeFromPage(data) {
@@ -1426,6 +1442,13 @@ async function toggleReaction(messageId, emoji) {
 }
 
 function bindUi() {
+  document.getElementById("chatJumpLatest")?.addEventListener("click", () => {
+    jumpToLatest();
+  });
+  document.getElementById("chatFeed")?.addEventListener("scroll", () => {
+    syncJumpLatestBtn();
+  }, { passive: true });
+
   document.getElementById("chatPager")?.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-chat-page]");
     if (!btn || btn.disabled) return;

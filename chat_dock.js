@@ -111,9 +111,12 @@ function dockMarkup({ title = "Chat", leagueLink = true } = {}) {
       <div data-cd="mentionsList"></div>
     </section>
     <div class="cd-error" data-cd="error" hidden></div>
-    <main class="cd-feed" data-cd="feed" aria-live="polite">
-      <p class="cd-empty">Loading…</p>
-    </main>
+    <div class="cd-feed-wrap">
+      <main class="cd-feed" data-cd="feed" aria-live="polite">
+        <p class="cd-empty">Loading…</p>
+      </main>
+      <button type="button" class="cd-jump-latest" data-cd="jumpLatest" hidden>Latest ↓</button>
+    </div>
     <nav class="cd-pager" data-cd="pager" hidden></nav>
     <section class="cd-compose" data-cd="compose" hidden>
       <div class="cd-gif-panel" data-cd="gifPanel" hidden>
@@ -354,6 +357,16 @@ export function mountChatDock(
       `<div class="cd-pager-meta">Page ${page}/${chatTotalPages}${unreadCount ? ` · ${unreadCount} new` : ""}</div>`;
   }
 
+  function syncJumpLatestBtn() {
+    const btn = $("jumpLatest");
+    const feed = $("feed");
+    if (!btn || !feed) return;
+    const nearBottom =
+      feed.scrollHeight - feed.scrollTop - feed.clientHeight < 120;
+    const away = Number(chatPage || 1) > 1 || !nearBottom;
+    btn.hidden = !away;
+  }
+
   function renderFeed({ stickBottom = false, scrollToNew = false } = {}) {
     const feed = $("feed");
     if (!feed) return;
@@ -363,6 +376,7 @@ export function mountChatDock(
     if (!messages.length) {
       feed.innerHTML = `<p class="cd-empty">No messages yet.</p>`;
       renderPager();
+      syncJumpLatestBtn();
       return;
     }
     const ordered = [...messages].sort((a, b) => Number(a.id) - Number(b.id));
@@ -385,6 +399,7 @@ export function mountChatDock(
     } else {
       feed.scrollTop = prevTop;
     }
+    syncJumpLatestBtn();
   }
 
   function applyMe(data) {
@@ -875,6 +890,21 @@ export function mountChatDock(
   }
 
   function bind() {
+    $("jumpLatest")?.addEventListener("click", () => {
+      loadPage({ page: 1, stickBottom: true, scrollToNew: false, mark: true }).then(() => {
+        const feed = $("feed");
+        if (feed) feed.scrollTop = feed.scrollHeight;
+        syncJumpLatestBtn();
+      });
+    });
+    $("feed")?.addEventListener(
+      "scroll",
+      () => {
+        syncJumpLatestBtn();
+      },
+      { passive: true }
+    );
+
     $("send")?.addEventListener("click", () => sendMessage());
     $("body")?.addEventListener("input", onBodyInput);
     $("body")?.addEventListener("keydown", (e) => {

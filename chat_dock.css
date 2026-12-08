@@ -276,6 +276,14 @@
   font-size: 12px;
 }
 
+.cd-feed-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .cd-feed {
   flex: 1 1 auto;
   min-height: 0;
@@ -286,6 +294,26 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.cd-jump-latest {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 20;
+  border: 1px solid var(--cd-line);
+  border-radius: 999px;
+  background: #1a222c;
+  color: var(--cd-accent);
+  font-weight: 800;
+  font-size: 11px;
+  padding: 6px 10px;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+.cd-jump-latest[hidden] {
+  display: none !important;
 }
 
 .cd-empty {
