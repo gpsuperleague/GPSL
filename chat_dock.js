@@ -31,6 +31,12 @@ const CUSTOM_REACTIONS = {
   },
 };
 
+function sameChatUser(a, b) {
+  const x = String(a || "").trim().toLowerCase();
+  const y = String(b || "").trim().toLowerCase();
+  return Boolean(x && y && x === y);
+}
+
 function escapeHtml(text) {
   return String(text ?? "")
     .replace(/&/g, "&amp;")
@@ -246,10 +252,10 @@ export function mountChatDock(
       ? `<img class="cd-avatar" src="${escapeHtml(badge)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.hidden=false">`
       : "";
     const fallback = `<div class="cd-avatar-fallback"${badge ? " hidden" : ""}>${letter}</div>`;
-    const isOwn = Boolean(me?.user_id && m.user_id === me.user_id);
+    const isOwn = sameChatUser(me?.user_id, m.user_id);
     const canOwnMod = isOwn && !me?.muted;
     const canDelete = isStaff || canOwnMod;
-    const canEdit = canOwnMod;
+    const canEdit = canOwnMod || isStaff;
     const del = canDelete
       ? `<button type="button" class="cd-del-btn" data-del="${Number(m.id)}">Del</button>`
       : "";

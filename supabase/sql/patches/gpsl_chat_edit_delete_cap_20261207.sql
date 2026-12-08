@@ -121,10 +121,11 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'reason', 'not_found');
   END IF;
 
-  IF v_row.user_id IS DISTINCT FROM v_uid THEN
+  IF v_row.user_id IS DISTINCT FROM v_uid AND NOT public.is_gpsl_admin_or_mod() THEN
     RETURN jsonb_build_object('ok', false, 'reason', 'forbidden');
   END IF;
 
+  -- Authors (and staff editing) must still be inside the rolling cap.
   IF NOT public.gpsl_chat_message_in_cap(p_message_id, 1000) THEN
     RETURN jsonb_build_object('ok', false, 'reason', 'rolled_off');
   END IF;

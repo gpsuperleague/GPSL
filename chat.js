@@ -71,6 +71,12 @@ let firstUnreadId = null;
 let unreadCount = 0;
 let markReadTimer = null;
 
+function sameChatUser(a, b) {
+  const x = String(a || "").trim().toLowerCase();
+  const y = String(b || "").trim().toLowerCase();
+  return Boolean(x && y && x === y);
+}
+
 function escapeHtml(text) {
   return String(text ?? "")
     .replace(/&/g, "&amp;")
@@ -518,14 +524,15 @@ function renderMessage(m) {
     : "";
   const fallback = `<div class="chat-avatar-fallback"${badge ? " hidden" : ""}>${letter}</div>`;
 
-  const isOwn = Boolean(me?.user_id && m.user_id === me.user_id);
+  const isOwn = sameChatUser(me?.user_id, m.user_id);
   // Visible feed is already within the 1000-message cap; server re-checks.
   const canOwnMod = isOwn && !me?.muted;
   const canDelete = isStaff || canOwnMod;
-  const canEdit = canOwnMod;
+  // Own posts always; staff can edit any (moderation / their own).
+  const canEdit = canOwnMod || isStaff;
 
   const staffMute =
-    isStaff && me?.user_id && m.user_id !== me.user_id
+    isStaff && me?.user_id && !sameChatUser(me.user_id, m.user_id)
       ? `<button type="button" class="chat-msg-mute" data-mute="${escapeHtml(m.user_id)}" data-tag="${escapeHtml(m.display_tag)}">Mute</button>`
       : "";
 

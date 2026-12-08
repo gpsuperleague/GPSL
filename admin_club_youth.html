@@ -1,0 +1,76 @@
+<script>window.CURRENT_PAGE = "admin_club_youth";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Club Youth Setup (scaffold) — GPSL</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <style>
+    body { background:#111; color:#ddd; font-family:Arial,sans-serif; margin:0; }
+    .page-container { width:95%; max-width:900px; margin:20px auto 40px; }
+    h1 { color:var(--gpsl-accent, #ff9900); margin:0 0 8px; }
+    .banner {
+      margin: 0 0 16px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid #664422;
+      background: #2a1f12;
+      color: #e8c84a;
+      font-weight: 700;
+    }
+    .panel {
+      background:#1a1a1a; border:1px solid #333; border-radius:8px;
+      padding:16px 18px; margin-bottom:16px;
+    }
+    .panel h2 { margin:0 0 10px; font-size:16px; color:#ccc; }
+    .meta { color:#999; font-size:13px; line-height:1.45; margin:0 0 10px; }
+    ul.rules { margin:0; padding-left:18px; color:#bbb; font-size:13px; line-height:1.5; }
+    .status-row { display:flex; flex-wrap:wrap; gap:10px 18px; font-size:13px; }
+    .status-row strong { color:#eee; }
+    .muted { color:#888; }
+    code { color:#9cdc9c; }
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <div class="page-container">
+    <h1>Club Youth Setup</h1>
+    <div class="banner" id="inactiveBanner">SCAFFOLD ONLY — not activated (front-end + settings stay off)</div>
+    <p class="meta">
+      Wage-contract youth pathway, separate from player draft and emergency loans.
+      This admin page is reachable by URL only for now (not in nav).
+    </p>
+
+    <div class="panel">
+      <h2>Live status</h2>
+      <div id="statusBox" class="status-row muted">Loading…</div>
+    </div>
+
+    <div class="panel">
+      <h2>Rules (locked in for build)</h2>
+      <ul class="rules">
+        <li>Max <strong>5</strong> youth players per club</li>
+        <li>Seasonal <strong>wage</strong> auction (not transfer fee) — separate from player draft / special auctions</li>
+        <li>Eligibility: <strong>U21</strong> and overall <strong>≤ 65</strong></li>
+        <li>Alternative to emergency season loans (promote youth instead)</li>
+        <li><strong>1 season</strong> contract</li>
+        <li><strong>May / playoff month</strong>: option to sign permanently for <strong>MV + signing-on fee</strong></li>
+        <li>If not signed: returned to <strong>GPDB</strong> free-agent pool for pre-season / June</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>Activation checklist</h2>
+      <ul class="rules">
+        <li>Run <code>club_youth_scaffold_20261208.sql</code> on LIVE</li>
+        <li>Keep <code>gpsl_club_youth_settings.enabled = false</code> until ready</li>
+        <li>Flip <code>CLUB_YOUTH_ACTIVE</code> in <code>club_youth_rules.js</code> only when owner UI ships</li>
+        <li>Then wire nav, auction room, squad badges, May convert flow</li>
+      </ul>
+    </div>
+  </div>
+  <script type="module" src="admin_club_youth.js?v=20261208-scaffold"></script>
+</body>
+</html>
