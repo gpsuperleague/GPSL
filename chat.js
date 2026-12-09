@@ -967,13 +967,12 @@ async function refreshPresenceList() {
         const club = p.club ? escapeHtml(p.club) : "";
         const self = sameChatUser(uid, me?.user_id);
         const actions = [];
-        if (iAmOwner && !self && canDmPresenceRole(role)) {
-          actions.push(
-            `<button type="button" class="chat-presence-act chat-presence-dm" data-presence-dm="${escapeHtml(uid)}" data-presence-tag="${tag}" data-presence-role="${escapeHtml(role)}" title="Message @${tag}" aria-label="Message @${tag}">` +
-              `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9.2L5 20.5V17H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v9h3v2.1L9.9 15H20V6H4z"/></svg>` +
+        const dmBtn =
+          iAmOwner && !self && canDmPresenceRole(role)
+            ? `<button type="button" class="chat-presence-dm" data-presence-dm="${escapeHtml(uid)}" data-presence-tag="${tag}" data-presence-role="${escapeHtml(role)}" title="Message @${tag}" aria-label="Message @${tag}">` +
+              `<svg class="chat-presence-dm-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9.2L5 20.5V17H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v9h3v2.1L9.9 15H20V6H4z"/></svg>` +
               `</button>`
-          );
-        }
+            : "";
         if (isStaff && !self && role !== "visitor") {
           actions.push(
             `<button type="button" class="chat-presence-act" data-presence-rename="${escapeHtml(uid)}" data-presence-tag="${tag}" data-presence-role="${escapeHtml(role)}" title="Admin rename tag">Rename</button>`
@@ -983,10 +982,15 @@ async function refreshPresenceList() {
           `<div class="chat-presence-row" title="@${tag}">` +
           `<span class="chat-presence-dot" aria-hidden="true"></span>` +
           `<div class="chat-presence-main">` +
+          `<div class="chat-presence-tag-row">` +
           `<div class="chat-presence-tag">@${tag}</div>` +
+          dmBtn +
+          `</div>` +
           (club ? `<div class="chat-presence-meta">${club}</div>` : "") +
           `</div>` +
-          `<div class="chat-presence-actions">${actions.join("")}</div>` +
+          (actions.length
+            ? `<div class="chat-presence-actions">${actions.join("")}</div>`
+            : `<div class="chat-presence-actions"></div>`) +
           `</div>`
         );
       })
