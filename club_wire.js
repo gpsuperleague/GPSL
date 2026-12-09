@@ -6,7 +6,7 @@ import { supabase } from "./supabase_client.js";
 import {
   loadFixtureUnavailable,
   formatOwnUnavailableLine,
-} from "./player_discipline.js?v=20261116-review-fix";
+} from "./player_discipline.js?v=20261209-injury-conflict";
 import {
   loadClubsMap,
   fullClubName,

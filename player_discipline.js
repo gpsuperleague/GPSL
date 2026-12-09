@@ -76,6 +76,19 @@ export async function loadFixtureUnavailable(supabase, fixtureId) {
       );
       return null;
     }
+    // Parallel League fixtures loads can race on injury link inserts (23505).
+    // SQL patch injury_assign_on_conflict_20261209.sql makes assign idempotent.
+    const code = String(error.code || "");
+    const msg = String(error.message || "");
+    if (
+      code === "23505" ||
+      /duplicate key|competition_player_injury_fixtures_unique/i.test(msg)
+    ) {
+      console.warn(
+        "competition_fixture_unavailable_players race (injury link) — run injury_assign_on_conflict_20261209.sql"
+      );
+      return null;
+    }
     console.error("competition_fixture_unavailable_players:", error);
     return null;
   }
