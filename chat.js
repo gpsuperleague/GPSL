@@ -354,24 +354,42 @@ function roomFromLocation() {
   return "league";
 }
 
+function transfersRoomAccessible() {
+  return Boolean(transfersRoomStatus?.open) || Boolean(isStaff);
+}
+
 function syncTransfersTabUi() {
   const btn = document.querySelector('#chatRoomTabs [data-room="transfers"]');
   if (!btn) return;
-  const open = Boolean(transfersRoomStatus?.open);
-  btn.disabled = !open;
-  btn.classList.toggle("is-locked", !open);
-  btn.classList.toggle("is-live", open);
-  btn.title = open
+  const openPublic = Boolean(transfersRoomStatus?.open_public);
+  const accessible = transfersRoomAccessible();
+  const adminOnly = accessible && !openPublic && Boolean(isStaff);
+  btn.disabled = !accessible;
+  btn.classList.toggle("is-locked", !accessible);
+  btn.classList.toggle("is-live", openPublic);
+  btn.classList.toggle("is-admin-preview", adminOnly);
+  btn.title = openPublic
     ? "Transfer window LIVE"
-    : transfersRoomStatus?.blurb ||
-      "Opens in Jun–Aug / Jan when the transfer window is on";
-  const live = btn.querySelector(".chat-transfers-live");
-  if (open && !live) {
-    const mark = document.createElement("span");
-    mark.className = "chat-transfers-live";
-    mark.textContent = "LIVE";
-    btn.appendChild(mark);
-  } else if (!open && live) {
+    : adminOnly
+      ? "Admin preview — closed for everyone else"
+      : transfersRoomStatus?.blurb ||
+        "Opens in Jun–Aug / Jan when the transfer window is on";
+  let live = btn.querySelector(".chat-transfers-live");
+  if (openPublic) {
+    if (!live) {
+      live = document.createElement("span");
+      live.className = "chat-transfers-live";
+      btn.appendChild(live);
+    }
+    live.textContent = "LIVE";
+  } else if (adminOnly) {
+    if (!live) {
+      live = document.createElement("span");
+      live.className = "chat-transfers-live";
+      btn.appendChild(live);
+    }
+    live.textContent = "ADMIN";
+  } else if (live) {
     live.remove();
   }
 }
@@ -438,29 +456,56 @@ async function refreshTransfersRoomStatus({ bounceIfClosed = true } = {}) {
       } catch {
         /* ignore */
       }
+      const openPublic = inMonths && flag;
       transfersRoomStatus = {
-        open: inMonths && flag,
-        blurb: inMonths
-          ? flag
-            ? "Transfer window is LIVE."
-            : "Transfer window is closed — room unlocks when admin opens it."
-          : "Transfers chat opens in June, July, August, and January (UK).",
-        reason: !inMonths ? "outside_months" : flag ? "open" : "window_closed",
+        open: openPublic || Boolean(isStaff),
+        open_public: openPublic,
+        admin_bypass: Boolean(isStaff) && !openPublic,
+        blurb: openPublic
+          ? "Transfer window is LIVE."
+          : isStaff
+            ? "Admin preview — closed for everyone else until Jun–Aug / Jan with the window on."
+            : inMonths
+              ? "Transfer window is closed — room unlocks when admin opens it."
+              : "Transfers chat opens in June, July, August, and January (UK).",
+        reason: openPublic
+          ? "open"
+          : isStaff
+            ? "admin_bypass"
+            : !inMonths
+              ? "outside_months"
+              : "window_closed",
       };
     } else {
+      const openPublic =
+        data.open_public != null
+          ? Boolean(data.open_public)
+          : Boolean(data.open) && data.reason !== "admin_bypass";
       transfersRoomStatus = {
-        open: Boolean(data.open),
+        open: Boolean(data.open) || Boolean(isStaff),
+        open_public: openPublic,
+        admin_bypass:
+          Boolean(data.admin_bypass) || (Boolean(isStaff) && !openPublic),
         blurb: data.blurb || CHAT_ROOMS.transfers.tagline,
         reason: data.reason || (data.open ? "open" : "closed"),
         calendar_month: data.calendar_month,
         transfer_window_open: data.transfer_window_open,
       };
+      if (isStaff && !openPublic) {
+        transfersRoomStatus.open = true;
+        transfersRoomStatus.admin_bypass = true;
+        if (data.reason !== "admin_bypass") {
+          transfersRoomStatus.blurb =
+            "Admin preview — closed for everyone else until Jun–Aug / Jan with the window on.";
+          transfersRoomStatus.reason = "admin_bypass";
+        }
+      }
     }
   } catch (err) {
     console.warn("transfers room status", err);
   }
   syncTransfersTabUi();
-  if (bounceIfClosed && chatRoom === "transfers" && !transfersRoomStatus.open) {
+  if (bounceIfClosed && chatRoom === "transfers" && !transfersRoomAccessible()) {
     setHint(transfersRoomStatus.blurb || "Transfers room is closed.", true);
     chatRoom = "league";
     syncRoomChrome();
@@ -760,7 +805,7 @@ async function switchChatRoom(nextRoom) {
   if (room === chatRoom) return;
   if (room === "transfers") {
     await refreshTransfersRoomStatus({ bounceIfClosed: false });
-    if (!transfersRoomStatus.open) {
+    if (!transfersRoomAccessible()) {
       setHint(
         transfersRoomStatus.blurb ||
           "Transfers chat only opens in Jun–Aug / Jan when the window is on.",
@@ -2633,7 +2678,7 @@ async function main() {
   chatRoom = roomFromLocation();
   if (wantMentions) chatRoom = "league";
   await refreshTransfersRoomStatus({ bounceIfClosed: false });
-  if (chatRoom === "transfers" && !transfersRoomStatus.open) {
+  if (chatRoom === "transfers" && !transfersRoomAccessible()) {
     chatRoom = "league";
     setHint(
       transfersRoomStatus.blurb ||

@@ -279,6 +279,17 @@ body.chat-page > #nav {
   border-color: var(--chat-line);
 }
 
+.chat-room-tab-transfers.is-admin-preview:not(.is-locked) {
+  border-color: rgba(255, 229, 102, 0.35);
+  color: #e8c84a;
+}
+
+.chat-room-tab-transfers.is-admin-preview .chat-transfers-live {
+  background: #3a3a3a;
+  color: var(--chat-sky-gold);
+  animation: none;
+}
+
 .chat-transfers-live {
   display: inline-block;
   margin-left: 6px;
