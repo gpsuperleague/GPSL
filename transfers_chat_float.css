@@ -101,17 +101,21 @@ body:has(.gpsl-chat-fab:not([hidden])) .gpsl-tx-chat-fab {
 }
 
 .gpsl-tx-chat-panel {
-  position: fixed;
-  z-index: 1260;
-  top: max(12px, env(safe-area-inset-top));
-  right: max(12px, env(safe-area-inset-right));
-  bottom: max(12px, env(safe-area-inset-bottom));
-  width: min(420px, calc(100vw - 24px));
-  display: flex;
+  position: fixed !important;
+  z-index: 1260 !important;
+  top: 12px !important;
+  left: auto !important;
+  right: 16px !important;
+  bottom: 16px !important;
+  width: 400px !important;
+  max-width: calc(100vw - 32px) !important;
+  margin: 0 !important;
+  transform: none !important;
+  display: flex !important;
   flex-direction: column;
   border: 1px solid rgba(184, 146, 31, 0.65);
   border-radius: 6px;
-  background: rgba(12, 12, 12, 0.72);
+  background: rgba(12, 12, 12, 0.82);
   backdrop-filter: blur(10px) saturate(1.1);
   -webkit-backdrop-filter: blur(10px) saturate(1.1);
   box-shadow:
@@ -119,9 +123,15 @@ body:has(.gpsl-chat-fab:not([hidden])) .gpsl-tx-chat-fab {
     0 18px 48px rgba(0, 0, 0, 0.55);
   overflow: hidden;
   color: #f0f0f0;
+  box-sizing: border-box;
 }
 
 .gpsl-tx-chat-panel[hidden] {
+  display: none !important;
+}
+
+/* While the panel is open, hide the FAB so it isn't a second stuck control. */
+body.gpsl-tx-chat-open .gpsl-tx-chat-fab {
   display: none !important;
 }
 
@@ -176,7 +186,9 @@ body:has(.gpsl-chat-fab:not([hidden])) .gpsl-tx-chat-fab {
 
 @media (max-width: 720px) {
   .gpsl-tx-chat-panel {
-    left: max(8px, env(safe-area-inset-left));
-    width: auto;
+    left: 8px !important;
+    right: 8px !important;
+    width: auto !important;
+    max-width: none !important;
   }
 }

@@ -6,7 +6,7 @@
 import { supabase, getAuthUserFast, isGpslAdminUser } from "./global.js";
 import { mountChatDock } from "./chat_dock.js";
 
-const CSS_HREF = "transfers_chat_float.css?v=20261209-float2";
+const CSS_HREF = "transfers_chat_float.css?v=20261209-float3";
 const DOCK_CSS_HREF = "chat_dock.css?v=20261209-txfloat";
 const DOCK_OPTS = {
   sheet: true,
@@ -96,6 +96,28 @@ function pinFabCorner(fab) {
   fab.style.setProperty("transform", "none", "important");
 }
 
+function pinPanelCorner(panel) {
+  if (!panel) return;
+  const narrow = window.matchMedia("(max-width: 720px)").matches;
+  panel.style.setProperty("position", "fixed", "important");
+  panel.style.setProperty("top", "12px", "important");
+  panel.style.setProperty("bottom", "16px", "important");
+  panel.style.setProperty("z-index", "1260", "important");
+  panel.style.setProperty("margin", "0", "important");
+  panel.style.setProperty("transform", "none", "important");
+  if (narrow) {
+    panel.style.setProperty("left", "8px", "important");
+    panel.style.setProperty("right", "8px", "important");
+    panel.style.setProperty("width", "auto", "important");
+    panel.style.setProperty("max-width", "none", "important");
+  } else {
+    panel.style.setProperty("left", "auto", "important");
+    panel.style.setProperty("right", "16px", "important");
+    panel.style.setProperty("width", "400px", "important");
+    panel.style.setProperty("max-width", "calc(100vw - 32px)", "important");
+  }
+}
+
 function syncFab() {
   const { fab } = ensureDom();
   const openPublic = Boolean(status.open_public);
@@ -175,9 +197,11 @@ async function refreshStatus() {
 
 export function openTransfersChatFloat() {
   if (!accessible()) return;
-  const { backdrop, panel } = ensureDom();
+  const { fab, backdrop, panel } = ensureDom();
   backdrop.hidden = false;
   panel.hidden = false;
+  pinPanelCorner(panel);
+  if (fab) fab.hidden = true;
   document.body.classList.add("gpsl-tx-chat-open");
   if (!panelMounted) {
     panelMounted = mountChatDock(panel, DOCK_OPTS);
@@ -187,10 +211,15 @@ export function openTransfersChatFloat() {
 }
 
 export function closeTransfersChatFloat() {
-  const { backdrop, panel } = ensureDom();
+  const { fab, backdrop, panel } = ensureDom();
   backdrop.hidden = true;
   panel.hidden = true;
   document.body.classList.remove("gpsl-tx-chat-open");
+  // Restore FAB if the room is still accessible.
+  if (fab && accessible()) {
+    fab.hidden = false;
+    pinFabCorner(fab);
+  }
 }
 
 export async function initTransfersChatFloat() {
