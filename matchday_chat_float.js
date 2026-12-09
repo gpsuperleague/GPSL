@@ -1,0 +1,169 @@
+/**
+ * Floating Matchday chat on fixture / cup / matchday pages.
+ * Translucent overlay dock for room_key = matchday. Always on when signed in.
+ */
+import { supabase, getAuthUserFast } from "./global.js";
+import { mountChatDock } from "./chat_dock.js";
+
+const CSS_HREF = "matchday_chat_float.css?v=20261209-md1";
+const DOCK_CSS_HREF = "chat_dock.css?v=20261209-mdfloat";
+const DOCK_OPTS = {
+  sheet: true,
+  room: "matchday",
+  title: "Matchday",
+  leagueLink: true,
+  fullChatHref: "chat.html?room=matchday",
+  fullChatLabel: "Full chat",
+  onClose: () => closeMatchdayChatFloat(),
+};
+
+let panelMounted = null;
+
+function ensureCss() {
+  for (const href of [DOCK_CSS_HREF, CSS_HREF]) {
+    if (document.querySelector(`link[href="${href}"]`)) continue;
+    if (
+      href.startsWith("chat_dock.css") &&
+      document.querySelector('link[href^="chat_dock.css"]')
+    ) {
+      continue;
+    }
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = href;
+    document.head.appendChild(link);
+  }
+}
+
+function ensureDom() {
+  let fab = document.getElementById("gpslMdChatFab");
+  if (!fab) {
+    fab = document.createElement("button");
+    fab.type = "button";
+    fab.id = "gpslMdChatFab";
+    fab.className = "gpsl-md-chat-fab";
+    fab.hidden = true;
+    fab.setAttribute("aria-haspopup", "dialog");
+    fab.setAttribute("aria-controls", "gpslMdChatPanel");
+    fab.title = "Open Matchday chat";
+    fab.innerHTML =
+      `<span class="gpsl-md-chat-fab-dot" aria-hidden="true"></span>` +
+      `<span>Matchday chat</span>`;
+    document.body.appendChild(fab);
+  }
+
+  let backdrop = document.getElementById("gpslMdChatBackdrop");
+  if (!backdrop) {
+    backdrop = document.createElement("div");
+    backdrop.id = "gpslMdChatBackdrop";
+    backdrop.className = "gpsl-md-chat-backdrop";
+    backdrop.hidden = true;
+    document.body.appendChild(backdrop);
+  }
+
+  let panel = document.getElementById("gpslMdChatPanel");
+  if (!panel) {
+    panel = document.createElement("aside");
+    panel.id = "gpslMdChatPanel";
+    panel.className = "gpsl-md-chat-panel";
+    panel.hidden = true;
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", "Matchday chat");
+    document.body.appendChild(panel);
+  }
+
+  return { fab, backdrop, panel };
+}
+
+function pinFabCorner(fab) {
+  if (!fab) return;
+  fab.style.setProperty("position", "fixed", "important");
+  fab.style.setProperty("top", "auto", "important");
+  fab.style.setProperty("left", "auto", "important");
+  fab.style.setProperty("right", "16px", "important");
+  fab.style.setProperty("bottom", "16px", "important");
+  fab.style.setProperty("z-index", "1250", "important");
+  fab.style.setProperty("margin", "0", "important");
+  fab.style.setProperty("transform", "none", "important");
+}
+
+function pinPanelCorner(panel) {
+  if (!panel) return;
+  const narrow = window.matchMedia("(max-width: 720px)").matches;
+  panel.style.setProperty("position", "fixed", "important");
+  panel.style.setProperty("top", "12px", "important");
+  panel.style.setProperty("bottom", "16px", "important");
+  panel.style.setProperty("z-index", "1260", "important");
+  panel.style.setProperty("margin", "0", "important");
+  panel.style.setProperty("transform", "none", "important");
+  if (narrow) {
+    panel.style.setProperty("left", "8px", "important");
+    panel.style.setProperty("right", "8px", "important");
+    panel.style.setProperty("width", "auto", "important");
+    panel.style.setProperty("max-width", "none", "important");
+  } else {
+    panel.style.setProperty("left", "auto", "important");
+    panel.style.setProperty("right", "16px", "important");
+    panel.style.setProperty("width", "400px", "important");
+    panel.style.setProperty("max-width", "calc(100vw - 32px)", "important");
+  }
+}
+
+export function openMatchdayChatFloat() {
+  const { fab, backdrop, panel } = ensureDom();
+  backdrop.hidden = false;
+  panel.hidden = false;
+  pinPanelCorner(panel);
+  if (fab) fab.hidden = true;
+  document.body.classList.add("gpsl-md-chat-open");
+  if (!panelMounted) {
+    panelMounted = mountChatDock(panel, DOCK_OPTS);
+  } else {
+    panelMounted.reload?.();
+  }
+  supabase
+    .rpc("gpsl_chat_matchday_post_due_prompts", { p_within_hours: 36 })
+    .catch(() => {});
+}
+
+export function closeMatchdayChatFloat() {
+  const { fab, backdrop, panel } = ensureDom();
+  backdrop.hidden = true;
+  panel.hidden = true;
+  document.body.classList.remove("gpsl-md-chat-open");
+  if (fab) {
+    fab.hidden = false;
+    pinFabCorner(fab);
+  }
+}
+
+export async function initMatchdayChatFloat() {
+  ensureCss();
+  const { fab, backdrop } = ensureDom();
+
+  const user = await getAuthUserFast();
+  if (!user) {
+    fab.hidden = true;
+    return;
+  }
+
+  fab.hidden = false;
+  pinFabCorner(fab);
+
+  fab.addEventListener("click", () => {
+    const panel = document.getElementById("gpslMdChatPanel");
+    if (panel && !panel.hidden) closeMatchdayChatFloat();
+    else openMatchdayChatFloat();
+  });
+  backdrop.addEventListener("click", () => closeMatchdayChatFloat());
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const panel = document.getElementById("gpslMdChatPanel");
+    if (panel && !panel.hidden) closeMatchdayChatFloat();
+  });
+}
+
+initMatchdayChatFloat().catch((err) => {
+  console.warn("initMatchdayChatFloat", err);
+});
