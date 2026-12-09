@@ -53,17 +53,49 @@ export async function getPushConfig() {
   return data || { ok: false, enabled: false };
 }
 
+/** This browser's PushManager subscription (null if none / unsupported). */
+export async function getLocalPushSubscription() {
+  if (!pushSupported()) return null;
+  try {
+    const scopeUrl = new URL(".", window.location.href);
+    const reg = await navigator.serviceWorker.getRegistration(scopeUrl.href);
+    if (!reg?.pushManager) return null;
+    return (await reg.pushManager.getSubscription()) || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Alert status for the Chat toggle.
+ * `subscribed` is THIS device only (local PushManager), not "any device on the account".
+ * `account_devices` is how many endpoints the account has registered overall.
+ */
 export async function getPushStatus() {
+  const local = await getLocalPushSubscription();
+  const localOn = Boolean(local?.endpoint);
+
   const { data, error } = await supabase.rpc("gpsl_push_my_status");
   if (error) {
     return {
       ok: false,
-      subscribed: false,
+      subscribed: localOn,
+      this_device: localOn,
+      account_devices: localOn ? 1 : 0,
       reason: error.message || "status_error",
       error: error.message,
     };
   }
-  return data || { ok: false, subscribed: false };
+  const accountDevices = Number(data?.devices) || 0;
+  return {
+    ok: true,
+    enabled: Boolean(data?.enabled),
+    // Per-device: button follows this browser, even if another phone/PC is on.
+    subscribed: localOn,
+    this_device: localOn,
+    account_devices: accountDevices,
+    account_subscribed: accountDevices > 0,
+  };
 }
 
 async function ensureServiceWorker() {
@@ -162,19 +194,23 @@ export async function enablePushNotifications({ permission } = {}) {
 }
 
 export async function disablePushNotifications() {
+  // Only drop THIS device. Never call unsubscribe with a null endpoint —
+  // that would wipe every device on the account.
   try {
-    const scopeUrl = new URL(".", window.location.href);
-    const reg = await navigator.serviceWorker.getRegistration(scopeUrl.href);
-    const sub = await reg?.pushManager?.getSubscription?.();
+    const sub = await getLocalPushSubscription();
     const endpoint = sub?.endpoint || null;
-    if (sub) await sub.unsubscribe();
-    await supabase.rpc("gpsl_push_unsubscribe", { p_endpoint: endpoint });
-  } catch {
-    try {
-      await supabase.rpc("gpsl_push_unsubscribe", { p_endpoint: null });
-    } catch {
-      /* ignore */
+    if (sub) {
+      try {
+        await sub.unsubscribe();
+      } catch {
+        /* still remove server row below */
+      }
     }
+    if (endpoint) {
+      await supabase.rpc("gpsl_push_unsubscribe", { p_endpoint: endpoint });
+    }
+  } catch (err) {
+    console.warn("disablePushNotifications", err);
   }
   return { ok: true, subscribed: false };
 }
@@ -269,15 +305,23 @@ export async function bindPushToggleButton(btn, opts = {}) {
     btn.hidden = false;
     btn.disabled = false;
     const st = await getPushStatus();
+    const other =
+      Math.max(0, (Number(st?.account_devices) || 0) - (st?.this_device ? 1 : 0));
     if (st?.subscribed) {
       btn.textContent = "Alerts on";
       btn.setAttribute("aria-pressed", "true");
-      btn.title = "Browser alerts are on for chat mentions. Click to turn off.";
+      btn.title =
+        other > 0
+          ? `Alerts are on for this device (${other} other device${other === 1 ? "" : "s"} also registered). Click to turn off here.`
+          : "Alerts are on for this device. Click to turn off on this device only.";
       btn.classList.add("is-on");
     } else {
       btn.textContent = "Enable alerts";
       btn.setAttribute("aria-pressed", "false");
-      btn.title = "Get a browser notification when someone tags you in chat.";
+      btn.title =
+        other > 0
+          ? `Not enabled on this device (${other} other device${other === 1 ? "" : "s"} already on). Tap to enable here.`
+          : "Get a browser notification on this device when someone tags you in chat.";
       btn.classList.remove("is-on");
     }
   };
@@ -289,7 +333,7 @@ export async function bindPushToggleButton(btn, opts = {}) {
 
       if (turningOff) {
         await disablePushNotifications();
-        hint("Browser alerts turned off.");
+        hint("Alerts turned off on this device.");
         return;
       }
 
@@ -303,7 +347,7 @@ export async function bindPushToggleButton(btn, opts = {}) {
 
       const res = await enablePushNotifications({ permission: perm });
       if (res.ok) {
-        hint("Browser alerts on — you will be notified when tagged.");
+        hint("Alerts on for this device — you will be notified when tagged.");
       } else {
         hint(explainEnableFailure(res), true);
       }

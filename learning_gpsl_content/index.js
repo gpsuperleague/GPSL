@@ -27,7 +27,7 @@ import {
   SECTION_RECENT,
   SECTION_HELP,
 } from "./reference.js?v=20261208-handbook";
-import { SECTION_NOTIFICATIONS } from "./notifications.js?v=20261208-web-push";
+import { SECTION_NOTIFICATIONS } from "./notifications.js?v=20261209-per-device";
 
 export const LEARNING_GPSL_META_HTML = `A guide for new and returning owners &mdash; how the site works, where to go, and the main league rules
   you need day to day. <b>Brand new?</b> Open the

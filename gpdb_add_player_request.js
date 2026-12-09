@@ -16,6 +16,10 @@ const SCRAPE_FN = "gpdb-pesdb-scrape";
 
 let busy = false;
 let stagingPreview = null;
+/** Full list from server; UI shows `myRequestsVisible` rows (steps of 5). */
+let myRequestRows = [];
+let myRequestsVisible = 5;
+const MY_REQUESTS_STEP = 5;
 
 function $(id) {
   return document.getElementById(id);
@@ -256,46 +260,66 @@ async function confirmRequest() {
   }
 }
 
+function requestRowHtml(r) {
+  const st = String(r.status || "");
+  const links =
+    st === "approved"
+      ? ` · <a href="${escapePlayerHtml(
+          r.gpdb_url || gpdbPlayerUrl(r.konami_id)
+        )}">GPDB</a> · <a href="${escapePlayerHtml(
+          r.career_url || gpslPlayerCareerUrl(r.konami_id)
+        )}">Card</a>`
+      : "";
+  const note =
+    st === "rejected" && r.admin_note
+      ? ` — ${escapePlayerHtml(r.admin_note)}`
+      : "";
+  return `<div class="gpdb-add-player-my-row"><span class="st ${escapePlayerHtml(
+    st
+  )}">${escapePlayerHtml(st)}</span> ${escapePlayerHtml(
+    r.player_name || "—"
+  )} (${escapePlayerHtml(r.konami_id)})${links}${note}</div>`;
+}
+
+function renderMyRequests() {
+  const list = $("gpdbAddPlayerMyList");
+  if (!list) return;
+  if (!myRequestRows.length) {
+    list.innerHTML = "";
+    return;
+  }
+  const visible = Math.min(myRequestsVisible, myRequestRows.length);
+  const canMore = visible < myRequestRows.length;
+  list.innerHTML =
+    `<div class="gpdb-add-player-my-head">` +
+    `<div class="gpdb-add-player-my-title">recent requests</div>` +
+    `<button type="button" class="gpdb-add-player-my-more" id="gpdbAddPlayerMyMore"${
+      canMore ? "" : " hidden"
+    } title="Show 5 more" aria-label="Show 5 more recent requests">+</button>` +
+    `</div>` +
+    myRequestRows.slice(0, visible).map(requestRowHtml).join("");
+
+  $("gpdbAddPlayerMyMore")?.addEventListener("click", () => {
+    myRequestsVisible += MY_REQUESTS_STEP;
+    renderMyRequests();
+  });
+}
+
 async function refreshMyRequests() {
   const list = $("gpdbAddPlayerMyList");
   if (!list) return;
   try {
     const { data, error } = await supabase.rpc("gpdb_player_add_my_requests");
     if (error || !data?.ok) {
+      myRequestRows = [];
       list.innerHTML = "";
       return;
     }
-    const rows = Array.isArray(data.rows) ? data.rows : [];
-    if (!rows.length) {
-      list.innerHTML = "";
-      return;
-    }
-    list.innerHTML =
-      `<div class="gpdb-add-player-my-title">Your recent requests</div>` +
-      rows
-        .slice(0, 8)
-        .map((r) => {
-          const st = String(r.status || "");
-          const links =
-            st === "approved"
-              ? ` · <a href="${escapePlayerHtml(
-                  r.gpdb_url || gpdbPlayerUrl(r.konami_id)
-                )}">GPDB</a> · <a href="${escapePlayerHtml(
-                  r.career_url || gpslPlayerCareerUrl(r.konami_id)
-                )}">Card</a>`
-              : "";
-          const note =
-            st === "rejected" && r.admin_note
-              ? ` — ${escapePlayerHtml(r.admin_note)}`
-              : "";
-          return `<div class="gpdb-add-player-my-row"><span class="st ${escapePlayerHtml(
-            st
-          )}">${escapePlayerHtml(st)}</span> ${escapePlayerHtml(
-            r.player_name || "—"
-          )} (${escapePlayerHtml(r.konami_id)})${links}${note}</div>`;
-        })
-        .join("");
+    myRequestRows = Array.isArray(data.rows) ? data.rows : [];
+    myRequestsVisible = MY_REQUESTS_STEP;
+    renderMyRequests();
   } catch {
+    myRequestRows = [];
     list.innerHTML = "";
   }
 }

@@ -19,6 +19,11 @@
     box-sizing: border-box;
   }
 
+  body.page-gpdb .gpdb-twin-panels {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
   body.page-gpdb .gpdb-add-player-intro,
   body.page-gpdb .gpdb-player-count,
   body.page-gpdb .status-note {

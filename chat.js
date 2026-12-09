@@ -6,7 +6,7 @@ import {
   refreshChatNavBadge,
   GLOBAL_JS_VERSION,
 } from "./global.js";
-import { bindPushToggleButton, kickPushDispatch } from "./push_notifications.js";
+import { bindPushToggleButton, kickPushDispatch } from "./push_notifications.js?v=20261209-per-device";
 
 const MAX_CHARS = 500;
 const POLL_MS = 4000;

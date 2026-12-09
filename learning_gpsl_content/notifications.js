@@ -16,6 +16,7 @@ export const SECTION_NOTIFICATIONS = {
         `Group tags (<b>@everyone</b>, <b>@owners</b>, <b>@members</b>, <b>@visitors</b>) also raise <b>Mentions</b> on your own account when you send them.`,
         `Individual tags of other people still skip notifying yourself.`,
         `You can turn alerts off again with the same button (<b>Alerts on</b>).`,
+        `Alerts are <b>per device</b> — enable on each phone/PC you want notified. The Chat button shows on/off for the device you are using.`,
         `In Chat you can also paste a screenshot or use <b>Img</b> to attach a PNG/JPG/WebP (max 3 MB), as well as GIFs.`,
       ],
     },
@@ -67,7 +68,7 @@ export const SECTION_NOTIFICATIONS = {
     {
       type: "ul",
       items: [
-        `Confirm Chat shows <b>Alerts on</b> on that device.`,
+        `Confirm Chat shows <b>Alerts on</b> on that specific device (another device being on does not count).`,
         `Ask someone to tag you (or post <b>@everyone</b> and check another account) while Chat is in the background.`,
         `Battery savers and “restricted background data” on phones can delay delivery — exclude Chrome/Safari if needed.`,
         `Re-open Chat from the Home Screen icon on iOS after an OS update if alerts stop.`,
