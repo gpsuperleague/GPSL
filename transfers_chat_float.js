@@ -6,7 +6,7 @@
 import { supabase, getAuthUserFast, isGpslAdminUser } from "./global.js";
 import { mountChatDock } from "./chat_dock.js";
 
-const CSS_HREF = "transfers_chat_float.css?v=20261209-float";
+const CSS_HREF = "transfers_chat_float.css?v=20261209-float2";
 const DOCK_CSS_HREF = "chat_dock.css?v=20261209-txfloat";
 const DOCK_OPTS = {
   sheet: true,
@@ -83,11 +83,25 @@ function accessible() {
   return Boolean(status.open) || Boolean(isStaff);
 }
 
+function pinFabCorner(fab) {
+  if (!fab) return;
+  // Inline pin so page themes can't leave fixed at static (bottom-left) position.
+  fab.style.setProperty("position", "fixed", "important");
+  fab.style.setProperty("top", "auto", "important");
+  fab.style.setProperty("left", "auto", "important");
+  fab.style.setProperty("right", "16px", "important");
+  fab.style.setProperty("bottom", "16px", "important");
+  fab.style.setProperty("z-index", "1250", "important");
+  fab.style.setProperty("margin", "0", "important");
+  fab.style.setProperty("transform", "none", "important");
+}
+
 function syncFab() {
   const { fab } = ensureDom();
   const openPublic = Boolean(status.open_public);
   const ok = accessible();
   fab.hidden = !ok;
+  pinFabCorner(fab);
   fab.classList.toggle("is-admin", Boolean(isStaff) && !openPublic);
   fab.title = openPublic
     ? "Open Transfers chat"

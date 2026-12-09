@@ -3,15 +3,23 @@
 @import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&display=swap");
 
 .gpsl-tx-chat-fab {
-  position: fixed;
-  right: max(14px, env(safe-area-inset-right));
-  bottom: max(14px, env(safe-area-inset-bottom));
-  z-index: 1250;
-  display: inline-flex;
+  position: fixed !important;
+  top: auto !important;
+  left: auto !important;
+  /* Plain px first — max()/env() was dropped on some pages, so fixed sat at static left. */
+  right: 16px !important;
+  bottom: 16px !important;
+  right: max(16px, env(safe-area-inset-right, 0px)) !important;
+  bottom: max(16px, env(safe-area-inset-bottom, 0px)) !important;
+  z-index: 1250 !important;
+  display: inline-flex !important;
   align-items: center;
   justify-content: center;
   gap: 7px;
+  min-width: 0;
   min-height: 48px;
+  max-width: calc(100vw - 32px);
+  margin: 0 !important;
   padding: 0 14px 0 12px;
   border: 1px solid #b8921f;
   border-radius: 4px;
@@ -26,6 +34,8 @@
     inset 3px 0 0 #e10600,
     0 12px 28px rgba(0, 0, 0, 0.45);
   cursor: pointer;
+  box-sizing: border-box;
+  transform: none !important;
 }
 
 .gpsl-tx-chat-fab[hidden] {
@@ -35,7 +45,8 @@
 /* Sit above page chat FABs when both exist (e.g. GPDB) */
 body:has(#gpslChatFab:not([hidden])) .gpsl-tx-chat-fab,
 body:has(.gpsl-chat-fab:not([hidden])) .gpsl-tx-chat-fab {
-  bottom: calc(14px + env(safe-area-inset-bottom, 0px) + 64px);
+  bottom: 80px !important;
+  bottom: max(80px, calc(16px + env(safe-area-inset-bottom, 0px) + 64px)) !important;
 }
 
 .gpsl-tx-chat-fab:hover {
