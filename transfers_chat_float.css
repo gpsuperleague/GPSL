@@ -1,0 +1,171 @@
+/* Floating Transfers chat — Sky desk overlay on transfer pages */
+
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&display=swap");
+
+.gpsl-tx-chat-fab {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 1250;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 48px;
+  padding: 0 14px 0 12px;
+  border: 1px solid #b8921f;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #1a1a1a, #0d0d0d);
+  color: #ffe566;
+  font-family: "Barlow Condensed", "Segoe UI", sans-serif;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow:
+    inset 3px 0 0 #e10600,
+    0 12px 28px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+.gpsl-tx-chat-fab[hidden] {
+  display: none !important;
+}
+
+/* Sit above page chat FABs when both exist (e.g. GPDB) */
+body:has(#gpslChatFab:not([hidden])) .gpsl-tx-chat-fab,
+body:has(.gpsl-chat-fab:not([hidden])) .gpsl-tx-chat-fab {
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px) + 64px);
+}
+
+.gpsl-tx-chat-fab:hover {
+  filter: brightness(1.08);
+}
+
+.gpsl-tx-chat-fab.is-admin .gpsl-tx-chat-fab-badge {
+  background: #3a3a3a;
+  color: #ffe566;
+}
+
+.gpsl-tx-chat-fab-badge {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 2px;
+  background: #e10600;
+  color: #fff;
+  font-size: 9px;
+  letter-spacing: 0.05em;
+}
+
+.gpsl-tx-chat-fab.has-unread::after {
+  content: attr(data-unread);
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #e10600;
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+  font-family: "Segoe UI", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.gpsl-tx-chat-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1255;
+  background: rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(1px);
+}
+
+.gpsl-tx-chat-backdrop[hidden] {
+  display: none !important;
+}
+
+.gpsl-tx-chat-panel {
+  position: fixed;
+  z-index: 1260;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(420px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(184, 146, 31, 0.65);
+  border-radius: 6px;
+  background: rgba(12, 12, 12, 0.72);
+  backdrop-filter: blur(10px) saturate(1.1);
+  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  box-shadow:
+    inset 3px 0 0 #e10600,
+    0 18px 48px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  color: #f0f0f0;
+}
+
+.gpsl-tx-chat-panel[hidden] {
+  display: none !important;
+}
+
+.gpsl-tx-chat-panel .cd-root {
+  background: transparent;
+  --cd-panel: transparent;
+  --cd-panel-2: rgba(26, 26, 26, 0.72);
+  --cd-line: rgba(255, 229, 102, 0.22);
+  --cd-accent: #ffe566;
+  --cd-ink: #f5f5f5;
+  --cd-muted: #c9a227;
+}
+
+.gpsl-tx-chat-panel .cd-head {
+  background: rgba(0, 0, 0, 0.35);
+  border-bottom-color: rgba(184, 146, 31, 0.45);
+}
+
+.gpsl-tx-chat-panel .cd-head-title {
+  font-family: "Barlow Condensed", "Segoe UI", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffe566;
+}
+
+.gpsl-tx-chat-panel .cd-feed {
+  background: transparent;
+}
+
+.gpsl-tx-chat-panel .cd-msg {
+  background: rgba(18, 18, 18, 0.55);
+}
+
+.gpsl-tx-chat-panel .cd-compose {
+  background: rgba(0, 0, 0, 0.4);
+  border-top-color: rgba(184, 146, 31, 0.35);
+}
+
+.gpsl-tx-chat-panel .cd-send-btn {
+  background: #e10600;
+  border-color: #b00500;
+  color: #fff;
+  border-radius: 4px;
+  font-family: "Barlow Condensed", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.gpsl-tx-chat-panel .cd-link {
+  color: #ffe566;
+}
+
+@media (max-width: 720px) {
+  .gpsl-tx-chat-panel {
+    left: max(8px, env(safe-area-inset-left));
+    width: auto;
+  }
+}

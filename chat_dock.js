@@ -96,9 +96,14 @@ function looksLikeGifUrl(text) {
   );
 }
 
-function dockMarkup({ title = "Chat", leagueLink = true } = {}) {
+function dockMarkup({
+  title = "Chat",
+  leagueLink = true,
+  fullChatHref = "chat.html",
+  fullChatLabel = "Full chat",
+} = {}) {
   const link = leagueLink
-    ? `<a class="cd-link" href="chat.html" title="Open league Chat">League</a>`
+    ? `<a class="cd-link" href="${escapeHtml(fullChatHref)}" title="${escapeHtml(fullChatLabel)}">${escapeHtml(fullChatLabel)}</a>`
     : "";
   return `
   <div class="cd-root">
@@ -170,7 +175,15 @@ function dockMarkup({ title = "Chat", leagueLink = true } = {}) {
 
 export function mountChatDock(
   root,
-  { sheet = false, room = "league", title = "Chat", leagueLink = true } = {}
+  {
+    sheet = false,
+    room = "league",
+    title = "Chat",
+    leagueLink = true,
+    fullChatHref = null,
+    fullChatLabel = null,
+    onClose = null,
+  } = {}
 ) {
   if (!root) return { destroy() {} };
   const roomKey = String(room || "league")
@@ -178,7 +191,18 @@ export function mountChatDock(
     .toLowerCase()
     .replace(/[^a-z0-9_]/g, "")
     .slice(0, 32) || "league";
-  root.innerHTML = dockMarkup({ title, leagueLink: leagueLink && roomKey !== "league" });
+  const href =
+    fullChatHref ||
+    (roomKey === "league" ? "chat.html" : `chat.html?room=${encodeURIComponent(roomKey)}`);
+  const label =
+    fullChatLabel ||
+    (roomKey === "league" ? "League" : roomKey === "transfers" ? "Transfers page" : "Full chat");
+  root.innerHTML = dockMarkup({
+    title,
+    leagueLink: leagueLink && roomKey !== "league",
+    fullChatHref: href,
+    fullChatLabel: label,
+  });
   const $ = (sel) => root.querySelector(`[data-cd="${sel}"]`);
   const closeBtn = $("sheetClose");
   if (closeBtn) closeBtn.hidden = !sheet;
@@ -1196,7 +1220,10 @@ export function mountChatDock(
     });
     $("pendingGifClear")?.addEventListener("click", () => clearPendingGif());
     $("pendingReplyClear")?.addEventListener("click", () => clearPendingReply());
-    $("sheetClose")?.addEventListener("click", () => closeChatSheet());
+    $("sheetClose")?.addEventListener("click", () => {
+      if (typeof onClose === "function") onClose();
+      else closeChatSheet();
+    });
 
     document.addEventListener("click", onDocClick);
     document.addEventListener("keydown", onDocKey);
