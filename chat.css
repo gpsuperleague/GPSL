@@ -250,6 +250,21 @@ body.chat-page > #nav {
   color: #fff;
 }
 
+.chat-room-tab-badge {
+  display: inline-block;
+  min-width: 16px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e65c00;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 16px;
+  text-align: center;
+  vertical-align: 1px;
+}
+
 .chat-room-tab-transfers {
   letter-spacing: 0.04em;
   text-transform: uppercase;

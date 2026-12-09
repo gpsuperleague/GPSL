@@ -33,7 +33,7 @@ export { supabase, getAuthUser, waitForAuthSession } from "./supabase_client.js"
 applyStoredSiteTheme();
 
 /** Bump when nav/admin chrome changes (cache bust for dynamic imports). */
-import { APP_VERSION } from "./app_version.js?v=20261207-chat-unread-badge";
+import { APP_VERSION } from "./app_version.js?v=20261209-chat-mentions-all";
 
 export const GLOBAL_JS_VERSION = APP_VERSION;
 
@@ -176,6 +176,51 @@ async function countChatMentionUnread(room = "league") {
   }
 }
 
+/** Skip activity-badge RPC after 404 until SQL is applied (this browser tab). */
+const CHAT_ACTIVITY_RPC_MISS_KEY = "gpsl_chat_activity_badge_rpc_missing";
+
+function chatActivityRpcMissing() {
+  try {
+    return sessionStorage.getItem(CHAT_ACTIVITY_RPC_MISS_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markChatActivityRpcMissing() {
+  try {
+    sessionStorage.setItem(CHAT_ACTIVITY_RPC_MISS_KEY, "1");
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
+ * All-room chat activity for nav + room tabs.
+ * Returns null when the SQL patch is not applied yet.
+ */
+export async function fetchChatActivityBadge() {
+  if (chatActivityRpcMissing()) return null;
+  try {
+    const { data, error } = await supabase.rpc("gpsl_chat_activity_badge");
+    if (error) {
+      const msg = String(error.message || error.code || error.status || "");
+      const status = Number(error.status) || 0;
+      if (
+        status === 404 ||
+        /could not find|PGRST202|404|does not exist|Not Found/i.test(msg)
+      ) {
+        markChatActivityRpcMissing();
+      }
+      return null;
+    }
+    if (!data?.ok) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
 /** Skip unread RPC after 404 until SQL is applied (persists for this browser tab). */
 const CHAT_UNREAD_RPC_MISS_KEY = "gpsl_chat_unread_rpc_missing";
 
@@ -219,21 +264,35 @@ async function countChatUnread(room = "league") {
   }
 }
 
-/** Badge count for nav Chat: unread league messages, else open @mentions. */
+/**
+ * Badge for nav Chat: unread across Chat/Matchday/Friendlies/Transfers,
+ * else open @mentions across those rooms. Falls back to league-only if
+ * gpsl_chat_activity_badge is not applied yet.
+ */
 async function resolveChatNavBadge() {
+  const activity = await fetchChatActivityBadge();
+  if (activity) {
+    const kind = String(activity.nav_kind || "none");
+    const count = Number(activity.nav_count) || 0;
+    return {
+      count,
+      mentions: kind === "mentions",
+      activity,
+    };
+  }
   const unread = await countChatUnread("league");
-  if (unread > 0) return { count: unread, mentions: false };
+  if (unread > 0) return { count: unread, mentions: false, activity: null };
   const mentions = await countChatMentionUnread("league");
-  return { count: mentions, mentions: mentions > 0 };
+  return { count: mentions, mentions: mentions > 0, activity: null };
 }
 
 /** Update nav Chat badge after visiting chat / mark-read / dismissing mentions. */
 export async function refreshChatNavBadge() {
   const link = document.querySelector("a.nav-chat");
-  if (!link) return;
+  if (!link) return null;
 
   try {
-    const { count: unread, mentions } = await resolveChatNavBadge();
+    const { count: unread, mentions, activity } = await resolveChatNavBadge();
     link.classList.toggle("has-unread", unread > 0);
     link.setAttribute(
       "aria-label",
@@ -246,10 +305,29 @@ export async function refreshChatNavBadge() {
     link.title =
       unread > 0
         ? mentions
-          ? `League chat — ${unread} mention${unread === 1 ? "" : "s"}`
-          : `League chat — ${unread} new`
+          ? `Chat — ${unread} mention${unread === 1 ? "" : "s"} across rooms`
+          : `Chat — ${unread} new across rooms`
         : "League chat";
-    link.href = mentions && unread > 0 ? "chat.html#mentions" : "chat.html";
+    let href = "chat.html";
+    if (mentions && unread > 0) {
+      let bestRoom = "league";
+      let bestN = 0;
+      const rooms = activity?.rooms;
+      if (rooms && typeof rooms === "object") {
+        for (const [key, row] of Object.entries(rooms)) {
+          const n = Number(row?.mentions) || 0;
+          if (n > bestN) {
+            bestN = n;
+            bestRoom = key;
+          }
+        }
+      }
+      href =
+        bestRoom === "league"
+          ? "chat.html#mentions"
+          : `chat.html?room=${encodeURIComponent(bestRoom)}#mentions`;
+    }
+    link.href = href;
 
     let badge = link.querySelector(".nav-chat-badge");
     if (unread > 0) {
@@ -265,8 +343,10 @@ export async function refreshChatNavBadge() {
     } else if (badge) {
       badge.remove();
     }
+    return { count: unread, mentions, activity };
   } catch (err) {
     console.warn("refreshChatNavBadge:", err);
+    return null;
   }
 }
 

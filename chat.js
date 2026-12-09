@@ -4,6 +4,7 @@ import {
   getAuthUserFast,
   isGpslAdminUser,
   refreshChatNavBadge,
+  fetchChatActivityBadge,
   GLOBAL_JS_VERSION,
 } from "./global.js";
 import { bindPushToggleButton, kickPushDispatch } from "./push_notifications.js";
@@ -89,6 +90,13 @@ let pollTick = 0;
 /** Once GIF search returns results, never nag for the API key again this session. */
 let gifSearchReady = false;
 let mentionNotices = [];
+/** Per-room open mention counts for tab badges (league / matchday / friendlies / transfers). */
+let roomMentionCounts = {
+  league: 0,
+  matchday: 0,
+  friendlies: 0,
+  transfers: 0,
+};
 let pendingReply = null;
 let editingMessageId = null;
 /** Draft text while editing — survives accidental re-renders. */
@@ -314,6 +322,46 @@ function renderMentionsPanel() {
     .join("");
 }
 
+function renderRoomTabMentionBadges() {
+  document.querySelectorAll("#chatRoomTabs [data-room]").forEach((btn) => {
+    const room = btn.dataset.room;
+    const n = Number(roomMentionCounts[room]) || 0;
+    let badge = btn.querySelector(".chat-room-tab-badge");
+    if (n <= 0) {
+      if (badge) badge.remove();
+      return;
+    }
+    if (!badge) {
+      badge = document.createElement("span");
+      badge.className = "chat-room-tab-badge";
+      badge.setAttribute("aria-hidden", "true");
+      const live = btn.querySelector(".chat-transfers-live");
+      if (live) btn.insertBefore(badge, live);
+      else btn.appendChild(badge);
+    }
+    badge.textContent = n > 99 ? "99+" : String(n);
+  });
+}
+
+async function refreshRoomMentionBadges() {
+  try {
+    const activity = await fetchChatActivityBadge();
+    if (activity?.rooms && typeof activity.rooms === "object") {
+      for (const key of Object.keys(roomMentionCounts)) {
+        roomMentionCounts[key] = Number(activity.rooms?.[key]?.mentions) || 0;
+      }
+      renderRoomTabMentionBadges();
+      return activity;
+    }
+  } catch (err) {
+    console.warn("refreshRoomMentionBadges", err);
+  }
+  // Fallback: current room from Mentions panel list; others unknown until SQL applied.
+  roomMentionCounts[chatRoom] = mentionNotices.length;
+  renderRoomTabMentionBadges();
+  return null;
+}
+
 async function refreshMentionNotices({ openIfAny = false } = {}) {
   const { data, error } = await supabase.rpc("gpsl_chat_mention_list", {
     p_limit: 40,
@@ -324,9 +372,12 @@ async function refreshMentionNotices({ openIfAny = false } = {}) {
     return;
   }
   mentionNotices = Array.isArray(data.mentions) ? data.mentions : [];
+  roomMentionCounts[chatRoom] = mentionNotices.length;
   renderMentionsPanel();
+  renderRoomTabMentionBadges();
   if (openIfAny && mentionNotices.length) setMentionsOpen(true);
   try {
+    await refreshRoomMentionBadges();
     await refreshChatNavBadge();
   } catch {
     /* nav optional */
@@ -392,6 +443,7 @@ function syncTransfersTabUi() {
   } else if (live) {
     live.remove();
   }
+  renderRoomTabMentionBadges();
 }
 
 function syncRoomChrome() {
@@ -1035,8 +1087,11 @@ async function dismissMentionNotice(noticeId) {
     return;
   }
   mentionNotices = mentionNotices.filter((m) => Number(m.id) !== id);
+  roomMentionCounts[chatRoom] = mentionNotices.length;
   renderMentionsPanel();
+  renderRoomTabMentionBadges();
   try {
+    await refreshRoomMentionBadges();
     await refreshChatNavBadge();
   } catch {
     /* ignore */
