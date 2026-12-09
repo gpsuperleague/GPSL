@@ -25,7 +25,7 @@ const CHAT_ROOMS = {
   friendlies: {
     key: "friendlies",
     title: "Friendlies",
-    tagline: "Dual-confirm scores with @OwnerA 2 - 1 @OwnerB",
+    tagline: "Dual-confirm with @TagA 2 - 1 @TagB (clubs or clubless members)",
   },
 };
 let chatRoom = "league";
@@ -472,9 +472,9 @@ function renderSidePreview(data) {
       head +
       recent
         .map((r) => {
-          const line = `${r.club_left || "?"} ${r.score_left ?? "?"} - ${
+          const line = `${friendlySideLabel(r, "left")} ${r.score_left ?? "?"} - ${
             r.score_right ?? "?"
-          } ${r.club_right || "?"}`;
+          } ${friendlySideLabel(r, "right")}`;
           const paid =
             Number(r.paid_left) || Number(r.paid_right)
               ? "paid"
@@ -488,6 +488,25 @@ function renderSidePreview(data) {
         })
         .join("");
   }
+}
+
+/** Prefer @memberTag over internal M:<uuid> side keys. */
+function friendlySideLabel(row, side) {
+  const kindKey = side === "left" ? "left_kind" : "right_kind";
+  const tagKey = side === "left" ? "left_member_tag" : "right_member_tag";
+  const codeKey = side === "left" ? "club_left" : "club_right";
+  const code = String(row?.[codeKey] ?? "").trim();
+  const kind = String(row?.[kindKey] || "").toLowerCase();
+  let tag = String(row?.[tagKey] || "").trim().replace(/^@+/, "");
+  if (!tag && code.startsWith("@")) tag = code.slice(1);
+  const isMember =
+    kind === "member" ||
+    code.startsWith("M:") ||
+    (Boolean(tag) && (kind === "member" || code.startsWith("@") || code.startsWith("M:")));
+  if (isMember || code.startsWith("M:") || code.startsWith("@")) {
+    return tag ? `@${tag}` : "@member";
+  }
+  return code || "?";
 }
 
 async function loadSidePreview() {
@@ -504,7 +523,7 @@ async function loadSidePreview() {
         title: CHAT_ROOMS[chatRoom]?.title || "Preview",
         blurb:
           chatRoom === "friendlies"
-            ? "Post @OwnerA 2 - 1 @OwnerB — both owners confirm the same score."
+            ? "Post @TagA 2 - 1 @TagB — club owners or clubless members; both sides confirm."
             : "Arrange matches and share room numbers.",
         open_href:
           chatRoom === "friendlies"

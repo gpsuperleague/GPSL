@@ -39,9 +39,15 @@ function opponentShort(row) {
 
 function sideLabelHtml(name, short, kind, memberTag, isMine) {
   const cls = isMine ? "mine" : "";
-  if (String(kind || "").toLowerCase() === "member") {
-    const tag = memberTag || String(name || "").replace(/^Member\s*\((.*)\)$/i, "$1") || "member";
-    return `<span class="${cls}">Member (${escapeHtml(tag)})</span>`;
+  const code = String(short || "");
+  const isMember =
+    String(kind || "").toLowerCase() === "member" || code.startsWith("M:");
+  if (isMember) {
+    const tag =
+      String(memberTag || "").replace(/^@+/, "") ||
+      String(name || "").replace(/^Member\s*\((.*)\)$/i, "$1") ||
+      "member";
+    return `<span class="${cls}">@${escapeHtml(tag)}</span>`;
   }
   return `<span class="${cls}">${clubWithOwnerHtml(name, short, "inline")}</span>`;
 }

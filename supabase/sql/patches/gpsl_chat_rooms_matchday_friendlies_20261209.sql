@@ -111,20 +111,59 @@ BEGIN
       FROM (
         SELECT
           f.id,
-          f.club_left,
+          CASE
+            WHEN coalesce(f.left_kind, 'club') = 'member'
+              OR f.club_left LIKE 'M:%'
+              THEN '@' || coalesce(
+                nullif(btrim(f.left_member_tag), ''),
+                nullif(btrim(public.owner_registry_resolve_tag(f.left_member_owner_id)), ''),
+                'member'
+              )
+            ELSE f.club_left
+          END AS club_left,
           f.score_left,
-          f.club_right,
+          CASE
+            WHEN coalesce(f.right_kind, 'club') = 'member'
+              OR f.club_right LIKE 'M:%'
+              THEN '@' || coalesce(
+                nullif(btrim(f.right_member_tag), ''),
+                nullif(btrim(public.owner_registry_resolve_tag(f.right_member_owner_id)), ''),
+                'member'
+              )
+            ELSE f.club_right
+          END AS club_right,
           f.score_right,
           f.gpsl_month,
           f.paid_left,
-          f.paid_right
+          f.paid_right,
+          CASE
+            WHEN coalesce(f.left_kind, 'club') = 'member' OR f.club_left LIKE 'M:%' THEN 'member'
+            ELSE 'club'
+          END AS left_kind,
+          CASE
+            WHEN coalesce(f.right_kind, 'club') = 'member' OR f.club_right LIKE 'M:%' THEN 'member'
+            ELSE 'club'
+          END AS right_kind,
+          coalesce(
+            nullif(btrim(f.left_member_tag), ''),
+            nullif(btrim(public.owner_registry_resolve_tag(f.left_member_owner_id)), '')
+          ) AS left_member_tag,
+          coalesce(
+            nullif(btrim(f.right_member_tag), ''),
+            nullif(btrim(public.owner_registry_resolve_tag(f.right_member_owner_id)), '')
+          ) AS right_member_tag
         FROM public.gpsl_friendlies f
-        WHERE v_club IS NOT NULL
+        WHERE (v_month IS NULL OR f.gpsl_month = v_month)
           AND (
-            upper(f.club_left) = upper(v_club)
-            OR upper(f.club_right) = upper(v_club)
+            (v_club IS NOT NULL AND (
+              (coalesce(f.left_kind, 'club') = 'club' AND f.club_left NOT LIKE 'M:%'
+                AND upper(f.club_left) = upper(v_club))
+              OR (coalesce(f.right_kind, 'club') = 'club' AND f.club_right NOT LIKE 'M:%'
+                AND upper(f.club_right) = upper(v_club))
+            ))
+            OR f.left_member_owner_id = v_uid
+            OR f.right_member_owner_id = v_uid
           )
-          AND (v_month IS NULL OR f.gpsl_month = v_month)
         ORDER BY f.id DESC
         LIMIT 8
       ) q;
@@ -137,7 +176,7 @@ BEGIN
       'room', v_room,
       'club', v_club,
       'title', 'Friendlies board',
-      'blurb', 'Post @OwnerA 2 - 1 @OwnerB — both owners must post the same score to confirm.',
+      'blurb', 'Post @TagA 2 - 1 @TagB — club owners or clubless members; both sides must post the same score.',
       'open_href', 'club_friendlies.html',
       'open_label', 'Open Friendlies page',
       'gpsl_month', v_month,
@@ -158,6 +197,7 @@ END;
 $$;
 
 -- Dual-confirm friendly from chat: @TagA 1 - 1 @TagB
+-- Club↔club or clubless-member↔club (member side stored/displayed as @tag).
 CREATE OR REPLACE FUNCTION public.gpsl_friendlies_chat_report_score(
   p_body text,
   p_message_id bigint DEFAULT NULL
@@ -175,11 +215,27 @@ DECLARE
   v_tag_r text;
   v_score_l int;
   v_score_r int;
-  v_club text;
-  v_club_l text;
-  v_club_r text;
+  v_my_club text;
   v_owner_l uuid;
   v_owner_r uuid;
+  v_club_l text;
+  v_club_r text;
+  v_kind_l text;
+  v_kind_r text;
+  v_member_id uuid;
+  v_member_tag text;
+  v_member_score int;
+  v_club_code text;
+  v_club_score int;
+  v_club_on_left boolean;
+  v_reporter_kind text;
+  v_side_l text;
+  v_side_r text;
+  v_left_member_id uuid;
+  v_right_member_id uuid;
+  v_left_member_tag text;
+  v_right_member_tag text;
+  v_reporter_club text;
   v_season_id bigint;
   v_month text;
   v_canon jsonb;
@@ -194,19 +250,22 @@ DECLARE
   v_pay_l jsonb;
   v_pay_r jsonb;
   v_m text[];
+  v_label_l text;
+  v_label_r text;
 BEGIN
   IF v_uid IS NULL THEN
     RETURN jsonb_build_object('ok', false, 'status', 'ignored', 'reason', 'auth');
   END IF;
 
-  SELECT upper(c."ShortName") INTO v_club
+  IF NOT EXISTS (SELECT 1 FROM public.gpsl_owner_registry r WHERE r.owner_id = v_uid) THEN
+    RETURN jsonb_build_object('ok', false, 'status', 'ignored', 'reason', 'GPSL account required');
+  END IF;
+
+  SELECT upper(c."ShortName") INTO v_my_club
   FROM public."Clubs" c
   WHERE c.owner_id = v_uid AND coalesce(c.is_archived, false) = false
   ORDER BY c."ShortName"
   LIMIT 1;
-  IF v_club IS NULL THEN
-    RETURN jsonb_build_object('ok', false, 'status', 'ignored', 'reason', 'Only club owners can confirm friendlies');
-  END IF;
 
   v_m := regexp_match(
     v_body,
@@ -231,7 +290,10 @@ BEGIN
   LIMIT 1;
 
   IF v_owner_l IS NULL OR v_owner_r IS NULL THEN
-    RETURN jsonb_build_object('ok', false, 'status', 'ignored', 'reason', 'Unknown owner tag in scoreline');
+    RETURN jsonb_build_object('ok', false, 'status', 'ignored', 'reason', 'Unknown tag in scoreline');
+  END IF;
+  IF v_owner_l = v_owner_r THEN
+    RETURN jsonb_build_object('ok', false, 'status', 'ignored', 'reason', 'Both sides must be different people');
   END IF;
 
   SELECT upper(c."ShortName") INTO v_club_l
@@ -243,11 +305,24 @@ BEGIN
   WHERE c.owner_id = v_owner_r AND coalesce(c.is_archived, false) = false
   ORDER BY c."ShortName" LIMIT 1;
 
-  IF v_club_l IS NULL OR v_club_r IS NULL THEN
-    RETURN jsonb_build_object('ok', false, 'status', 'ignored', 'reason', 'Both tagged accounts need a club');
+  v_kind_l := CASE WHEN v_club_l IS NULL THEN 'member' ELSE 'club' END;
+  v_kind_r := CASE WHEN v_club_r IS NULL THEN 'member' ELSE 'club' END;
+
+  IF v_kind_l = 'member' AND v_kind_r = 'member' THEN
+    RETURN jsonb_build_object(
+      'ok', false,
+      'status', 'ignored',
+      'reason', 'Member vs member friendlies are not supported — one side needs a club'
+    );
   END IF;
-  IF v_club <> v_club_l AND v_club <> v_club_r THEN
-    RETURN jsonb_build_object('ok', false, 'status', 'ignored', 'reason', format('Your club (%s) is not in this scoreline', v_club));
+
+  -- Reporter must be one of the two tagged sides
+  IF v_uid <> v_owner_l AND v_uid <> v_owner_r THEN
+    RETURN jsonb_build_object(
+      'ok', false,
+      'status', 'ignored',
+      'reason', 'Your @tag must be one of the two sides in the scoreline'
+    );
   END IF;
 
   v_msg_key := 'chat:' || coalesce(p_message_id::text, md5(v_uid::text || ':' || v_body || ':' || clock_timestamp()::text));
@@ -276,18 +351,228 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'status', 'ignored', 'reason', 'No active GPSL month');
   END IF;
 
-  v_canon := public.gpsl_friendlies_canonical(v_club_l, v_score_l, v_club_r, v_score_r);
-  v_canon_a := v_canon ->> 'canon_club_a';
-  v_canon_b := v_canon ->> 'canon_club_b';
-  v_score_a := (v_canon ->> 'canon_score_a')::int;
-  v_score_b := (v_canon ->> 'canon_score_b')::int;
-
   UPDATE public.gpsl_friendly_reports
   SET status = 'expired',
       note = 'Expired — no matching opponent post'
   WHERE status = 'pending'
     AND season_id = v_season_id
     AND posted_at < now() - make_interval(hours => public.gpsl_friendlies_pending_hours());
+
+  -- ---------- Club ↔ club ----------
+  IF v_kind_l = 'club' AND v_kind_r = 'club' THEN
+    IF v_my_club IS NULL OR (v_my_club <> v_club_l AND v_my_club <> v_club_r) THEN
+      RETURN jsonb_build_object(
+        'ok', false,
+        'status', 'ignored',
+        'reason', format('Your club (%s) is not in this scoreline', coalesce(v_my_club, 'none'))
+      );
+    END IF;
+
+    v_canon := public.gpsl_friendlies_canonical(v_club_l, v_score_l, v_club_r, v_score_r);
+    v_canon_a := v_canon ->> 'canon_club_a';
+    v_canon_b := v_canon ->> 'canon_club_b';
+    v_score_a := (v_canon ->> 'canon_score_a')::int;
+    v_score_b := (v_canon ->> 'canon_score_b')::int;
+    v_label_l := v_club_l;
+    v_label_r := v_club_r;
+
+    IF EXISTS (
+      SELECT 1
+      FROM public.gpsl_friendly_reports r
+      WHERE r.status = 'pending'
+        AND r.season_id = v_season_id
+        AND r.gpsl_month = v_month
+        AND r.canon_club_a = v_canon_a
+        AND r.canon_club_b = v_canon_b
+        AND r.canon_score_a = v_score_a
+        AND r.canon_score_b = v_score_b
+        AND coalesce(r.left_kind, 'club') = 'club'
+        AND coalesce(r.right_kind, 'club') = 'club'
+        AND upper(coalesce(r.reporter_club_short_name, '')) = v_my_club
+        AND r.posted_at >= now() - make_interval(hours => public.gpsl_friendlies_pending_hours())
+    ) THEN
+      RETURN jsonb_build_object(
+        'ok', true,
+        'status', 'duplicate',
+        'reason', 'You already have a pending post for this scoreline'
+      );
+    END IF;
+
+    SELECT r.* INTO v_match
+    FROM public.gpsl_friendly_reports r
+    WHERE r.status = 'pending'
+      AND r.season_id = v_season_id
+      AND r.gpsl_month = v_month
+      AND r.canon_club_a = v_canon_a
+      AND r.canon_club_b = v_canon_b
+      AND r.canon_score_a = v_score_a
+      AND r.canon_score_b = v_score_b
+      AND coalesce(r.left_kind, 'club') = 'club'
+      AND coalesce(r.right_kind, 'club') = 'club'
+      AND upper(coalesce(r.reporter_club_short_name, '')) <> v_my_club
+      AND (
+        upper(coalesce(r.reporter_club_short_name, '')) = v_club_l
+        OR upper(coalesce(r.reporter_club_short_name, '')) = v_club_r
+      )
+      AND r.posted_at >= now() - make_interval(hours => public.gpsl_friendlies_pending_hours())
+    ORDER BY r.posted_at ASC
+    LIMIT 1
+    FOR UPDATE SKIP LOCKED;
+
+    INSERT INTO public.gpsl_friendly_reports (
+      season_id, gpsl_month, discord_message_id, discord_user_id,
+      reporter_club_short_name, reporter_member_owner_id,
+      club_left, score_left, club_right, score_right,
+      left_kind, right_kind,
+      canon_club_a, canon_score_a, canon_club_b, canon_score_b,
+      status, posted_at, note
+    ) VALUES (
+      v_season_id, v_month, v_msg_key, NULL,
+      v_my_club, NULL,
+      v_club_l, v_score_l, v_club_r, v_score_r,
+      'club', 'club',
+      v_canon_a, v_score_a, v_canon_b, v_score_b,
+      CASE WHEN v_match.id IS NULL THEN 'pending' ELSE 'matched' END,
+      now(),
+      'Via Chat Friendlies room'
+    )
+    RETURNING * INTO v_report;
+
+    IF v_match.id IS NULL THEN
+      RETURN jsonb_build_object(
+        'ok', true,
+        'status', 'pending',
+        'report_id', v_report.id,
+        'scoreline', format('%s %s - %s %s', v_label_l, v_score_l, v_score_r, v_label_r),
+        'reason', 'Waiting for opponent to post the matching result'
+      );
+    END IF;
+
+    v_scoreline := format(
+      '%s %s - %s %s',
+      v_match.club_left, v_match.score_left, v_match.score_right, v_match.club_right
+    );
+
+    INSERT INTO public.gpsl_friendlies (
+      season_id, gpsl_month,
+      club_left, score_left, club_right, score_right,
+      left_kind, right_kind,
+      report_1_id, report_2_id
+    ) VALUES (
+      v_season_id, v_month,
+      v_match.club_left, v_match.score_left, v_match.club_right, v_match.score_right,
+      'club', 'club',
+      v_match.id, v_report.id
+    )
+    RETURNING id INTO v_friendly_id;
+
+    BEGIN
+      v_pay_l := public.gpsl_friendlies_pay_club(
+        v_season_id, v_month, v_match.club_left, v_friendly_id, v_scoreline
+      );
+    EXCEPTION WHEN OTHERS THEN
+      v_pay_l := jsonb_build_object('paid', 0, 'skipped', left('Pay error: ' || SQLERRM, 200));
+    END;
+
+    BEGIN
+      v_pay_r := public.gpsl_friendlies_pay_club(
+        v_season_id, v_month, v_match.club_right, v_friendly_id, v_scoreline
+      );
+    EXCEPTION WHEN OTHERS THEN
+      v_pay_r := jsonb_build_object('paid', 0, 'skipped', left('Pay error: ' || SQLERRM, 200));
+    END;
+
+    UPDATE public.gpsl_friendlies
+    SET paid_left = coalesce((v_pay_l ->> 'paid')::numeric, 0),
+        paid_right = coalesce((v_pay_r ->> 'paid')::numeric, 0),
+        left_skipped_reason = v_pay_l ->> 'skipped',
+        right_skipped_reason = v_pay_r ->> 'skipped'
+    WHERE id = v_friendly_id;
+
+    UPDATE public.gpsl_friendly_reports
+    SET status = 'matched',
+        matched_friendly_id = v_friendly_id
+    WHERE id IN (v_match.id, v_report.id);
+
+    RETURN jsonb_build_object(
+      'ok', true,
+      'status', 'matched',
+      'kind', 'club',
+      'friendly_id', v_friendly_id,
+      'scoreline', v_scoreline,
+      'paid_left', coalesce((v_pay_l ->> 'paid')::numeric, 0),
+      'paid_right', coalesce((v_pay_r ->> 'paid')::numeric, 0),
+      'left_skipped', v_pay_l ->> 'skipped',
+      'right_skipped', v_pay_r ->> 'skipped',
+      'report_id', v_report.id,
+      'matched_report_id', v_match.id
+    );
+  END IF;
+
+  -- ---------- Clubless member ↔ club ----------
+  IF v_kind_l = 'member' THEN
+    v_member_id := v_owner_l;
+    v_member_tag := v_tag_l;
+    v_member_score := v_score_l;
+    v_club_code := v_club_r;
+    v_club_score := v_score_r;
+    v_club_on_left := false;
+  ELSE
+    v_member_id := v_owner_r;
+    v_member_tag := v_tag_r;
+    v_member_score := v_score_r;
+    v_club_code := v_club_l;
+    v_club_score := v_score_l;
+    v_club_on_left := true;
+  END IF;
+
+  IF v_uid = v_member_id THEN
+    v_reporter_kind := 'member';
+    v_reporter_club := NULL;
+  ELSE
+    v_reporter_kind := 'club';
+    IF v_my_club IS NULL OR v_my_club <> v_club_code THEN
+      RETURN jsonb_build_object(
+        'ok', false,
+        'status', 'ignored',
+        'reason', format('Your club (%s) is not in this scoreline', coalesce(v_my_club, 'none'))
+      );
+    END IF;
+    v_reporter_club := v_my_club;
+  END IF;
+
+  IF v_club_on_left THEN
+    v_side_l := v_club_code;
+    v_side_r := public.gpsl_member_side_key(v_member_id);
+    v_kind_l := 'club';
+    v_kind_r := 'member';
+    v_left_member_id := NULL;
+    v_right_member_id := v_member_id;
+    v_left_member_tag := NULL;
+    v_right_member_tag := v_member_tag;
+    v_score_l := v_club_score;
+    v_score_r := v_member_score;
+  ELSE
+    v_side_l := public.gpsl_member_side_key(v_member_id);
+    v_side_r := v_club_code;
+    v_kind_l := 'member';
+    v_kind_r := 'club';
+    v_left_member_id := v_member_id;
+    v_right_member_id := NULL;
+    v_left_member_tag := v_member_tag;
+    v_right_member_tag := NULL;
+    v_score_l := v_member_score;
+    v_score_r := v_club_score;
+  END IF;
+
+  v_label_l := CASE WHEN v_kind_l = 'member' THEN '@' || v_left_member_tag ELSE v_side_l END;
+  v_label_r := CASE WHEN v_kind_r = 'member' THEN '@' || v_right_member_tag ELSE v_side_r END;
+
+  v_canon := public.gpsl_friendlies_canonical(v_side_l, v_score_l, v_side_r, v_score_r);
+  v_canon_a := v_canon ->> 'canon_club_a';
+  v_canon_b := v_canon ->> 'canon_club_b';
+  v_score_a := (v_canon ->> 'canon_score_a')::int;
+  v_score_b := (v_canon ->> 'canon_score_b')::int;
 
   IF EXISTS (
     SELECT 1
@@ -299,8 +584,11 @@ BEGIN
       AND r.canon_club_b = v_canon_b
       AND r.canon_score_a = v_score_a
       AND r.canon_score_b = v_score_b
-      AND upper(r.reporter_club_short_name) = upper(v_club)
       AND r.posted_at >= now() - make_interval(hours => public.gpsl_friendlies_pending_hours())
+      AND (
+        (v_reporter_kind = 'club' AND upper(coalesce(r.reporter_club_short_name, '')) = v_reporter_club)
+        OR (v_reporter_kind = 'member' AND r.reporter_member_owner_id = v_member_id)
+      )
   ) THEN
     RETURN jsonb_build_object(
       'ok', true,
@@ -318,26 +606,42 @@ BEGIN
     AND r.canon_club_b = v_canon_b
     AND r.canon_score_a = v_score_a
     AND r.canon_score_b = v_score_b
-    AND upper(r.reporter_club_short_name) <> upper(v_club)
-    AND (
-      upper(r.reporter_club_short_name) = upper(v_club_l)
-      OR upper(r.reporter_club_short_name) = upper(v_club_r)
-    )
     AND r.posted_at >= now() - make_interval(hours => public.gpsl_friendlies_pending_hours())
+    AND (
+      (v_reporter_kind = 'club'
+        AND r.reporter_member_owner_id = v_member_id
+        AND (
+          (r.left_kind = 'member' AND r.left_member_owner_id = v_member_id)
+          OR (r.right_kind = 'member' AND r.right_member_owner_id = v_member_id)
+        ))
+      OR (v_reporter_kind = 'member'
+        AND upper(coalesce(r.reporter_club_short_name, '')) = v_club_code
+        AND (
+          (r.left_kind = 'club' AND upper(r.club_left) = v_club_code)
+          OR (r.right_kind = 'club' AND upper(r.club_right) = v_club_code)
+        ))
+    )
   ORDER BY r.posted_at ASC
   LIMIT 1
   FOR UPDATE SKIP LOCKED;
 
   INSERT INTO public.gpsl_friendly_reports (
     season_id, gpsl_month, discord_message_id, discord_user_id,
-    reporter_club_short_name,
+    reporter_club_short_name, reporter_member_owner_id,
     club_left, score_left, club_right, score_right,
+    left_kind, right_kind,
+    left_member_owner_id, right_member_owner_id,
+    left_member_tag, right_member_tag,
     canon_club_a, canon_score_a, canon_club_b, canon_score_b,
     status, posted_at, note
   ) VALUES (
     v_season_id, v_month, v_msg_key, NULL,
-    v_club,
-    v_club_l, v_score_l, v_club_r, v_score_r,
+    v_reporter_club,
+    CASE WHEN v_reporter_kind = 'member' THEN v_member_id ELSE NULL END,
+    v_side_l, v_score_l, v_side_r, v_score_r,
+    v_kind_l, v_kind_r,
+    v_left_member_id, v_right_member_id,
+    v_left_member_tag, v_right_member_tag,
     v_canon_a, v_score_a, v_canon_b, v_score_b,
     CASE WHEN v_match.id IS NULL THEN 'pending' ELSE 'matched' END,
     now(),
@@ -349,37 +653,64 @@ BEGIN
     RETURN jsonb_build_object(
       'ok', true,
       'status', 'pending',
+      'kind', 'member',
       'report_id', v_report.id,
-      'scoreline', format('%s %s - %s %s', v_club_l, v_score_l, v_score_r, v_club_r),
+      'scoreline', format('%s %s - %s %s', v_label_l, v_score_l, v_score_r, v_label_r),
       'reason', 'Waiting for opponent to post the matching result'
     );
   END IF;
 
-  v_scoreline := format('%s %s - %s %s', v_match.club_left, v_match.score_left, v_match.score_right, v_match.club_right);
+  v_scoreline := format(
+    '%s %s - %s %s',
+    CASE WHEN v_match.left_kind = 'member' THEN '@' || coalesce(v_match.left_member_tag, 'member')
+         ELSE v_match.club_left END,
+    v_match.score_left,
+    v_match.score_right,
+    CASE WHEN v_match.right_kind = 'member' THEN '@' || coalesce(v_match.right_member_tag, 'member')
+         ELSE v_match.club_right END
+  );
 
   INSERT INTO public.gpsl_friendlies (
     season_id, gpsl_month,
     club_left, score_left, club_right, score_right,
+    left_kind, right_kind,
+    left_member_owner_id, right_member_owner_id,
+    left_member_tag, right_member_tag,
     report_1_id, report_2_id
   ) VALUES (
     v_season_id, v_month,
     v_match.club_left, v_match.score_left, v_match.club_right, v_match.score_right,
+    v_match.left_kind, v_match.right_kind,
+    v_match.left_member_owner_id, v_match.right_member_owner_id,
+    v_match.left_member_tag, v_match.right_member_tag,
     v_match.id, v_report.id
   )
   RETURNING id INTO v_friendly_id;
 
   BEGIN
-    v_pay_l := public.gpsl_friendlies_pay_club(
-      v_season_id, v_month, v_match.club_left, v_friendly_id, v_scoreline
-    );
+    IF v_match.left_kind = 'club' THEN
+      v_pay_l := public.gpsl_friendlies_pay_club(
+        v_season_id, v_month, v_match.club_left, v_friendly_id, v_scoreline
+      );
+    ELSE
+      v_pay_l := public.gpsl_friendlies_pay_member(
+        v_season_id, v_month, v_match.left_member_owner_id, v_friendly_id, v_scoreline
+      );
+    END IF;
   EXCEPTION WHEN OTHERS THEN
     v_pay_l := jsonb_build_object('paid', 0, 'skipped', left('Pay error: ' || SQLERRM, 200));
   END;
 
   BEGIN
-    v_pay_r := public.gpsl_friendlies_pay_club(
-      v_season_id, v_month, v_match.club_right, v_friendly_id, v_scoreline
-    );
+    IF v_match.right_kind = 'club' THEN
+      v_pay_r := public.gpsl_friendlies_pay_club(
+        v_season_id, v_month, v_match.club_right, v_friendly_id, v_scoreline
+      );
+    ELSE
+      v_pay_r := public.gpsl_friendlies_pay_member(
+        v_season_id, v_month, v_match.right_member_owner_id, v_friendly_id, v_scoreline
+      );
+    END IF;
   EXCEPTION WHEN OTHERS THEN
     v_pay_r := jsonb_build_object('paid', 0, 'skipped', left('Pay error: ' || SQLERRM, 200));
   END;
@@ -399,6 +730,7 @@ BEGIN
   RETURN jsonb_build_object(
     'ok', true,
     'status', 'matched',
+    'kind', 'member',
     'friendly_id', v_friendly_id,
     'scoreline', v_scoreline,
     'paid_left', coalesce((v_pay_l ->> 'paid')::numeric, 0),
@@ -494,6 +826,71 @@ BEGIN
   RETURN jsonb_build_object('ok', true, 'posted', v_n);
 END;
 $$;
+
+-- Backfill missing member tags on existing friendlies / reports (stops M:<uuid> in UI).
+UPDATE public.gpsl_friendlies f
+SET left_member_tag = coalesce(
+      nullif(btrim(f.left_member_tag), ''),
+      nullif(btrim(public.owner_registry_resolve_tag(f.left_member_owner_id)), '')
+    ),
+    left_kind = CASE
+      WHEN f.club_left LIKE 'M:%' THEN 'member'
+      ELSE coalesce(f.left_kind, 'club')
+    END
+WHERE f.left_member_owner_id IS NOT NULL
+  AND (
+    nullif(btrim(f.left_member_tag), '') IS NULL
+    OR coalesce(f.left_kind, 'club') <> 'member'
+    OR f.club_left LIKE 'M:%'
+  );
+
+UPDATE public.gpsl_friendlies f
+SET right_member_tag = coalesce(
+      nullif(btrim(f.right_member_tag), ''),
+      nullif(btrim(public.owner_registry_resolve_tag(f.right_member_owner_id)), '')
+    ),
+    right_kind = CASE
+      WHEN f.club_right LIKE 'M:%' THEN 'member'
+      ELSE coalesce(f.right_kind, 'club')
+    END
+WHERE f.right_member_owner_id IS NOT NULL
+  AND (
+    nullif(btrim(f.right_member_tag), '') IS NULL
+    OR coalesce(f.right_kind, 'club') <> 'member'
+    OR f.club_right LIKE 'M:%'
+  );
+
+UPDATE public.gpsl_friendly_reports r
+SET left_member_tag = coalesce(
+      nullif(btrim(r.left_member_tag), ''),
+      nullif(btrim(public.owner_registry_resolve_tag(r.left_member_owner_id)), '')
+    ),
+    left_kind = CASE
+      WHEN r.club_left LIKE 'M:%' THEN 'member'
+      ELSE coalesce(r.left_kind, 'club')
+    END
+WHERE r.left_member_owner_id IS NOT NULL
+  AND (
+    nullif(btrim(r.left_member_tag), '') IS NULL
+    OR coalesce(r.left_kind, 'club') <> 'member'
+    OR r.club_left LIKE 'M:%'
+  );
+
+UPDATE public.gpsl_friendly_reports r
+SET right_member_tag = coalesce(
+      nullif(btrim(r.right_member_tag), ''),
+      nullif(btrim(public.owner_registry_resolve_tag(r.right_member_owner_id)), '')
+    ),
+    right_kind = CASE
+      WHEN r.club_right LIKE 'M:%' THEN 'member'
+      ELSE coalesce(r.right_kind, 'club')
+    END
+WHERE r.right_member_owner_id IS NOT NULL
+  AND (
+    nullif(btrim(r.right_member_tag), '') IS NULL
+    OR coalesce(r.right_kind, 'club') <> 'member'
+    OR r.club_right LIKE 'M:%'
+  );
 
 REVOKE ALL ON FUNCTION public.gpsl_chat_side_preview(text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.gpsl_friendlies_chat_report_score(text, bigint) FROM PUBLIC, anon;
