@@ -200,9 +200,34 @@ export function ownerPublicBadgePath(ownerId) {
   return supporterByOwnerId.get(id)?.badge_path || null;
 }
 
+/** Compact speech-bubble icon for owner-tag DM affordance. */
+function ownerDmIconSvg() {
+  return (
+    `<svg class="owner-tag-dm-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">` +
+    `<path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9.2L5 20.5V17H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v9h3v2.1L9.9 15H20V6H4z"/>` +
+    `</svg>`
+  );
+}
+
+/**
+ * Inbox deep-link for a private message to this owner.
+ * Inbox opens compose with the recipient pre-selected (`?dm=`).
+ */
+export function ownerDmHref(ownerId, ownerTag = "") {
+  const id = String(ownerId || "").trim();
+  if (!id) return null;
+  const params = new URLSearchParams({ dm: id });
+  const tag = String(ownerTag || "")
+    .trim()
+    .replace(/^@/, "");
+  if (tag) params.set("dmtag", tag);
+  return `inbox.html?${params.toString()}`;
+}
+
 /**
  * Compact badge image + owner tag + optional Supporter mark.
  * Falls back to the loaded supporter map when isSupporter / badgePath omitted.
+ * When showDm is true and ownerId is set, appends a chat-icon link to Inbox DM.
  */
 export function ownerTagHtml({
   ownerId,
@@ -215,6 +240,7 @@ export function ownerTagHtml({
   link = true,
   showBadgeImage = true,
   compact = true,
+  showDm = true,
 } = {}) {
   const label = String(ownerTag || "Owner").trim() || "Owner";
   const escaped = escapeHtml(label);
@@ -238,6 +264,16 @@ export function ownerTagHtml({
   const holidayMark = holidayStatusMarkHtml(holiday);
   const inner = `${img}<span class="owner-tag-label">${escaped}</span>${holidayMark}${mark}`;
   const href = link ? ownerProfileHref(ownerId) : null;
-  if (!href) return `<span class="owner-tag-chip">${inner}</span>`;
-  return `<a class="gpsl-link owner-tag-chip" href="${escapeHtml(href)}">${inner}</a>`;
+  const chip = href
+    ? `<a class="gpsl-link owner-tag-chip" href="${escapeHtml(href)}">${inner}</a>`
+    : `<span class="owner-tag-chip">${inner}</span>`;
+  const dmHref = showDm ? ownerDmHref(ownerId, label) : null;
+  if (!dmHref) return chip;
+  const tip = `Message @${label}`;
+  const dm = (
+    `<a class="owner-tag-dm" href="${escapeHtml(dmHref)}" ` +
+    `title="${escapeHtml(tip)}" aria-label="${escapeHtml(tip)}">` +
+    `${ownerDmIconSvg()}</a>`
+  );
+  return `<span class="owner-tag-with-dm">${chip}${dm}</span>`;
 }

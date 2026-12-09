@@ -3577,3 +3577,35 @@ img.header-league-badge {
 .club-owner-tag .owner-tag-label{
   vertical-align:middle;
 }
+.owner-tag-with-dm{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  max-width:100%;
+  vertical-align:middle;
+}
+.owner-tag-dm{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 auto;
+  width:22px;
+  height:22px;
+  border-radius:6px;
+  border:1px solid rgba(159, 212, 255, 0.28);
+  background:rgba(21, 32, 43, 0.72);
+  color:#9fd4ff;
+  text-decoration:none;
+  line-height:1;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.owner-tag-dm:hover,
+.owner-tag-dm:focus{
+  background:rgba(62, 207, 142, 0.14);
+  border-color:rgba(62, 207, 142, 0.5);
+  color:#b8f0d0;
+  outline:none;
+}
+.owner-tag-dm-icon{
+  display:block;
+}

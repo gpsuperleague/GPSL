@@ -169,6 +169,21 @@ body.chat-page > #nav {
   color: #fff;
 }
 
+.chat-presence-act.chat-presence-dm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border-radius: 8px;
+  color: #9fd4ff;
+}
+
+.chat-presence-act.chat-presence-dm:hover {
+  color: #b8f0d0;
+}
+
 .chat-presence-dot {
   width: 8px;
   height: 8px;

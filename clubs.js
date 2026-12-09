@@ -1,5 +1,6 @@
 import { supabase, initGlobal } from "./global.js";
 import { escapeHtml } from "./escape_html.js";
+import { loadOwnerSupporterMap, ownerTagHtml } from "./owner_badge.js?v=20261209-owner-dm";
 
 /** @typedef {{
  *   ShortName: string,
@@ -15,6 +16,7 @@ let allClubs = [];
 
 document.addEventListener("DOMContentLoaded", async () => {
   await initGlobal();
+  await loadOwnerSupporterMap().catch(() => {});
   await loadClubs();
   wireFilters();
 });
@@ -206,8 +208,16 @@ function filteredClubs() {
 function clubCardHtml(club, { focus = false } = {}) {
   const name = escapeHtml(club.Club || club.ShortName);
   const short = escapeHtml(club.ShortName);
+  const ownerLabel = String(club.owner || "").trim() || "Owner";
   const owner = club.owner_id
-    ? escapeHtml(String(club.owner || "").trim() || "Owner")
+    ? ownerTagHtml({
+        ownerId: club.owner_id,
+        ownerTag: ownerLabel,
+        clubShortName: club.ShortName,
+        showDm: true,
+        compact: true,
+        size: 16,
+      })
     : "Vacant";
   const divTag = divisionLabel(club.division);
   const divHtml = divTag
@@ -267,9 +277,14 @@ function renderClubs() {
       if (!short) return;
       window.location.href = `club.html?club=${encodeURIComponent(short)}`;
     };
-    card.addEventListener("click", go);
+    card.addEventListener("click", (e) => {
+      // Let owner profile / DM icon links work without opening the squad page.
+      if (e.target.closest("a, button")) return;
+      go();
+    });
     card.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
+        if (e.target.closest("a, button")) return;
         e.preventDefault();
         go();
       }

@@ -6,7 +6,7 @@ import {
   ownerHolidayStatusForClub,
   setOwnerHolidayByOwnerId,
   ownerTagHtml,
-} from "./owner_badge.js";
+} from "./owner_badge.js?v=20261209-owner-dm";
 
 let clubsMap = new Map();
 /** @type {Map<string, string>} upper(ShortName) → Club (case-insensitive lookup) */
@@ -292,13 +292,17 @@ export function ownerTagLinkHtml(tag, ownerId, clubShortName = null) {
     link: !!ownerId,
     showBadgeImage: true,
     compact: true,
+    showDm: true,
   });
   return html
     .replace(
       'class="gpsl-link owner-tag-chip"',
       'class="gpsl-link club-owner-tag owner-tag-chip"'
     )
-    .replace('class="owner-tag-chip"', 'class="club-owner-tag owner-tag-chip"');
+    .replace(
+      'class="owner-tag-chip"',
+      'class="club-owner-tag owner-tag-chip"'
+    );
 }
 
 /** Club crest thumb from images/club_badges/{ShortName}.png (hidden if missing). */

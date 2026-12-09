@@ -1281,9 +1281,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     await renderInbox();
 
-    const dmParam = new URLSearchParams(window.location.search).get("dm");
+    const dmParams = new URLSearchParams(window.location.search);
+    const dmParam = dmParams.get("dm");
+    const dmTag = dmParams.get("dmtag") || "";
     if (dmParam && myClub.short) {
-      openDmCompose(dmParam);
+      openDmCompose(dmParam, dmTag);
       if (window.history?.replaceState) {
         window.history.replaceState(null, "", "inbox.html");
       }
