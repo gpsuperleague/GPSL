@@ -10,8 +10,25 @@ import { bindPushToggleButton, kickPushDispatch } from "./push_notifications.js"
 
 const MAX_CHARS = 500;
 const POLL_MS = 4000;
-/** Full-page Chat is the shared league room; page docks use other room keys. */
-const CHAT_ROOM = "league";
+/** Full-page Chat rooms — docks on other pages keep their own room keys. */
+const CHAT_ROOMS = {
+  league: {
+    key: "league",
+    title: "Chat",
+    tagline: "League room — owners, members & visitors",
+  },
+  matchday: {
+    key: "matchday",
+    title: "Matchday",
+    tagline: "Arrange fixtures, share room numbers, get kick-off prompts",
+  },
+  friendlies: {
+    key: "friendlies",
+    title: "Friendlies",
+    tagline: "Dual-confirm scores with @OwnerA 2 - 1 @OwnerB",
+  },
+};
+let chatRoom = "league";
 /** Same set as Natter (server may refresh via natter_allowed_reaction_emojis). */
 const REACTION_EMOJIS = [
   "👍", "😂", "🔥", "⚽", "👏", "❤️",
@@ -289,7 +306,7 @@ function renderMentionsPanel() {
 async function refreshMentionNotices({ openIfAny = false } = {}) {
   const { data, error } = await supabase.rpc("gpsl_chat_mention_list", {
     p_limit: 40,
-    p_room: CHAT_ROOM,
+    p_room: chatRoom,
   });
   if (error || !data?.ok) {
     console.warn("gpsl_chat_mention_list", error || data);
@@ -303,6 +320,280 @@ async function refreshMentionNotices({ openIfAny = false } = {}) {
   } catch {
     /* nav optional */
   }
+}
+
+function normalizeChatRoom(raw) {
+  const key = String(raw || "")
+    .trim()
+    .toLowerCase();
+  return CHAT_ROOMS[key] ? key : "league";
+}
+
+function roomFromLocation() {
+  try {
+    const q = new URLSearchParams(window.location.search).get("room");
+    if (q) return normalizeChatRoom(q);
+  } catch {
+    /* ignore */
+  }
+  const hash = String(window.location.hash || "")
+    .replace(/^#/, "")
+    .toLowerCase();
+  if (hash && CHAT_ROOMS[hash]) return hash;
+  return "league";
+}
+
+function syncRoomChrome() {
+  const meta = CHAT_ROOMS[chatRoom] || CHAT_ROOMS.league;
+  const title = document.getElementById("chatTitle");
+  const tagline = document.getElementById("chatTagline");
+  if (title) title.textContent = meta.title;
+  if (tagline) tagline.textContent = meta.tagline;
+  document.querySelectorAll("#chatRoomTabs [data-room]").forEach((btn) => {
+    const on = btn.dataset.room === chatRoom;
+    btn.classList.toggle("is-active", on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  const ta = document.getElementById("chatBody");
+  if (ta) {
+    const ph =
+      ta.getAttribute(`data-placeholder-${chatRoom}`) ||
+      ta.getAttribute("data-placeholder-league") ||
+      ta.placeholder;
+    ta.placeholder = ph;
+  }
+  try {
+    const url = new URL(window.location.href);
+    if (chatRoom === "league") url.searchParams.delete("room");
+    else url.searchParams.set("room", chatRoom);
+    url.hash = "";
+    window.history.replaceState(null, "", url.pathname + url.search);
+  } catch {
+    /* ignore */
+  }
+}
+
+function formatPreviewKickoff(iso) {
+  if (!iso) return "TBC";
+  try {
+    return new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/London",
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(new Date(iso));
+  } catch {
+    return "";
+  }
+}
+
+function renderSidePreview(data) {
+  const panel = document.getElementById("chatPreview");
+  const title = document.getElementById("chatPreviewTitle");
+  const blurb = document.getElementById("chatPreviewBlurb");
+  const body = document.getElementById("chatPreviewBody");
+  const open = document.getElementById("chatPreviewOpen");
+  const secondary = document.getElementById("chatPreviewSecondary");
+  if (!panel || !body) return;
+
+  if (!data || chatRoom === "league") {
+    panel.hidden = true;
+    body.innerHTML = "";
+    if (open) open.hidden = true;
+    if (secondary) secondary.hidden = true;
+    return;
+  }
+
+  panel.hidden = false;
+  if (title) title.textContent = data.title || "Preview";
+  if (blurb) blurb.textContent = data.blurb || "";
+
+  if (open) {
+    if (data.open_href) {
+      open.href = data.open_href;
+      open.textContent = data.open_label || "Open full page";
+      open.hidden = false;
+    } else {
+      open.hidden = true;
+    }
+  }
+  if (secondary) {
+    if (data.secondary_href) {
+      secondary.href = data.secondary_href;
+      secondary.textContent = data.secondary_label || "More";
+      secondary.hidden = false;
+    } else {
+      secondary.hidden = true;
+    }
+  }
+
+  if (chatRoom === "matchday") {
+    const fixtures = Array.isArray(data.fixtures) ? data.fixtures : [];
+    if (!fixtures.length) {
+      body.innerHTML = `<p class="chat-preview-empty">No upcoming fixtures for your club right now.</p>`;
+      return;
+    }
+    body.innerHTML = fixtures
+      .map((f) => {
+        const line = `${f.home || "?"} vs ${f.away || "?"}`;
+        const meta = [f.competition, formatPreviewKickoff(f.kickoff_at)]
+          .filter(Boolean)
+          .join(" · ");
+        return (
+          `<div class="chat-preview-row">` +
+          `<span class="chat-preview-row-main">${escapeHtml(line)}</span>` +
+          `<span class="chat-preview-row-meta">${escapeHtml(meta)}</span>` +
+          `</div>`
+        );
+      })
+      .join("");
+    return;
+  }
+
+  if (chatRoom === "friendlies") {
+    const recent = Array.isArray(data.recent) ? data.recent : [];
+    const pending = Number(data.pending_reports) || 0;
+    const head =
+      pending > 0
+        ? `<p class="chat-preview-empty">You have <span class="chat-preview-badge">${pending} pending</span> waiting for a match.</p>`
+        : data.gpsl_month
+          ? `<p class="chat-preview-empty">Month ${escapeHtml(String(data.gpsl_month))} — recent confirmed</p>`
+          : "";
+    if (!recent.length) {
+      body.innerHTML =
+        head ||
+        `<p class="chat-preview-empty">No confirmed friendlies yet this month.</p>`;
+      return;
+    }
+    body.innerHTML =
+      head +
+      recent
+        .map((r) => {
+          const line = `${r.club_left || "?"} ${r.score_left ?? "?"} - ${
+            r.score_right ?? "?"
+          } ${r.club_right || "?"}`;
+          const paid =
+            Number(r.paid_left) || Number(r.paid_right)
+              ? "paid"
+              : r.gpsl_month || "";
+          return (
+            `<div class="chat-preview-row">` +
+            `<span class="chat-preview-row-main">${escapeHtml(line)}</span>` +
+            `<span class="chat-preview-row-meta">${escapeHtml(String(paid))}</span>` +
+            `</div>`
+          );
+        })
+        .join("");
+  }
+}
+
+async function loadSidePreview() {
+  if (chatRoom === "league") {
+    renderSidePreview(null);
+    return;
+  }
+  try {
+    const { data, error } = await supabase.rpc("gpsl_chat_side_preview", {
+      p_room: chatRoom,
+    });
+    if (error || !data?.ok) {
+      renderSidePreview({
+        title: CHAT_ROOMS[chatRoom]?.title || "Preview",
+        blurb:
+          chatRoom === "friendlies"
+            ? "Post @OwnerA 2 - 1 @OwnerB — both owners confirm the same score."
+            : "Arrange matches and share room numbers.",
+        open_href:
+          chatRoom === "friendlies"
+            ? "club_friendlies.html"
+            : "matchday_experience.html",
+        open_label:
+          chatRoom === "friendlies"
+            ? "Open Friendlies page"
+            : "Open Matchday Experience",
+        fixtures: [],
+        recent: [],
+      });
+      return;
+    }
+    renderSidePreview(data);
+  } catch (err) {
+    console.warn("gpsl_chat_side_preview", err);
+    renderSidePreview(null);
+  }
+}
+
+async function maybePostMatchdayPrompts() {
+  if (chatRoom !== "matchday") return;
+  try {
+    await supabase.rpc("gpsl_chat_matchday_post_due_prompts", {
+      p_within_hours: 36,
+    });
+  } catch (err) {
+    console.warn("gpsl_chat_matchday_post_due_prompts", err);
+  }
+}
+
+const FRIENDLY_SCORE_RE =
+  /^@([A-Za-z0-9_.\-]{2,48})\s+(\d{1,2})\s*[-–]\s*(\d{1,2})\s+@([A-Za-z0-9_.\-]{2,48})\s*$/;
+
+async function maybeReportFriendlyScore(body, messageId) {
+  if (chatRoom !== "friendlies") return;
+  const text = String(body || "").trim();
+  if (!FRIENDLY_SCORE_RE.test(text)) return;
+  try {
+    const { data, error } = await supabase.rpc("gpsl_friendlies_chat_report_score", {
+      p_body: text,
+      p_message_id: messageId != null ? Number(messageId) : null,
+    });
+    if (error) {
+      console.warn("gpsl_friendlies_chat_report_score", error);
+      return;
+    }
+    if (!data || data.status === "ignored" || data.reason === "not_scoreline") {
+      return;
+    }
+    if (data.status === "pending") {
+      setHint(data.reason || "Waiting for opponent to confirm the same score.");
+    } else if (data.status === "matched") {
+      setHint(
+        `Confirmed ${data.scoreline || "friendly"}${
+          data.paid_left || data.paid_right ? " — payouts applied." : "."
+        }`
+      );
+    } else if (data.status === "duplicate") {
+      setHint(data.reason || "Already recorded.");
+    } else if (data.reason) {
+      setHint(data.reason, !data.ok);
+    }
+    loadSidePreview().catch(() => {});
+  } catch (err) {
+    console.warn("gpsl_friendlies_chat_report_score", err);
+  }
+}
+
+async function switchChatRoom(nextRoom) {
+  const room = normalizeChatRoom(nextRoom);
+  if (room === chatRoom) return;
+  chatRoom = room;
+  syncRoomChrome();
+  messages = [];
+  chatPage = null;
+  firstUnreadId = null;
+  unreadCount = 0;
+  stickToLatest = true;
+  clearPendingReply();
+  hideMentions();
+  setMentionsOpen(false);
+  const feed = document.getElementById("chatFeed");
+  if (feed) feed.innerHTML = `<p class="chat-empty">Loading ${CHAT_ROOMS[room].title}…</p>`;
+  await loadSidePreview();
+  await maybePostMatchdayPrompts();
+  await loadChatPage({ page: null, stickBottom: true, scrollToNew: true, markRead: true });
+  await refreshMentionNotices();
 }
 
 async function pingPresence() {
@@ -1090,7 +1381,7 @@ async function loadChatPage({
   scrollToNew = false,
   markRead = false,
 } = {}) {
-  const args = { p_page_size: CHAT_PAGE_SIZE, p_room: CHAT_ROOM };
+  const args = { p_page_size: CHAT_PAGE_SIZE, p_room: chatRoom };
   if (page != null) args.p_page = Number(page);
 
   const { data, error } = await supabase.rpc("gpsl_chat_page", args);
@@ -1139,7 +1430,7 @@ async function refreshMessagesLegacy({ full = false, stickBottom = null } = {}) 
   const { data, error } = await supabase.rpc("gpsl_chat_list", {
     p_after_id: afterId,
     p_limit: full ? 100 : 50,
-    p_room: CHAT_ROOM,
+    p_room: chatRoom,
   });
 
   if (error) {
@@ -1565,7 +1856,7 @@ async function sendMessage({ body = null, gifUrl = null } = {}) {
   const postArgs = {
     p_body: text || null,
     p_gif_url: gif || null,
-    p_room: CHAT_ROOM,
+    p_room: chatRoom,
   };
   // Only send reply arg when set — otherwise PostgREST requires the 3-arg RPC.
   if (pendingReply?.id) postArgs.p_reply_to_id = Number(pendingReply.id);
@@ -1580,7 +1871,7 @@ async function sendMessage({ body = null, gifUrl = null } = {}) {
     const retry = await supabase.rpc("gpsl_chat_post", {
       p_body: text || null,
       p_gif_url: gif || null,
-      p_room: CHAT_ROOM,
+      p_room: chatRoom,
     });
     data = retry.data;
     error = retry.error;
@@ -1640,6 +1931,9 @@ async function sendMessage({ body = null, gifUrl = null } = {}) {
   setHint(gif && isStaff ? "GIF sent (and saved to pack if new)." : "");
   chatPage = 1;
   await loadChatPage({ page: 1, stickBottom: true, markRead: true });
+  if (text) {
+    await maybeReportFriendlyScore(text, data?.id ?? data?.message_id);
+  }
   if (text && text.includes("@")) {
     refreshMentionNotices().catch(() => {});
     kickPushDispatch().catch(() => {});
@@ -1778,6 +2072,12 @@ async function toggleReaction(messageId, emoji) {
 }
 
 function bindUi() {
+  document.getElementById("chatRoomTabs")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-room]");
+    if (!btn) return;
+    switchChatRoom(btn.dataset.room);
+  });
+
   document.getElementById("chatJumpLatest")?.addEventListener("click", () => {
     jumpToLatest();
   });
@@ -2115,6 +2415,13 @@ async function main() {
   // Staff check also comes from RPC; this helps first paint for admins.
   isStaff = Boolean(isGpslAdminUser(user));
 
+  const wantMentions =
+    window.location.hash === "#mentions" ||
+    new URLSearchParams(window.location.search).has("mentions");
+  chatRoom = roomFromLocation();
+  if (wantMentions) chatRoom = "league";
+  syncRoomChrome();
+
   bindUi();
   updateCharCount();
   await loadReactionEmojis();
@@ -2134,15 +2441,17 @@ async function main() {
   }, 45000);
   // null page → server picks landing page at first unread / last-read.
   chatPage = null;
+  await loadSidePreview();
+  await maybePostMatchdayPrompts();
   await loadChatPage({ page: null, scrollToNew: true, markRead: false });
   await refreshPresenceList();
 
-  const wantMentions =
-    window.location.hash === "#mentions" ||
-    new URLSearchParams(window.location.search).has("mentions");
   await refreshMentionNotices({ openIfAny: wantMentions });
   if (wantMentions && window.history?.replaceState) {
-    window.history.replaceState(null, "", "chat.html");
+    const url = new URL(window.location.href);
+    url.searchParams.delete("mentions");
+    url.hash = "";
+    window.history.replaceState(null, "", url.pathname + url.search);
   }
 
   pollTimer = window.setInterval(() => {
@@ -2158,6 +2467,7 @@ async function main() {
       markRead: chatPage === 1 && stickToLatest,
     });
     if (pollTick % 3 === 0) refreshMentionNotices();
+    if (pollTick % 8 === 0) loadSidePreview().catch(() => {});
   }, POLL_MS);
 
   document.addEventListener("visibilitychange", () => {

@@ -13,7 +13,7 @@
   <title>Chat — GPSL</title>
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
-  <link rel="stylesheet" href="chat.css?v=20261208-presence-dm">
+  <link rel="stylesheet" href="chat.css?v=20261209-rooms">
 </head>
 <body class="chat-page">
   <div id="nav"></div>
@@ -24,8 +24,8 @@
       <div class="chat-brand-block">
         <div class="chat-mark" aria-hidden="true">💬</div>
         <div>
-          <h1 class="chat-title">Chat</h1>
-          <p class="chat-tagline">League room — owners, members &amp; visitors (page docks have their own rooms)</p>
+          <h1 class="chat-title" id="chatTitle">Chat</h1>
+          <p class="chat-tagline" id="chatTagline">League room — owners, members &amp; visitors</p>
         </div>
       </div>
       <div class="chat-top-right">
@@ -43,6 +43,24 @@
         <div id="chatContext" class="chat-context">Loading…</div>
       </div>
     </header>
+
+    <nav id="chatRoomTabs" class="chat-room-tabs" aria-label="Chat rooms">
+      <button type="button" class="chat-room-tab is-active" data-room="league" aria-pressed="true">Chat</button>
+      <button type="button" class="chat-room-tab" data-room="matchday" aria-pressed="false">Matchday</button>
+      <button type="button" class="chat-room-tab" data-room="friendlies" aria-pressed="false">Friendlies</button>
+    </nav>
+
+    <aside id="chatPreview" class="chat-preview" hidden aria-label="Room preview">
+      <div class="chat-preview-head">
+        <div>
+          <strong id="chatPreviewTitle">Preview</strong>
+          <p id="chatPreviewBlurb" class="chat-preview-blurb"></p>
+        </div>
+        <a id="chatPreviewOpen" class="chat-preview-open" href="#" hidden>Open full page</a>
+      </div>
+      <div id="chatPreviewBody" class="chat-preview-body"></div>
+      <a id="chatPreviewSecondary" class="chat-preview-secondary" href="#" hidden></a>
+    </aside>
 
     <section id="chatMentionsPanel" class="chat-mentions-panel" hidden>
       <div class="chat-mentions-head">
@@ -121,6 +139,9 @@
             rows="2"
             placeholder="Message the league… @tag someone, or paste a screenshot"
             enterkeyhint="send"
+            data-placeholder-league="Message the league… @tag someone, or paste a screenshot"
+            data-placeholder-matchday="Arrange kick-offs, share room numbers… @tag your opponent"
+            data-placeholder-friendlies="Report a result: @OwnerA 2 - 1 @OwnerB (both must post the same score)"
           ></textarea>
           <button type="button" id="chatSendBtn" class="chat-send-btn">Send</button>
         </div>
@@ -144,6 +165,6 @@
     </aside>
     </div><!-- /.chat-layout -->
   </div>
-  <script type="module" src="chat.js?v=20261208-presence-dm"></script>
+  <script type="module" src="chat.js?v=20261209-rooms"></script>
 </body>
 </html>
