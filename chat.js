@@ -615,6 +615,7 @@ function renderSidePreview(data) {
     body.innerHTML =
       head +
       recent
+        .slice(0, 4)
         .map((r) => {
           const line = `${friendlySideLabel(r, "left")} ${r.score_left ?? "?"} - ${
             r.score_right ?? "?"
