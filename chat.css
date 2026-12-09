@@ -1,5 +1,7 @@
 /* GPSL Chat — mobile + desktop */
 
+@import url("https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap");
+
 :root {
   --chat-ink: #e8eef5;
   --chat-muted: #8b9bb0;
@@ -10,6 +12,10 @@
   --chat-danger: #f07178;
   --chat-radius: 16px;
   --chat-compose-h: 0px;
+  --chat-sky-gold: #ffe566;
+  --chat-sky-gold-deep: #b8921f;
+  --chat-sky-live: #e10600;
+  --chat-sky-ink: #0a0a0a;
 }
 
 body.chat-page {
@@ -242,6 +248,145 @@ body.chat-page > #nav {
   background: rgba(62, 207, 142, 0.14);
   border-color: rgba(62, 207, 142, 0.45);
   color: #fff;
+}
+
+.chat-room-tab-transfers {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-family: "Barlow Condensed", "Segoe UI", sans-serif;
+  font-weight: 800;
+  border-radius: 4px;
+  padding-right: 10px;
+}
+
+.chat-room-tab-transfers.is-live:not(.is-active) {
+  border-color: rgba(255, 229, 102, 0.45);
+  color: var(--chat-sky-gold);
+}
+
+.chat-room-tab-transfers.is-active {
+  background: linear-gradient(180deg, #1a1a1a, #0d0d0d);
+  border-color: var(--chat-sky-gold-deep);
+  color: var(--chat-sky-gold);
+  box-shadow: inset 3px 0 0 var(--chat-sky-live);
+}
+
+.chat-room-tab-transfers.is-locked,
+.chat-room-tab-transfers:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  color: var(--chat-muted);
+  border-color: var(--chat-line);
+}
+
+.chat-transfers-live {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 2px;
+  background: var(--chat-sky-live);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  vertical-align: 1px;
+  animation: chat-transfers-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes chat-transfers-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* ---- Transfers room: Sky Sports / transfer desk ---- */
+body.chat-page.chat-room-transfers {
+  background:
+    radial-gradient(ellipse 90% 50% at 50% -10%, rgba(232, 200, 74, 0.16), transparent 55%),
+    radial-gradient(ellipse 50% 40% at 100% 0%, rgba(225, 6, 0, 0.08), transparent 50%),
+    linear-gradient(180deg, #070707 0%, #121212 45%, #0a0a0a 100%);
+  font-family: "Barlow", "Segoe UI", sans-serif;
+}
+
+body.chat-page.chat-room-transfers .chat-title {
+  font-family: "Bebas Neue", "Barlow Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  color: var(--chat-sky-gold);
+  font-size: clamp(1.5rem, 5vw, 2rem);
+}
+
+body.chat-page.chat-room-transfers .chat-mark {
+  background: linear-gradient(145deg, var(--chat-sky-live), #8a0400);
+  box-shadow: 0 6px 18px rgba(225, 6, 0, 0.28);
+  border-radius: 6px;
+}
+
+body.chat-page.chat-room-transfers .chat-tagline {
+  color: #c9a227;
+}
+
+body.chat-page.chat-room-transfers .chat-preview {
+  border-color: var(--chat-sky-gold-deep);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #161616, #0f0f0f);
+  box-shadow: inset 3px 0 0 var(--chat-sky-live);
+}
+
+body.chat-page.chat-room-transfers .chat-preview-head strong {
+  font-family: "Bebas Neue", "Barlow Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  color: var(--chat-sky-gold);
+  font-size: 1.05rem;
+}
+
+body.chat-page.chat-room-transfers .chat-preview-open,
+body.chat-page.chat-room-transfers .chat-preview-secondary {
+  color: var(--chat-sky-gold);
+  font-family: "Barlow Condensed", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+body.chat-page.chat-room-transfers .chat-preview-row-transfers {
+  border-left: 2px solid var(--chat-sky-live);
+  border-radius: 2px;
+  background: rgba(255, 229, 102, 0.04);
+}
+
+body.chat-page.chat-room-transfers .chat-preview-row-meta {
+  color: var(--chat-sky-live);
+  font-weight: 800;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+}
+
+body.chat-page.chat-room-transfers .chat-feed-wrap,
+body.chat-page.chat-room-transfers .chat-compose,
+body.chat-page.chat-room-transfers .chat-presence {
+  border-color: #2a2a2a;
+}
+
+body.chat-page.chat-room-transfers .chat-send-btn {
+  background: var(--chat-sky-live);
+  border-color: #b00500;
+  color: #fff;
+  font-family: "Barlow Condensed", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-radius: 4px;
+}
+
+body.chat-page.chat-room-transfers .chat-send-btn:hover {
+  filter: brightness(1.08);
+}
+
+body.chat-page.chat-room-transfers .chat-msg-mine .chat-bubble,
+body.chat-page.chat-room-transfers .chat-msg.mine .chat-bubble {
+  border-color: rgba(255, 229, 102, 0.35);
 }
 
 .chat-preview {

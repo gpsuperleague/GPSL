@@ -13,7 +13,7 @@
   <title>Chat — GPSL</title>
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
-  <link rel="stylesheet" href="chat.css?v=20261209-rooms-mtag">
+  <link rel="stylesheet" href="chat.css?v=20261209-transfers">
 </head>
 <body class="chat-page">
   <div id="nav"></div>
@@ -48,6 +48,14 @@
       <button type="button" class="chat-room-tab is-active" data-room="league" aria-pressed="true">Chat</button>
       <button type="button" class="chat-room-tab" data-room="matchday" aria-pressed="false">Matchday</button>
       <button type="button" class="chat-room-tab" data-room="friendlies" aria-pressed="false">Friendlies</button>
+      <button
+        type="button"
+        class="chat-room-tab chat-room-tab-transfers"
+        data-room="transfers"
+        aria-pressed="false"
+        disabled
+        title="Opens in Jun–Aug / Jan when the transfer window is on"
+      >Transfers</button>
     </nav>
 
     <aside id="chatPreview" class="chat-preview" hidden aria-label="Room preview">
@@ -142,6 +150,7 @@
             data-placeholder-league="Message the league… @tag someone, or paste a screenshot"
             data-placeholder-matchday="Arrange kick-offs, share room numbers… @tag your opponent"
             data-placeholder-friendlies="Report a result: @TagA 2 - 1 @TagB (club or clubless member — both must post the same score)"
+            data-placeholder-transfers="Transfer desk live… deals, bids, deadlines — @tag a club"
           ></textarea>
           <button type="button" id="chatSendBtn" class="chat-send-btn">Send</button>
         </div>
@@ -165,6 +174,6 @@
     </aside>
     </div><!-- /.chat-layout -->
   </div>
-  <script type="module" src="chat.js?v=20261209-rooms-mtag"></script>
+  <script type="module" src="chat.js?v=20261209-transfers"></script>
 </body>
 </html>

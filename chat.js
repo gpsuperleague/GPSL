@@ -27,8 +27,19 @@ const CHAT_ROOMS = {
     title: "Friendlies",
     tagline: "Dual-confirm with @TagA 2 - 1 @TagB (clubs or clubless members)",
   },
+  transfers: {
+    key: "transfers",
+    title: "Transfers",
+    tagline: "Sky desk — live only in Jun–Aug / Jan while the window is open",
+  },
 };
 let chatRoom = "league";
+/** Cached Transfers room gate (Jun/Jul/Aug/Jan UK + transfer_window_open). */
+let transfersRoomStatus = {
+  open: false,
+  blurb: "Transfers chat opens in June, July, August, and January (UK).",
+  reason: "unknown",
+};
 /** Same set as Natter (server may refresh via natter_allowed_reaction_emojis). */
 const REACTION_EMOJIS = [
   "👍", "😂", "🔥", "⚽", "👏", "❤️",
@@ -343,17 +354,48 @@ function roomFromLocation() {
   return "league";
 }
 
+function syncTransfersTabUi() {
+  const btn = document.querySelector('#chatRoomTabs [data-room="transfers"]');
+  if (!btn) return;
+  const open = Boolean(transfersRoomStatus?.open);
+  btn.disabled = !open;
+  btn.classList.toggle("is-locked", !open);
+  btn.classList.toggle("is-live", open);
+  btn.title = open
+    ? "Transfer window LIVE"
+    : transfersRoomStatus?.blurb ||
+      "Opens in Jun–Aug / Jan when the transfer window is on";
+  const live = btn.querySelector(".chat-transfers-live");
+  if (open && !live) {
+    const mark = document.createElement("span");
+    mark.className = "chat-transfers-live";
+    mark.textContent = "LIVE";
+    btn.appendChild(mark);
+  } else if (!open && live) {
+    live.remove();
+  }
+}
+
 function syncRoomChrome() {
   const meta = CHAT_ROOMS[chatRoom] || CHAT_ROOMS.league;
   const title = document.getElementById("chatTitle");
   const tagline = document.getElementById("chatTagline");
+  const mark = document.querySelector(".chat-mark");
   if (title) title.textContent = meta.title;
-  if (tagline) tagline.textContent = meta.tagline;
+  if (tagline) {
+    tagline.textContent =
+      chatRoom === "transfers" && transfersRoomStatus?.blurb
+        ? transfersRoomStatus.blurb
+        : meta.tagline;
+  }
+  if (mark) mark.textContent = chatRoom === "transfers" ? "📺" : "💬";
+  document.body.classList.toggle("chat-room-transfers", chatRoom === "transfers");
   document.querySelectorAll("#chatRoomTabs [data-room]").forEach((btn) => {
     const on = btn.dataset.room === chatRoom;
     btn.classList.toggle("is-active", on);
     btn.setAttribute("aria-pressed", on ? "true" : "false");
   });
+  syncTransfersTabUi();
   const ta = document.getElementById("chatBody");
   if (ta) {
     const ph =
@@ -370,6 +412,63 @@ function syncRoomChrome() {
     window.history.replaceState(null, "", url.pathname + url.search);
   } catch {
     /* ignore */
+  }
+}
+
+async function refreshTransfersRoomStatus({ bounceIfClosed = true } = {}) {
+  try {
+    const { data, error } = await supabase.rpc("gpsl_chat_transfers_room_status");
+    if (error || !data?.ok) {
+      // Fallback: calendar months UK + global_settings flag
+      const month = Number(
+        new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Europe/London",
+          month: "numeric",
+        }).format(new Date())
+      );
+      const inMonths = [1, 6, 7, 8].includes(month);
+      let flag = false;
+      try {
+        const { data: gs } = await supabase
+          .from("global_settings")
+          .select("transfer_window_open")
+          .eq("id", 1)
+          .maybeSingle();
+        flag = gs?.transfer_window_open === true;
+      } catch {
+        /* ignore */
+      }
+      transfersRoomStatus = {
+        open: inMonths && flag,
+        blurb: inMonths
+          ? flag
+            ? "Transfer window is LIVE."
+            : "Transfer window is closed — room unlocks when admin opens it."
+          : "Transfers chat opens in June, July, August, and January (UK).",
+        reason: !inMonths ? "outside_months" : flag ? "open" : "window_closed",
+      };
+    } else {
+      transfersRoomStatus = {
+        open: Boolean(data.open),
+        blurb: data.blurb || CHAT_ROOMS.transfers.tagline,
+        reason: data.reason || (data.open ? "open" : "closed"),
+        calendar_month: data.calendar_month,
+        transfer_window_open: data.transfer_window_open,
+      };
+    }
+  } catch (err) {
+    console.warn("transfers room status", err);
+  }
+  syncTransfersTabUi();
+  if (bounceIfClosed && chatRoom === "transfers" && !transfersRoomStatus.open) {
+    setHint(transfersRoomStatus.blurb || "Transfers room is closed.", true);
+    chatRoom = "league";
+    syncRoomChrome();
+    messages = [];
+    chatPage = null;
+    await loadSidePreview();
+    await loadChatPage({ page: null, stickBottom: true, scrollToNew: true, markRead: true });
+    await refreshMentionNotices();
   }
 }
 
@@ -487,6 +586,30 @@ function renderSidePreview(data) {
           );
         })
         .join("");
+    return;
+  }
+
+  if (chatRoom === "transfers") {
+    const stories = Array.isArray(data.stories) ? data.stories : [];
+    if (!stories.length) {
+      body.innerHTML = `<p class="chat-preview-empty">${escapeHtml(
+        data.empty || "Transfer desk is live — open Transfer Centre for the full board."
+      )}</p>`;
+      return;
+    }
+    body.innerHTML = stories
+      .slice(0, 6)
+      .map((s) => {
+        const line = s.headline || s.body || s.title || "Update";
+        const meta = s.kind || s.category || s.cat || "NEWS";
+        return (
+          `<div class="chat-preview-row chat-preview-row-transfers">` +
+          `<span class="chat-preview-row-main">${escapeHtml(line)}</span>` +
+          `<span class="chat-preview-row-meta">${escapeHtml(String(meta).toUpperCase())}</span>` +
+          `</div>`
+        );
+      })
+      .join("");
   }
 }
 
@@ -509,9 +632,46 @@ function friendlySideLabel(row, side) {
   return code || "?";
 }
 
+async function loadTransfersPreview() {
+  const base = {
+    title: "TRANSFER NEWS",
+    blurb: transfersRoomStatus.blurb || "Sky desk — deals & deadlines.",
+    open_href: "transfer_center.html",
+    open_label: "Open Transfer Centre",
+    secondary_href: "all_listings.html",
+    secondary_label: "All listings",
+    stories: [],
+  };
+  try {
+    const { data } = await supabase.rpc("gpsl_transfer_news_feed");
+    const stories = Array.isArray(data?.stories) ? data.stories : [];
+    renderSidePreview({
+      ...base,
+      blurb:
+        data?.visible === false
+          ? transfersRoomStatus.blurb || base.blurb
+          : data?.month_label
+            ? `${data.month_label} — live ticker`
+            : base.blurb,
+      stories,
+      empty:
+        data?.visible === false
+          ? "Ticker quiet outside transfer news months — room still open for chat."
+          : "No ticker stories right now — talk deals in the room.",
+    });
+  } catch (err) {
+    console.warn("gpsl_transfer_news_feed", err);
+    renderSidePreview(base);
+  }
+}
+
 async function loadSidePreview() {
   if (chatRoom === "league") {
     renderSidePreview(null);
+    return;
+  }
+  if (chatRoom === "transfers") {
+    await loadTransfersPreview();
     return;
   }
   try {
@@ -597,6 +757,18 @@ async function maybeReportFriendlyScore(body, messageId) {
 async function switchChatRoom(nextRoom) {
   const room = normalizeChatRoom(nextRoom);
   if (room === chatRoom) return;
+  if (room === "transfers") {
+    await refreshTransfersRoomStatus({ bounceIfClosed: false });
+    if (!transfersRoomStatus.open) {
+      setHint(
+        transfersRoomStatus.blurb ||
+          "Transfers chat only opens in Jun–Aug / Jan when the window is on.",
+        true
+      );
+      syncTransfersTabUi();
+      return;
+    }
+  }
   chatRoom = room;
   syncRoomChrome();
   messages = [];
@@ -1904,7 +2076,17 @@ async function sendMessage({ body = null, gifUrl = null } = {}) {
   if (sendBtn) sendBtn.disabled = Boolean(me?.muted);
 
   if (error) {
-    setHint(error.message || "Could not send.", true);
+    const msg = error.message || "Could not send.";
+    if (/Transfers chat is only open|transfer window/i.test(msg)) {
+      setHint(
+        transfersRoomStatus.blurb ||
+          "Transfers chat only opens in Jun–Aug / Jan when the window is on.",
+        true
+      );
+      refreshTransfersRoomStatus({ bounceIfClosed: true }).catch(() => {});
+      return;
+    }
+    setHint(msg, true);
     return;
   }
   if (!data?.ok) {
@@ -2094,6 +2276,16 @@ function bindUi() {
   document.getElementById("chatRoomTabs")?.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-room]");
     if (!btn) return;
+    if (btn.disabled || btn.classList.contains("is-locked")) {
+      if (btn.dataset.room === "transfers") {
+        setHint(
+          transfersRoomStatus.blurb ||
+            "Transfers chat only opens in Jun–Aug / Jan when the window is on.",
+          true
+        );
+      }
+      return;
+    }
     switchChatRoom(btn.dataset.room);
   });
 
@@ -2439,6 +2631,15 @@ async function main() {
     new URLSearchParams(window.location.search).has("mentions");
   chatRoom = roomFromLocation();
   if (wantMentions) chatRoom = "league";
+  await refreshTransfersRoomStatus({ bounceIfClosed: false });
+  if (chatRoom === "transfers" && !transfersRoomStatus.open) {
+    chatRoom = "league";
+    setHint(
+      transfersRoomStatus.blurb ||
+        "Transfers chat only opens in Jun–Aug / Jan when the window is on.",
+      true
+    );
+  }
   syncRoomChrome();
 
   bindUi();
@@ -2486,6 +2687,9 @@ async function main() {
       markRead: chatPage === 1 && stickToLatest,
     });
     if (pollTick % 3 === 0) refreshMentionNotices();
+    if (pollTick % 5 === 0) {
+      refreshTransfersRoomStatus({ bounceIfClosed: true }).catch(() => {});
+    }
     if (pollTick % 8 === 0) loadSidePreview().catch(() => {});
   }, POLL_MS);
 
