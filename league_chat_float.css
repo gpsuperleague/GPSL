@@ -1,0 +1,147 @@
+/* Floating general (league) Chat — overlay dock */
+
+.gpsl-lg-chat-fab {
+  position: fixed !important;
+  top: auto !important;
+  left: auto !important;
+  right: 16px !important;
+  bottom: 16px !important;
+  z-index: 1250 !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 48px;
+  max-width: calc(100vw - 32px);
+  margin: 0 !important;
+  padding: 0 14px 0 12px;
+  border: 1px solid rgba(159, 212, 255, 0.45);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #18212c, #121820);
+  color: #e8eef5;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  box-shadow:
+    0 0 0 1px rgba(159, 212, 255, 0.1),
+    0 12px 28px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  box-sizing: border-box;
+  transform: none !important;
+}
+
+/* Stack above Matchday FAB when both are on the page */
+body:has(#gpslMdChatFab:not([hidden])) .gpsl-lg-chat-fab:not([hidden]) {
+  bottom: 72px !important;
+}
+
+.gpsl-lg-chat-fab[hidden] {
+  display: none !important;
+}
+
+.gpsl-lg-chat-fab:hover {
+  border-color: #9fd4ff;
+  color: #fff;
+}
+
+.gpsl-lg-chat-fab-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: rgba(159, 212, 255, 0.16);
+  color: #9fd4ff;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.gpsl-lg-chat-backdrop {
+  position: fixed !important;
+  inset: 0;
+  z-index: 1255;
+  background: rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(1px);
+}
+
+.gpsl-lg-chat-backdrop[hidden] {
+  display: none !important;
+}
+
+.gpsl-lg-chat-panel {
+  position: fixed !important;
+  z-index: 1260 !important;
+  top: 12px !important;
+  left: auto !important;
+  right: 16px !important;
+  bottom: 16px !important;
+  width: 400px !important;
+  max-width: calc(100vw - 32px) !important;
+  margin: 0 !important;
+  transform: none !important;
+  display: flex !important;
+  flex-direction: column;
+  border: 1px solid rgba(159, 212, 255, 0.35);
+  border-radius: 14px;
+  background: rgba(12, 18, 24, 0.86);
+  backdrop-filter: blur(10px) saturate(1.05);
+  -webkit-backdrop-filter: blur(10px) saturate(1.05);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  color: #e8eef5;
+  box-sizing: border-box;
+}
+
+.gpsl-lg-chat-panel[hidden] {
+  display: none !important;
+}
+
+body.gpsl-lg-chat-open .gpsl-lg-chat-fab {
+  display: none !important;
+}
+
+body.gpsl-lg-chat-open .gpsl-md-chat-fab,
+body.gpsl-md-chat-open .gpsl-lg-chat-fab {
+  display: none !important;
+}
+
+.gpsl-lg-chat-panel .cd-root {
+  background: transparent;
+  --cd-panel: transparent;
+  --cd-panel-2: rgba(24, 33, 44, 0.75);
+  --cd-line: rgba(159, 212, 255, 0.22);
+  --cd-accent: #9fd4ff;
+  --cd-ink: #e8eef5;
+  --cd-muted: #8b9bb0;
+}
+
+.gpsl-lg-chat-panel .cd-head {
+  background: rgba(8, 14, 20, 0.45);
+}
+
+.gpsl-lg-chat-panel .cd-head-title {
+  color: #fff;
+}
+
+.gpsl-lg-chat-panel .cd-send-btn {
+  background: #2a7ab8;
+  border-color: #1f628f;
+  color: #fff;
+  border-radius: 10px;
+  font-weight: 800;
+}
+
+@media (max-width: 720px) {
+  .gpsl-lg-chat-panel {
+    left: 8px !important;
+    right: 8px !important;
+    width: auto !important;
+    max-width: none !important;
+  }
+
+  body:has(#gpslMdChatFab:not([hidden])) .gpsl-lg-chat-fab:not([hidden]) {
+    bottom: 72px !important;
+  }
+}

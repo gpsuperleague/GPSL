@@ -92,6 +92,11 @@ body.gpsl-md-chat-open .gpsl-md-chat-fab {
   display: none !important;
 }
 
+/* Hide sibling Chat FAB while Matchday panel is open */
+body.gpsl-md-chat-open .gpsl-lg-chat-fab {
+  display: none !important;
+}
+
 .gpsl-md-chat-panel .cd-root {
   background: transparent;
   --cd-panel: transparent;
