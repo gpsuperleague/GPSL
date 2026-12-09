@@ -43,11 +43,15 @@ function sideLabelHtml(name, short, kind, memberTag, isMine) {
   const isMember =
     String(kind || "").toLowerCase() === "member" || code.startsWith("M:");
   if (isMember) {
-    const tag =
+    let tag =
       String(memberTag || "").replace(/^@+/, "") ||
       String(name || "").replace(/^Member\s*\((.*)\)$/i, "$1") ||
-      "member";
-    return `<span class="${cls}">@${escapeHtml(tag)}</span>`;
+      "";
+    if (/^member$/i.test(tag)) tag = "";
+    if (!tag && code.startsWith("@") && !/^@member$/i.test(code)) {
+      tag = code.slice(1);
+    }
+    return `<span class="${cls}">@${escapeHtml(tag || "member")}</span>`;
   }
   return `<span class="${cls}">${clubWithOwnerHtml(name, short, "inline")}</span>`;
 }

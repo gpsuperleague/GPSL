@@ -613,7 +613,7 @@ function renderSidePreview(data) {
   }
 }
 
-/** Prefer @memberTag over internal M:<uuid> side keys. */
+/** Prefer @memberTag over internal M:<uuid> side keys / literal @member. */
 function friendlySideLabel(row, side) {
   const kindKey = side === "left" ? "left_kind" : "right_kind";
   const tagKey = side === "left" ? "left_member_tag" : "right_member_tag";
@@ -621,13 +621,14 @@ function friendlySideLabel(row, side) {
   const code = String(row?.[codeKey] ?? "").trim();
   const kind = String(row?.[kindKey] || "").toLowerCase();
   let tag = String(row?.[tagKey] || "").trim().replace(/^@+/, "");
-  if (!tag && code.startsWith("@")) tag = code.slice(1);
+  if ((!tag || /^member$/i.test(tag)) && code.startsWith("@")) {
+    tag = code.slice(1);
+  }
+  if (/^member$/i.test(tag)) tag = "";
   const isMember =
-    kind === "member" ||
-    code.startsWith("M:") ||
-    (Boolean(tag) && (kind === "member" || code.startsWith("@") || code.startsWith("M:")));
-  if (isMember || code.startsWith("M:") || code.startsWith("@")) {
-    return tag ? `@${tag}` : "@member";
+    kind === "member" || code.startsWith("M:") || code.startsWith("@");
+  if (isMember) {
+    return tag ? `@${tag}` : code.startsWith("@") && !/^@member$/i.test(code) ? code : "@member";
   }
   return code || "?";
 }

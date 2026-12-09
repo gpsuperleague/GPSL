@@ -10,6 +10,117 @@ CREATE TABLE IF NOT EXISTS public.gpsl_chat_matchday_prompts (
   posted_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Recover member owner_id from internal side key M:<uuidhex>
+CREATE OR REPLACE FUNCTION public.gpsl_member_owner_id_from_side_key(p_key text)
+RETURNS uuid
+LANGUAGE plpgsql
+IMMUTABLE
+AS $$
+DECLARE
+  v_hex text;
+  v_uuid text;
+BEGIN
+  v_hex := lower(nullif(btrim(coalesce(p_key, '')), ''));
+  IF v_hex IS NULL THEN
+    RETURN NULL;
+  END IF;
+  IF v_hex LIKE 'm:%' THEN
+    v_hex := substr(v_hex, 3);
+  END IF;
+  v_hex := replace(v_hex, '-', '');
+  IF v_hex !~ '^[0-9a-f]{32}$' THEN
+    RETURN NULL;
+  END IF;
+  v_uuid := substr(v_hex, 1, 8) || '-' ||
+            substr(v_hex, 9, 4) || '-' ||
+            substr(v_hex, 13, 4) || '-' ||
+            substr(v_hex, 17, 4) || '-' ||
+            substr(v_hex, 21, 12);
+  BEGIN
+    RETURN v_uuid::uuid;
+  EXCEPTION WHEN OTHERS THEN
+    RETURN NULL;
+  END;
+END;
+$$;
+
+-- Display label for a friendly side: @Tag for members, club code for clubs.
+CREATE OR REPLACE FUNCTION public.gpsl_friendly_side_label(
+  p_kind text,
+  p_club_code text,
+  p_member_owner_id uuid DEFAULT NULL,
+  p_member_tag text DEFAULT NULL
+)
+RETURNS text
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_kind text := lower(nullif(btrim(coalesce(p_kind, '')), ''));
+  v_code text := nullif(btrim(coalesce(p_club_code, '')), '');
+  v_owner uuid := p_member_owner_id;
+  v_tag text;
+BEGIN
+  IF v_kind IS NULL AND v_code LIKE 'M:%' THEN
+    v_kind := 'member';
+  END IF;
+  IF v_kind IS NULL AND v_code LIKE '@%' THEN
+    RETURN v_code;
+  END IF;
+  IF coalesce(v_kind, 'club') <> 'member' AND (v_code IS NULL OR v_code NOT LIKE 'M:%') THEN
+    RETURN coalesce(v_code, '?');
+  END IF;
+
+  IF v_owner IS NULL AND v_code LIKE 'M:%' THEN
+    v_owner := public.gpsl_member_owner_id_from_side_key(v_code);
+  END IF;
+
+  v_tag := nullif(btrim(coalesce(p_member_tag, '')), '');
+  IF v_tag LIKE '@%' THEN
+    v_tag := substr(v_tag, 2);
+  END IF;
+
+  IF v_tag IS NULL AND v_owner IS NOT NULL THEN
+    BEGIN
+      v_tag := nullif(btrim(public.owner_registry_resolve_tag(v_owner)), '');
+    EXCEPTION WHEN OTHERS THEN
+      v_tag := NULL;
+    END;
+  END IF;
+
+  IF v_tag IS NULL AND v_owner IS NOT NULL THEN
+    SELECT nullif(btrim(r.owner_tag), '') INTO v_tag
+    FROM public.gpsl_owner_registry r
+    WHERE r.owner_id = v_owner;
+  END IF;
+
+  IF v_tag IS NULL AND v_code LIKE '@%' THEN
+    v_tag := substr(v_code, 2);
+  END IF;
+
+  IF v_tag IS NULL OR lower(v_tag) IN ('member', 'members') THEN
+    -- Last resort: any chat display_tag for this user
+    IF v_owner IS NOT NULL THEN
+      SELECT nullif(btrim(m.display_tag), '') INTO v_tag
+      FROM public.gpsl_chat_messages m
+      WHERE m.user_id = v_owner
+        AND m.deleted_at IS NULL
+        AND nullif(btrim(m.display_tag), '') IS NOT NULL
+        AND lower(m.display_tag) NOT IN ('gpsl', 'member', 'members')
+      ORDER BY m.id DESC
+      LIMIT 1;
+    END IF;
+  END IF;
+
+  IF v_tag IS NULL OR lower(v_tag) = 'member' THEN
+    RETURN '@member';
+  END IF;
+  RETURN '@' || v_tag;
+END;
+$$;
+
 CREATE OR REPLACE FUNCTION public.gpsl_chat_side_preview(p_room text DEFAULT 'league')
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -111,27 +222,13 @@ BEGIN
       FROM (
         SELECT
           f.id,
-          CASE
-            WHEN coalesce(f.left_kind, 'club') = 'member'
-              OR f.club_left LIKE 'M:%'
-              THEN '@' || coalesce(
-                nullif(btrim(f.left_member_tag), ''),
-                nullif(btrim(public.owner_registry_resolve_tag(f.left_member_owner_id)), ''),
-                'member'
-              )
-            ELSE f.club_left
-          END AS club_left,
+          public.gpsl_friendly_side_label(
+            f.left_kind, f.club_left, f.left_member_owner_id, f.left_member_tag
+          ) AS club_left,
           f.score_left,
-          CASE
-            WHEN coalesce(f.right_kind, 'club') = 'member'
-              OR f.club_right LIKE 'M:%'
-              THEN '@' || coalesce(
-                nullif(btrim(f.right_member_tag), ''),
-                nullif(btrim(public.owner_registry_resolve_tag(f.right_member_owner_id)), ''),
-                'member'
-              )
-            ELSE f.club_right
-          END AS club_right,
+          public.gpsl_friendly_side_label(
+            f.right_kind, f.club_right, f.right_member_owner_id, f.right_member_tag
+          ) AS club_right,
           f.score_right,
           f.gpsl_month,
           f.paid_left,
@@ -144,13 +241,23 @@ BEGIN
             WHEN coalesce(f.right_kind, 'club') = 'member' OR f.club_right LIKE 'M:%' THEN 'member'
             ELSE 'club'
           END AS right_kind,
-          coalesce(
-            nullif(btrim(f.left_member_tag), ''),
-            nullif(btrim(public.owner_registry_resolve_tag(f.left_member_owner_id)), '')
+          nullif(
+            ltrim(
+              public.gpsl_friendly_side_label(
+                f.left_kind, f.club_left, f.left_member_owner_id, f.left_member_tag
+              ),
+              '@'
+            ),
+            ''
           ) AS left_member_tag,
-          coalesce(
-            nullif(btrim(f.right_member_tag), ''),
-            nullif(btrim(public.owner_registry_resolve_tag(f.right_member_owner_id)), '')
+          nullif(
+            ltrim(
+              public.gpsl_friendly_side_label(
+                f.right_kind, f.club_right, f.right_member_owner_id, f.right_member_tag
+              ),
+              '@'
+            ),
+            ''
           ) AS right_member_tag
         FROM public.gpsl_friendlies f
         WHERE (v_month IS NULL OR f.gpsl_month = v_month)
@@ -163,6 +270,8 @@ BEGIN
             ))
             OR f.left_member_owner_id = v_uid
             OR f.right_member_owner_id = v_uid
+            OR public.gpsl_member_owner_id_from_side_key(f.club_left) = v_uid
+            OR public.gpsl_member_owner_id_from_side_key(f.club_right) = v_uid
           )
         ORDER BY f.id DESC
         LIMIT 8
@@ -827,75 +936,119 @@ BEGIN
 END;
 $$;
 
--- Backfill missing member tags on existing friendlies / reports (stops M:<uuid> in UI).
+-- Backfill member owner ids from M:<hex> keys, then tags.
 UPDATE public.gpsl_friendlies f
-SET left_member_tag = coalesce(
-      nullif(btrim(f.left_member_tag), ''),
-      nullif(btrim(public.owner_registry_resolve_tag(f.left_member_owner_id)), '')
+SET left_member_owner_id = coalesce(
+      f.left_member_owner_id,
+      public.gpsl_member_owner_id_from_side_key(f.club_left)
     ),
-    left_kind = CASE
-      WHEN f.club_left LIKE 'M:%' THEN 'member'
-      ELSE coalesce(f.left_kind, 'club')
-    END
-WHERE f.left_member_owner_id IS NOT NULL
-  AND (
-    nullif(btrim(f.left_member_tag), '') IS NULL
-    OR coalesce(f.left_kind, 'club') <> 'member'
-    OR f.club_left LIKE 'M:%'
-  );
+    left_kind = 'member'
+WHERE f.club_left LIKE 'M:%'
+  AND (f.left_member_owner_id IS NULL OR coalesce(f.left_kind, 'club') <> 'member');
 
 UPDATE public.gpsl_friendlies f
-SET right_member_tag = coalesce(
-      nullif(btrim(f.right_member_tag), ''),
-      nullif(btrim(public.owner_registry_resolve_tag(f.right_member_owner_id)), '')
+SET right_member_owner_id = coalesce(
+      f.right_member_owner_id,
+      public.gpsl_member_owner_id_from_side_key(f.club_right)
     ),
-    right_kind = CASE
-      WHEN f.club_right LIKE 'M:%' THEN 'member'
-      ELSE coalesce(f.right_kind, 'club')
-    END
-WHERE f.right_member_owner_id IS NOT NULL
-  AND (
-    nullif(btrim(f.right_member_tag), '') IS NULL
-    OR coalesce(f.right_kind, 'club') <> 'member'
-    OR f.club_right LIKE 'M:%'
-  );
+    right_kind = 'member'
+WHERE f.club_right LIKE 'M:%'
+  AND (f.right_member_owner_id IS NULL OR coalesce(f.right_kind, 'club') <> 'member');
+
+UPDATE public.gpsl_friendlies f
+SET left_member_tag = nullif(
+      ltrim(
+        public.gpsl_friendly_side_label(
+          'member', f.club_left, f.left_member_owner_id, f.left_member_tag
+        ),
+        '@'
+      ),
+      ''
+    )
+WHERE coalesce(f.left_kind, 'club') = 'member'
+  OR f.club_left LIKE 'M:%';
+
+UPDATE public.gpsl_friendlies f
+SET right_member_tag = nullif(
+      ltrim(
+        public.gpsl_friendly_side_label(
+          'member', f.club_right, f.right_member_owner_id, f.right_member_tag
+        ),
+        '@'
+      ),
+      ''
+    )
+WHERE coalesce(f.right_kind, 'club') = 'member'
+  OR f.club_right LIKE 'M:%';
 
 UPDATE public.gpsl_friendly_reports r
-SET left_member_tag = coalesce(
-      nullif(btrim(r.left_member_tag), ''),
-      nullif(btrim(public.owner_registry_resolve_tag(r.left_member_owner_id)), '')
+SET left_member_owner_id = coalesce(
+      r.left_member_owner_id,
+      public.gpsl_member_owner_id_from_side_key(r.club_left)
     ),
-    left_kind = CASE
-      WHEN r.club_left LIKE 'M:%' THEN 'member'
-      ELSE coalesce(r.left_kind, 'club')
-    END
-WHERE r.left_member_owner_id IS NOT NULL
-  AND (
-    nullif(btrim(r.left_member_tag), '') IS NULL
-    OR coalesce(r.left_kind, 'club') <> 'member'
-    OR r.club_left LIKE 'M:%'
-  );
+    left_kind = 'member'
+WHERE r.club_left LIKE 'M:%'
+  AND (r.left_member_owner_id IS NULL OR coalesce(r.left_kind, 'club') <> 'member');
 
 UPDATE public.gpsl_friendly_reports r
-SET right_member_tag = coalesce(
-      nullif(btrim(r.right_member_tag), ''),
-      nullif(btrim(public.owner_registry_resolve_tag(r.right_member_owner_id)), '')
+SET right_member_owner_id = coalesce(
+      r.right_member_owner_id,
+      public.gpsl_member_owner_id_from_side_key(r.club_right)
     ),
-    right_kind = CASE
-      WHEN r.club_right LIKE 'M:%' THEN 'member'
-      ELSE coalesce(r.right_kind, 'club')
-    END
-WHERE r.right_member_owner_id IS NOT NULL
-  AND (
-    nullif(btrim(r.right_member_tag), '') IS NULL
-    OR coalesce(r.right_kind, 'club') <> 'member'
-    OR r.club_right LIKE 'M:%'
-  );
+    right_kind = 'member'
+WHERE r.club_right LIKE 'M:%'
+  AND (r.right_member_owner_id IS NULL OR coalesce(r.right_kind, 'club') <> 'member');
 
+UPDATE public.gpsl_friendly_reports r
+SET left_member_tag = nullif(
+      ltrim(
+        public.gpsl_friendly_side_label(
+          'member', r.club_left, r.left_member_owner_id, r.left_member_tag
+        ),
+        '@'
+      ),
+      ''
+    )
+WHERE coalesce(r.left_kind, 'club') = 'member'
+  OR r.club_left LIKE 'M:%';
+
+UPDATE public.gpsl_friendly_reports r
+SET right_member_tag = nullif(
+      ltrim(
+        public.gpsl_friendly_side_label(
+          'member', r.club_right, r.right_member_owner_id, r.right_member_tag
+        ),
+        '@'
+      ),
+      ''
+    )
+WHERE coalesce(r.right_kind, 'club') = 'member'
+  OR r.club_right LIKE 'M:%';
+
+-- Don't persist the literal fallback "member" as if it were a real tag.
+UPDATE public.gpsl_friendlies
+SET left_member_tag = NULL
+WHERE lower(nullif(btrim(left_member_tag), '')) = 'member';
+UPDATE public.gpsl_friendlies
+SET right_member_tag = NULL
+WHERE lower(nullif(btrim(right_member_tag), '')) = 'member';
+UPDATE public.gpsl_friendly_reports
+SET left_member_tag = NULL
+WHERE lower(nullif(btrim(left_member_tag), '')) = 'member';
+UPDATE public.gpsl_friendly_reports
+SET right_member_tag = NULL
+WHERE lower(nullif(btrim(right_member_tag), '')) = 'member';
+
+REVOKE ALL ON FUNCTION public.gpsl_member_owner_id_from_side_key(text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.gpsl_friendly_side_label(text, text, uuid, text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.gpsl_chat_side_preview(text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.gpsl_friendlies_chat_report_score(text, bigint) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.gpsl_chat_matchday_post_due_prompts(int) FROM PUBLIC, anon;
 
+GRANT EXECUTE ON FUNCTION public.gpsl_member_owner_id_from_side_key(text)
+  TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.gpsl_friendly_side_label(text, text, uuid, text)
+  TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.gpsl_chat_side_preview(text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.gpsl_friendlies_chat_report_score(text, bigint) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.gpsl_chat_matchday_post_due_prompts(int) TO authenticated;
