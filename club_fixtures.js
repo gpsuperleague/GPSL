@@ -38,6 +38,10 @@ import {
   fixtureOpponentIsInactive,
   vacantOpponentKickoffNoteHtml,
   isCatchUpFixture,
+  isDisciplineDelayedFixture,
+  catchUpBadgeHtml,
+  delayedBadgeHtml,
+  fixtureListMonthBucket,
   fixtureNewOwnerArrangeGrace,
   newOwnerGraceKickoffNoteHtml,
   fixtureHolidayArrangeNote,
@@ -46,7 +50,7 @@ import {
   finalPlayCutoffDateHtml,
   formatKickoff,
   setSeasonCalendarMonths,
-} from "./match_scheduling.js?v=20261126-holiday-return";
+} from "./match_scheduling.js?v=20261209-delay-roll";
 import { loadTvFixtureIds, tvFixtureBadgeHtml } from "./tv_fixtures.js";
 import {
   downloadIcs,
@@ -415,6 +419,26 @@ function fixtureCardHtml(f) {
         ? " fixture-card--vacant-pair"
         : "",
   ].join("");
+  const activeMonth =
+    calendarStatus?.calendar_configured && calendarStatus.active_gpsl_month
+      ? String(calendarStatus.active_gpsl_month).toLowerCase()
+      : null;
+  const monthBucket = fixtureListMonthBucket(f, activeMonth);
+  const rollBadge = [
+    isDisciplineDelayedFixture(f) ? delayedBadgeHtml() : "",
+    !isDisciplineDelayedFixture(f) && isCatchUpFixture(f) ? catchUpBadgeHtml() : "",
+    monthBucket.rolled && !isDisciplineDelayedFixture(f) && !isCatchUpFixture(f)
+      ? `<span class="catch-up-badge" title="Still registered to ${
+          GPSL_MONTH_LABELS[monthBucket.originalMonth] || monthBucket.originalMonth
+        } for deadlines">From ${
+          GPSL_MONTH_LABELS[monthBucket.originalMonth] || monthBucket.originalMonth
+        }</span>`
+      : monthBucket.rolled && monthBucket.originalMonth !== monthBucket.displayMonth
+        ? `<span class="roll-origin-note" title="Stored play month for rules">Originally ${
+            GPSL_MONTH_LABELS[monthBucket.originalMonth] || monthBucket.originalMonth
+          }</span>`
+        : "",
+  ].join("");
   const simBadge = [
     occ.involvesSeasonAbsent
       ? `<span class="fixture-badge absent" title="Owner on season absence — fixtures awarded to the active club (like vacant)">Away</span>`
@@ -424,6 +448,7 @@ function fixtureCardHtml(f) {
       : occ.isVacantVsVacant
         ? `<span class="fixture-badge sim-vacant" title="Neither club has an owner">Vacant vs vacant</span>`
         : "",
+    rollBadge,
   ].join("");
 
   const forOwnedWalkover =
@@ -712,6 +737,9 @@ function mergeFixtureActions(rpcRows, publicRows) {
     "home_checked_in",
     "away_checked_in",
     "manual_black_box",
+    "is_catch_up",
+    "is_admin_replay",
+    "discipline_delayed",
   ];
 
   return (rpcRows || []).map((f) => {
@@ -742,17 +770,27 @@ async function loadPublicFixturesForClub() {
 function groupByMonth(fixtures) {
   const monthSort = Object.fromEntries(GPSL_MONTH_ORDER.map((m, i) => [m, i]));
   const groups = new Map();
+  const active =
+    calendarStatus?.calendar_configured && calendarStatus.active_gpsl_month
+      ? String(calendarStatus.active_gpsl_month).toLowerCase()
+      : null;
 
   for (const f of fixtures) {
-    const key = f.gpsl_month || "unknown";
+    const bucket = fixtureListMonthBucket(f, active);
+    const key = bucket.displayMonth || "unknown";
     if (!groups.has(key)) {
       groups.set(key, {
         gpsl_month: key,
-        sort: f.gpsl_month_sort ?? monthSort[key] ?? 99,
+        sort: monthSort[key] ?? f.gpsl_month_sort ?? 99,
         fixtures: [],
       });
     }
-    groups.get(key).fixtures.push(f);
+    groups.get(key).fixtures.push({
+      ...f,
+      _listMonth: bucket.displayMonth,
+      _originalMonth: bucket.originalMonth,
+      _rolledMonth: bucket.rolled,
+    });
   }
 
   return [...groups.values()]

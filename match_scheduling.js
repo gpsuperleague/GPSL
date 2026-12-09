@@ -851,8 +851,64 @@ export function isCatchUpFixture(fixture) {
   return fixture?.is_catch_up === true || fixture?.is_admin_replay === true;
 }
 
+export function isDisciplineDelayedFixture(fixture) {
+  return fixture?.discipline_delayed === true || fixture?.is_discipline_delayed === true;
+}
+
 export function catchUpBadgeHtml() {
   return '<span class="catch-up-badge" title="Re-arrange and play as catch-up / replay (month locked or admin reset)">Catch-up / replay</span>';
+}
+
+export function delayedBadgeHtml() {
+  return '<span class="delay-badge" title="Admin delay — fines/strikes paused until cleared">Delayed</span>';
+}
+
+/**
+ * True when an unplayed fixture should appear under the active GPSL month
+ * (visual only — stored gpsl_month stays original unless admin undelay reanchors).
+ */
+export function shouldVisualRollForward(fixture, activeGpslMonth) {
+  if (!fixture || fixtureIsPlayedStatus(fixture)) return false;
+  if (isDisciplineDelayedFixture(fixture)) return true;
+  if (isCatchUpFixture(fixture)) return true;
+  const active = String(activeGpslMonth || "")
+    .trim()
+    .toLowerCase();
+  const original = String(fixture.gpsl_month || "")
+    .trim()
+    .toLowerCase();
+  if (!active || !original || active === original) return false;
+  const activeIdx = GPSL_MONTH_ORDER.indexOf(active);
+  const origIdx = GPSL_MONTH_ORDER.indexOf(original);
+  if (activeIdx < 0 || origIdx < 0) return false;
+  // Original play month is behind the live calendar month.
+  return origIdx < activeIdx;
+}
+
+function fixtureIsPlayedStatus(fixture) {
+  return (
+    fixture?.played === true ||
+    String(fixture?.status || "")
+      .trim()
+      .toLowerCase() === "played"
+  );
+}
+
+/**
+ * Month bucket for My Club / fixtures lists. Does not change stored gpsl_month.
+ * @returns {{ displayMonth: string, originalMonth: string, rolled: boolean }}
+ */
+export function fixtureListMonthBucket(fixture, activeGpslMonth) {
+  const original = String(fixture?.gpsl_month || "unknown")
+    .trim()
+    .toLowerCase() || "unknown";
+  const active = String(activeGpslMonth || "")
+    .trim()
+    .toLowerCase();
+  if (active && shouldVisualRollForward(fixture, active)) {
+    return { displayMonth: active, originalMonth: original, rolled: true };
+  }
+  return { displayMonth: original, originalMonth: original, rolled: false };
 }
 
 /** Kick-off column prefix for catch-up (month locked) or admin replay reset. */

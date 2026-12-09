@@ -42,7 +42,10 @@ import {
   UK_TZ,
   catchUpBadgeHtml,
   catchUpKickoffPrefix,
+  delayedBadgeHtml,
   isCatchUpFixture,
+  isDisciplineDelayedFixture,
+  fixtureListMonthBucket,
   fixtureOpponentIsInactive,
   vacantOpponentKickoffNoteHtml,
   fixtureNewOwnerArrangeGrace,
@@ -53,7 +56,7 @@ import {
   finalPlayCutoffDateHtml,
   scheduleReplyOwedBy,
   setSeasonCalendarMonths,
-} from "./match_scheduling.js?v=20261126-holiday-return";
+} from "./match_scheduling.js?v=20261209-delay-roll";
 import { loadTvFixtureIds, tvFixtureBadgeHtml } from "./tv_fixtures.js";
 import { matchCentreButtonHtml } from "./match_centre_link.js";
 import {
@@ -434,17 +437,29 @@ function actionCell(fixture) {
 
 function fixtureRowHtml(fixture) {
   const catchUp = isCatchUpFixture(fixture);
+  const delayed = isDisciplineDelayedFixture(fixture);
+  const bucket = fixtureListMonthBucket(fixture, activeFixturesMonth());
   const replyBy = catchUpReplyDeadline(fixture);
   const awarded = awardedResultKind(fixture);
-  const catchUpCell = catchUp
-    ? `<span class="catch-up-cell">${catchUpBadgeHtml()}${
-        replyBy
-          ? `<span class="fixture-status-note">${escapeStatus(replyBy)}</span>`
-          : ""
-      }</span>`
-    : awarded
-      ? `<span class="fixture-status-note awarded">${escapeStatus(awarded.label)}</span>`
+  const originNote =
+    bucket.rolled && bucket.originalMonth !== bucket.displayMonth
+      ? `<span class="fixture-status-note">Originally ${escapeStatus(
+          GPSL_MONTH_LABELS[bucket.originalMonth] || bucket.originalMonth
+        )}</span>`
       : "";
+  const catchUpCell = delayed
+    ? `<span class="catch-up-cell">${delayedBadgeHtml()}${originNote}</span>`
+    : catchUp
+      ? `<span class="catch-up-cell">${catchUpBadgeHtml()}${
+          replyBy
+            ? `<span class="fixture-status-note">${escapeStatus(replyBy)}</span>`
+            : ""
+        }${originNote}</span>`
+      : bucket.rolled
+        ? `<span class="catch-up-cell">${originNote}</span>`
+        : awarded
+          ? `<span class="fixture-status-note awarded">${escapeStatus(awarded.label)}</span>`
+          : "";
   return `
     <td class="fixture-home">${clubWithOwnerHtml(fixture.home_club_name, fixture.home_club_short_name, "block")}${matchCentreButtonHtml(fixture)}</td>
     <td class="score">${tvFixtureBadgeHtml(fixture.id)}${formatFixtureScore(fixture, myClub)}${matchVideoTicksHtml(matchVideoMap.get(String(fixture.id)), {
@@ -564,10 +579,21 @@ function monthKey(value) {
   return String(value || "").trim().toLowerCase();
 }
 
+function activeFixturesMonth() {
+  if (calendarStatus?.calendar_configured && calendarStatus.active_gpsl_month) {
+    return monthKey(calendarStatus.active_gpsl_month);
+  }
+  return "";
+}
+
 function monthsInFixtures(fixtures) {
-  const present = new Set(
-    fixtures.map((f) => monthKey(f.gpsl_month)).filter(Boolean)
-  );
+  const active = activeFixturesMonth();
+  const present = new Set();
+  for (const f of fixtures || []) {
+    const bucket = fixtureListMonthBucket(f, active);
+    if (bucket.displayMonth) present.add(monthKey(bucket.displayMonth));
+    if (bucket.originalMonth) present.add(monthKey(bucket.originalMonth));
+  }
   const ordered = GPSL_MONTH_ORDER.filter((m) => present.has(m));
   for (const m of present) {
     if (!ordered.includes(m)) ordered.push(m);
@@ -590,7 +616,11 @@ function applyLeagueClubFilter(fixtures) {
 function applyLeagueMonthFilter(fixtures) {
   if (!monthFilter) return fixtures;
   const key = monthKey(monthFilter);
-  return fixtures.filter((f) => monthKey(f.gpsl_month) === key);
+  const active = activeFixturesMonth();
+  return fixtures.filter((f) => {
+    const bucket = fixtureListMonthBucket(f, active);
+    return monthKey(bucket.displayMonth) === key;
+  });
 }
 
 function fixtureIsPlayed(f) {
@@ -896,26 +926,37 @@ function renderFixtures() {
   const groups = groupFixturesByMatchday(fixtures);
   root.innerHTML = "";
 
+  const active = activeFixturesMonth();
   for (const { matchday, fixtures: rows } of groups) {
     const sample = rows[0];
-    const monthLabel = GPSL_MONTH_LABELS[sample.gpsl_month] || sample.gpsl_month;
+    const sampleBucket = fixtureListMonthBucket(sample, active);
+    const displayMonth = sampleBucket.displayMonth || sample.gpsl_month;
+    const monthLabel = GPSL_MONTH_LABELS[displayMonth] || displayMonth;
     const catchUpCount = rows.filter((f) => isCatchUpFixture(f)).length;
+    const delayedCount = rows.filter((f) => isDisciplineDelayedFixture(f)).length;
+    const rolledCount = rows.filter(
+      (f) => fixtureListMonthBucket(f, active).rolled
+    ).length;
     const monthLive =
       !calendarStatus?.calendar_configured ||
-      calendarStatus.active_gpsl_month === sample.gpsl_month;
+      monthKey(calendarStatus.active_gpsl_month) === monthKey(displayMonth);
     const monthStatus = monthLive
-      ? ""
+      ? delayedCount
+        ? ` · <span class="delay-badge">${delayedCount} delayed</span>`
+        : rolledCount
+          ? ` · <span class="catch-up-badge">${rolledCount} carried in</span>`
+          : ""
       : catchUpCount
         ? ` · <span style="color:#888">play month closed</span> · <span class="catch-up-badge">${catchUpCount} catch-up</span>`
         : ' · <span style="color:#888">play month closed</span>';
     const block = document.createElement("div");
     block.className = "matchday-block";
-    block.dataset.gpslMonth = sample.gpsl_month || "";
+    block.dataset.gpslMonth = displayMonth || "";
     block.dataset.matchday = String(matchday);
 
     block.innerHTML = `
-      <div class="matchday-head" data-season="${String(sample.gpsl_month || "").toLowerCase()}">
-        ${matchdaySeasonDecorHtml(sample.gpsl_month)}
+      <div class="matchday-head" data-season="${String(displayMonth || "").toLowerCase()}">
+        ${matchdaySeasonDecorHtml(displayMonth)}
         <span class="matchday-head-label">Matchday ${matchday}</span>
         <span class="matchday-head-meta">${monthLabel} · Week ${matchday}${monthStatus}</span>
       </div>

@@ -25,6 +25,8 @@ const GPSL_MONTHS = [
 let fixtureMap = new Map();
 /** @type {Array<Record<string, unknown>>} */
 let timelineItems = [];
+/** @type {{ fixture_id?: number, discipline_delayed?: boolean, gpsl_month?: string, note?: string|null } | null} */
+let delayState = null;
 
 function escapeHtml(s) {
   return String(s ?? "")
@@ -271,6 +273,95 @@ function buildTimeline(payload) {
   return items;
 }
 
+function renderDelayBox() {
+  const status = document.getElementById("delayStatus");
+  if (!status) return;
+  if (!delayState?.fixture_id) {
+    status.textContent = "—";
+    status.className = "warn";
+    return;
+  }
+  if (delayState.discipline_delayed) {
+    status.className = "warn";
+    status.textContent = `ON · GPSL ${delayState.gpsl_month || "—"} paused${
+      delayState.note ? ` · ${delayState.note}` : ""
+    }`;
+  } else {
+    status.className = "ok";
+    status.textContent = `Off · GPSL ${delayState.gpsl_month || "—"}`;
+  }
+}
+
+async function refreshDelayState(fixtureId) {
+  delayState = null;
+  const id = Number(fixtureId);
+  if (!Number.isFinite(id) || id <= 0) {
+    renderDelayBox();
+    return;
+  }
+  try {
+    const { data, error } = await supabase
+      .from("competition_fixtures")
+      .select(
+        "id, gpsl_month, discipline_delayed, discipline_delayed_note, discipline_delayed_at"
+      )
+      .eq("id", id)
+      .maybeSingle();
+    if (error || !data) {
+      delayState = { fixture_id: id, discipline_delayed: false };
+    } else {
+      delayState = {
+        fixture_id: Number(data.id),
+        discipline_delayed: data.discipline_delayed === true,
+        gpsl_month: data.gpsl_month || "",
+        note: data.discipline_delayed_note || null,
+      };
+    }
+  } catch {
+    delayState = { fixture_id: id, discipline_delayed: false };
+  }
+  renderDelayBox();
+}
+
+async function setDisciplineDelay(delayed) {
+  const id = Number(delayState?.fixture_id || selectedFixtureId() || 0);
+  if (!Number.isFinite(id) || id <= 0) {
+    setStatus("delayActionStatus", "Load a fixture first.", false);
+    return;
+  }
+  const note = document.getElementById("delayNote")?.value || "";
+  setStatus("delayActionStatus", delayed ? "Setting delay…" : "Clearing delay…");
+  const { data, error } = await supabase.rpc("admin_fixture_set_discipline_delay", {
+    p_fixture_id: id,
+    p_delayed: Boolean(delayed),
+    p_note: note || null,
+  });
+  if (error || !data?.ok) {
+    setStatus(
+      "delayActionStatus",
+      "⚠ " +
+        (error?.message ||
+          data?.reason ||
+          "Failed — run fixture_discipline_delay_20261209.sql"),
+      false
+    );
+    return;
+  }
+  setStatus(
+    "delayActionStatus",
+    delayed
+      ? `Delay ON for #${id}.`
+      : `Delay cleared for #${id}${
+          data.reanchored
+            ? ` · reanchored ${data.previous_gpsl_month} → ${data.gpsl_month}`
+            : ""
+        }.`,
+    true
+  );
+  await refreshDelayState(id);
+  await loadHistory(id);
+}
+
 function renderSummary(payload) {
   const f = payload.fixture || {};
   const s = payload.schedule || null;
@@ -417,6 +508,7 @@ async function loadHistory(fixtureId) {
   renderSummary(data);
   timelineItems = buildTimeline(data);
   renderTimeline();
+  await refreshDelayState(data.fixture?.fixture_id || fixtureId);
 
   const n = timelineItems.length;
   setStatus(
@@ -465,6 +557,85 @@ whenDomReady(async () => {
   });
   document.getElementById("timelineFilters")?.addEventListener("change", () => {
     renderTimeline();
+  });
+  document.getElementById("delayOnBtn")?.addEventListener("click", () => {
+    setDisciplineDelay(true);
+  });
+  document.getElementById("delayOffBtn")?.addEventListener("click", () => {
+    const ok = window.confirm(
+      "Clear delay for this fixture?\n\nIts play month will be reanchored to the current GPSL month, and normal fines/strikes resume from there."
+    );
+    if (ok) setDisciplineDelay(false);
+  });
+  document.getElementById("bulkDelayOnBtn")?.addEventListener("click", async () => {
+    const club = String(document.getElementById("bulkDelayClub")?.value || "")
+      .trim()
+      .toUpperCase();
+    const note = document.getElementById("bulkDelayNote")?.value || "";
+    if (!club) {
+      setStatus("bulkDelayStatus", "Enter a club short name.", false);
+      return;
+    }
+    setStatus("bulkDelayStatus", `Delaying unplayed fixtures for ${club}…`);
+    const { data, error } = await supabase.rpc(
+      "admin_fixture_set_club_discipline_delay",
+      {
+        p_club_short_name: club,
+        p_delayed: true,
+        p_note: note || null,
+        p_unplayed_only: true,
+      }
+    );
+    if (error || !data?.ok) {
+      setStatus(
+        "bulkDelayStatus",
+        "⚠ " + (error?.message || data?.reason || "Failed"),
+        false
+      );
+      return;
+    }
+    setStatus(
+      "bulkDelayStatus",
+      `Delayed ${data.updated || 0} fixture(s) for ${club}.`,
+      true
+    );
+  });
+  document.getElementById("bulkDelayOffBtn")?.addEventListener("click", async () => {
+    const club = String(document.getElementById("bulkDelayClub")?.value || "")
+      .trim()
+      .toUpperCase();
+    const note = document.getElementById("bulkDelayNote")?.value || "";
+    if (!club) {
+      setStatus("bulkDelayStatus", "Enter a club short name.", false);
+      return;
+    }
+    const ok = window.confirm(
+      `Clear delay for all matching fixtures for ${club}?\n\nEach will reanchor to the current GPSL month.`
+    );
+    if (!ok) return;
+    setStatus("bulkDelayStatus", `Clearing delays for ${club}…`);
+    const { data, error } = await supabase.rpc(
+      "admin_fixture_set_club_discipline_delay",
+      {
+        p_club_short_name: club,
+        p_delayed: false,
+        p_note: note || null,
+        p_unplayed_only: true,
+      }
+    );
+    if (error || !data?.ok) {
+      setStatus(
+        "bulkDelayStatus",
+        "⚠ " + (error?.message || data?.reason || "Failed"),
+        false
+      );
+      return;
+    }
+    setStatus(
+      "bulkDelayStatus",
+      `Cleared ${data.updated || 0} fixture(s) for ${club}.`,
+      true
+    );
   });
 
   // Deep link ?fixture=8966
