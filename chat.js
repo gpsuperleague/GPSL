@@ -313,6 +313,87 @@ async function pingPresence() {
   }
 }
 
+function canDmPresenceRole(role) {
+  return role === "owner" || role === "member";
+}
+
+async function dmFromPresence(userId, tag, role) {
+  if (!me?.club_short_name) {
+    setHint("Only club owners can send inbox messages.", true);
+    return;
+  }
+  if (!canDmPresenceRole(role)) {
+    setHint("You can message owners and members, not visitors.", true);
+    return;
+  }
+  const toId = String(userId || "").trim();
+  if (!toId || sameChatUser(toId, me?.user_id)) {
+    setHint("Pick someone else to message.", true);
+    return;
+  }
+  const body = window.prompt(`Private inbox message to @${tag || "user"}:`);
+  if (body == null) return;
+  const text = String(body).trim();
+  if (!text) {
+    setHint("Message was empty.", true);
+    return;
+  }
+  const { data, error } = await supabase.rpc("owner_inbox_dm_send", {
+    p_to_owner_id: toId,
+    p_body: text,
+  });
+  if (error || !data?.ok) {
+    const reasons = {
+      visitor: "Visitors cannot be messaged.",
+      to_not_allowed: "That account cannot receive owner messages.",
+      to_not_owner: "That account cannot receive owner messages.",
+      not_owner: "Only club owners can send inbox messages.",
+      rate: "Slow down — too many messages in the last hour.",
+      too_long: "Message is too long (max 1000).",
+    };
+    setHint(
+      reasons[data?.reason] || error?.message || data?.reason || "Could not send.",
+      true
+    );
+    return;
+  }
+  setHint(`Inbox message sent to @${data.to_tag || tag}.`);
+}
+
+async function adminRenameFromPresence(userId, tag, role) {
+  if (!isStaff) {
+    setHint("Admin only.", true);
+    return;
+  }
+  if (role === "visitor") {
+    setHint("Visitor tags are not renamed from Online now.", true);
+    return;
+  }
+  const current = String(tag || "").replace(/^@/, "");
+  const next = window.prompt(`Admin rename @${current}`, current);
+  if (next == null) return;
+  const cleaned = String(next).trim().replace(/^@/, "");
+  if (!cleaned) {
+    setHint("Tag cannot be empty.", true);
+    return;
+  }
+  const { data, error } = await supabase.rpc("admin_owner_set_tag_by_id", {
+    p_owner_id: userId,
+    p_tag: cleaned,
+  });
+  if (error || !data?.ok) {
+    setHint(
+      data?.reason === "visitor"
+        ? "Cannot rename visitors here."
+        : error?.message || data?.reason || "Rename failed.",
+      true
+    );
+    return;
+  }
+  setHint(`Renamed to @${data.tag || cleaned}.`);
+  await refreshPresenceList();
+}
+
 async function refreshPresenceList() {
   const list = document.getElementById("chatPresenceList");
   const countEl = document.getElementById("chatPresenceCount");
@@ -344,6 +425,7 @@ async function refreshPresenceList() {
     if (!groups.has(role)) groups.set(role, []);
     groups.get(role).push(p);
   }
+  const iAmOwner = Boolean(me?.club_short_name);
   let html = "";
   for (const role of order) {
     const rows = groups.get(role);
@@ -351,8 +433,21 @@ async function refreshPresenceList() {
     html += `<div class="chat-presence-group">${labels[role]}</div>`;
     html += rows
       .map((p) => {
+        const uid = String(p.user_id || "");
         const tag = escapeHtml(p.tag || "user");
         const club = p.club ? escapeHtml(p.club) : "";
+        const self = sameChatUser(uid, me?.user_id);
+        const actions = [];
+        if (iAmOwner && !self && canDmPresenceRole(role)) {
+          actions.push(
+            `<button type="button" class="chat-presence-act" data-presence-dm="${escapeHtml(uid)}" data-presence-tag="${tag}" data-presence-role="${escapeHtml(role)}" title="Send inbox message">DM</button>`
+          );
+        }
+        if (isStaff && !self && role !== "visitor") {
+          actions.push(
+            `<button type="button" class="chat-presence-act" data-presence-rename="${escapeHtml(uid)}" data-presence-tag="${tag}" data-presence-role="${escapeHtml(role)}" title="Admin rename tag">Rename</button>`
+          );
+        }
         return (
           `<div class="chat-presence-row" title="@${tag}">` +
           `<span class="chat-presence-dot" aria-hidden="true"></span>` +
@@ -360,7 +455,7 @@ async function refreshPresenceList() {
           `<div class="chat-presence-tag">@${tag}</div>` +
           (club ? `<div class="chat-presence-meta">${club}</div>` : "") +
           `</div>` +
-          (club ? `<span class="chat-presence-club">${club}</span>` : `<span></span>`) +
+          `<div class="chat-presence-actions">${actions.join("")}</div>` +
           `</div>`
         );
       })
@@ -1796,6 +1891,21 @@ function bindUi() {
     if (!row) return;
     jumpToMention(row.dataset.mentionId, row.dataset.mentionMsg);
   });
+  document.getElementById("chatPresenceList")?.addEventListener("click", (e) => {
+    const dmBtn = e.target.closest("[data-presence-dm]");
+    if (dmBtn) {
+      dmFromPresence(dmBtn.dataset.presenceDm, dmBtn.dataset.presenceTag, dmBtn.dataset.presenceRole);
+      return;
+    }
+    const renameBtn = e.target.closest("[data-presence-rename]");
+    if (renameBtn) {
+      adminRenameFromPresence(
+        renameBtn.dataset.presenceRename,
+        renameBtn.dataset.presenceTag,
+        renameBtn.dataset.presenceRole
+      );
+    }
+  });
   document.getElementById("chatGifBtn")?.addEventListener("click", async () => {
     closeReactFloating();
     const panel = document.getElementById("chatGifPanel");
@@ -2017,7 +2127,6 @@ async function main() {
     },
   });
   await pingPresence();
-  await refreshPresenceList();
   window.setInterval(() => {
     if (document.hidden) return;
     pingPresence();
@@ -2026,6 +2135,7 @@ async function main() {
   // null page → server picks landing page at first unread / last-read.
   chatPage = null;
   await loadChatPage({ page: null, scrollToNew: true, markRead: false });
+  await refreshPresenceList();
 
   const wantMentions =
     window.location.hash === "#mentions" ||

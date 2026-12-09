@@ -139,6 +139,30 @@ body.chat-page > #nav {
   background: var(--chat-panel-2);
 }
 
+.chat-presence-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: stretch;
+}
+
+.chat-presence-act {
+  border: 1px solid var(--chat-line);
+  background: transparent;
+  color: var(--chat-muted);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1.4;
+}
+
+.chat-presence-act:hover {
+  border-color: var(--chat-accent);
+  color: #fff;
+}
+
 .chat-presence-dot {
   width: 8px;
   height: 8px;

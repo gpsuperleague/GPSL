@@ -118,6 +118,9 @@
       padding:8px 10px; cursor:pointer; font:inherit;
     }
     .inbox-dm-pick button:hover { background:#222; }
+    .inbox-dm-pick button.is-selected {
+      background:#2a3a28; border-left:3px solid var(--gpsl-accent, #ff9900);
+    }
     .inbox-dm-pick .tag { font-weight:700; color:#fff; }
     .inbox-dm-pick .club { color:#888; font-size:12px; }
     .inbox-dm-selected { font-size:13px; color:#9ab; }
@@ -162,6 +165,6 @@
       <div id="inboxStatus"></div>
     </div>
   </div>
-  <script type="module" src="inbox.js?v=20261208-owner-dm"></script>
+  <script type="module" src="inbox.js?v=20261208-dm-members"></script>
 </body>
 </html>

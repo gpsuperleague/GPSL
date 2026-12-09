@@ -993,21 +993,32 @@ async function renderInbox() {
 }
 
 function setDmSelected(owner) {
-  dmSelected = owner
+  const id = String(owner?.owner_id || owner?.id || "").trim();
+  dmSelected = id
     ? {
-        owner_id: String(owner.owner_id),
+        owner_id: id,
         tag: String(owner.tag || "owner"),
-        club_short_name: String(owner.club_short_name || ""),
+        club_short_name: String(owner.club_short_name || owner.club || ""),
       }
     : null;
   const sel = document.getElementById("inboxDmSelected");
   const sendBtn = document.getElementById("inboxDmSendBtn");
+  const search = document.getElementById("inboxDmSearch");
   if (sel) {
     sel.textContent = dmSelected
       ? `To: @${dmSelected.tag}${dmSelected.club_short_name ? ` (${dmSelected.club_short_name})` : ""}`
       : "Pick an owner below, write your message, then Send.";
   }
   if (sendBtn) sendBtn.disabled = !dmSelected;
+  if (search && dmSelected) {
+    search.value = `@${dmSelected.tag}${dmSelected.club_short_name ? ` (${dmSelected.club_short_name})` : ""}`;
+  }
+  const pick = document.getElementById("inboxDmPick");
+  if (pick && dmSelected) {
+    pick.querySelectorAll("[data-dm-owner]").forEach((btn) => {
+      btn.classList.toggle("is-selected", btn.dataset.dmOwner === dmSelected.owner_id);
+    });
+  }
 }
 
 function clearDmCompose({ keepOpen = true } = {}) {
@@ -1025,6 +1036,16 @@ function clearDmCompose({ keepOpen = true } = {}) {
   if (chars) chars.textContent = "0 / 1000";
   const panel = document.getElementById("inboxDmCompose");
   if (panel && !keepOpen) panel.hidden = true;
+}
+
+function chooseDmOwner(owner) {
+  setDmSelected(owner);
+  const pick = document.getElementById("inboxDmPick");
+  if (pick) pick.hidden = true;
+  document.getElementById("inboxDmBody")?.focus();
+  setStatus(
+    `Selected @${dmSelected?.tag || "owner"}. Write your message and hit Send message.`
+  );
 }
 
 async function loadDmRecipients(q = "") {
@@ -1050,15 +1071,40 @@ async function loadDmRecipients(q = "") {
     return;
   }
   pick.hidden = false;
-  pick.innerHTML = owners
-    .map(
-      (o) =>
-        `<button type="button" data-dm-owner="${escapeHtml(o.owner_id)}" data-dm-tag="${escapeHtml(o.tag || "")}" data-dm-club="${escapeHtml(o.club_short_name || "")}">` +
-        `<span class="tag">@${escapeHtml(o.tag || "owner")}</span>` +
-        `<span class="club">${escapeHtml(o.club_short_name || "")}</span>` +
-        `</button>`
-    )
-    .join("");
+  pick.innerHTML = "";
+  for (const o of owners) {
+    const id = String(o?.owner_id || o?.id || "").trim();
+    if (!id) continue;
+    const tag = String(o?.tag || "owner");
+    const club = String(o?.club_short_name || o?.club || "");
+    const kind = String(o?.kind || (club ? "owner" : "member"));
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dataset.dmOwner = id;
+    btn.dataset.dmTag = tag;
+    btn.dataset.dmClub = club;
+    if (dmSelected?.owner_id === id) btn.classList.add("is-selected");
+    const tagEl = document.createElement("span");
+    tagEl.className = "tag";
+    tagEl.textContent = `@${tag}`;
+    const clubEl = document.createElement("span");
+    clubEl.className = "club";
+    clubEl.textContent = club || (kind === "member" ? "member" : "");
+    btn.appendChild(tagEl);
+    btn.appendChild(clubEl);
+    // mousedown+preventDefault: stop the search box stealing the click (common autocomplete bug)
+    btn.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      chooseDmOwner({ owner_id: id, tag, club_short_name: club });
+    });
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      chooseDmOwner({ owner_id: id, tag, club_short_name: club });
+    });
+    pick.appendChild(btn);
+  }
 }
 
 function openDmCompose(preselectOwnerId = null, preselectTag = "", preselectClub = "") {
@@ -1151,17 +1197,6 @@ function wireInboxDmUi() {
   if (body && chars) {
     body.addEventListener("input", () => {
       chars.textContent = `${String(body.value || "").length} / 1000`;
-    });
-  }
-  if (pick) {
-    pick.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-dm-owner]");
-      if (!btn) return;
-      setDmSelected({
-        owner_id: btn.dataset.dmOwner,
-        tag: btn.dataset.dmTag || "owner",
-        club_short_name: btn.dataset.dmClub || "",
-      });
     });
   }
 }
