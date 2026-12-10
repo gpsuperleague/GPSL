@@ -802,6 +802,14 @@ ALTER TABLE public.owners_shop_items
     OR (prize_type = 'foreign_release_pack' AND param_int IN (1, 2, 3))
   );
 
+ALTER TABLE public.owners_shop_sections
+  DROP CONSTRAINT IF EXISTS owners_shop_sections_theme_key_check;
+ALTER TABLE public.owners_shop_sections
+  ADD CONSTRAINT owners_shop_sections_theme_key_check
+  CHECK (theme_key = ANY (ARRAY[
+    'medical', 'discipline', 'default', 'coming', 'shady', 'releases'
+  ]));
+
 INSERT INTO public.owners_shop_sections (code, label, kicker, intro, theme_key, sort_order, is_active)
 SELECT
   'squad_releases',
@@ -809,7 +817,7 @@ SELECT
   'Foreign slots',
   'Buy extra foreign-sale slots for the season (max +3 slots purchased this season). Applies immediately — not club inventory.',
   'releases',
-  35,
+  45,
   true
 WHERE NOT EXISTS (
   SELECT 1 FROM public.owners_shop_sections s WHERE s.code = 'squad_releases'
@@ -820,7 +828,7 @@ SET label = 'Squad releases',
     kicker = 'Foreign slots',
     intro = 'Buy extra foreign-sale slots for the season (max +3 slots purchased this season). Applies immediately — not club inventory.',
     theme_key = 'releases',
-    sort_order = 35,
+    sort_order = 45,
     is_active = true
 WHERE code = 'squad_releases';
 
