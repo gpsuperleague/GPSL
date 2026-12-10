@@ -7,7 +7,7 @@ import {
   GLOBAL_JS_VERSION,
 } from "./global.js";
 import { bindPushToggleButton, kickPushDispatch } from "./push_notifications.js?v=20261209-per-device";
-import { renderSystemCard } from "./chat_system_cards.js?v=20261210-md-cards";
+import { renderSystemCard } from "./chat_system_cards.js?v=20261210-arranged";
 
 const MAX_CHARS = 500;
 const POLL_MS = 4000;

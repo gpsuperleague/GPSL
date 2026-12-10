@@ -1,6 +1,7 @@
 /**
- * Structured GPSL system cards in chat (Matchday results + league tables).
- * payload.kind: match_result | league_tables
+ * Structured GPSL system cards in chat
+ * (Matchday results, arranged kick-offs, league tables).
+ * payload.kind: match_result | match_arranged | league_tables
  */
 
 function escapeHtml(s) {
@@ -47,6 +48,43 @@ function sideBlock(side, goalsClass) {
     tagHtml +
     `</span></div>` +
     `<span class="${escapeHtml(goalsClass)}">${escapeHtml(goals)}</span>` +
+    `</div>`
+  );
+}
+
+/** Subtle ARRANGED / REARRANGED kick-off notice. */
+export function renderMatchArrangedCard(payload, { prefix = "gpsl" } = {}) {
+  const p = payload && typeof payload === "object" ? payload : null;
+  if (!p || p.kind !== "match_arranged") return "";
+  const rearrange = Boolean(p.rearrange);
+  const meta = [p.competition, p.detail].filter(Boolean).join(" · ");
+  const ko = escapeHtml(p.kickoff_label || "");
+  const home = p.home || {};
+  const away = p.away || {};
+  const homeTag = String(home.tag || "")
+    .trim()
+    .replace(/^@+/, "");
+  const awayTag = String(away.tag || "")
+    .trim()
+    .replace(/^@+/, "");
+  return (
+    `<div class="${prefix}-card ${prefix}-card--arranged" role="status">` +
+    `<div class="${prefix}-card-kicker">${rearrange ? "REARRANGED" : "ARRANGED"}</div>` +
+    (meta ? `<div class="${prefix}-card-meta">${escapeHtml(meta)}</div>` : "") +
+    `<div class="${prefix}-card-arranged-line">` +
+    badgeImg(home.short, `${prefix}-card-badge ${prefix}-card-badge--sm`) +
+    `<span class="${prefix}-card-arranged-club">${escapeHtml(home.name || home.short || "Home")}</span>` +
+    (homeTag
+      ? `<span class="${prefix}-card-tag">@${escapeHtml(homeTag)}</span>`
+      : "") +
+    `<span class="${prefix}-card-arranged-vs">vs</span>` +
+    badgeImg(away.short, `${prefix}-card-badge ${prefix}-card-badge--sm`) +
+    `<span class="${prefix}-card-arranged-club">${escapeHtml(away.name || away.short || "Away")}</span>` +
+    (awayTag
+      ? `<span class="${prefix}-card-tag">@${escapeHtml(awayTag)}</span>`
+      : "") +
+    `</div>` +
+    (ko ? `<div class="${prefix}-card-arranged-ko">${ko}</div>` : "") +
     `</div>`
   );
 }
@@ -125,6 +163,7 @@ export function renderLeagueTableCard(payload, { prefix = "gpsl" } = {}) {
 export function renderSystemCard(payload, opts) {
   if (!payload || typeof payload !== "object") return "";
   if (payload.kind === "match_result") return renderMatchResultCard(payload, opts);
+  if (payload.kind === "match_arranged") return renderMatchArrangedCard(payload, opts);
   if (payload.kind === "league_tables") return renderLeagueTableCard(payload, opts);
   return "";
 }

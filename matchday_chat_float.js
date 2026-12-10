@@ -5,9 +5,9 @@
 import { supabase, getAuthUserFast } from "./global.js";
 import { mountChatDock } from "./chat_dock.js?v=20261210-md-results-tables";
 
-const CSS_HREF = "matchday_chat_float.css?v=20261209-md2";
+const CSS_HREF = "matchday_chat_float.css?v=20261210-fab-safe";
 const DOCK_CSS_HREF = "chat_dock.css?v=20261210-md-results-tables";
-const CARDS_CSS_HREF = "chat_system_cards.css?v=20261210-md-cards";
+const CARDS_CSS_HREF = "chat_system_cards.css?v=20261210-arranged";
 const DOCK_OPTS = {
   sheet: true,
   room: "matchday",
@@ -87,8 +87,9 @@ function pinFabCorner(fab) {
   fab.style.setProperty("position", "fixed", "important");
   fab.style.setProperty("top", "auto", "important");
   fab.style.setProperty("left", "auto", "important");
-  fab.style.setProperty("right", "16px", "important");
-  fab.style.setProperty("bottom", "16px", "important");
+  // Let CSS media/safe-area rules win for right/bottom on phones
+  fab.style.removeProperty("right");
+  fab.style.removeProperty("bottom");
   fab.style.setProperty("z-index", "1250", "important");
   fab.style.setProperty("margin", "0", "important");
   fab.style.setProperty("transform", "none", "important");

@@ -4,15 +4,16 @@
   position: fixed !important;
   top: auto !important;
   left: auto !important;
-  right: 16px !important;
-  bottom: 16px !important;
+  /* Keep clear of phone home indicator / notch / browser chrome */
+  right: max(12px, env(safe-area-inset-right, 0px)) !important;
+  bottom: max(20px, calc(env(safe-area-inset-bottom, 0px) + 12px)) !important;
   z-index: 1250 !important;
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
   gap: 7px;
   min-height: 48px;
-  max-width: calc(100vw - 32px);
+  max-width: min(280px, calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
   margin: 0 !important;
   padding: 0 14px 0 12px;
   border: 1px solid rgba(62, 207, 142, 0.55);
@@ -128,10 +129,54 @@ body.gpsl-md-chat-open .gpsl-lg-chat-fab {
 }
 
 @media (max-width: 720px) {
+  .gpsl-md-chat-fab {
+    right: max(10px, env(safe-area-inset-right, 0px)) !important;
+    bottom: max(24px, calc(env(safe-area-inset-bottom, 0px) + 16px)) !important;
+    min-height: 44px;
+    max-width: calc(100vw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    padding: 0 12px 0 10px;
+    font-size: 12px;
+  }
+
   .gpsl-md-chat-panel {
-    left: 8px !important;
-    right: 8px !important;
+    top: max(8px, env(safe-area-inset-top, 0px)) !important;
+    left: max(8px, env(safe-area-inset-left, 0px)) !important;
+    right: max(8px, env(safe-area-inset-right, 0px)) !important;
+    bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
     width: auto !important;
     max-width: none !important;
+  }
+}
+
+/* Portrait phones: compact FAB so it never clips the right edge */
+@media (max-width: 720px) and (orientation: portrait) {
+  .gpsl-md-chat-fab {
+    right: max(10px, env(safe-area-inset-right, 0px)) !important;
+    bottom: max(28px, calc(env(safe-area-inset-bottom, 0px) + 18px)) !important;
+    gap: 0;
+    min-width: 48px;
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+    max-width: 48px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .gpsl-md-chat-fab > span:not(.gpsl-md-chat-fab-dot) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .gpsl-md-chat-fab-dot {
+    width: 10px;
+    height: 10px;
   }
 }

@@ -8,7 +8,7 @@ import {
   isGpslAdminUser,
   refreshChatNavBadge,
 } from "./global.js";
-import { renderSystemCard } from "./chat_system_cards.js?v=20261210-md-cards";
+import { renderSystemCard } from "./chat_system_cards.js?v=20261210-arranged";
 
 const MAX_CHARS = 500;
 const POLL_MS = 5000;
