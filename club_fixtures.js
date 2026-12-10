@@ -39,6 +39,7 @@ import {
   vacantOpponentKickoffNoteHtml,
   isCatchUpFixture,
   isDisciplineDelayedFixture,
+  enrichDisciplineDelayedFlags,
   catchUpBadgeHtml,
   delayedBadgeHtml,
   fixtureListMonthBucket,
@@ -50,7 +51,7 @@ import {
   finalPlayCutoffDateHtml,
   formatKickoff,
   setSeasonCalendarMonths,
-} from "./match_scheduling.js?v=20261209-delay-roll";
+} from "./match_scheduling.js?v=20261209-delay-expose";
 import { loadTvFixtureIds, tvFixtureBadgeHtml } from "./tv_fixtures.js";
 import {
   downloadIcs,
@@ -1211,6 +1212,7 @@ async function refreshFixtures(seasonId = null) {
       is_home: (f.home_club_short_name || "").trim().toUpperCase() === key,
     }));
     clubFixtures = await enrichManualBlackBoxFlags(clubFixtures);
+    clubFixtures = await enrichDisciplineDelayedFlags(supabase, clubFixtures);
     const fixtures = clubFixtures;
     ensureMatchVideoStyles();
     const previewIds = clubFixtures.map((f) => f.id);
@@ -1244,6 +1246,7 @@ async function refreshFixtures(seasonId = null) {
     publicFixtures
   );
   clubFixtures = await enrichManualBlackBoxFlags(clubFixtures);
+  clubFixtures = await enrichDisciplineDelayedFlags(supabase, clubFixtures);
   const intlFixtures = await loadMyInternationalFixtures(seasonId);
   const fixtures = [...clubFixtures, ...intlFixtures];
   ensureMatchVideoStyles();

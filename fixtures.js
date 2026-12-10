@@ -45,6 +45,7 @@ import {
   delayedBadgeHtml,
   isCatchUpFixture,
   isDisciplineDelayedFixture,
+  enrichDisciplineDelayedFlags,
   fixtureListMonthBucket,
   fixtureOpponentIsInactive,
   vacantOpponentKickoffNoteHtml,
@@ -56,7 +57,7 @@ import {
   finalPlayCutoffDateHtml,
   scheduleReplyOwedBy,
   setSeasonCalendarMonths,
-} from "./match_scheduling.js?v=20261209-delay-roll";
+} from "./match_scheduling.js?v=20261209-delay-expose";
 import { loadTvFixtureIds, tvFixtureBadgeHtml } from "./tv_fixtures.js";
 import { matchCentreButtonHtml } from "./match_centre_link.js";
 import {
@@ -1129,6 +1130,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const league = await loadLeagueFixtures(supabase);
   const cups = await loadCupFixtures(supabase);
   allFixtures = await enrichManualBlackBoxFlags([...league, ...cups]);
+  allFixtures = await enrichDisciplineDelayedFlags(supabase, allFixtures);
   await loadTvFixtureIds(supabase, season.id);
   ensureMatchVideoStyles();
   const allIds = allFixtures.map((f) => f.id);

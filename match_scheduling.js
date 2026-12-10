@@ -855,6 +855,44 @@ export function isDisciplineDelayedFixture(fixture) {
   return fixture?.discipline_delayed === true || fixture?.is_discipline_delayed === true;
 }
 
+/**
+ * Merge discipline_delayed onto fixture rows via RPC (works even when the
+ * public view / club_fixtures_my_club payload omits the column).
+ */
+export async function enrichDisciplineDelayedFlags(client, fixtures) {
+  const rows = Array.isArray(fixtures) ? fixtures : [];
+  if (!client || !rows.length) return rows;
+  const ids = [
+    ...new Set(
+      rows
+        .map((f) => Number(f?.id))
+        .filter((id) => Number.isFinite(id) && id > 0)
+    ),
+  ];
+  if (!ids.length) return rows;
+  try {
+    const { data, error } = await client.rpc("fixture_discipline_delayed_map", {
+      p_ids: ids,
+    });
+    if (error) {
+      console.warn("fixture_discipline_delayed_map:", error);
+      return rows;
+    }
+    const map =
+      data && typeof data === "object" && !Array.isArray(data) ? data : {};
+    return rows.map((f) => {
+      const key = String(f.id);
+      if (map[key] === true || map[f.id] === true) {
+        return { ...f, discipline_delayed: true };
+      }
+      return f;
+    });
+  } catch (err) {
+    console.warn("enrichDisciplineDelayedFlags:", err);
+    return rows;
+  }
+}
+
 export function catchUpBadgeHtml() {
   return '<span class="catch-up-badge" title="Re-arrange and play as catch-up / replay (month locked or admin reset)">Catch-up / replay</span>';
 }

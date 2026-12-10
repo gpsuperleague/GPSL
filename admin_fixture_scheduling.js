@@ -342,7 +342,7 @@ async function setDisciplineDelay(delayed) {
       "⚠ " +
         (error?.message ||
           data?.reason ||
-          "Failed — run fixture_discipline_delay_20261209.sql"),
+          "Failed — run fixture_discipline_delay_20261209.sql then fixture_discipline_delay_expose_20261209.sql"),
       false
     );
     return;
