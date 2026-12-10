@@ -1772,6 +1772,11 @@ body.chat-mentions-open .chat-feed-wrap {
 
 /* Phone: tighter header, full-width compose, larger tap targets */
 @media (max-width: 720px) {
+  /* Friendlies board eats the feed — chat only on phones */
+  body.chat-page.chat-room-friendlies .chat-preview {
+    display: none !important;
+  }
+
   .chat-shell {
     width: 100%;
     max-width: none;

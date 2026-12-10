@@ -5,8 +5,8 @@
 import { supabase, getAuthUserFast } from "./global.js";
 import { mountChatDock } from "./chat_dock.js?v=20261210-md-results-tables";
 
-const CSS_HREF = "matchday_chat_float.css?v=20261210-fab-safe";
-const DOCK_CSS_HREF = "chat_dock.css?v=20261210-md-results-tables";
+const CSS_HREF = "matchday_chat_float.css?v=20261210-sheet";
+const DOCK_CSS_HREF = "chat_dock.css?v=20261210-sheet";
 const CARDS_CSS_HREF = "chat_system_cards.css?v=20261210-arranged";
 const DOCK_OPTS = {
   sheet: true,
@@ -23,16 +23,10 @@ let panelMounted = null;
 function ensureCss() {
   for (const href of [DOCK_CSS_HREF, CARDS_CSS_HREF, CSS_HREF]) {
     if (document.querySelector(`link[href="${href}"]`)) continue;
-    if (
-      href.startsWith("chat_dock.css") &&
-      document.querySelector('link[href^="chat_dock.css"]')
-    ) {
-      continue;
-    }
-    if (
-      href.startsWith("chat_system_cards.css") &&
-      document.querySelector('link[href^="chat_system_cards.css"]')
-    ) {
+    const base = href.split("?")[0];
+    const stale = document.querySelector(`link[href^="${base}"]`);
+    if (stale) {
+      stale.href = href;
       continue;
     }
     const link = document.createElement("link");
@@ -99,17 +93,24 @@ function pinPanelCorner(panel) {
   if (!panel) return;
   const narrow = window.matchMedia("(max-width: 720px)").matches;
   panel.style.setProperty("position", "fixed", "important");
-  panel.style.setProperty("top", "12px", "important");
-  panel.style.setProperty("bottom", "16px", "important");
   panel.style.setProperty("z-index", "1260", "important");
   panel.style.setProperty("margin", "0", "important");
   panel.style.setProperty("transform", "none", "important");
   if (narrow) {
-    panel.style.setProperty("left", "8px", "important");
-    panel.style.setProperty("right", "8px", "important");
+    // Bottom sheet: feed + compact composer — CSS owns top/height/safe-area
+    panel.style.removeProperty("top");
+    panel.style.removeProperty("bottom");
+    panel.style.removeProperty("height");
+    panel.style.removeProperty("max-height");
+    panel.style.setProperty("left", "0", "important");
+    panel.style.setProperty("right", "0", "important");
     panel.style.setProperty("width", "auto", "important");
     panel.style.setProperty("max-width", "none", "important");
+    panel.classList.add("gpsl-chat-float--mobile-sheet");
   } else {
+    panel.classList.remove("gpsl-chat-float--mobile-sheet");
+    panel.style.setProperty("top", "12px", "important");
+    panel.style.setProperty("bottom", "16px", "important");
     panel.style.setProperty("left", "auto", "important");
     panel.style.setProperty("right", "16px", "important");
     panel.style.setProperty("width", "400px", "important");

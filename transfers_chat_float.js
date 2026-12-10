@@ -6,8 +6,8 @@
 import { supabase, getAuthUserFast, isGpslAdminUser } from "./global.js";
 import { mountChatDock } from "./chat_dock.js";
 
-const CSS_HREF = "transfers_chat_float.css?v=20261209-float3";
-const DOCK_CSS_HREF = "chat_dock.css?v=20261210-mentions-clear";
+const CSS_HREF = "transfers_chat_float.css?v=20261210-sheet";
+const DOCK_CSS_HREF = "chat_dock.css?v=20261210-sheet";
 const DOCK_OPTS = {
   sheet: true,
   room: "transfers",
@@ -26,11 +26,10 @@ let statusTimer = null;
 function ensureCss() {
   for (const href of [DOCK_CSS_HREF, CSS_HREF]) {
     if (document.querySelector(`link[href="${href}"]`)) continue;
-    // Also skip if an older chat_dock.css is already present
-    if (
-      href.startsWith("chat_dock.css") &&
-      document.querySelector('link[href^="chat_dock.css"]')
-    ) {
+    const base = href.split("?")[0];
+    const stale = document.querySelector(`link[href^="${base}"]`);
+    if (stale) {
+      stale.href = href;
       continue;
     }
     const link = document.createElement("link");
@@ -100,17 +99,23 @@ function pinPanelCorner(panel) {
   if (!panel) return;
   const narrow = window.matchMedia("(max-width: 720px)").matches;
   panel.style.setProperty("position", "fixed", "important");
-  panel.style.setProperty("top", "12px", "important");
-  panel.style.setProperty("bottom", "16px", "important");
   panel.style.setProperty("z-index", "1260", "important");
   panel.style.setProperty("margin", "0", "important");
   panel.style.setProperty("transform", "none", "important");
   if (narrow) {
-    panel.style.setProperty("left", "8px", "important");
-    panel.style.setProperty("right", "8px", "important");
+    panel.style.removeProperty("top");
+    panel.style.removeProperty("bottom");
+    panel.style.removeProperty("height");
+    panel.style.removeProperty("max-height");
+    panel.style.setProperty("left", "0", "important");
+    panel.style.setProperty("right", "0", "important");
     panel.style.setProperty("width", "auto", "important");
     panel.style.setProperty("max-width", "none", "important");
+    panel.classList.add("gpsl-chat-float--mobile-sheet");
   } else {
+    panel.classList.remove("gpsl-chat-float--mobile-sheet");
+    panel.style.setProperty("top", "12px", "important");
+    panel.style.setProperty("bottom", "16px", "important");
     panel.style.setProperty("left", "auto", "important");
     panel.style.setProperty("right", "16px", "important");
     panel.style.setProperty("width", "400px", "important");

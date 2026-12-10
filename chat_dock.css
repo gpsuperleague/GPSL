@@ -113,21 +113,128 @@
   .gpsl-chat-sheet {
     display: flex;
     position: fixed;
-    top: 8px;
-    right: 8px;
-    bottom: 8px;
-    left: max(8px, min(12vw, 48px));
+    /* Bottom sheet: messages + compact composer, not a full-height tower */
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: min(62vh, 520px);
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 48px);
     z-index: 140;
     flex-direction: column;
     border: 1px solid #2a3544;
-    border-radius: 14px;
+    border-radius: 14px 14px 0 0;
     background: #121820;
     overflow: hidden;
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-sizing: border-box;
   }
 
   .gpsl-chat-sheet[hidden] {
     display: none !important;
+  }
+
+  .gpsl-chat-sheet .cd-head {
+    padding: 8px 10px 6px;
+  }
+
+  .gpsl-chat-sheet .cd-head-title {
+    font-size: 14px;
+  }
+
+  .gpsl-chat-sheet .cd-mentions-panel {
+    max-height: 88px;
+  }
+
+  .gpsl-chat-sheet .cd-meta,
+  .gpsl-chat-sheet .cd-hint:empty,
+  .gpsl-chat-sheet .cd-hint:not(.err) {
+    display: none;
+  }
+
+  .gpsl-chat-sheet .cd-compose {
+    padding: 4px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .gpsl-chat-sheet .cd-textarea {
+    min-height: 36px;
+    max-height: 56px;
+    padding: 6px 8px;
+    font-size: 16px; /* avoid iOS zoom */
+  }
+
+  .gpsl-chat-sheet .cd-send,
+  .gpsl-chat-sheet .cd-gif-btn {
+    min-height: 36px;
+  }
+}
+
+/* Floating Matchday / League / Transfers chat on phones */
+@media (max-width: 720px) {
+  .gpsl-chat-float--mobile-sheet {
+    top: auto !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    height: min(58vh, 480px) !important;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 56px) !important;
+    border-radius: 14px 14px 0 0 !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-sizing: border-box;
+  }
+
+  .gpsl-chat-float--mobile-sheet .cd-head {
+    padding: 8px 10px 6px;
+  }
+
+  .gpsl-chat-float--mobile-sheet .cd-head-title {
+    font-size: 14px;
+  }
+
+  .gpsl-chat-float--mobile-sheet .cd-mentions-panel {
+    max-height: 72px;
+  }
+
+  .gpsl-chat-float--mobile-sheet .cd-mentions-sub {
+    display: none;
+  }
+
+  .gpsl-chat-float--mobile-sheet .cd-meta,
+  .gpsl-chat-float--mobile-sheet .cd-hint:not(.err) {
+    display: none;
+  }
+
+  .gpsl-chat-float--mobile-sheet .cd-compose {
+    padding: 4px 8px 6px;
+  }
+
+  .gpsl-chat-float--mobile-sheet .cd-compose-row {
+    gap: 4px;
+  }
+
+  .gpsl-chat-float--mobile-sheet .cd-textarea {
+    min-height: 36px;
+    max-height: 52px;
+    padding: 6px 8px;
+    font-size: 16px;
+    border-radius: 10px;
+  }
+
+  .gpsl-chat-float--mobile-sheet .cd-send,
+  .gpsl-chat-float--mobile-sheet .cd-gif-btn {
+    min-height: 36px;
+  }
+
+  .gpsl-chat-float--mobile-sheet .cd-pager {
+    display: none !important;
+  }
+
+  .gpsl-chat-float--mobile-sheet .cd-pending-reply {
+    padding: 4px 6px;
+    font-size: 11px;
   }
 }
 

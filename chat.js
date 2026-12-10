@@ -564,7 +564,13 @@ function renderSidePreview(data) {
   const secondary = document.getElementById("chatPreviewSecondary");
   if (!panel || !body) return;
 
-  if (!data || chatRoom === "league") {
+  // Phones: Friendlies board off — keep the feed + composer only.
+  const hideFriendliesBoard =
+    chatRoom === "friendlies" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(max-width: 720px)").matches;
+
+  if (!data || chatRoom === "league" || hideFriendliesBoard) {
     panel.hidden = true;
     body.innerHTML = "";
     if (open) open.hidden = true;

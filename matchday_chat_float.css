@@ -139,12 +139,15 @@ body.gpsl-md-chat-open .gpsl-lg-chat-fab {
   }
 
   .gpsl-md-chat-panel {
-    top: max(8px, env(safe-area-inset-top, 0px)) !important;
-    left: max(8px, env(safe-area-inset-left, 0px)) !important;
-    right: max(8px, env(safe-area-inset-right, 0px)) !important;
-    bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
+    top: auto !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
     width: auto !important;
     max-width: none !important;
+    height: min(58vh, 480px) !important;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 56px) !important;
+    border-radius: 14px 14px 0 0 !important;
   }
 }
 
