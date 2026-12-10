@@ -61,18 +61,23 @@ function channelLink(name, url) {
   return `<a href="${url}" target="_blank" rel="noopener">${escapeHtml(name || "Discord")}</a>`;
 }
 
-const RECORDING = [
+/** Qualifying film checklist — staff tick the same keys on admin_qualifying. */
+const RECORDING_ON_FILM = [
   "PA3 or PA4",
   "Advanced skill only",
   "Match-room settings clearly shown",
   "Manager clearly shown",
   "Subtactic clearly shown",
   "Fluid formation clearly shown",
-  "Default formations only",
   "Squad clearly shown",
+  "Recording runs from the settings through to the ratings",
+];
+
+/** Rules the film must also prove (not just a HUD flash). */
+const RECORDING_RULES = [
+  "Default formations only",
   "No individual player instructions",
   "No dragging players on the formation",
-  "Recording runs from the settings through to the ratings",
 ];
 
 function mixGoldGreen(t) {
@@ -169,7 +174,8 @@ function render(s) {
   const tallyColor = filled ? mixGoldGreen((filled - 0.15) / 4) : "#ffcc66";
   const times = availabilityLines(avail);
   const tz = String(avail?.timezone || "").replace(/_/g, " ");
-  const recordingItems = RECORDING.map((line) => `<li>${escapeHtml(line)}</li>`).join("");
+  const onFilmItems = RECORDING_ON_FILM.map((line) => `<li>${escapeHtml(line)}</li>`).join("");
+  const ruleItems = RECORDING_RULES.map((line) => `<li>${escapeHtml(line)}</li>`).join("");
   const ordered = friendlies.slice(0, 5);
   const fifth = ordered[4] || null;
   const recordReady = Boolean(fifth);
@@ -474,10 +480,13 @@ function render(s) {
           <p class="friendly-sub"><b>Recording checklist</b></p>
           <ul class="step-todo">
             <li>10-minute match, injuries off.</li>
-            <li>Film friendly 5 from settings through to the ratings.</li>
-            <li>Staff check these on the submitted recording:</li>
+            <li>Start before match-room settings; stop after the player ratings.</li>
+            <li>Most of the list below must be <b>clearly visible on the film</b> — staff tick each one when they review.</li>
           </ul>
-          <ul class="req">${recordingItems}</ul>
+          <p class="friendly-sub"><b>Must be clearly shown on the recording</b></p>
+          <ul class="req">${onFilmItems}</ul>
+          <p class="friendly-sub"><b>Rules the film must prove</b></p>
+          <ul class="req">${ruleItems}</ul>
         </div>
         ${videoBlock}
       </div>

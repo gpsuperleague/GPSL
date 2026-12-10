@@ -2,19 +2,25 @@ import { initAdminPage, primeAdminPageChrome, setStatus, supabase } from "./admi
 
 primeAdminPageChrome();
 
-const TICKS = [
+/** Same checklist as qualifying.js — most items must be visible on the film. */
+const TICKS_ON_FILM = [
   ["pa3", "PA3 or PA4"],
   ["advanced", "Advanced skill only"],
   ["matchroom", "Match-room settings clearly shown"],
   ["manager", "Manager clearly shown"],
   ["subtactic", "Subtactic clearly shown"],
   ["fluid", "Fluid formation clearly shown"],
-  ["default_formation", "Default formations only"],
   ["squad", "Squad clearly shown"],
-  ["no_individual", "No individual player instructions"],
-  ["no_drag", "No dragging players on the formation"],
   ["recording", "Recording runs from the settings through to the ratings"],
 ];
+
+const TICKS_RULES = [
+  ["default_formation", "Default formations only"],
+  ["no_individual", "No individual player instructions"],
+  ["no_drag", "No dragging players on the formation"],
+];
+
+const TICKS = [...TICKS_ON_FILM, ...TICKS_RULES];
 
 const JOURNEY = [
   { key: "who_you_are", label: "1 Who you are" },
@@ -50,11 +56,18 @@ function escapeHtml(s) {
     .replace(/"/g, "&quot;");
 }
 
+function tickLabels(id, rows) {
+  return rows
+    .map(
+      ([key, label]) =>
+        `<label><input type="checkbox" data-tick="${key}" data-video="${id}"> ${escapeHtml(label)}</label>`
+    )
+    .join("");
+}
+
 function checklistHtml(id) {
-  return TICKS.map(
-    ([key, label]) =>
-      `<label><input type="checkbox" data-tick="${key}" data-video="${id}"> ${escapeHtml(label)}</label>`
-  ).join("");
+  return `<p class="q-tick-head">Clearly shown on the recording</p>${tickLabels(id, TICKS_ON_FILM)}
+          <p class="q-tick-head">Rules the film must prove</p>${tickLabels(id, TICKS_RULES)}`;
 }
 
 function when(iso) {

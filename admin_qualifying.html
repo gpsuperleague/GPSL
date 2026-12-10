@@ -14,6 +14,14 @@
     .q-card { border:1px solid #333; border-radius:6px; padding:12px 14px; background:#161616; }
     .q-card h3 { margin:0 0 6px; color:#ffcc66; font-size:15px; }
     .q-card label { display:flex; gap:8px; align-items:center; font-size:13px; margin:4px 0; }
+    .q-tick-head {
+      margin: 10px 0 4px;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #888;
+    }
+    .q-tick-head:first-child { margin-top: 0; }
     .q-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
     .q-board { width:100%; border-collapse:collapse; font-size:13px; margin:8px 0 18px; }
     .q-board th, .q-board td { border-bottom:1px solid #333; padding:8px 10px; text-align:left; vertical-align:top; }
@@ -59,8 +67,10 @@
   <div class="card">
     <p class="note">
       Same yellow chip as Handpick while anyone is still in the pipeline. <b>Where they are</b> is the five-step journey each member sees on
-      <a href="qualifying.html">qualifying</a>. Open <b>Their journey</b> to view that page as theirs. Tick the matchday card on the recording in
-      <b>𝐐𝐮𝐚𝐥𝐢𝐟𝐲𝐢𝐧𝐠-𝐕𝐢𝐝𝐞𝐨𝐬</b>. Approve puts them on the waiting list. Name one club if they are handpicking. They have 7 days to take it.
+      <a href="qualifying.html">qualifying</a>. Open <b>Their journey</b> to view that page as theirs. Most checklist items must be
+      <b>clearly visible on the film</b> (PA, Advanced skill, match-room, manager, subtactic, fluid, squad, settings→ratings);
+      also prove default formations, no individual instructions, and no dragging. Tick against the recording, then Approve.
+      Approve puts them on the waiting list. Name one club if they are handpicking. They have 7 days to take it.
     </p>
     <h2 class="section">Where they are</h2>
     <div id="progress"></div>
@@ -68,6 +78,6 @@
     <div id="list" class="q-list"></div>
     <div id="status"></div>
   </div>
-  <script type="module" src="admin_qualifying.js?v=20261208-clear-queue"></script>
+  <script type="module" src="admin_qualifying.js?v=20261210-film-checklist"></script>
 </body>
 </html>
