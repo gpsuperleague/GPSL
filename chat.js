@@ -1604,21 +1604,29 @@ function renderMessage(m) {
   // Own posts always; staff can edit any (moderation / their own).
   const canEdit = canOwnMod || isStaff;
 
+  const mid = Number(m.id);
+  const menuItem = (attrs, ico, label) =>
+    `<button type="button" class="chat-msg-menu-item" role="menuitem" ${attrs} title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">` +
+    `<span class="chat-msg-menu-ico" aria-hidden="true">${ico}</span>` +
+    `<span class="chat-msg-menu-label">${escapeHtml(label)}</span>` +
+    `</button>`;
+  const reactBtn = menuItem(
+    `data-react-open="${mid}" aria-expanded="false"`,
+    "+",
+    "Add reaction"
+  );
+  const replyBtn = menuItem(`data-reply="${mid}"`, "↩", "Reply");
+  const linkBtn = menuItem(`data-copy-msg="${mid}"`, "🔗", "Copy link");
+  const editBtn = canEdit ? menuItem(`data-edit="${mid}"`, "✎", "Edit") : "";
+  const delBtn = canDelete ? menuItem(`data-del="${mid}"`, "🗑", "Delete") : "";
   const staffMute =
     isStaff && me?.user_id && !sameChatUser(me.user_id, m.user_id)
-      ? `<button type="button" class="chat-msg-mute chat-msg-icon-act" data-mute="${escapeHtml(m.user_id)}" data-tag="${escapeHtml(m.display_tag)}" title="Mute" aria-label="Mute @${escapeHtml(m.display_tag)}">🔇</button>`
+      ? menuItem(
+          `data-mute="${escapeHtml(m.user_id)}" data-tag="${escapeHtml(m.display_tag)}"`,
+          "🔇",
+          "Mute"
+        )
       : "";
-
-  const delBtn = canDelete
-    ? `<button type="button" class="chat-msg-del chat-msg-icon-act" data-del="${Number(m.id)}" title="Delete" aria-label="Delete">🗑</button>`
-    : "";
-  const editBtn = canEdit
-    ? `<button type="button" class="chat-msg-edit chat-msg-icon-act" data-edit="${Number(m.id)}" title="Edit" aria-label="Edit">✎</button>`
-    : "";
-
-  const replyBtn = `<button type="button" class="chat-msg-reply-btn chat-msg-icon-act" data-reply="${Number(m.id)}" title="Reply" aria-label="Reply">↩</button>`;
-  const reactBtn = `<button type="button" class="chat-react-add chat-msg-icon-act" data-react-open="${Number(m.id)}" title="Add reaction" aria-label="Add reaction" aria-expanded="false">+</button>`;
-  const linkBtn = `<button type="button" class="chat-msg-link-btn chat-msg-icon-act" data-copy-msg="${Number(m.id)}" title="Copy link to this message" aria-label="Copy link to this message">🔗</button>`;
 
   const reply = m.reply_to
     ? `<button type="button" class="chat-msg-reply" data-jump-msg="${Number(m.reply_to.id || m.reply_to_id)}" title="Jump to original">` +
@@ -1675,13 +1683,24 @@ function renderMessage(m) {
             <span class="chat-msg-time">${escapeHtml(formatWhen(m.created_at))}</span>
             ${editedNote}
           </div>
-          <div class="chat-msg-toolbar" aria-label="Message actions">
-            ${reactBtn}
-            ${replyBtn}
-            ${linkBtn}
-            ${editBtn}
-            ${delBtn}
-            ${staffMute}
+          <div class="chat-msg-menu">
+            <button
+              type="button"
+              class="chat-msg-menu-btn"
+              data-msg-menu="${mid}"
+              title="Message actions"
+              aria-label="Message actions"
+              aria-haspopup="menu"
+              aria-expanded="false"
+            >⋯</button>
+            <div class="chat-msg-menu-drop" role="menu" hidden>
+              ${reactBtn}
+              ${replyBtn}
+              ${linkBtn}
+              ${editBtn}
+              ${delBtn}
+              ${staffMute}
+            </div>
           </div>
         </div>
         ${reply}
@@ -2060,6 +2079,29 @@ async function refreshMessages(opts = {}) {
     scrollToNew: opts.scrollToNew,
     markRead: opts.markRead,
   });
+}
+
+function closeMsgMenus(exceptBtn = null) {
+  document.querySelectorAll(".chat-msg-menu.is-open").forEach((wrap) => {
+    const btn = wrap.querySelector("[data-msg-menu]");
+    if (exceptBtn && btn === exceptBtn) return;
+    wrap.classList.remove("is-open");
+    const drop = wrap.querySelector(".chat-msg-menu-drop");
+    if (drop) drop.hidden = true;
+    if (btn) btn.setAttribute("aria-expanded", "false");
+  });
+}
+
+function toggleMsgMenu(btn) {
+  if (!btn) return;
+  const wrap = btn.closest(".chat-msg-menu");
+  const drop = wrap?.querySelector(".chat-msg-menu-drop");
+  if (!wrap || !drop) return;
+  const open = !wrap.classList.contains("is-open");
+  closeMsgMenus(open ? btn : null);
+  wrap.classList.toggle("is-open", open);
+  drop.hidden = !open;
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
 }
 
 function closeReactFloating() {
@@ -2950,7 +2992,16 @@ function bindUi() {
     if (share?.href) {
       e.preventDefault();
       closeReactFloating();
+      closeMsgMenus();
       openChatShareHref(share.href);
+      return;
+    }
+    const menuBtn = e.target.closest("[data-msg-menu]");
+    if (menuBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeReactFloating();
+      toggleMsgMenu(menuBtn);
       return;
     }
     const t = e.target.closest(
@@ -2958,8 +3009,11 @@ function bindUi() {
     );
     if (!t) {
       closeReactFloating();
+      closeMsgMenus();
       return;
     }
+    // Keep menu open only for the emoji picker trigger; close for other actions.
+    if (!t.dataset.reactOpen) closeMsgMenus();
     if (t.dataset.copyMsg) {
       const mid = Number(t.dataset.copyMsg);
       const m = messages.find((x) => Number(x.id) === mid);
@@ -3002,6 +3056,7 @@ function bindUi() {
     if (t.dataset.reactOpen) {
       e.stopPropagation();
       document.getElementById("chatGifPanel").hidden = true;
+      closeMsgMenus();
       openReactPopover(t.dataset.reactOpen, t);
       return;
     }
@@ -3016,11 +3071,13 @@ function bindUi() {
         cancelEditMessage();
         return;
       }
+      closeMsgMenus();
       closeReactFloating();
     }
   });
   document.addEventListener("click", (e) => {
-    if (e.target.closest("#chatReactFloating, [data-react-open]")) return;
+    if (e.target.closest(".chat-msg-menu, #chatReactFloating, [data-react-open]")) return;
+    closeMsgMenus();
     closeReactFloating();
   });
 
