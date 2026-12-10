@@ -323,6 +323,166 @@ async function refreshDelayState(fixtureId) {
   renderDelayBox();
 }
 
+function renderDelayedTracker(payload) {
+  const summary = document.getElementById("delayedListSummary");
+  const clubEl = document.getElementById("delayedClubList");
+  const fixEl = document.getElementById("delayedFixtureList");
+  if (!summary || !clubEl || !fixEl) return;
+
+  if (!payload?.ok) {
+    summary.textContent =
+      payload?.reason === "missing_column" || payload?.hint
+        ? "Run fixture_discipline_delay_expose_20261209.sql"
+        : payload?.reason === "forbidden"
+          ? "Admin only"
+          : "Could not load delayed list — re-run fixture_discipline_delay_expose_20261209.sql";
+    clubEl.innerHTML = "";
+    fixEl.innerHTML = "";
+    return;
+  }
+
+  const clubs = Array.isArray(payload.clubs) ? payload.clubs : [];
+  const fixtures = Array.isArray(payload.fixtures) ? payload.fixtures : [];
+  summary.textContent = clubs.length
+    ? `${payload.fixture_count || fixtures.length} fixture(s) · ${
+        payload.club_count || clubs.length
+      } club(s)`
+    : "None — no fixtures currently delayed";
+
+  if (!clubs.length) {
+    clubEl.innerHTML = '<p class="note" style="margin:0;">No clubs in delay mode.</p>';
+  } else {
+    clubEl.innerHTML = `
+      <table class="admin-table" style="width:100%;border-collapse:collapse;font-size:13px;">
+        <thead>
+          <tr>
+            <th style="text-align:left;padding:4px 6px;">Club</th>
+            <th style="text-align:right;padding:4px 6px;">Fixtures</th>
+            <th style="text-align:left;padding:4px 6px;">Note</th>
+            <th style="text-align:left;padding:4px 6px;">Latest</th>
+            <th style="text-align:right;padding:4px 6px;"></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${clubs
+            .map((c) => {
+              const club = String(c.club || "").toUpperCase();
+              return `<tr>
+                <td style="padding:4px 6px;"><b>${escapeHtml(club)}</b>${
+                  c.club_name && c.club_name !== club
+                    ? ` <span class="note">${escapeHtml(c.club_name)}</span>`
+                    : ""
+                }</td>
+                <td style="padding:4px 6px;text-align:right;">${Number(
+                  c.delayed_count || 0
+                )}</td>
+                <td style="padding:4px 6px;">${escapeHtml(c.notes || "—")}</td>
+                <td style="padding:4px 6px;">${escapeHtml(
+                  fmtUk(c.latest_at)
+                )}</td>
+                <td style="padding:4px 6px;text-align:right;">
+                  <button type="button" class="button" data-clear-delay-club="${escapeHtml(
+                    club
+                  )}" style="background:#336699;padding:4px 8px;font-size:12px;">Clear</button>
+                  <button type="button" class="button secondary" data-fill-delay-club="${escapeHtml(
+                    club
+                  )}" style="padding:4px 8px;font-size:12px;">Use</button>
+                </td>
+              </tr>`;
+            })
+            .join("")}
+        </tbody>
+      </table>
+      <p class="note" style="margin:8px 0 0;">
+        Sorted by fixture count — bulk-delayed clubs usually sit at the top.
+        Opponents of delayed fixtures also appear (they share those matches).
+      </p>`;
+  }
+
+  if (!fixtures.length) {
+    fixEl.innerHTML = "";
+  } else {
+    fixEl.innerHTML = `
+      <table class="admin-table" style="width:100%;border-collapse:collapse;font-size:12px;">
+        <thead>
+          <tr>
+            <th style="text-align:left;padding:3px 6px;">#</th>
+            <th style="text-align:left;padding:3px 6px;">Match</th>
+            <th style="text-align:left;padding:3px 6px;">Month</th>
+            <th style="text-align:left;padding:3px 6px;">Note</th>
+            <th style="text-align:left;padding:3px 6px;">Since</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${fixtures
+            .map(
+              (f) => `<tr>
+                <td style="padding:3px 6px;"><a href="?fixture=${Number(
+                  f.id
+                )}">#${Number(f.id)}</a></td>
+                <td style="padding:3px 6px;">${escapeHtml(f.home)} vs ${escapeHtml(
+                  f.away
+                )}</td>
+                <td style="padding:3px 6px;">${escapeHtml(f.gpsl_month || "—")}</td>
+                <td style="padding:3px 6px;">${escapeHtml(f.note || "—")}</td>
+                <td style="padding:3px 6px;">${escapeHtml(fmtUk(f.delayed_at))}</td>
+              </tr>`
+            )
+            .join("")}
+        </tbody>
+      </table>`;
+  }
+}
+
+async function refreshDelayedTracker() {
+  const summary = document.getElementById("delayedListSummary");
+  if (summary) summary.textContent = "Loading…";
+  const { data, error } = await supabase.rpc("admin_list_discipline_delayed");
+  if (error) {
+    renderDelayedTracker({
+      ok: false,
+      reason: error.message || "rpc_error",
+    });
+    return;
+  }
+  renderDelayedTracker(data || { ok: false, reason: "empty" });
+}
+
+async function clearDelayForClub(club) {
+  const key = String(club || "")
+    .trim()
+    .toUpperCase();
+  if (!key) return;
+  const ok = window.confirm(
+    `Clear delay for all matching fixtures for ${key}?\n\nEach will reanchor to the current GPSL month.`
+  );
+  if (!ok) return;
+  setStatus("bulkDelayStatus", `Clearing delays for ${key}…`);
+  const { data, error } = await supabase.rpc(
+    "admin_fixture_set_club_discipline_delay",
+    {
+      p_club_short_name: key,
+      p_delayed: false,
+      p_note: document.getElementById("bulkDelayNote")?.value || null,
+      p_unplayed_only: true,
+    }
+  );
+  if (error || !data?.ok) {
+    setStatus(
+      "bulkDelayStatus",
+      "⚠ " + (error?.message || data?.reason || "Failed"),
+      false
+    );
+    return;
+  }
+  setStatus(
+    "bulkDelayStatus",
+    `Cleared ${data.updated || 0} fixture(s) for ${key}.`,
+    true
+  );
+  await refreshDelayedTracker();
+}
+
 async function setDisciplineDelay(delayed) {
   const id = Number(delayState?.fixture_id || selectedFixtureId() || 0);
   if (!Number.isFinite(id) || id <= 0) {
@@ -350,7 +510,13 @@ async function setDisciplineDelay(delayed) {
   setStatus(
     "delayActionStatus",
     delayed
-      ? `Delay ON for #${id}.`
+      ? `Delay ON for #${id}${
+          data.schedule_reset ? " · agreed kick-off cleared" : ""
+        }${
+          data.vacant_award?.ok
+            ? ` · vacant walkover applied (${data.vacant_award.result || "ok"})`
+            : ""
+        }.`
       : `Delay cleared for #${id}${
           data.reanchored
             ? ` · reanchored ${data.previous_gpsl_month} → ${data.gpsl_month}`
@@ -360,6 +526,7 @@ async function setDisciplineDelay(delayed) {
   );
   await refreshDelayState(id);
   await loadHistory(id);
+  await refreshDelayedTracker();
 }
 
 function renderSummary(payload) {
@@ -596,9 +763,10 @@ whenDomReady(async () => {
     }
     setStatus(
       "bulkDelayStatus",
-      `Delayed ${data.updated || 0} fixture(s) for ${club}.`,
+      `Delayed ${data.updated || 0} fixture(s) for ${club} · agreed kick-offs cleared while delayed.`,
       true
     );
+    await refreshDelayedTracker();
   });
   document.getElementById("bulkDelayOffBtn")?.addEventListener("click", async () => {
     const club = String(document.getElementById("bulkDelayClub")?.value || "")
@@ -636,7 +804,26 @@ whenDomReady(async () => {
       `Cleared ${data.updated || 0} fixture(s) for ${club}.`,
       true
     );
+    await refreshDelayedTracker();
   });
+  document.getElementById("refreshDelayedListBtn")?.addEventListener("click", () => {
+    refreshDelayedTracker();
+  });
+  document.getElementById("delayedListBox")?.addEventListener("click", async (ev) => {
+    const clearBtn = ev.target?.closest?.("[data-clear-delay-club]");
+    if (clearBtn) {
+      await clearDelayForClub(clearBtn.getAttribute("data-clear-delay-club"));
+      return;
+    }
+    const fillBtn = ev.target?.closest?.("[data-fill-delay-club]");
+    if (fillBtn) {
+      const club = fillBtn.getAttribute("data-fill-delay-club") || "";
+      const input = document.getElementById("bulkDelayClub");
+      if (input) input.value = club;
+    }
+  });
+
+  await refreshDelayedTracker();
 
   // Deep link ?fixture=8966
   const params = new URLSearchParams(window.location.search);

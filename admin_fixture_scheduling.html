@@ -94,7 +94,12 @@
         <h2>0. Club delay (bulk)</h2>
         <p class="note">
           Mark every <b>unplayed</b> league/cup fixture for a club as delayed (Konami Store outage, etc.).
-          Clearing later reanchors each fixture to the current GPSL month.
+          Delay clears any agreed kick-off / pending proposal until you remove the delay.
+          Vacant / inactive opponents are still awarded 3–0 to the owned club at month end.
+          Clearing delay reanchors each fixture to the current GPSL month.
+          Run in Supabase (latest):
+          <a href="supabase/sql/patches/fixture_discipline_delay_reset_vacant_20261210.sql"><code>fixture_discipline_delay_reset_vacant_20261210.sql</code></a>
+          (after base + expose patches if not already applied).
         </p>
         <div class="form-row">
           <label>
@@ -107,8 +112,20 @@
           </label>
           <button type="button" id="bulkDelayOnBtn" class="button secondary">Delay club fixtures</button>
           <button type="button" id="bulkDelayOffBtn" class="button" style="background:#336699;">Clear club delays</button>
+          <button type="button" id="refreshDelayedListBtn" class="button">Refresh list</button>
         </div>
         <p id="bulkDelayStatus" class="status-line"></p>
+        <div id="delayedListBox" class="fixture-box" style="margin-top:12px;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between;">
+            <b>Currently delayed</b>
+            <span id="delayedListSummary" class="note">Loading…</span>
+          </div>
+          <div id="delayedClubList" style="margin-top:8px;"></div>
+          <details id="delayedFixtureDetails" style="margin-top:10px;">
+            <summary class="note" style="cursor:pointer;">Show delayed fixtures</summary>
+            <div id="delayedFixtureList" style="margin-top:8px;"></div>
+          </details>
+        </div>
       </div>
 
       <div class="card">
@@ -151,8 +168,11 @@
               <b>Discipline delay</b>
               <span id="delayStatus" class="warn">—</span>
               <div class="note" style="margin:4px 0 0;">
-                While delayed: no arrangement fines, window awards, or video missing fines for this fixture.
-                Clearing delay reanchors the fixture’s play month to the <b>current GPSL month</b>.
+                While delayed: agreed KO is cleared, arrange is paused, and arrange fines/strikes/points are skipped.
+                Vacant / inactive opponents are still walkover-awarded to the owned club.
+                Clearing delay reanchors the play month to the <b>current GPSL month</b>.
+                SQL:
+                <a href="supabase/sql/patches/fixture_discipline_delay_reset_vacant_20261210.sql"><code>fixture_discipline_delay_reset_vacant_20261210.sql</code></a>
               </div>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
@@ -181,6 +201,6 @@
       </div>
     </div>
   </div>
-  <script type="module" src="admin_fixture_scheduling.js?v=20261209-delay"></script>
+  <script type="module" src="admin_fixture_scheduling.js?v=20261210-delay-reset"></script>
 </body>
 </html>
