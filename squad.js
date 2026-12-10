@@ -101,7 +101,7 @@ import {
   calculateVoluntaryReleaseCost,
   normalizeVoluntaryReleasesRemaining,
   voluntaryReleaseOptionLabel,
-} from "./voluntary_contract_release.js?v=20260814-empty-labels";
+} from "./voluntary_contract_release.js?v=20261210-unlimited";
 import {
   MAX_NEW_OWNER_RELEASES,
   NEW_OWNER_RELEASE_ACTION,
@@ -175,7 +175,7 @@ import {
   SQUAD_TIPS,
   SQUAD_COLUMN_TIPS,
   squadContractTip,
-} from "./squad_info_tips.js?v=20261130-half-label";
+} from "./squad_info_tips.js?v=20261210-unlimited-release";
 
 window.supabase = supabase;
 
@@ -722,21 +722,26 @@ function renderForeignInterestBadge() {
   el.tabIndex = 0;
 
   const teams = foreignTrackingTeams.filter(Boolean);
-  const n = teams.length || foreignInterestRemaining;
-  el.classList.toggle("foreign-interest-badge--empty", n <= 0);
+  const slots = foreignInterestRemaining;
+  el.classList.toggle("foreign-interest-badge--empty", slots <= 0);
 
-  if (n <= 0) {
-    el.textContent = "No foreign clubs interested in your players";
+  const slotMain =
+    slots <= 0
+      ? "No foreign sales left · base 6/season (+3 shop)"
+      : `${slots} foreign ${slots === 1 ? "sale" : "sales"} left · base 6/season (+3 shop)`;
+
+  if (slots <= 0 && teams.length === 0) {
+    el.innerHTML = `<span class="foreign-interest-main">${escapeHtml(slotMain)}</span>`;
     return;
   }
 
-  const main =
+  const trackHint =
     teams.length > 0
-      ? formatForeignTrackingMessage(teams)
-      : `${n} foreign ${n === 1 ? "club" : "clubs"} interested in your players`;
+      ? `${formatForeignTrackingMessage(teams)} · Sell via Action at market value`
+      : "Sell via Action at market value";
 
   el.innerHTML = `
-    <span class="foreign-interest-main">${escapeHtml(main)}</span><span class="foreign-interest-hint"> · Sell via Action at market value</span>`;
+    <span class="foreign-interest-main">${escapeHtml(slotMain)}</span><span class="foreign-interest-hint"> · ${escapeHtml(trackHint)}</span>`;
 }
 
 /** iOS Safari hides disabled <option>s and can show "No Options" if nothing else remains. */
@@ -750,7 +755,7 @@ function voluntaryReleaseOptionHtml(player) {
     player?.contract_wage,
     player?.contract_seasons_remaining
   );
-  if (voluntaryReleasesRemaining <= 0) {
+  if (voluntaryReleasesRemaining != null && voluntaryReleasesRemaining <= 0) {
     return squadInfoOptionHtml(voluntaryReleaseOptionLabel(0, cost));
   }
   return `<option value="${VOLUNTARY_RELEASE_ACTION}">${voluntaryReleaseOptionLabel(
@@ -1182,7 +1187,9 @@ async function loadVoluntaryReleaseState() {
     return;
   }
 
-  if (data?.voluntary_contract_releases_remaining != null) {
+  if (data?.unlimited === true || data?.voluntary_contract_releases_remaining == null) {
+    voluntaryReleasesRemaining = null;
+  } else if (data?.voluntary_contract_releases_remaining != null) {
     voluntaryReleasesRemaining = normalizeVoluntaryReleasesRemaining(
       data.voluntary_contract_releases_remaining
     );
@@ -1198,14 +1205,19 @@ function renderVoluntaryReleaseBadge() {
   el.tabIndex = 0;
 
   const n = voluntaryReleasesRemaining;
-  el.classList.toggle("foreign-interest-badge--empty", n <= 0);
-  if (n <= 0) {
+  const unlimited = n == null;
+  el.classList.toggle("foreign-interest-badge--empty", !unlimited && n <= 0);
+  if (!unlimited && n <= 0) {
     el.textContent = "No voluntary contract releases left";
     return;
   }
 
+  const main = unlimited
+    ? "Unlimited voluntary contract releases"
+    : `${n} voluntary ${n === 1 ? "release" : "releases"} left`;
+
   el.innerHTML = `
-    <span class="foreign-interest-main">${n} voluntary ${n === 1 ? "release" : "releases"} left · max 3/season</span><span class="foreign-interest-hint"> · Wage × seasons buy-out · out until January, or the following summer</span>`;
+    <span class="foreign-interest-main">${main}</span><span class="foreign-interest-hint"> · Wage × seasons buy-out · out until January, or the following summer</span>`;
 }
 
 async function loadNewOwnerReleaseState() {
@@ -1586,7 +1598,8 @@ async function loadSquadPurchaseFees(playerIds) {
 }
 
 function applyVoluntaryReleaseOptionState() {
-  const allow = voluntaryReleasesRemaining > 0;
+  const allow =
+    voluntaryReleasesRemaining == null || voluntaryReleasesRemaining > 0;
   document.querySelectorAll("select.squad-action-select").forEach((sel) => {
     const releaseOpt = sel.querySelector(
       `option[value="${VOLUNTARY_RELEASE_ACTION}"], option[data-live-value="${VOLUNTARY_RELEASE_ACTION}"]`
@@ -3284,8 +3297,8 @@ async function releasePlayerFromContract(playerId) {
     return;
   }
 
-  if (voluntaryReleasesRemaining <= 0) {
-    alert("No voluntary contract releases remaining this season (maximum 3).");
+  if (voluntaryReleasesRemaining != null && voluntaryReleasesRemaining <= 0) {
+    alert("Could not release this player from contract.");
     await loadVoluntaryReleaseState();
     renderVoluntaryReleaseBadge();
     applyVoluntaryReleaseOptionState();
@@ -3303,12 +3316,16 @@ async function releasePlayerFromContract(playerId) {
 
   const unlockNote =
     "They become a free agent. A summer-window release can be signed from January. A later release, including January, waits until the following summer.";
+  const remainNote =
+    voluntaryReleasesRemaining == null
+      ? "Voluntary contract releases are unlimited."
+      : `${Math.max(0, voluntaryReleasesRemaining - 1)} voluntary release(s) will remain this season.`;
   const confirmed = window.confirm(
     `Release ${player.Name} from their contract?\n\n` +
       `No market value received.\n` +
       `Buy-out cost: ${formatMoney(cost)} (${seasons} season${seasons === 1 ? "" : "s"} × ${formatWage(wage)}) — debited even if overdrawn.\n\n` +
       `${unlockNote}\n\n` +
-      `${voluntaryReleasesRemaining - 1} voluntary release(s) will remain this season.`
+      remainNote
   );
 
   if (!confirmed) return;

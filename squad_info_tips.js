@@ -109,7 +109,7 @@ export const SQUAD_TIPS = {
     "Foreign club sale slots left this season (base 6; shop can add up to +3). First 3 releases in each transfer window pay 100% MV; further releases in that window pay 80% / 65% / 50%. A summer-window sale can be signed from January. A later sale waits until the following summer. Use Sell to foreign club in Action.",
 
   voluntaryRelease:
-    "Voluntary releases left this season (max 3). Buy-out = seasonal wage × seasons remaining (paid immediately, even if overdrawn). He leaves as a free agent: signable from January if released in the summer window, or from the following summer if released later. Useful when you cannot sell.",
+    "Voluntary contract releases are unlimited. Buy-out = seasonal wage × seasons remaining (paid immediately, even if overdrawn). He leaves as a free agent: signable from January if released in the summer window, or from the following summer if released later. Useful when you cannot sell.",
 
   newOwnerRelease:
     "First-season owner tools — up to 3 shared slots (release or transfer-list) in your first season at the club.\n\nWindow: pre-season through GPSL August, plus January when the transfer window is open.\n\nRelease refunds the recorded purchase fee. Transfer list at market value (slot returns if unsold). New Owner list can bypass the half-season signing lock.",

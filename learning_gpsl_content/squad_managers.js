@@ -48,10 +48,10 @@ export const SECTION_SQUAD = {
     {
       type: "ul",
       items: [
-        `<b>Release from contract</b> — up to <b>3 a season</b>, from Squad. You pay <b>wage × seasons left</b> on the contract. A summer-window release can be signed from January. A later release waits until the following summer.`,
+        `<b>Release from contract</b> — <b>unlimited</b>, from Squad. You pay <b>wage × seasons left</b> on the contract. A summer-window release can be signed from January. A later release waits until the following summer.`,
         `<b>Sell to a foreign club</b> — up to <b>6 a season</b>. First <b>3 per transfer window</b> at <b>100%</b> MV; further releases in that window at <b>80% / 65% / 50%</b>. Owners Shop can add up to <b>+3</b> slots/season. Same FA availability: January after a summer sale, the following summer after a later sale. At 28 players you can nominate a release who only leaves if you win the next draft/auction signing.`,
-        `<b>Overflow release</b> — the automatic 29th-player release above. That is not one of your 3 voluntary releases.`,
-        `<b>Legacy cards</b> — release for market value only in <b>June and July</b>. That does not use the quota of 3. See below.`,
+        `<b>Overflow release</b> — the automatic 29th-player release above. Separate from voluntary contract releases.`,
+        `<b>Legacy cards</b> — release for market value only in <b>June and July</b>. See below.`,
       ],
     },
     { type: "h3", html: "Contracts (summary)" },

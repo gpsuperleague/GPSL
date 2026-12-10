@@ -1,14 +1,18 @@
 /**
- * Voluntary contract release (squad action) — max 3 per club per season.
+ * Voluntary contract release (squad action) — unlimited (buy-out still applies).
  */
 
-export const MAX_VOLUNTARY_CONTRACT_RELEASES = 3;
+export const MAX_VOLUNTARY_CONTRACT_RELEASES = null;
+export const VOLUNTARY_RELEASES_UNLIMITED = true;
 export const VOLUNTARY_RELEASE_ACTION = "release-contract";
 
 export function normalizeVoluntaryReleasesRemaining(value) {
+  if (value == null) return null; // unlimited
   const n = Number(value);
-  if (!Number.isFinite(n)) return MAX_VOLUNTARY_CONTRACT_RELEASES;
-  return Math.max(0, Math.min(MAX_VOLUNTARY_CONTRACT_RELEASES, Math.trunc(n)));
+  if (!Number.isFinite(n)) return null;
+  // 99+ is the legacy sentinel written by the unlimited SQL patch.
+  if (n >= 99) return null;
+  return Math.max(0, Math.trunc(n));
 }
 
 /** Buy-out = wage × seasons remaining on contract. */
@@ -20,12 +24,15 @@ export function calculateVoluntaryReleaseCost(contractWage, seasonsRemaining) {
 }
 
 export function voluntaryReleaseOptionLabel(remaining, cost) {
-  if (remaining <= 0) {
-    return "No voluntary contract releases left";
-  }
   const costStr =
     cost > 0
       ? ` — pay ₿ ${cost.toLocaleString("en-GB")}`
       : "";
-  return `Release from contract (${remaining}/3 left${costStr})`;
+  if (remaining == null) {
+    return `Release from contract (unlimited${costStr})`;
+  }
+  if (remaining <= 0) {
+    return "No voluntary contract releases left";
+  }
+  return `Release from contract (${remaining} left${costStr})`;
 }
