@@ -1099,7 +1099,10 @@ GRANT EXECUTE ON FUNCTION public.club_release_slot_options(text) TO authenticate
 GRANT EXECUTE ON FUNCTION public.club_set_signing_release_intent(text, text, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.club_clear_signing_release_intent(text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.owners_shop_buy_foreign_release_pack(bigint) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.club_grant_foreign_release_slots(text, int) TO service_role;
+REVOKE ALL ON FUNCTION public.club_grant_foreign_release_slots(text, int)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.club_grant_foreign_release_slots(text, int)
+  TO service_role;
 
 NOTIFY pgrst, 'reload schema';
 
