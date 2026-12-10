@@ -264,6 +264,38 @@ body.chat-page > #nav {
   gap: 6px;
   margin: 0 0 8px;
   flex-shrink: 0;
+  align-items: center;
+}
+
+.chat-copy-room-btn {
+  border: 1px solid var(--chat-line);
+  background: transparent;
+  color: var(--chat-muted);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 28px;
+  margin-left: auto;
+  touch-action: manipulation;
+}
+
+.chat-copy-room-btn:hover,
+.chat-copy-room-btn:focus-visible {
+  color: var(--chat-accent);
+  border-color: var(--chat-accent);
+}
+
+.chat-inline-link {
+  color: var(--chat-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-all;
+}
+
+.chat-inline-link:hover {
+  color: #fff;
 }
 
 .chat-room-tab {
@@ -1952,6 +1984,13 @@ body.chat-mentions-open .chat-feed-wrap {
   .chat-room-tab {
     padding: 3px 9px;
     font-size: 11px;
+  }
+
+  .chat-copy-room-btn {
+    margin-left: 0;
+    padding: 3px 8px;
+    font-size: 10px;
+    min-height: 24px;
   }
 
   .chat-msg {

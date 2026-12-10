@@ -134,7 +134,7 @@ function formatChatBody(text) {
     .replace(/^@/, "")
     .toLowerCase();
   // Highlight a single @tag token only — do not eat the rest of the sentence.
-  return escapeHtml(raw).replace(
+  let html = escapeHtml(raw).replace(
     /(^|[\s([{])@([A-Za-z0-9_.\-]{2,48})/g,
     (_, pre, tag) => {
       const lower = String(tag).toLowerCase();
@@ -150,6 +150,61 @@ function formatChatBody(text) {
       return `${pre}<span class="${cls}">@${tag}</span>`;
     }
   );
+  // Make pasted http(s) links tappable (incl. chat.html?room= / &msg=).
+  html = html.replace(/(https?:\/\/[^\s<]+)/gi, (full) => {
+    let url = full;
+    let trail = "";
+    while (/[),.;!?]$/.test(url)) {
+      trail = url.slice(-1) + trail;
+      url = url.slice(0, -1);
+    }
+    if (!/^https?:\/\//i.test(url)) return full;
+    const sameChat = /\/chat\.html(?:\?|#|$)/i.test(url);
+    return (
+      `<a class="chat-inline-link" href="${url}"` +
+      (sameChat ? "" : ` target="_blank" rel="noopener noreferrer"`) +
+      `>${url}</a>${trail}`
+    );
+  });
+  return html;
+}
+
+/** Absolute link to a room and/or message — pasteable into other chats. */
+function chatShareUrl({ room = chatRoom, msgId = null } = {}) {
+  const url = new URL("chat.html", window.location.href);
+  const r = normalizeChatRoom(room);
+  if (r && r !== "league") url.searchParams.set("room", r);
+  else url.searchParams.delete("room");
+  const mid = Number(msgId);
+  if (mid) url.searchParams.set("msg", String(mid));
+  else url.searchParams.delete("msg");
+  return url.href;
+}
+
+async function copyChatLink(text, okHint) {
+  const value = String(text || "").trim();
+  if (!value) return false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = value;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    setHint(okHint || "Link copied — paste it in another chat.");
+    return true;
+  } catch (err) {
+    console.warn("copyChatLink", err);
+    setHint("Could not copy — long-press the address bar instead.", true);
+    return false;
+  }
 }
 
 function hideMentions() {
@@ -1076,10 +1131,10 @@ async function dismissMentionNotice(noticeId) {
   }
 }
 
-async function jumpToMention(noticeId, messageId) {
+/** Find a message across pages and scroll/flash it. */
+async function jumpToChatMessage(messageId, { mentionStyle = false } = {}) {
   const mid = Number(messageId);
-  const nid = Number(noticeId);
-  if (!mid) return;
+  if (!mid) return false;
 
   let el = document.querySelector(`.chat-msg[data-id="${mid}"]`);
   if (!el) {
@@ -1095,20 +1150,28 @@ async function jumpToMention(noticeId, messageId) {
     }
   }
 
-  if (el) {
-    setMentionsOpen(false);
-    scrollFeedToEl(el, { behavior: "smooth", block: "center" });
-    el.classList.remove("chat-msg-flash", "chat-msg-mention-hit");
-    // Force reflow so the pulse restarts if jumping again quickly.
-    void el.offsetWidth;
-    el.classList.add("chat-msg-flash", "chat-msg-mention-hit");
-    window.setTimeout(() => {
-      el.classList.remove("chat-msg-flash", "chat-msg-mention-hit");
-    }, 2800);
-  } else {
+  if (!el) {
     setHint("That message is no longer in the room (rolled off or deleted).", true);
+    return false;
   }
 
+  setMentionsOpen(false);
+  scrollFeedToEl(el, { behavior: "smooth", block: "center" });
+  el.classList.remove("chat-msg-flash", "chat-msg-mention-hit");
+  void el.offsetWidth;
+  el.classList.add("chat-msg-flash");
+  if (mentionStyle) el.classList.add("chat-msg-mention-hit");
+  window.setTimeout(() => {
+    el.classList.remove("chat-msg-flash", "chat-msg-mention-hit");
+  }, 2800);
+  return true;
+}
+
+async function jumpToMention(noticeId, messageId) {
+  const mid = Number(messageId);
+  const nid = Number(noticeId);
+  if (!mid) return;
+  await jumpToChatMessage(mid, { mentionStyle: true });
   if (nid) await dismissMentionNotice(nid);
 }
 
@@ -1348,6 +1411,7 @@ function renderMessage(m) {
 
   const replyBtn = `<button type="button" class="chat-msg-reply-btn chat-msg-icon-act" data-reply="${Number(m.id)}" title="Reply" aria-label="Reply">↩</button>`;
   const reactBtn = `<button type="button" class="chat-react-add chat-msg-icon-act" data-react-open="${Number(m.id)}" title="Add reaction" aria-label="Add reaction" aria-expanded="false">+</button>`;
+  const linkBtn = `<button type="button" class="chat-msg-link-btn chat-msg-icon-act" data-copy-msg="${Number(m.id)}" title="Copy link to this message" aria-label="Copy link to this message">🔗</button>`;
 
   const reply = m.reply_to
     ? `<button type="button" class="chat-msg-reply" data-jump-msg="${Number(m.reply_to.id || m.reply_to_id)}" title="Jump to original">` +
@@ -1407,6 +1471,7 @@ function renderMessage(m) {
           <div class="chat-msg-toolbar" aria-label="Message actions">
             ${reactBtn}
             ${replyBtn}
+            ${linkBtn}
             ${editBtn}
             ${delBtn}
             ${staffMute}
@@ -2386,6 +2451,14 @@ async function toggleReaction(messageId, emoji) {
 }
 
 function bindUi() {
+  document.getElementById("chatCopyRoomLink")?.addEventListener("click", () => {
+    const meta = CHAT_ROOMS[chatRoom] || CHAT_ROOMS.league;
+    copyChatLink(
+      chatShareUrl({ room: chatRoom }),
+      `Copied ${meta.title} room link — paste it in another chat.`
+    );
+  });
+
   document.getElementById("chatRoomTabs")?.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-room]");
     if (!btn) return;
@@ -2667,10 +2740,17 @@ function bindUi() {
 
   document.getElementById("chatFeed")?.addEventListener("click", (e) => {
     const t = e.target.closest(
-      "[data-del],[data-mute],[data-react-open],[data-react-emoji],[data-reply],[data-jump-msg],[data-edit],[data-edit-save],[data-edit-cancel]"
+      "[data-del],[data-mute],[data-react-open],[data-react-emoji],[data-reply],[data-jump-msg],[data-edit],[data-edit-save],[data-edit-cancel],[data-copy-msg]"
     );
     if (!t) {
       closeReactFloating();
+      return;
+    }
+    if (t.dataset.copyMsg) {
+      copyChatLink(
+        chatShareUrl({ room: chatRoom, msgId: t.dataset.copyMsg }),
+        "Message link copied — paste it in another chat."
+      );
       return;
     }
     if (t.dataset.del) {
@@ -2759,6 +2839,12 @@ async function main() {
   const wantMentions =
     window.location.hash === "#mentions" ||
     new URLSearchParams(window.location.search).has("mentions");
+  let focusMsgId = 0;
+  try {
+    focusMsgId = Number(new URLSearchParams(window.location.search).get("msg")) || 0;
+  } catch {
+    focusMsgId = 0;
+  }
   chatRoom = roomFromLocation();
   if (wantMentions) chatRoom = "league";
   await refreshTransfersRoomStatus({ bounceIfClosed: false });
@@ -2793,10 +2879,18 @@ async function main() {
   chatPage = null;
   await loadSidePreview();
   await maybePostMatchdayPrompts();
-  await loadChatPage({ page: null, scrollToNew: true, markRead: false });
+  await loadChatPage({
+    page: null,
+    scrollToNew: !focusMsgId,
+    markRead: false,
+  });
   await refreshPresenceList();
 
-  await refreshMentionNotices({ openIfAny: wantMentions });
+  if (focusMsgId) {
+    await jumpToChatMessage(focusMsgId);
+  }
+
+  await refreshMentionNotices({ openIfAny: wantMentions && !focusMsgId });
   if (wantMentions && window.history?.replaceState) {
     const url = new URL(window.location.href);
     url.searchParams.delete("mentions");

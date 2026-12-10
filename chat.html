@@ -13,7 +13,7 @@
   <title>Chat — GPSL</title>
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
-  <link rel="stylesheet" href="chat.css?v=20261210-vv-lock">
+  <link rel="stylesheet" href="chat.css?v=20261210-share-link">
   <link rel="stylesheet" href="chat_system_cards.css?v=20261210-arranged">
 </head>
 <body class="chat-page">
@@ -57,6 +57,13 @@
         disabled
         title="Opens in Jun–Aug / Jan when the transfer window is on"
       >Transfers</button>
+      <button
+        type="button"
+        id="chatCopyRoomLink"
+        class="chat-copy-room-btn"
+        title="Copy link to this chat room"
+        aria-label="Copy link to this chat room"
+      >Copy room link</button>
     </nav>
 
     <aside id="chatPreview" class="chat-preview" hidden aria-label="Room preview">
@@ -182,6 +189,6 @@
     </aside>
     </div><!-- /.chat-layout -->
   </div>
-  <script type="module" src="chat.js?v=20261210-vv-lock"></script>
+  <script type="module" src="chat.js?v=20261210-share-link"></script>
 </body>
 </html>
