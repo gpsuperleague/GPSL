@@ -1,0 +1,230 @@
+/* Phone portrait only. Desktop unchanged. */
+
+@media (max-width: 720px) {
+  body.page-waiting-list {
+    padding: 10px !important;
+    box-sizing: border-box;
+  }
+
+  body.page-waiting-list .page-container,
+  body.page-waiting-list .learning-wrap,
+  body.page-waiting-list .fb-wrap,
+  body.page-waiting-list .vt-wrap,
+  body.page-waiting-list .page-wrap,
+  body.page-waiting-list .rec-wrap,
+  body.page-waiting-list .natter-feed,
+  body.page-waiting-list .wl-wrap {
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    box-sizing: border-box;
+  }
+
+  body.page-waiting-list .wl-panels {
+    grid-template-columns: 1fr !important;
+  }
+
+  body.page-waiting-list .wl-card {
+    padding: 12px;
+  }
+
+  body.page-waiting-list .wl-claim-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.page-waiting-list .wl-claim-row button {
+    margin-left: 0;
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  body.page-waiting-list h1,
+  body.page-waiting-list #pageTitle,
+  body.page-waiting-list .hint,
+  body.page-waiting-list .meta,
+  body.page-waiting-list .sub,
+  body.page-waiting-list .status-note,
+  body.page-waiting-list #statusNote {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-waiting-list #pageTitle {
+    display: block;
+    box-sizing: border-box;
+    font-size: 1.35rem;
+    line-height: 1.15;
+  }
+
+  body.page-waiting-list .filter-group,
+  body.page-waiting-list .filters-bar,
+  body.page-waiting-list .draft-filters,
+  body.page-waiting-list .draft-filters-advanced,
+  body.page-waiting-list .listing-filters,
+  body.page-waiting-list .toolbar,
+  body.page-waiting-list .oc-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  body.page-waiting-list .filter-group label,
+  body.page-waiting-list .filter-group .filter-action,
+  body.page-waiting-list .multi-filter,
+  body.page-waiting-list .text-filter,
+  body.page-waiting-list .range-filter {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box;
+  }
+
+  body.page-waiting-list input[type="text"],
+  body.page-waiting-list input[type="search"],
+  body.page-waiting-list input[type="number"],
+  body.page-waiting-list input[type="url"],
+  body.page-waiting-list input[type="email"],
+  body.page-waiting-list select,
+  body.page-waiting-list textarea {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-waiting-list a.button,
+  body.page-waiting-list button.button,
+  body.page-waiting-list .oc-month-nav button,
+  body.page-waiting-list .oc-cal-all-btn,
+  body.page-waiting-list .filter-group .button {
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+    transform: none !important;
+  }
+
+  body.page-waiting-list .filter-group a.button,
+  body.page-waiting-list .filter-group button.button,
+  body.page-waiting-list .draft-filters a.button,
+  body.page-waiting-list .draft-filters button.button,
+  body.page-waiting-list .toolbar a.button,
+  body.page-waiting-list .toolbar button.button {
+    width: 100%;
+    text-align: center;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  body.page-waiting-list table {
+    min-width: 0 !important;
+  }
+
+  /* Three-column waiting boards → single column of cards */
+  body.page-waiting-list table tbody tr {
+    grid-template-columns: 1fr 1fr !important;
+  }
+  body.page-waiting-list .table-wrap,
+  body.page-waiting-list .table-scroll,
+  body.page-waiting-list .gpsl-table-wrap {
+    overflow: visible;
+    max-width: 100%;
+  }
+
+  body.page-waiting-list table.gpsl-table,
+  body.page-waiting-list table:not(.oc-ignore) {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+    max-width: 100%;
+    margin: 0 0 16px;
+    border: none !important;
+    background: transparent !important;
+    overflow: visible;
+  }
+
+  body.page-waiting-list table.gpsl-table thead,
+  body.page-waiting-list table:not(.oc-ignore) thead {
+    display: none;
+  }
+
+  body.page-waiting-list table.gpsl-table tbody,
+  body.page-waiting-list table:not(.oc-ignore) tbody {
+    display: block;
+  }
+
+  body.page-waiting-list table.gpsl-table tr,
+  body.page-waiting-list table:not(.oc-ignore) tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    margin: 0 0 12px;
+    padding: 12px;
+    background: #161616;
+    border: 1px solid #333;
+    border-radius: 8px;
+    box-sizing: border-box;
+  }
+
+  body.page-waiting-list table.gpsl-table td,
+  body.page-waiting-list table:not(.oc-ignore) td {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    width: auto !important;
+    padding: 0;
+    border: none;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: normal;
+    background: transparent;
+  }
+
+  body.page-waiting-list table.gpsl-table td::before,
+  body.page-waiting-list table:not(.oc-ignore) td::before {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #ffaa22;
+  }
+
+  body.page-waiting-list table.gpsl-table td:first-child,
+  body.page-waiting-list table:not(.oc-ignore) td:first-child {
+    grid-column: 1 / -1;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  body.page-waiting-list table.gpsl-table td[colspan],
+  body.page-waiting-list table:not(.oc-ignore) td[colspan] {
+    grid-column: 1 / -1;
+  }
+
+  body.page-waiting-list table.gpsl-table td[colspan]::before,
+  body.page-waiting-list table:not(.oc-ignore) td[colspan]::before {
+    content: none;
+  }
+
+  body.page-waiting-list table.gpsl-table td:nth-child(1)::before,
+  body.page-waiting-list table td:nth-child(1)::before { content: "#"; }
+  body.page-waiting-list table.gpsl-table td:nth-child(2)::before,
+  body.page-waiting-list table td:nth-child(2)::before { content: "Tag"; }
+  body.page-waiting-list table.gpsl-table td:nth-child(3)::before,
+  body.page-waiting-list table td:nth-child(3)::before { content: "Country"; }
+  body.page-waiting-list table.gpsl-table td:nth-child(4)::before,
+  body.page-waiting-list table td:nth-child(4)::before { content: "UK +/-"; }
+}
+

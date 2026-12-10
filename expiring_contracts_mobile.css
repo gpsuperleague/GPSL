@@ -1,0 +1,218 @@
+/* Phone portrait only. Desktop unchanged. */
+
+@media (max-width: 720px) {
+  body.page-expiring-contracts {
+    padding: 10px !important;
+    box-sizing: border-box;
+  }
+
+  body.page-expiring-contracts .page-container,
+  body.page-expiring-contracts .learning-wrap,
+  body.page-expiring-contracts .fb-wrap,
+  body.page-expiring-contracts .vt-wrap,
+  body.page-expiring-contracts .page-wrap,
+  body.page-expiring-contracts .rec-wrap,
+  body.page-expiring-contracts .natter-feed {
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    box-sizing: border-box;
+  }
+
+  body.page-expiring-contracts h1,
+  body.page-expiring-contracts #pageTitle,
+  body.page-expiring-contracts .hint,
+  body.page-expiring-contracts .meta,
+  body.page-expiring-contracts .sub,
+  body.page-expiring-contracts .status-note,
+  body.page-expiring-contracts #statusNote {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-expiring-contracts #pageTitle {
+    display: block;
+    box-sizing: border-box;
+    font-size: 1.35rem;
+    line-height: 1.15;
+  }
+
+  body.page-expiring-contracts .filter-group,
+  body.page-expiring-contracts .filters-bar,
+  body.page-expiring-contracts .draft-filters,
+  body.page-expiring-contracts .draft-filters-advanced,
+  body.page-expiring-contracts .listing-filters,
+  body.page-expiring-contracts .toolbar,
+  body.page-expiring-contracts .oc-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  body.page-expiring-contracts .filter-group label,
+  body.page-expiring-contracts .filter-group .filter-action,
+  body.page-expiring-contracts .multi-filter,
+  body.page-expiring-contracts .text-filter,
+  body.page-expiring-contracts .range-filter {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box;
+  }
+
+  body.page-expiring-contracts input[type="text"],
+  body.page-expiring-contracts input[type="search"],
+  body.page-expiring-contracts input[type="number"],
+  body.page-expiring-contracts input[type="url"],
+  body.page-expiring-contracts input[type="email"],
+  body.page-expiring-contracts select,
+  body.page-expiring-contracts textarea {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-expiring-contracts a.button,
+  body.page-expiring-contracts button.button,
+  body.page-expiring-contracts .oc-month-nav button,
+  body.page-expiring-contracts .oc-cal-all-btn,
+  body.page-expiring-contracts .filter-group .button {
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+    transform: none !important;
+  }
+
+  body.page-expiring-contracts .filter-group a.button,
+  body.page-expiring-contracts .filter-group button.button,
+  body.page-expiring-contracts .draft-filters a.button,
+  body.page-expiring-contracts .draft-filters button.button,
+  body.page-expiring-contracts .toolbar a.button,
+  body.page-expiring-contracts .toolbar button.button {
+    width: 100%;
+    text-align: center;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  body.page-expiring-contracts .table-wrap,
+  body.page-expiring-contracts .table-scroll,
+  body.page-expiring-contracts .gpsl-table-wrap {
+    overflow: visible;
+    max-width: 100%;
+  }
+
+  body.page-expiring-contracts table.gpsl-table,
+  body.page-expiring-contracts table:not(.oc-ignore) {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+    max-width: 100%;
+    margin: 0 0 16px;
+    border: none !important;
+    background: transparent !important;
+    overflow: visible;
+  }
+
+  body.page-expiring-contracts table.gpsl-table thead,
+  body.page-expiring-contracts table:not(.oc-ignore) thead {
+    display: none;
+  }
+
+  body.page-expiring-contracts table.gpsl-table tbody,
+  body.page-expiring-contracts table:not(.oc-ignore) tbody {
+    display: block;
+  }
+
+  body.page-expiring-contracts table.gpsl-table tr,
+  body.page-expiring-contracts table:not(.oc-ignore) tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    margin: 0 0 12px;
+    padding: 12px;
+    background: #161616;
+    border: 1px solid #333;
+    border-radius: 8px;
+    box-sizing: border-box;
+  }
+
+  body.page-expiring-contracts table.gpsl-table td,
+  body.page-expiring-contracts table:not(.oc-ignore) td {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    width: auto !important;
+    padding: 0;
+    border: none;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: normal;
+    background: transparent;
+  }
+
+  body.page-expiring-contracts table.gpsl-table td::before,
+  body.page-expiring-contracts table:not(.oc-ignore) td::before {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #ffaa22;
+  }
+
+  body.page-expiring-contracts table.gpsl-table td:first-child,
+  body.page-expiring-contracts table:not(.oc-ignore) td:first-child {
+    grid-column: 1 / -1;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  body.page-expiring-contracts table.gpsl-table td[colspan],
+  body.page-expiring-contracts table:not(.oc-ignore) td[colspan] {
+    grid-column: 1 / -1;
+  }
+
+  body.page-expiring-contracts table.gpsl-table td[colspan]::before,
+  body.page-expiring-contracts table:not(.oc-ignore) td[colspan]::before {
+    content: none;
+  }
+
+  body.page-expiring-contracts table.gpsl-table td:nth-child(1)::before,
+  body.page-expiring-contracts table td:nth-child(1)::before { content: "Player"; }
+  body.page-expiring-contracts table.gpsl-table td:nth-child(2)::before,
+  body.page-expiring-contracts table td:nth-child(2)::before { content: "Pos"; }
+  body.page-expiring-contracts table.gpsl-table td:nth-child(3)::before,
+  body.page-expiring-contracts table td:nth-child(3)::before { content: "Nation"; }
+  body.page-expiring-contracts table.gpsl-table td:nth-child(4)::before,
+  body.page-expiring-contracts table td:nth-child(4)::before { content: "Age"; }
+  body.page-expiring-contracts table.gpsl-table td:nth-child(5)::before,
+  body.page-expiring-contracts table td:nth-child(5)::before { content: "Rating"; }
+  body.page-expiring-contracts table.gpsl-table td:nth-child(6)::before,
+  body.page-expiring-contracts table td:nth-child(6)::before { content: "Playstyle"; }
+  body.page-expiring-contracts table.gpsl-table td:nth-child(7)::before,
+  body.page-expiring-contracts table td:nth-child(7)::before { content: "MV"; }
+  body.page-expiring-contracts table.gpsl-table td:nth-child(8)::before,
+  body.page-expiring-contracts table td:nth-child(8)::before { content: "Holding club"; }
+  body.page-expiring-contracts table.gpsl-table td:nth-child(9)::before,
+  body.page-expiring-contracts table td:nth-child(9)::before { content: "League"; }
+  body.page-expiring-contracts table.gpsl-table td:nth-child(10)::before,
+  body.page-expiring-contracts table td:nth-child(10)::before { content: "Current wage"; }
+  body.page-expiring-contracts table.gpsl-table td:nth-child(11)::before,
+  body.page-expiring-contracts table td:nth-child(11)::before { content: "Your bid"; }
+  body.page-expiring-contracts table.gpsl-table td:nth-child(12)::before,
+  body.page-expiring-contracts table td:nth-child(12)::before { content: "Interest"; }
+}
+

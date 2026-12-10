@@ -1,0 +1,112 @@
+/* Phone portrait only. Desktop unchanged. */
+
+@media (max-width: 720px) {
+  body.page-owner-holidays {
+    padding: 10px !important;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-holidays .page-container,
+  body.page-owner-holidays .learning-wrap,
+  body.page-owner-holidays .fb-wrap,
+  body.page-owner-holidays .vt-wrap,
+  body.page-owner-holidays .page-wrap,
+  body.page-owner-holidays .rec-wrap,
+  body.page-owner-holidays .natter-feed {
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-holidays h1,
+  body.page-owner-holidays #pageTitle,
+  body.page-owner-holidays .hint,
+  body.page-owner-holidays .meta,
+  body.page-owner-holidays .sub,
+  body.page-owner-holidays .status-note,
+  body.page-owner-holidays #statusNote {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-owner-holidays #pageTitle {
+    display: block;
+    box-sizing: border-box;
+    font-size: 1.35rem;
+    line-height: 1.15;
+  }
+
+  body.page-owner-holidays .filter-group,
+  body.page-owner-holidays .filters-bar,
+  body.page-owner-holidays .draft-filters,
+  body.page-owner-holidays .draft-filters-advanced,
+  body.page-owner-holidays .listing-filters,
+  body.page-owner-holidays .toolbar,
+  body.page-owner-holidays .oc-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-holidays .filter-group label,
+  body.page-owner-holidays .filter-group .filter-action,
+  body.page-owner-holidays .multi-filter,
+  body.page-owner-holidays .text-filter,
+  body.page-owner-holidays .range-filter {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-holidays input[type="text"],
+  body.page-owner-holidays input[type="search"],
+  body.page-owner-holidays input[type="number"],
+  body.page-owner-holidays input[type="url"],
+  body.page-owner-holidays input[type="email"],
+  body.page-owner-holidays select,
+  body.page-owner-holidays textarea {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-holidays a.button,
+  body.page-owner-holidays button.button,
+  body.page-owner-holidays .oc-month-nav button,
+  body.page-owner-holidays .oc-cal-all-btn,
+  body.page-owner-holidays .filter-group .button {
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+    transform: none !important;
+  }
+
+  body.page-owner-holidays .filter-group a.button,
+  body.page-owner-holidays .filter-group button.button,
+  body.page-owner-holidays .draft-filters a.button,
+  body.page-owner-holidays .draft-filters button.button,
+  body.page-owner-holidays .toolbar a.button,
+  body.page-owner-holidays .toolbar button.button {
+    width: 100%;
+    text-align: center;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  body.page-owner-holidays .holiday-grid,
+  body.page-owner-holidays .board-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+}
+

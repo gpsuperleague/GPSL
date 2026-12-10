@@ -1,0 +1,116 @@
+/* Phone portrait only. Desktop unchanged. */
+
+@media (max-width: 720px) {
+  body.page-getting-started {
+    padding: 10px !important;
+    box-sizing: border-box;
+  }
+
+  body.page-getting-started .page-container,
+  body.page-getting-started .learning-wrap,
+  body.page-getting-started .fb-wrap,
+  body.page-getting-started .vt-wrap,
+  body.page-getting-started .page-wrap,
+  body.page-getting-started .rec-wrap,
+  body.page-getting-started .natter-feed {
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    box-sizing: border-box;
+  }
+
+  body.page-getting-started h1,
+  body.page-getting-started #pageTitle,
+  body.page-getting-started .hint,
+  body.page-getting-started .meta,
+  body.page-getting-started .sub,
+  body.page-getting-started .status-note,
+  body.page-getting-started #statusNote {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-getting-started #pageTitle {
+    display: block;
+    box-sizing: border-box;
+    font-size: 1.35rem;
+    line-height: 1.15;
+  }
+
+  body.page-getting-started .filter-group,
+  body.page-getting-started .filters-bar,
+  body.page-getting-started .draft-filters,
+  body.page-getting-started .draft-filters-advanced,
+  body.page-getting-started .listing-filters,
+  body.page-getting-started .toolbar,
+  body.page-getting-started .oc-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  body.page-getting-started .filter-group label,
+  body.page-getting-started .filter-group .filter-action,
+  body.page-getting-started .multi-filter,
+  body.page-getting-started .text-filter,
+  body.page-getting-started .range-filter {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box;
+  }
+
+  body.page-getting-started input[type="text"],
+  body.page-getting-started input[type="search"],
+  body.page-getting-started input[type="number"],
+  body.page-getting-started input[type="url"],
+  body.page-getting-started input[type="email"],
+  body.page-getting-started select,
+  body.page-getting-started textarea {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-getting-started a.button,
+  body.page-getting-started button.button,
+  body.page-getting-started .oc-month-nav button,
+  body.page-getting-started .oc-cal-all-btn,
+  body.page-getting-started .filter-group .button {
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+    transform: none !important;
+  }
+
+  body.page-getting-started .filter-group a.button,
+  body.page-getting-started .filter-group button.button,
+  body.page-getting-started .draft-filters a.button,
+  body.page-getting-started .draft-filters button.button,
+  body.page-getting-started .toolbar a.button,
+  body.page-getting-started .toolbar button.button {
+    width: 100%;
+    text-align: center;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  body.page-getting-started .learning-wrap {
+    padding: 0 10px !important;
+  }
+
+  body.page-getting-started .learning-section {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+}
+

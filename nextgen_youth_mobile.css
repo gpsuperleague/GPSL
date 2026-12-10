@@ -1,0 +1,208 @@
+/* Phone portrait only. Desktop unchanged. */
+
+@media (max-width: 720px) {
+  body.page-nextgen-youth {
+    padding: 10px !important;
+    box-sizing: border-box;
+  }
+
+  body.page-nextgen-youth .page-container,
+  body.page-nextgen-youth .learning-wrap,
+  body.page-nextgen-youth .fb-wrap,
+  body.page-nextgen-youth .vt-wrap,
+  body.page-nextgen-youth .page-wrap,
+  body.page-nextgen-youth .rec-wrap,
+  body.page-nextgen-youth .natter-feed {
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    box-sizing: border-box;
+  }
+
+  body.page-nextgen-youth h1,
+  body.page-nextgen-youth #pageTitle,
+  body.page-nextgen-youth .hint,
+  body.page-nextgen-youth .meta,
+  body.page-nextgen-youth .sub,
+  body.page-nextgen-youth .status-note,
+  body.page-nextgen-youth #statusNote {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-nextgen-youth #pageTitle {
+    display: block;
+    box-sizing: border-box;
+    font-size: 1.35rem;
+    line-height: 1.15;
+  }
+
+  body.page-nextgen-youth .filter-group,
+  body.page-nextgen-youth .filters-bar,
+  body.page-nextgen-youth .draft-filters,
+  body.page-nextgen-youth .draft-filters-advanced,
+  body.page-nextgen-youth .listing-filters,
+  body.page-nextgen-youth .toolbar,
+  body.page-nextgen-youth .oc-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  body.page-nextgen-youth .filter-group label,
+  body.page-nextgen-youth .filter-group .filter-action,
+  body.page-nextgen-youth .multi-filter,
+  body.page-nextgen-youth .text-filter,
+  body.page-nextgen-youth .range-filter {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box;
+  }
+
+  body.page-nextgen-youth input[type="text"],
+  body.page-nextgen-youth input[type="search"],
+  body.page-nextgen-youth input[type="number"],
+  body.page-nextgen-youth input[type="url"],
+  body.page-nextgen-youth input[type="email"],
+  body.page-nextgen-youth select,
+  body.page-nextgen-youth textarea {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-nextgen-youth a.button,
+  body.page-nextgen-youth button.button,
+  body.page-nextgen-youth .oc-month-nav button,
+  body.page-nextgen-youth .oc-cal-all-btn,
+  body.page-nextgen-youth .filter-group .button {
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+    transform: none !important;
+  }
+
+  body.page-nextgen-youth .filter-group a.button,
+  body.page-nextgen-youth .filter-group button.button,
+  body.page-nextgen-youth .draft-filters a.button,
+  body.page-nextgen-youth .draft-filters button.button,
+  body.page-nextgen-youth .toolbar a.button,
+  body.page-nextgen-youth .toolbar button.button {
+    width: 100%;
+    text-align: center;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  body.page-nextgen-youth .table-wrap,
+  body.page-nextgen-youth .table-scroll,
+  body.page-nextgen-youth .gpsl-table-wrap {
+    overflow: visible;
+    max-width: 100%;
+  }
+
+  body.page-nextgen-youth table.gpsl-table,
+  body.page-nextgen-youth table:not(.oc-ignore) {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+    max-width: 100%;
+    margin: 0 0 16px;
+    border: none !important;
+    background: transparent !important;
+    overflow: visible;
+  }
+
+  body.page-nextgen-youth table.gpsl-table thead,
+  body.page-nextgen-youth table:not(.oc-ignore) thead {
+    display: none;
+  }
+
+  body.page-nextgen-youth table.gpsl-table tbody,
+  body.page-nextgen-youth table:not(.oc-ignore) tbody {
+    display: block;
+  }
+
+  body.page-nextgen-youth table.gpsl-table tr,
+  body.page-nextgen-youth table:not(.oc-ignore) tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    margin: 0 0 12px;
+    padding: 12px;
+    background: #161616;
+    border: 1px solid #333;
+    border-radius: 8px;
+    box-sizing: border-box;
+  }
+
+  body.page-nextgen-youth table.gpsl-table td,
+  body.page-nextgen-youth table:not(.oc-ignore) td {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    width: auto !important;
+    padding: 0;
+    border: none;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: normal;
+    background: transparent;
+  }
+
+  body.page-nextgen-youth table.gpsl-table td::before,
+  body.page-nextgen-youth table:not(.oc-ignore) td::before {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #ffaa22;
+  }
+
+  body.page-nextgen-youth table.gpsl-table td:first-child,
+  body.page-nextgen-youth table:not(.oc-ignore) td:first-child {
+    grid-column: 1 / -1;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  body.page-nextgen-youth table.gpsl-table td[colspan],
+  body.page-nextgen-youth table:not(.oc-ignore) td[colspan] {
+    grid-column: 1 / -1;
+  }
+
+  body.page-nextgen-youth table.gpsl-table td[colspan]::before,
+  body.page-nextgen-youth table:not(.oc-ignore) td[colspan]::before {
+    content: none;
+  }
+
+  body.page-nextgen-youth table.gpsl-table td:nth-child(1)::before,
+  body.page-nextgen-youth table td:nth-child(1)::before { content: "Player"; }
+  body.page-nextgen-youth table.gpsl-table td:nth-child(2)::before,
+  body.page-nextgen-youth table td:nth-child(2)::before { content: "Club"; }
+  body.page-nextgen-youth table.gpsl-table td:nth-child(3)::before,
+  body.page-nextgen-youth table td:nth-child(3)::before { content: "Nation"; }
+  body.page-nextgen-youth table.gpsl-table td:nth-child(4)::before,
+  body.page-nextgen-youth table td:nth-child(4)::before { content: "Pos"; }
+  body.page-nextgen-youth table.gpsl-table td:nth-child(5)::before,
+  body.page-nextgen-youth table td:nth-child(5)::before { content: "Age"; }
+  body.page-nextgen-youth table.gpsl-table td:nth-child(6)::before,
+  body.page-nextgen-youth table td:nth-child(6)::before { content: "OVR"; }
+  body.page-nextgen-youth table.gpsl-table td:nth-child(7)::before,
+  body.page-nextgen-youth table td:nth-child(7)::before { content: "Market value"; }
+}
+

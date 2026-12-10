@@ -1,0 +1,119 @@
+/* Phone portrait only. Desktop unchanged. */
+
+@media (max-width: 720px) {
+  body.page-intl-matchday {
+    padding: 10px !important;
+    box-sizing: border-box;
+  }
+
+  body.page-intl-matchday .page-container,
+  body.page-intl-matchday .learning-wrap,
+  body.page-intl-matchday .fb-wrap,
+  body.page-intl-matchday .vt-wrap,
+  body.page-intl-matchday .page-wrap,
+  body.page-intl-matchday .rec-wrap,
+  body.page-intl-matchday .natter-feed {
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    box-sizing: border-box;
+  }
+
+  body.page-intl-matchday h1,
+  body.page-intl-matchday #pageTitle,
+  body.page-intl-matchday .hint,
+  body.page-intl-matchday .meta,
+  body.page-intl-matchday .sub,
+  body.page-intl-matchday .status-note,
+  body.page-intl-matchday #statusNote {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-intl-matchday #pageTitle {
+    display: block;
+    box-sizing: border-box;
+    font-size: 1.35rem;
+    line-height: 1.15;
+  }
+
+  body.page-intl-matchday .filter-group,
+  body.page-intl-matchday .filters-bar,
+  body.page-intl-matchday .draft-filters,
+  body.page-intl-matchday .draft-filters-advanced,
+  body.page-intl-matchday .listing-filters,
+  body.page-intl-matchday .toolbar,
+  body.page-intl-matchday .oc-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  body.page-intl-matchday .filter-group label,
+  body.page-intl-matchday .filter-group .filter-action,
+  body.page-intl-matchday .multi-filter,
+  body.page-intl-matchday .text-filter,
+  body.page-intl-matchday .range-filter {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box;
+  }
+
+  body.page-intl-matchday input[type="text"],
+  body.page-intl-matchday input[type="search"],
+  body.page-intl-matchday input[type="number"],
+  body.page-intl-matchday input[type="url"],
+  body.page-intl-matchday input[type="email"],
+  body.page-intl-matchday select,
+  body.page-intl-matchday textarea {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-intl-matchday a.button,
+  body.page-intl-matchday button.button,
+  body.page-intl-matchday .oc-month-nav button,
+  body.page-intl-matchday .oc-cal-all-btn,
+  body.page-intl-matchday .filter-group .button {
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+    transform: none !important;
+  }
+
+  body.page-intl-matchday .filter-group a.button,
+  body.page-intl-matchday .filter-group button.button,
+  body.page-intl-matchday .draft-filters a.button,
+  body.page-intl-matchday .draft-filters button.button,
+  body.page-intl-matchday .toolbar a.button,
+  body.page-intl-matchday .toolbar button.button {
+    width: 100%;
+    text-align: center;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  body.page-intl-matchday .page-container {
+    padding: 0 10px !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  body.page-intl-matchday .intl-layout,
+  body.page-intl-matchday .matchday-layout {
+    grid-template-columns: 1fr !important;
+    flex-direction: column !important;
+  }
+
+}
+

@@ -1,0 +1,117 @@
+/* Phone portrait only. Desktop unchanged. */
+
+@media (max-width: 720px) {
+  body.page-fun-records {
+    padding: 10px !important;
+    box-sizing: border-box;
+  }
+
+  body.page-fun-records .page-container,
+  body.page-fun-records .learning-wrap,
+  body.page-fun-records .fb-wrap,
+  body.page-fun-records .vt-wrap,
+  body.page-fun-records .page-wrap,
+  body.page-fun-records .rec-wrap,
+  body.page-fun-records .natter-feed {
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    box-sizing: border-box;
+  }
+
+  body.page-fun-records h1,
+  body.page-fun-records #pageTitle,
+  body.page-fun-records .hint,
+  body.page-fun-records .meta,
+  body.page-fun-records .sub,
+  body.page-fun-records .status-note,
+  body.page-fun-records #statusNote {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-fun-records #pageTitle {
+    display: block;
+    box-sizing: border-box;
+    font-size: 1.35rem;
+    line-height: 1.15;
+  }
+
+  body.page-fun-records .filter-group,
+  body.page-fun-records .filters-bar,
+  body.page-fun-records .draft-filters,
+  body.page-fun-records .draft-filters-advanced,
+  body.page-fun-records .listing-filters,
+  body.page-fun-records .toolbar,
+  body.page-fun-records .oc-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  body.page-fun-records .filter-group label,
+  body.page-fun-records .filter-group .filter-action,
+  body.page-fun-records .multi-filter,
+  body.page-fun-records .text-filter,
+  body.page-fun-records .range-filter {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box;
+  }
+
+  body.page-fun-records input[type="text"],
+  body.page-fun-records input[type="search"],
+  body.page-fun-records input[type="number"],
+  body.page-fun-records input[type="url"],
+  body.page-fun-records input[type="email"],
+  body.page-fun-records select,
+  body.page-fun-records textarea {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-fun-records a.button,
+  body.page-fun-records button.button,
+  body.page-fun-records .oc-month-nav button,
+  body.page-fun-records .oc-cal-all-btn,
+  body.page-fun-records .filter-group .button {
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+    transform: none !important;
+  }
+
+  body.page-fun-records .filter-group a.button,
+  body.page-fun-records .filter-group button.button,
+  body.page-fun-records .draft-filters a.button,
+  body.page-fun-records .draft-filters button.button,
+  body.page-fun-records .toolbar a.button,
+  body.page-fun-records .toolbar button.button {
+    width: 100%;
+    text-align: center;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  body.page-fun-records .page-container.rec-wrap,
+  body.page-fun-records .rec-wrap {
+    padding: 0 10px !important;
+  }
+
+  body.page-fun-records .record-grid,
+  body.page-fun-records .rec-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+}
+

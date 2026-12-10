@@ -1,0 +1,136 @@
+/* Phone portrait only. Desktop unchanged. */
+
+@media (max-width: 720px) {
+  body.page-owner-calendar {
+    padding: 10px !important;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-calendar .page-container {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 8px 0 28px !important;
+    padding: 0 10px !important;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-calendar h1,
+  body.page-owner-calendar #pageTitle,
+  body.page-owner-calendar .hint,
+  body.page-owner-calendar .meta,
+  body.page-owner-calendar .sub,
+  body.page-owner-calendar .status-note,
+  body.page-owner-calendar #statusNote {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-owner-calendar #pageTitle {
+    display: block;
+    box-sizing: border-box;
+    font-size: 1.35rem;
+    line-height: 1.15;
+  }
+
+  body.page-owner-calendar .filter-group,
+  body.page-owner-calendar .filters-bar,
+  body.page-owner-calendar .draft-filters,
+  body.page-owner-calendar .draft-filters-advanced,
+  body.page-owner-calendar .listing-filters,
+  body.page-owner-calendar .toolbar,
+  body.page-owner-calendar .oc-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-calendar .filter-group label,
+  body.page-owner-calendar .filter-group .filter-action,
+  body.page-owner-calendar .multi-filter,
+  body.page-owner-calendar .text-filter,
+  body.page-owner-calendar .range-filter {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-calendar input[type="text"],
+  body.page-owner-calendar input[type="search"],
+  body.page-owner-calendar input[type="number"],
+  body.page-owner-calendar input[type="url"],
+  body.page-owner-calendar input[type="email"],
+  body.page-owner-calendar select,
+  body.page-owner-calendar textarea {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-calendar a.button,
+  body.page-owner-calendar button.button,
+  body.page-owner-calendar .oc-month-nav button,
+  body.page-owner-calendar .oc-cal-all-btn,
+  body.page-owner-calendar .filter-group .button {
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+    transform: none !important;
+  }
+
+  body.page-owner-calendar .filter-group a.button,
+  body.page-owner-calendar .filter-group button.button,
+  body.page-owner-calendar .draft-filters a.button,
+  body.page-owner-calendar .draft-filters button.button,
+  body.page-owner-calendar .toolbar a.button,
+  body.page-owner-calendar .toolbar button.button {
+    width: 100%;
+    text-align: center;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  body.page-owner-calendar .page-container {
+    padding: 0 10px !important;
+    margin: 8px 0 28px !important;
+  }
+
+  body.page-owner-calendar .oc-layout {
+    grid-template-columns: 1fr !important;
+  }
+
+  body.page-owner-calendar .oc-day {
+    min-height: 64px;
+    padding: 4px;
+  }
+
+  body.page-owner-calendar .oc-toolbar,
+  body.page-owner-calendar .oc-month-nav {
+    width: 100%;
+  }
+
+  body.page-owner-calendar .oc-month-nav button,
+  body.page-owner-calendar .oc-season-link,
+  body.page-owner-calendar .oc-cal-all-btn {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  body.page-owner-calendar .oc-month-select {
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-calendar .oc-panel {
+    max-width: 100%;
+  }
+
+}
+

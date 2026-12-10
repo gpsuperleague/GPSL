@@ -1,0 +1,160 @@
+/* Phone portrait only. Desktop unchanged. */
+
+@media (max-width: 720px) {
+  body.page-season-manager-transfers {
+    padding: 10px !important;
+    box-sizing: border-box;
+  }
+
+  body.page-season-manager-transfers .page-container,
+  body.page-season-manager-transfers .learning-wrap,
+  body.page-season-manager-transfers .fb-wrap,
+  body.page-season-manager-transfers .vt-wrap,
+  body.page-season-manager-transfers .page-wrap,
+  body.page-season-manager-transfers .rec-wrap,
+  body.page-season-manager-transfers .natter-feed {
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    box-sizing: border-box;
+  }
+
+  body.page-season-manager-transfers h1,
+  body.page-season-manager-transfers #pageTitle,
+  body.page-season-manager-transfers .hint,
+  body.page-season-manager-transfers .meta,
+  body.page-season-manager-transfers .sub,
+  body.page-season-manager-transfers .status-note,
+  body.page-season-manager-transfers #statusNote {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-season-manager-transfers #pageTitle {
+    display: block;
+    box-sizing: border-box;
+    font-size: 1.35rem;
+    line-height: 1.15;
+  }
+
+  body.page-season-manager-transfers .filter-group,
+  body.page-season-manager-transfers .filters-bar,
+  body.page-season-manager-transfers .draft-filters,
+  body.page-season-manager-transfers .draft-filters-advanced,
+  body.page-season-manager-transfers .listing-filters,
+  body.page-season-manager-transfers .toolbar,
+  body.page-season-manager-transfers .oc-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  body.page-season-manager-transfers .filter-group label,
+  body.page-season-manager-transfers .filter-group .filter-action,
+  body.page-season-manager-transfers .multi-filter,
+  body.page-season-manager-transfers .text-filter,
+  body.page-season-manager-transfers .range-filter {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box;
+  }
+
+  body.page-season-manager-transfers input[type="text"],
+  body.page-season-manager-transfers input[type="search"],
+  body.page-season-manager-transfers input[type="number"],
+  body.page-season-manager-transfers input[type="url"],
+  body.page-season-manager-transfers input[type="email"],
+  body.page-season-manager-transfers select,
+  body.page-season-manager-transfers textarea {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-season-manager-transfers a.button,
+  body.page-season-manager-transfers button.button,
+  body.page-season-manager-transfers .oc-month-nav button,
+  body.page-season-manager-transfers .oc-cal-all-btn,
+  body.page-season-manager-transfers .filter-group .button {
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+    transform: none !important;
+  }
+
+  body.page-season-manager-transfers .filter-group a.button,
+  body.page-season-manager-transfers .filter-group button.button,
+  body.page-season-manager-transfers .draft-filters a.button,
+  body.page-season-manager-transfers .draft-filters button.button,
+  body.page-season-manager-transfers .toolbar a.button,
+  body.page-season-manager-transfers .toolbar button.button {
+    width: 100%;
+    text-align: center;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  body.page-season-manager-transfers .table-wrap,
+  body.page-season-manager-transfers .table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+
+  body.page-season-manager-transfers table {
+    min-width: 0 !important;
+  }
+
+  body.page-season-manager-transfers table.gpsl-table,
+  body.page-season-manager-transfers table {
+    display: block;
+    width: 100%;
+    background: transparent !important;
+    border: none !important;
+  }
+
+  body.page-season-manager-transfers table thead { display: none; }
+  body.page-season-manager-transfers table tbody { display: block; }
+
+  body.page-season-manager-transfers table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    margin: 0 0 12px;
+    padding: 12px;
+    background: #161616;
+    border: 1px solid #333;
+    border-radius: 8px;
+    box-sizing: border-box;
+  }
+
+  body.page-season-manager-transfers table td {
+    display: block;
+    min-width: 0;
+    width: auto !important;
+    padding: 0;
+    border: none;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: break-word;
+    background: transparent;
+  }
+
+  body.page-season-manager-transfers table td:first-child {
+    grid-column: 1 / -1;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+  }
+}
+

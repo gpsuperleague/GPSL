@@ -1,0 +1,232 @@
+/* Phone portrait only. Desktop unchanged. */
+
+@media (max-width: 720px) {
+  body.page-mgdb {
+    padding: 10px !important;
+    box-sizing: border-box;
+  }
+
+  body.page-mgdb .page-container,
+  body.page-mgdb .learning-wrap,
+  body.page-mgdb .fb-wrap,
+  body.page-mgdb .vt-wrap,
+  body.page-mgdb .page-wrap,
+  body.page-mgdb .rec-wrap,
+  body.page-mgdb .natter-feed {
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    box-sizing: border-box;
+  }
+
+  body.page-mgdb h1,
+  body.page-mgdb #pageTitle,
+  body.page-mgdb .hint,
+  body.page-mgdb .meta,
+  body.page-mgdb .sub,
+  body.page-mgdb .status-note,
+  body.page-mgdb #statusNote {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-mgdb #pageTitle {
+    display: block;
+    box-sizing: border-box;
+    font-size: 1.35rem;
+    line-height: 1.15;
+  }
+
+  body.page-mgdb .filter-group,
+  body.page-mgdb .filters-bar,
+  body.page-mgdb .draft-filters,
+  body.page-mgdb .draft-filters-advanced,
+  body.page-mgdb .listing-filters,
+  body.page-mgdb .toolbar,
+  body.page-mgdb .oc-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  body.page-mgdb .filter-group label,
+  body.page-mgdb .filter-group .filter-action,
+  body.page-mgdb .multi-filter,
+  body.page-mgdb .text-filter,
+  body.page-mgdb .range-filter {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box;
+  }
+
+  body.page-mgdb input[type="text"],
+  body.page-mgdb input[type="search"],
+  body.page-mgdb input[type="number"],
+  body.page-mgdb input[type="url"],
+  body.page-mgdb input[type="email"],
+  body.page-mgdb select,
+  body.page-mgdb textarea {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-mgdb a.button,
+  body.page-mgdb button.button,
+  body.page-mgdb .oc-month-nav button,
+  body.page-mgdb .oc-cal-all-btn,
+  body.page-mgdb .filter-group .button {
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+    transform: none !important;
+  }
+
+  body.page-mgdb .filter-group a.button,
+  body.page-mgdb .filter-group button.button,
+  body.page-mgdb .draft-filters a.button,
+  body.page-mgdb .draft-filters button.button,
+  body.page-mgdb .toolbar a.button,
+  body.page-mgdb .toolbar button.button {
+    width: 100%;
+    text-align: center;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  body.page-mgdb .mgdb-twin-panels,
+  body.page-mgdb .gpdb-twin-panels {
+    grid-template-columns: 1fr !important;
+  }
+  body.page-mgdb .table-wrap,
+  body.page-mgdb .table-scroll,
+  body.page-mgdb .gpsl-table-wrap {
+    overflow: visible;
+    max-width: 100%;
+  }
+
+  body.page-mgdb table.gpsl-table,
+  body.page-mgdb table:not(.oc-ignore) {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+    max-width: 100%;
+    margin: 0 0 16px;
+    border: none !important;
+    background: transparent !important;
+    overflow: visible;
+  }
+
+  body.page-mgdb table.gpsl-table thead,
+  body.page-mgdb table:not(.oc-ignore) thead {
+    display: none;
+  }
+
+  body.page-mgdb table.gpsl-table tbody,
+  body.page-mgdb table:not(.oc-ignore) tbody {
+    display: block;
+  }
+
+  body.page-mgdb table.gpsl-table tr,
+  body.page-mgdb table:not(.oc-ignore) tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    margin: 0 0 12px;
+    padding: 12px;
+    background: #161616;
+    border: 1px solid #333;
+    border-radius: 8px;
+    box-sizing: border-box;
+  }
+
+  body.page-mgdb table.gpsl-table td,
+  body.page-mgdb table:not(.oc-ignore) td {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    width: auto !important;
+    padding: 0;
+    border: none;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: normal;
+    background: transparent;
+  }
+
+  body.page-mgdb table.gpsl-table td::before,
+  body.page-mgdb table:not(.oc-ignore) td::before {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #ffaa22;
+  }
+
+  body.page-mgdb table.gpsl-table td:first-child,
+  body.page-mgdb table:not(.oc-ignore) td:first-child {
+    grid-column: 1 / -1;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  body.page-mgdb table.gpsl-table td[colspan],
+  body.page-mgdb table:not(.oc-ignore) td[colspan] {
+    grid-column: 1 / -1;
+  }
+
+  body.page-mgdb table.gpsl-table td[colspan]::before,
+  body.page-mgdb table:not(.oc-ignore) td[colspan]::before {
+    content: none;
+  }
+
+  /* Labels match TABLE_COLUMNS when Handpick is hidden; Handpick inserts after Draft. */
+  body.page-mgdb table.gpsl-table td:nth-child(1)::before,
+  body.page-mgdb table td:nth-child(1)::before { content: "Manager"; }
+  body.page-mgdb table.gpsl-table td:nth-child(2)::before,
+  body.page-mgdb table td:nth-child(2)::before { content: "Rating"; }
+  body.page-mgdb table.gpsl-table td:nth-child(3)::before,
+  body.page-mgdb table td:nth-child(3)::before { content: "Expectation"; }
+  body.page-mgdb table.gpsl-table td:nth-child(4)::before,
+  body.page-mgdb table td:nth-child(4)::before { content: "Player boost"; }
+  body.page-mgdb table.gpsl-table td:nth-child(5)::before,
+  body.page-mgdb table td:nth-child(5)::before { content: "Draft"; }
+  body.page-mgdb table.gpsl-table td:nth-child(6)::before,
+  body.page-mgdb table td:nth-child(6)::before { content: "Club"; }
+  body.page-mgdb table.gpsl-table td:nth-child(7)::before,
+  body.page-mgdb table td:nth-child(7)::before { content: "Nation"; }
+  body.page-mgdb table.gpsl-table td:nth-child(8)::before,
+  body.page-mgdb table td:nth-child(8)::before { content: "Possession"; }
+  body.page-mgdb table.gpsl-table td:nth-child(9)::before,
+  body.page-mgdb table td:nth-child(9)::before { content: "Quick Counter"; }
+  body.page-mgdb table.gpsl-table td:nth-child(10)::before,
+  body.page-mgdb table td:nth-child(10)::before { content: "Long Ball Counter"; }
+  body.page-mgdb table.gpsl-table td:nth-child(11)::before,
+  body.page-mgdb table td:nth-child(11)::before { content: "Out Wide"; }
+  body.page-mgdb table.gpsl-table td:nth-child(12)::before,
+  body.page-mgdb table td:nth-child(12)::before { content: "Long Ball"; }
+  body.page-mgdb table.gpsl-table td:nth-child(13)::before,
+  body.page-mgdb table td:nth-child(13)::before { content: "Overload"; }
+  body.page-mgdb table.gpsl-table td:nth-child(14)::before,
+  body.page-mgdb table td:nth-child(14)::before { content: "Age"; }
+  body.page-mgdb table.gpsl-table td:nth-child(15)::before,
+  body.page-mgdb table td:nth-child(15)::before { content: "Market Value"; }
+  body.page-mgdb table.gpsl-table td:nth-child(16)::before,
+  body.page-mgdb table td:nth-child(16)::before { content: "Wage"; }
+  body.page-mgdb table.gpsl-table td:nth-child(17)::before,
+  body.page-mgdb table td:nth-child(17)::before { content: "Extra"; }
+}
+

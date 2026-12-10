@@ -1,0 +1,118 @@
+/* Phone portrait only. Desktop unchanged. */
+
+@media (max-width: 720px) {
+  body.page-feedback-survey {
+    padding: 10px !important;
+    box-sizing: border-box;
+  }
+
+  body.page-feedback-survey .page-container,
+  body.page-feedback-survey .learning-wrap,
+  body.page-feedback-survey .fb-wrap,
+  body.page-feedback-survey .vt-wrap,
+  body.page-feedback-survey .page-wrap,
+  body.page-feedback-survey .rec-wrap,
+  body.page-feedback-survey .natter-feed {
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    box-sizing: border-box;
+  }
+
+  body.page-feedback-survey h1,
+  body.page-feedback-survey #pageTitle,
+  body.page-feedback-survey .hint,
+  body.page-feedback-survey .meta,
+  body.page-feedback-survey .sub,
+  body.page-feedback-survey .status-note,
+  body.page-feedback-survey #statusNote {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-feedback-survey #pageTitle {
+    display: block;
+    box-sizing: border-box;
+    font-size: 1.35rem;
+    line-height: 1.15;
+  }
+
+  body.page-feedback-survey .filter-group,
+  body.page-feedback-survey .filters-bar,
+  body.page-feedback-survey .draft-filters,
+  body.page-feedback-survey .draft-filters-advanced,
+  body.page-feedback-survey .listing-filters,
+  body.page-feedback-survey .toolbar,
+  body.page-feedback-survey .oc-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  body.page-feedback-survey .filter-group label,
+  body.page-feedback-survey .filter-group .filter-action,
+  body.page-feedback-survey .multi-filter,
+  body.page-feedback-survey .text-filter,
+  body.page-feedback-survey .range-filter {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box;
+  }
+
+  body.page-feedback-survey input[type="text"],
+  body.page-feedback-survey input[type="search"],
+  body.page-feedback-survey input[type="number"],
+  body.page-feedback-survey input[type="url"],
+  body.page-feedback-survey input[type="email"],
+  body.page-feedback-survey select,
+  body.page-feedback-survey textarea {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-feedback-survey a.button,
+  body.page-feedback-survey button.button,
+  body.page-feedback-survey .oc-month-nav button,
+  body.page-feedback-survey .oc-cal-all-btn,
+  body.page-feedback-survey .filter-group .button {
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+    transform: none !important;
+  }
+
+  body.page-feedback-survey .filter-group a.button,
+  body.page-feedback-survey .filter-group button.button,
+  body.page-feedback-survey .draft-filters a.button,
+  body.page-feedback-survey .draft-filters button.button,
+  body.page-feedback-survey .toolbar a.button,
+  body.page-feedback-survey .toolbar button.button {
+    width: 100%;
+    text-align: center;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  body.page-feedback-survey .fb-wrap {
+    padding: 0 10px !important;
+  }
+
+  body.page-feedback-survey form,
+  body.page-feedback-survey .fb-field {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+}
+

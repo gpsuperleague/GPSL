@@ -1,0 +1,120 @@
+/* Phone portrait only. Desktop unchanged. */
+
+@media (max-width: 720px) {
+  body.page-video-tutorials {
+    padding: 10px !important;
+    box-sizing: border-box;
+  }
+
+  body.page-video-tutorials .page-container,
+  body.page-video-tutorials .learning-wrap,
+  body.page-video-tutorials .fb-wrap,
+  body.page-video-tutorials .vt-wrap,
+  body.page-video-tutorials .page-wrap,
+  body.page-video-tutorials .rec-wrap,
+  body.page-video-tutorials .natter-feed {
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    box-sizing: border-box;
+  }
+
+  body.page-video-tutorials h1,
+  body.page-video-tutorials #pageTitle,
+  body.page-video-tutorials .hint,
+  body.page-video-tutorials .meta,
+  body.page-video-tutorials .sub,
+  body.page-video-tutorials .status-note,
+  body.page-video-tutorials #statusNote {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-video-tutorials #pageTitle {
+    display: block;
+    box-sizing: border-box;
+    font-size: 1.35rem;
+    line-height: 1.15;
+  }
+
+  body.page-video-tutorials .filter-group,
+  body.page-video-tutorials .filters-bar,
+  body.page-video-tutorials .draft-filters,
+  body.page-video-tutorials .draft-filters-advanced,
+  body.page-video-tutorials .listing-filters,
+  body.page-video-tutorials .toolbar,
+  body.page-video-tutorials .oc-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  body.page-video-tutorials .filter-group label,
+  body.page-video-tutorials .filter-group .filter-action,
+  body.page-video-tutorials .multi-filter,
+  body.page-video-tutorials .text-filter,
+  body.page-video-tutorials .range-filter {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box;
+  }
+
+  body.page-video-tutorials input[type="text"],
+  body.page-video-tutorials input[type="search"],
+  body.page-video-tutorials input[type="number"],
+  body.page-video-tutorials input[type="url"],
+  body.page-video-tutorials input[type="email"],
+  body.page-video-tutorials select,
+  body.page-video-tutorials textarea {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-video-tutorials a.button,
+  body.page-video-tutorials button.button,
+  body.page-video-tutorials .oc-month-nav button,
+  body.page-video-tutorials .oc-cal-all-btn,
+  body.page-video-tutorials .filter-group .button {
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+    transform: none !important;
+  }
+
+  body.page-video-tutorials .filter-group a.button,
+  body.page-video-tutorials .filter-group button.button,
+  body.page-video-tutorials .draft-filters a.button,
+  body.page-video-tutorials .draft-filters button.button,
+  body.page-video-tutorials .toolbar a.button,
+  body.page-video-tutorials .toolbar button.button {
+    width: 100%;
+    text-align: center;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  body.page-video-tutorials .vt-wrap {
+    padding: 0 10px !important;
+  }
+
+  body.page-video-tutorials iframe,
+  body.page-video-tutorials video,
+  body.page-video-tutorials .vt-embed,
+  body.page-video-tutorials .vt-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+
+}
+

@@ -1,0 +1,214 @@
+/* Phone portrait only. Desktop unchanged. */
+
+@media (max-width: 720px) {
+  body.page-owner-last-login {
+    padding: 10px !important;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-last-login .page-container,
+  body.page-owner-last-login .learning-wrap,
+  body.page-owner-last-login .fb-wrap,
+  body.page-owner-last-login .vt-wrap,
+  body.page-owner-last-login .page-wrap,
+  body.page-owner-last-login .rec-wrap,
+  body.page-owner-last-login .natter-feed {
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-last-login h1,
+  body.page-owner-last-login #pageTitle,
+  body.page-owner-last-login .hint,
+  body.page-owner-last-login .meta,
+  body.page-owner-last-login .sub,
+  body.page-owner-last-login .status-note,
+  body.page-owner-last-login #statusNote {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-owner-last-login #pageTitle {
+    display: block;
+    box-sizing: border-box;
+    font-size: 1.35rem;
+    line-height: 1.15;
+  }
+
+  body.page-owner-last-login .filter-group,
+  body.page-owner-last-login .filters-bar,
+  body.page-owner-last-login .draft-filters,
+  body.page-owner-last-login .draft-filters-advanced,
+  body.page-owner-last-login .listing-filters,
+  body.page-owner-last-login .toolbar,
+  body.page-owner-last-login .oc-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-last-login .filter-group label,
+  body.page-owner-last-login .filter-group .filter-action,
+  body.page-owner-last-login .multi-filter,
+  body.page-owner-last-login .text-filter,
+  body.page-owner-last-login .range-filter {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-last-login input[type="text"],
+  body.page-owner-last-login input[type="search"],
+  body.page-owner-last-login input[type="number"],
+  body.page-owner-last-login input[type="url"],
+  body.page-owner-last-login input[type="email"],
+  body.page-owner-last-login select,
+  body.page-owner-last-login textarea {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-last-login a.button,
+  body.page-owner-last-login button.button,
+  body.page-owner-last-login .oc-month-nav button,
+  body.page-owner-last-login .oc-cal-all-btn,
+  body.page-owner-last-login .filter-group .button {
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+    transform: none !important;
+  }
+
+  body.page-owner-last-login .filter-group a.button,
+  body.page-owner-last-login .filter-group button.button,
+  body.page-owner-last-login .draft-filters a.button,
+  body.page-owner-last-login .draft-filters button.button,
+  body.page-owner-last-login .toolbar a.button,
+  body.page-owner-last-login .toolbar button.button {
+    width: 100%;
+    text-align: center;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  body.page-owner-last-login .table-wrap,
+  body.page-owner-last-login .table-scroll,
+  body.page-owner-last-login .gpsl-table-wrap {
+    overflow: visible;
+    max-width: 100%;
+  }
+
+  body.page-owner-last-login table.gpsl-table,
+  body.page-owner-last-login table:not(.oc-ignore) {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+    max-width: 100%;
+    margin: 0 0 16px;
+    border: none !important;
+    background: transparent !important;
+    overflow: visible;
+  }
+
+  body.page-owner-last-login table.gpsl-table thead,
+  body.page-owner-last-login table:not(.oc-ignore) thead {
+    display: none;
+  }
+
+  body.page-owner-last-login table.gpsl-table tbody,
+  body.page-owner-last-login table:not(.oc-ignore) tbody {
+    display: block;
+  }
+
+  body.page-owner-last-login table.gpsl-table tr,
+  body.page-owner-last-login table:not(.oc-ignore) tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    margin: 0 0 12px;
+    padding: 12px;
+    background: #161616;
+    border: 1px solid #333;
+    border-radius: 8px;
+    box-sizing: border-box;
+  }
+
+  body.page-owner-last-login table.gpsl-table td,
+  body.page-owner-last-login table:not(.oc-ignore) td {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    width: auto !important;
+    padding: 0;
+    border: none;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: normal;
+    background: transparent;
+  }
+
+  body.page-owner-last-login table.gpsl-table td::before,
+  body.page-owner-last-login table:not(.oc-ignore) td::before {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #ffaa22;
+  }
+
+  body.page-owner-last-login table.gpsl-table td:first-child,
+  body.page-owner-last-login table:not(.oc-ignore) td:first-child {
+    grid-column: 1 / -1;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  body.page-owner-last-login table.gpsl-table td[colspan],
+  body.page-owner-last-login table:not(.oc-ignore) td[colspan] {
+    grid-column: 1 / -1;
+  }
+
+  body.page-owner-last-login table.gpsl-table td[colspan]::before,
+  body.page-owner-last-login table:not(.oc-ignore) td[colspan]::before {
+    content: none;
+  }
+
+  body.page-owner-last-login table.gpsl-table td:nth-child(1)::before,
+  body.page-owner-last-login table td:nth-child(1)::before { content: "#"; }
+  body.page-owner-last-login table.gpsl-table td:nth-child(2)::before,
+  body.page-owner-last-login table td:nth-child(2)::before { content: "Owner"; }
+  body.page-owner-last-login table.gpsl-table td:nth-child(3)::before,
+  body.page-owner-last-login table td:nth-child(3)::before { content: "Club"; }
+  body.page-owner-last-login table.gpsl-table td:nth-child(4)::before,
+  body.page-owner-last-login table td:nth-child(4)::before { content: "Status"; }
+  body.page-owner-last-login table.gpsl-table td:nth-child(5)::before,
+  body.page-owner-last-login table td:nth-child(5)::before { content: "Last login (UK)"; }
+  body.page-owner-last-login table.gpsl-table td:nth-child(6)::before,
+  body.page-owner-last-login table td:nth-child(6)::before { content: "Time since"; }
+  body.page-owner-last-login table.gpsl-table td:nth-child(7)::before,
+  body.page-owner-last-login table td:nth-child(7)::before { content: "Total"; }
+  body.page-owner-last-login table.gpsl-table td:nth-child(8)::before,
+  body.page-owner-last-login table td:nth-child(8)::before { content: "Prev month"; }
+  body.page-owner-last-login table.gpsl-table td:nth-child(9)::before,
+  body.page-owner-last-login table td:nth-child(9)::before { content: "Current month"; }
+  body.page-owner-last-login table.gpsl-table td:nth-child(10)::before,
+  body.page-owner-last-login table td:nth-child(10)::before { content: "Discord join"; }
+}
+

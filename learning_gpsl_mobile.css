@@ -1,0 +1,127 @@
+/* Phone portrait only. Desktop unchanged. */
+
+@media (max-width: 720px) {
+  body.page-learning-gpsl {
+    padding: 10px !important;
+    box-sizing: border-box;
+  }
+
+  body.page-learning-gpsl .page-container,
+  body.page-learning-gpsl .learning-wrap,
+  body.page-learning-gpsl .fb-wrap,
+  body.page-learning-gpsl .vt-wrap,
+  body.page-learning-gpsl .page-wrap,
+  body.page-learning-gpsl .rec-wrap,
+  body.page-learning-gpsl .natter-feed {
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    box-sizing: border-box;
+  }
+
+  body.page-learning-gpsl h1,
+  body.page-learning-gpsl #pageTitle,
+  body.page-learning-gpsl .hint,
+  body.page-learning-gpsl .meta,
+  body.page-learning-gpsl .sub,
+  body.page-learning-gpsl .status-note,
+  body.page-learning-gpsl #statusNote {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-learning-gpsl #pageTitle {
+    display: block;
+    box-sizing: border-box;
+    font-size: 1.35rem;
+    line-height: 1.15;
+  }
+
+  body.page-learning-gpsl .filter-group,
+  body.page-learning-gpsl .filters-bar,
+  body.page-learning-gpsl .draft-filters,
+  body.page-learning-gpsl .draft-filters-advanced,
+  body.page-learning-gpsl .listing-filters,
+  body.page-learning-gpsl .toolbar,
+  body.page-learning-gpsl .oc-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  body.page-learning-gpsl .filter-group label,
+  body.page-learning-gpsl .filter-group .filter-action,
+  body.page-learning-gpsl .multi-filter,
+  body.page-learning-gpsl .text-filter,
+  body.page-learning-gpsl .range-filter {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box;
+  }
+
+  body.page-learning-gpsl input[type="text"],
+  body.page-learning-gpsl input[type="search"],
+  body.page-learning-gpsl input[type="number"],
+  body.page-learning-gpsl input[type="url"],
+  body.page-learning-gpsl input[type="email"],
+  body.page-learning-gpsl select,
+  body.page-learning-gpsl textarea {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-learning-gpsl a.button,
+  body.page-learning-gpsl button.button,
+  body.page-learning-gpsl .oc-month-nav button,
+  body.page-learning-gpsl .oc-cal-all-btn,
+  body.page-learning-gpsl .filter-group .button {
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+    transform: none !important;
+  }
+
+  body.page-learning-gpsl .filter-group a.button,
+  body.page-learning-gpsl .filter-group button.button,
+  body.page-learning-gpsl .draft-filters a.button,
+  body.page-learning-gpsl .draft-filters button.button,
+  body.page-learning-gpsl .toolbar a.button,
+  body.page-learning-gpsl .toolbar button.button {
+    width: 100%;
+    text-align: center;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  body.page-learning-gpsl .learning-wrap {
+    padding: 0 10px !important;
+  }
+
+  body.page-learning-gpsl .learning-toc {
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  body.page-learning-gpsl .learning-toc ul {
+    columns: 1 !important;
+  }
+
+  body.page-learning-gpsl .learning-book,
+  body.page-learning-gpsl .learning-section {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+}
+

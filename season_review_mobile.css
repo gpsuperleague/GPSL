@@ -1,0 +1,171 @@
+/* Phone portrait only. Desktop unchanged. */
+
+@media (max-width: 720px) {
+  body.page-season-review {
+    padding: 10px !important;
+    box-sizing: border-box;
+  }
+
+  body.page-season-review .page-container,
+  body.page-season-review .learning-wrap,
+  body.page-season-review .fb-wrap,
+  body.page-season-review .vt-wrap,
+  body.page-season-review .page-wrap,
+  body.page-season-review .rec-wrap,
+  body.page-season-review .natter-feed {
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    box-sizing: border-box;
+  }
+
+  body.page-season-review h1,
+  body.page-season-review #pageTitle,
+  body.page-season-review .hint,
+  body.page-season-review .meta,
+  body.page-season-review .sub,
+  body.page-season-review .status-note,
+  body.page-season-review #statusNote {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-season-review #pageTitle {
+    display: block;
+    box-sizing: border-box;
+    font-size: 1.35rem;
+    line-height: 1.15;
+  }
+
+  body.page-season-review .filter-group,
+  body.page-season-review .filters-bar,
+  body.page-season-review .draft-filters,
+  body.page-season-review .draft-filters-advanced,
+  body.page-season-review .listing-filters,
+  body.page-season-review .toolbar,
+  body.page-season-review .oc-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  body.page-season-review .filter-group label,
+  body.page-season-review .filter-group .filter-action,
+  body.page-season-review .multi-filter,
+  body.page-season-review .text-filter,
+  body.page-season-review .range-filter {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box;
+  }
+
+  body.page-season-review input[type="text"],
+  body.page-season-review input[type="search"],
+  body.page-season-review input[type="number"],
+  body.page-season-review input[type="url"],
+  body.page-season-review input[type="email"],
+  body.page-season-review select,
+  body.page-season-review textarea {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-season-review a.button,
+  body.page-season-review button.button,
+  body.page-season-review .oc-month-nav button,
+  body.page-season-review .oc-cal-all-btn,
+  body.page-season-review .filter-group .button {
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+    transform: none !important;
+  }
+
+  body.page-season-review .filter-group a.button,
+  body.page-season-review .filter-group button.button,
+  body.page-season-review .draft-filters a.button,
+  body.page-season-review .draft-filters button.button,
+  body.page-season-review .toolbar a.button,
+  body.page-season-review .toolbar button.button {
+    width: 100%;
+    text-align: center;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  body.page-season-review .page-container {
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 10px !important;
+    margin: 8px 0 28px !important;
+  }
+
+  body.page-season-review .grid,
+  body.page-season-review .review-grid,
+  body.page-season-review .panels {
+    grid-template-columns: 1fr !important;
+  }
+  body.page-season-review .table-wrap,
+  body.page-season-review .table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+
+  body.page-season-review table {
+    min-width: 0 !important;
+  }
+
+  body.page-season-review table.gpsl-table,
+  body.page-season-review table {
+    display: block;
+    width: 100%;
+    background: transparent !important;
+    border: none !important;
+  }
+
+  body.page-season-review table thead { display: none; }
+  body.page-season-review table tbody { display: block; }
+
+  body.page-season-review table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    margin: 0 0 12px;
+    padding: 12px;
+    background: #161616;
+    border: 1px solid #333;
+    border-radius: 8px;
+    box-sizing: border-box;
+  }
+
+  body.page-season-review table td {
+    display: block;
+    min-width: 0;
+    width: auto !important;
+    padding: 0;
+    border: none;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: break-word;
+    background: transparent;
+  }
+
+  body.page-season-review table td:first-child {
+    grid-column: 1 / -1;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+  }
+}
+

@@ -1,0 +1,160 @@
+/* Phone portrait only. Desktop unchanged. */
+
+@media (max-width: 720px) {
+  body.page-season-club-purchases {
+    padding: 10px !important;
+    box-sizing: border-box;
+  }
+
+  body.page-season-club-purchases .page-container,
+  body.page-season-club-purchases .learning-wrap,
+  body.page-season-club-purchases .fb-wrap,
+  body.page-season-club-purchases .vt-wrap,
+  body.page-season-club-purchases .page-wrap,
+  body.page-season-club-purchases .rec-wrap,
+  body.page-season-club-purchases .natter-feed {
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    box-sizing: border-box;
+  }
+
+  body.page-season-club-purchases h1,
+  body.page-season-club-purchases #pageTitle,
+  body.page-season-club-purchases .hint,
+  body.page-season-club-purchases .meta,
+  body.page-season-club-purchases .sub,
+  body.page-season-club-purchases .status-note,
+  body.page-season-club-purchases #statusNote {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-season-club-purchases #pageTitle {
+    display: block;
+    box-sizing: border-box;
+    font-size: 1.35rem;
+    line-height: 1.15;
+  }
+
+  body.page-season-club-purchases .filter-group,
+  body.page-season-club-purchases .filters-bar,
+  body.page-season-club-purchases .draft-filters,
+  body.page-season-club-purchases .draft-filters-advanced,
+  body.page-season-club-purchases .listing-filters,
+  body.page-season-club-purchases .toolbar,
+  body.page-season-club-purchases .oc-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  body.page-season-club-purchases .filter-group label,
+  body.page-season-club-purchases .filter-group .filter-action,
+  body.page-season-club-purchases .multi-filter,
+  body.page-season-club-purchases .text-filter,
+  body.page-season-club-purchases .range-filter {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box;
+  }
+
+  body.page-season-club-purchases input[type="text"],
+  body.page-season-club-purchases input[type="search"],
+  body.page-season-club-purchases input[type="number"],
+  body.page-season-club-purchases input[type="url"],
+  body.page-season-club-purchases input[type="email"],
+  body.page-season-club-purchases select,
+  body.page-season-club-purchases textarea {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-season-club-purchases a.button,
+  body.page-season-club-purchases button.button,
+  body.page-season-club-purchases .oc-month-nav button,
+  body.page-season-club-purchases .oc-cal-all-btn,
+  body.page-season-club-purchases .filter-group .button {
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+    transform: none !important;
+  }
+
+  body.page-season-club-purchases .filter-group a.button,
+  body.page-season-club-purchases .filter-group button.button,
+  body.page-season-club-purchases .draft-filters a.button,
+  body.page-season-club-purchases .draft-filters button.button,
+  body.page-season-club-purchases .toolbar a.button,
+  body.page-season-club-purchases .toolbar button.button {
+    width: 100%;
+    text-align: center;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  body.page-season-club-purchases .table-wrap,
+  body.page-season-club-purchases .table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+
+  body.page-season-club-purchases table {
+    min-width: 0 !important;
+  }
+
+  body.page-season-club-purchases table.gpsl-table,
+  body.page-season-club-purchases table {
+    display: block;
+    width: 100%;
+    background: transparent !important;
+    border: none !important;
+  }
+
+  body.page-season-club-purchases table thead { display: none; }
+  body.page-season-club-purchases table tbody { display: block; }
+
+  body.page-season-club-purchases table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    margin: 0 0 12px;
+    padding: 12px;
+    background: #161616;
+    border: 1px solid #333;
+    border-radius: 8px;
+    box-sizing: border-box;
+  }
+
+  body.page-season-club-purchases table td {
+    display: block;
+    min-width: 0;
+    width: auto !important;
+    padding: 0;
+    border: none;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: break-word;
+    background: transparent;
+  }
+
+  body.page-season-club-purchases table td:first-child {
+    grid-column: 1 / -1;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+  }
+}
+

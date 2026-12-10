@@ -1,0 +1,131 @@
+/* Phone portrait only. Desktop unchanged. */
+
+@media (max-width: 720px) {
+  body.page-natter {
+    padding: 10px !important;
+    box-sizing: border-box;
+  }
+
+  body.page-natter .page-container,
+  body.page-natter .learning-wrap,
+  body.page-natter .fb-wrap,
+  body.page-natter .vt-wrap,
+  body.page-natter .page-wrap,
+  body.page-natter .rec-wrap,
+  body.page-natter .natter-feed {
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    box-sizing: border-box;
+  }
+
+  body.page-natter h1,
+  body.page-natter #pageTitle,
+  body.page-natter .hint,
+  body.page-natter .meta,
+  body.page-natter .sub,
+  body.page-natter .status-note,
+  body.page-natter #statusNote {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  body.page-natter #pageTitle {
+    display: block;
+    box-sizing: border-box;
+    font-size: 1.35rem;
+    line-height: 1.15;
+  }
+
+  body.page-natter .filter-group,
+  body.page-natter .filters-bar,
+  body.page-natter .draft-filters,
+  body.page-natter .draft-filters-advanced,
+  body.page-natter .listing-filters,
+  body.page-natter .toolbar,
+  body.page-natter .oc-toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  body.page-natter .filter-group label,
+  body.page-natter .filter-group .filter-action,
+  body.page-natter .multi-filter,
+  body.page-natter .text-filter,
+  body.page-natter .range-filter {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-sizing: border-box;
+  }
+
+  body.page-natter input[type="text"],
+  body.page-natter input[type="search"],
+  body.page-natter input[type="number"],
+  body.page-natter input[type="url"],
+  body.page-natter input[type="email"],
+  body.page-natter select,
+  body.page-natter textarea {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: none;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  body.page-natter a.button,
+  body.page-natter button.button,
+  body.page-natter .oc-month-nav button,
+  body.page-natter .oc-cal-all-btn,
+  body.page-natter .filter-group .button {
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+    transform: none !important;
+  }
+
+  body.page-natter .filter-group a.button,
+  body.page-natter .filter-group button.button,
+  body.page-natter .draft-filters a.button,
+  body.page-natter .draft-filters button.button,
+  body.page-natter .toolbar a.button,
+  body.page-natter .toolbar button.button {
+    width: 100%;
+    text-align: center;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  body.page-natter .natter-top,
+  body.page-natter .natter-insert-wrap,
+  body.page-natter .natter-compose,
+  body.page-natter .natter-actions {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  body.page-natter .natter-feed,
+  body.page-natter .natter-post,
+  body.page-natter .natter-compose textarea {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+
+  body.page-natter .natter-compose textarea {
+    min-height: 96px;
+    font-size: 16px;
+  }
+
+}
+
