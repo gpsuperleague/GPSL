@@ -80,7 +80,7 @@ import {
   squadRulesBidWarningLines,
   isHomeGrownPlayer,
   isUnder21,
-} from "./squad_rules.js?v=20261106-overflow-2-5m";
+} from "./squad_rules.js?v=20261210-foreign-release";
 import {
   loadSquadDesignationsState,
   playerEligibleStar,

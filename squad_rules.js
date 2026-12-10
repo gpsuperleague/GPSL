@@ -12,11 +12,95 @@ export const SQUAD_OVERFLOW_MV_FINE = 10_000_000;
 export const SQUAD_OVERFLOW_CONFIRM_MESSAGE =
   "You are at max squad size (28 players).\n\n" +
   "Are you sure?\n\n" +
-  "Going over the 28-player limit will automatically release your highest-rated " +
-  "player who was not signed this season. If you have foreign club interest remaining, " +
-  "that sale will be used (no fine). Otherwise the player is released for market value, " +
-  `your club is fined ₿ ${SQUAD_OVERFLOW_MV_FINE.toLocaleString("en-GB")}, and the player ` +
-  "cannot be signed until the January window if this is the summer window, or until the following summer otherwise.";
+  "If you have a foreign / contract-release / new-owner slot, you can nominate who leaves — " +
+  "they are released only if you win. Otherwise overflow auto-releases your highest-rated " +
+  "player not signed this season (foreign sale if a slot remains, else market value plus a fine). " +
+  `Fine when no foreign slot: ₿ ${SQUAD_OVERFLOW_MV_FINE.toLocaleString("en-GB")}.`;
+
+/**
+ * When at 28 with a foreign / voluntary / new-owner release slot, nominate who
+ * leaves — but only if this signing actually wins.
+ * @returns {Promise<string|null>} release player id, or null if skipped/unavailable
+ */
+export async function pickConditionalReleasePlayer(
+  supabase,
+  clubShort,
+  { targetPlayerId = null, source = "draft" } = {}
+) {
+  if (!supabase || !clubShort) return null;
+
+  const { data: slots } = await supabase.rpc("club_release_slot_options", {
+    p_club: clubShort,
+  });
+  if (!slots?.can_nominate) return null;
+
+  const { data: optionsRaw, error } = await supabase.rpc(
+    "prize_draft_token_squad_options"
+  );
+  const options = Array.isArray(optionsRaw)
+    ? optionsRaw
+    : Array.isArray(optionsRaw?.players)
+      ? optionsRaw.players
+      : [];
+  if (error || !options.length) {
+    console.warn("prize_draft_token_squad_options", error);
+    return null;
+  }
+
+  const lines = options
+    .slice(0, 40)
+    .map(
+      (p, i) =>
+        `${i + 1}. ${p.name || p.Name || "?"} (${p.position || p.Position || "?"}) MV ${Number(
+          p.market_value || p.marketValue || 0
+        ).toLocaleString("en-GB")}`
+    )
+    .join("\n");
+
+  const kind = slots.preferred_kind || "release";
+  const raw = window.prompt(
+    `Squad is full (28).\n\n` +
+      `Pick who to release IF you win this signing (not before).\n` +
+      `Uses your next ${kind} slot. Cancel = keep auto overflow.\n\n` +
+      `${lines}\n\n` +
+      `Type the number (1–${Math.min(options.length, 40)}):`
+  );
+  if (raw == null || !String(raw).trim()) return null;
+  const idx = Number(String(raw).trim()) - 1;
+  if (!Number.isFinite(idx) || idx < 0 || idx >= options.length) {
+    window.alert("Invalid pick — using auto overflow instead.");
+    return null;
+  }
+  const picked = options[idx];
+  const releaseId = String(
+    picked.player_id || picked.konami_id || picked.Konami_ID || ""
+  );
+  if (!releaseId) return null;
+
+  if (targetPlayerId) {
+    const { data, error: setErr } = await supabase.rpc(
+      "club_set_signing_release_intent",
+      {
+        p_target_player_id: String(targetPlayerId),
+        p_release_player_id: releaseId,
+        p_source: source,
+      }
+    );
+    if (setErr || !data?.ok) {
+      window.alert(
+        setErr?.message ||
+          data?.detail ||
+          "Could not save release fallback — bid will use auto overflow."
+      );
+      return null;
+    }
+    window.alert(
+      `${data.release_player_name || "Player"} is set to leave only if you win. ` +
+        `(${data.release_kind} slot)`
+    );
+  }
+  return releaseId;
+}
 
 /**
  * Call before any action that will sign a player to this club.
@@ -205,11 +289,28 @@ export async function confirmSquadRulesBeforeBid(
 
   if (!sections.length) return true;
 
-  return window.confirm(
+  const ok = window.confirm(
     sections.length === 1
       ? sections[0]
       : sections.join("\n\n────────────\n\n")
   );
+  if (!ok) return false;
+
+  if (total >= SQUAD_SIZE) {
+    const targetId =
+      player?.Konami_ID != null
+        ? String(player.Konami_ID)
+        : player?.konami_id != null
+          ? String(player.konami_id)
+          : player?.id != null
+            ? String(player.id)
+            : null;
+    await pickConditionalReleasePlayer(supabase, clubShort, {
+      targetPlayerId: targetId,
+      source: "draft",
+    });
+  }
+  return true;
 }
 
 /** @deprecated use confirmSquadRulesBeforeBid */

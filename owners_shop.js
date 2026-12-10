@@ -35,6 +35,9 @@ function stockLabel(row) {
   if (row.prize_type === "fee_discount") return `Fee discount ${row.param_int}%`;
   if (row.prize_type === "draft_token") return "Draft token";
   if (row.prize_type === "agent_bribe") return "Brown envelope";
+  if (row.prize_type === "foreign_release_pack") {
+    return `Foreign release +${row.param_int || 1}`;
+  }
   return row.prize_type;
 }
 
@@ -369,7 +372,11 @@ async function buyItem(itemId) {
     return;
   }
 
-  const { data, error } = await supabase.rpc("owners_shop_buy", { p_item_id: itemId });
+  const isForeignPack = item?.prize_type === "foreign_release_pack";
+  const { data, error } = await supabase.rpc(
+    isForeignPack ? "owners_shop_buy_foreign_release_pack" : "owners_shop_buy",
+    { p_item_id: itemId }
+  );
   if (error) {
     setStatus(error.message || "Purchase failed", false);
     return;
@@ -377,6 +384,13 @@ async function buyItem(itemId) {
   if (shady && data?.disguised_payee) {
     setStatus(
       `Envelope slipped under the door for ${data?.club_short_name || currentClub}. Statement: Cheque to ${data.disguised_payee}.`
+    );
+  } else if (isForeignPack) {
+    const left = data?.grant?.foreign_interest_remaining;
+    setStatus(
+      `Added ${item?.param_int || data?.grant?.granted || "?"} foreign release slot(s) for ${
+        data?.club_short_name || currentClub
+      }${left != null ? ` · ${left} left this season` : ""}.`
     );
   } else {
     setStatus(

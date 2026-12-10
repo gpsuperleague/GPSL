@@ -352,7 +352,7 @@ let squadRewardCtx = {
 let currentGpslSeasonLabel = "";
 let activeGpslMonth = null;
 
-const MAX_FOREIGN_INTEREST = 3;
+const MAX_FOREIGN_INTEREST = 6;
 let foreignInterestRemaining = MAX_FOREIGN_INTEREST;
 /** Fictional clubs currently tracking (same length as interest slots). */
 let foreignTrackingTeams = [];
@@ -684,8 +684,10 @@ function syncNewOwnerListAvailability() {
 // ⭐ NEW: Apply UI rules when window is closed
 function normalizeForeignInterest(value) {
   const n = Number(value);
+  // Base season max 6 + up to 3 shop packs.
+  const hardCap = MAX_FOREIGN_INTEREST + 3;
   if (!Number.isFinite(n)) return MAX_FOREIGN_INTEREST;
-  return Math.max(0, Math.min(MAX_FOREIGN_INTEREST, Math.trunc(n)));
+  return Math.max(0, Math.min(hardCap, Math.trunc(n)));
 }
 
 async function loadForeignInterestState() {
@@ -3831,10 +3833,25 @@ async function sellPlayerToForeignClub(playerId, foreignTeamName) {
   const buyerLabel = foreignTeamName
     ? String(foreignTeamName).trim()
     : "a foreign club";
+  let rateLine = "100% market value (first 3 foreign releases in this window).";
+  try {
+    const { data: st } = await supabase.rpc("club_foreign_interest_state");
+    const rate = Number(st?.next_compensation_rate);
+    const used = Number(st?.window_used);
+    if (Number.isFinite(rate) && rate < 1) {
+      const pct = Math.round(rate * 100);
+      rateLine = `${pct}% market value (this is foreign release #${used + 1} in the current window; first 3 are 100%).`;
+    } else if (Number.isFinite(used)) {
+      rateLine = `100% market value (window release ${used + 1} of 3 at full value).`;
+    }
+  } catch {
+    /* ignore */
+  }
   const confirmed = window.confirm(
     `Sell ${player.Name} to ${buyerLabel}?\n\n` +
       `They return to the player database as a free agent. A summer-window sale can be signed from January. A later sale waits until the following summer.\n` +
-      `Your club will receive ${formatMoney(mv)} (market value).`
+      `Payout: ${rateLine}\n` +
+      `Full MV reference: ${formatMoney(mv)}.`
   );
 
   if (!confirmed) return;

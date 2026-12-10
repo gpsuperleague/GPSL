@@ -106,7 +106,7 @@ export const SQUAD_TIPS = {
     "Renew for another 2-season deal after hitting at least one finish target. Must be done before August starts or they are released for market value.",
 
   foreignInterest:
-    "Foreign club sale slots left this season (max 3). Selling abroad at market value frees a squad place and can avoid overflow fines. A summer-window sale can be signed from January. A later sale waits until the following summer. Use Sell to foreign club in Action.",
+    "Foreign club sale slots left this season (base 6; shop can add up to +3). First 3 releases in each transfer window pay 100% MV; further releases in that window pay 80% / 65% / 50%. A summer-window sale can be signed from January. A later sale waits until the following summer. Use Sell to foreign club in Action.",
 
   voluntaryRelease:
     "Voluntary releases left this season (max 3). Buy-out = seasonal wage × seasons remaining (paid immediately, even if overdrawn). He leaves as a free agent: signable from January if released in the summer window, or from the following summer if released later. Useful when you cannot sell.",
