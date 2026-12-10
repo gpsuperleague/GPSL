@@ -157,7 +157,8 @@
 }
 
 .intl-thirds-table {
-  max-width: 920px;
+  width: 100%;
+  max-width: none;
 }
 .intl-thirds-table col,
 .intl-thirds-table th:last-child,

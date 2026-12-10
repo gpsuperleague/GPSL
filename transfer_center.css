@@ -21,7 +21,13 @@ body.tc-page {
 }
 
 body.tc-page .page-container {
-  max-width: 1180px;
+  width: 100%;
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 20px;
+  padding-right: 20px;
+  box-sizing: border-box;
 }
 
 body.tc-page #headerContainer {

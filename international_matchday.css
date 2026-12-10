@@ -21,9 +21,11 @@ body.intl-matchday {
 }
 
 .intl-matchday .page-container {
-  width: 95%;
-  max-width: 1100px;
-  margin: 20px auto 48px;
+  width: 100%;
+  max-width: none;
+  margin: 16px 0 48px;
+  padding: 0 20px;
+  box-sizing: border-box;
 }
 
 .intl-matchday .page-hero {

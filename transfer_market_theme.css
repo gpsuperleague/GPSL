@@ -400,7 +400,10 @@ body.tm-market .listing-thumb {
 }
 
 body.tm-market .wrap {
-  max-width: 1220px;
+  width: 100%;
+  max-width: none;
+  padding: 0 20px;
+  box-sizing: border-box;
 }
 
 body.tm-market .preview-interest {

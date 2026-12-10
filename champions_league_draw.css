@@ -9,10 +9,11 @@
 }
 
 .cl-draw-wrap {
-  width: 94%;
-  max-width: 1180px;
-  margin: 0 auto 48px;
-  padding-top: 12px;
+  width: 100%;
+  max-width: none;
+  margin: 0 0 48px;
+  padding: 12px 20px 0;
+  box-sizing: border-box;
 }
 
 .cl-draw-page h1 {

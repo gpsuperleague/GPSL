@@ -11,9 +11,11 @@ body.medical-page {
   grid-template-columns: minmax(180px, 320px) 1fr;
   gap: 24px;
   align-items: center;
-  max-width: 1100px;
-  margin: 0 auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
   padding: 28px 20px 20px;
+  box-sizing: border-box;
   border-bottom: 2px solid #2a4a5a;
   background: radial-gradient(ellipse at 40% 0%, rgba(60, 140, 180, 0.14) 0%, transparent 55%);
 }
@@ -71,7 +73,13 @@ body.medical-page {
   margin-top: 4px;
 }
 
-.med-main { max-width: 1100px; margin: 0 auto; padding: 20px 20px 48px; }
+.med-main {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 20px 20px 48px;
+  box-sizing: border-box;
+}
 
 .med-panel {
   background: #161e24;
