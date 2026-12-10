@@ -253,7 +253,8 @@ export async function confirmSquadRulesBeforeBid(
   supabase,
   clubShort,
   clubNation,
-  player
+  player,
+  { source = "draft" } = {}
 ) {
   const composition = await fetchClubSquadComposition(supabase, clubShort);
   if (!composition) return true;
@@ -307,7 +308,7 @@ export async function confirmSquadRulesBeforeBid(
             : null;
     await pickConditionalReleasePlayer(supabase, clubShort, {
       targetPlayerId: targetId,
-      source: "draft",
+      source: source || "draft",
     });
   }
   return true;

@@ -49,7 +49,7 @@ import {
   MIN_GOALKEEPERS,
   MIN_SQUAD_SIZE,
   SQUAD_SIZE,
-} from "./squad_rules.js?v=20261106-overflow-2-5m";
+} from "./squad_rules.js?v=20261210-release-nominate";
 import {
   loadSquadDesignationsState,
   playerEligibleStar,
@@ -1490,7 +1490,8 @@ function wireDraftActions(wrap) {
           supabase,
           clubShort,
           clubNation,
-          player
+          player,
+          { source: "scouting" }
         ))
       ) {
         return;

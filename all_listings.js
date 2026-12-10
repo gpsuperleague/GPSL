@@ -13,7 +13,7 @@ import {
 import {
   confirmSquadRulesBeforeBid,
   squadRulesBidWarningLines,
-} from "./squad_rules.js?v=20261106-overflow-2-5m";
+} from "./squad_rules.js?v=20261210-release-nominate";
 import {
   playerThumbLinkHtml,
   playerNameLinkHtml,
@@ -2255,7 +2255,8 @@ async function placeBid() {
       supabase,
       currentUserShort,
       currentUserNation,
-      selectedBidPlayer
+      selectedBidPlayer,
+      { source: "transfer_list" }
     ))
   ) {
     return;

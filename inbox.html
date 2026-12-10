@@ -9,7 +9,17 @@
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
   <style>
     body { background:#111; color:#ddd; font-family:Arial,sans-serif; margin:0; }
-    .page-container { width:95%; max-width:720px; margin:20px auto 40px; }
+    /* Full-bleed under nav — same idea as chat (no centered 720px column) */
+    .page-container {
+      width: 100%;
+      max-width: none;
+      margin: 16px 0 40px;
+      padding: 0 20px;
+      box-sizing: border-box;
+    }
+    @media (max-width: 720px) {
+      .page-container { padding: 0 10px; margin-top: 12px; }
+    }
     h1 { color:var(--gpsl-accent, #ff9900); margin-bottom:8px; }
     .meta { color:#aaa; margin-bottom:20px; font-size:14px; line-height:1.5; }
     .meta a { color:var(--gpsl-accent, #ff9900); }
@@ -165,6 +175,6 @@
       <div id="inboxStatus"></div>
     </div>
   </div>
-  <script type="module" src="inbox.js?v=20261208-dm-members"></script>
+  <script type="module" src="inbox.js?v=20261210-full-bleed"></script>
 </body>
 </html>

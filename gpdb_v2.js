@@ -80,7 +80,7 @@ import {
   squadRulesBidWarningLines,
   isHomeGrownPlayer,
   isUnder21,
-} from "./squad_rules.js?v=20261210-foreign-release";
+} from "./squad_rules.js?v=20261210-release-nominate";
 import {
   loadSquadDesignationsState,
   playerEligibleStar,
@@ -3169,7 +3169,8 @@ document.addEventListener("DOMContentLoaded", () => {
           supabase,
           myClub,
           clubRow.Nation,
-          CURRENT_OFFER_PLAYER
+          CURRENT_OFFER_PLAYER,
+          { source: "gpdb_draft" }
         ))
       ) {
         return;
@@ -3201,7 +3202,8 @@ document.addEventListener("DOMContentLoaded", () => {
         supabase,
         myClub,
         clubRow.Nation,
-        CURRENT_OFFER_PLAYER
+        CURRENT_OFFER_PLAYER,
+        { source: "direct_offer" }
       ))
     ) {
       return;
