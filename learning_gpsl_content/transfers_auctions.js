@@ -61,7 +61,7 @@ export const SECTION_TRANSFERS = {
         `Each club may make up to <b>6 foreign player releases</b> per season.`,
         `The <b>first 3</b> foreign releases in each transfer window receive <b>100%</b> compensation.`,
         `Any further foreign releases in the <b>same window</b> are reduced: <b>4th 80%</b>, <b>5th 65%</b>, <b>6th 50%</b>. The season maximum of 6 still applies across all windows.`,
-        `Owners Shop can sell up to <b>+3</b> extra foreign-sale slots per season (owner credits): +1 ₿25k, +2 ₿45k, or +3 ₿60k.`,
+        `Owners Shop can sell up to <b>+3</b> extra foreign-sale slots per season (owner credits): +1 ₿25k, +2 ₿40k, or +3 ₿60k.`,
         `A summer-window sale can be signed from January. A later sale waits until the following summer. Using a slot can free a squad place without the overflow fine. Details: <a href="#squad--letting-a-player-go">Letting a player go</a>.`,
         `<b>Draft / auction fallback</b> — at 28 players, if you still have a foreign, contract-release, or new-owner slot, you can nominate who leaves. They are released <b>only if you win</b> the signing.`,
         `Check squad warnings before confirming any signing or winning bid.`,

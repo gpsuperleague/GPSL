@@ -45,6 +45,7 @@ function stockTypeClass(prizeType) {
   if (prizeType === "medical_token") return "shop-stock-type--med";
   if (prizeType === "appeal_card") return "shop-stock-type--disc";
   if (prizeType === "agent_bribe") return "shop-stock-type--shady";
+  if (prizeType === "foreign_release_pack") return "shop-stock-type--releases";
   return "";
 }
 
@@ -54,7 +55,17 @@ function stockTypeLabel(prizeType) {
   if (prizeType === "fee_discount") return "Fees";
   if (prizeType === "draft_token") return "Draft";
   if (prizeType === "agent_bribe") return "Side door";
+  if (prizeType === "foreign_release_pack") return "Releases";
   return prizeType;
+}
+
+function aisleMark(theme) {
+  if (theme === "medical") return "+";
+  if (theme === "discipline") return "■";
+  if (theme === "shady") return "‽";
+  if (theme === "releases") return "R";
+  if (theme === "coming") return "…";
+  return "•";
 }
 
 async function loadHeader() {
@@ -118,16 +129,7 @@ function renderAisles() {
   nav.innerHTML = shelves()
     .map((s, idx) => {
       const theme = s.theme_key || "default";
-      const mark =
-        theme === "medical"
-          ? "+"
-          : theme === "discipline"
-            ? "■"
-            : theme === "shady"
-              ? "‽"
-              : theme === "coming"
-                ? "…"
-                : "•";
+      const mark = aisleMark(theme);
       const soon = theme === "coming" ? " shop-aisle--soon" : "";
       const active = idx === 0 ? " is-active" : "";
       return `<a class="shop-aisle shop-aisle--${escapeHtml(theme)}${soon}${active}" href="#aisle-${escapeHtml(s.code)}">
@@ -152,9 +154,11 @@ function renderSections() {
             ? "shop-panel--disc"
             : theme === "shady"
               ? "shop-panel--shady"
-              : theme === "coming"
-                ? "shop-panel--soon"
-                : "";
+              : theme === "releases"
+                ? "shop-panel--releases"
+                : theme === "coming"
+                  ? "shop-panel--soon"
+                  : "";
 
       if (theme === "coming") {
         return `<section class="shop-panel ${panelMod}" id="aisle-${escapeHtml(s.code)}">
@@ -177,22 +181,29 @@ function renderSections() {
               ? "shop-item-visual--disc"
               : theme === "shady"
                 ? "shop-item-visual--shady"
-                : "shop-item-visual--med";
+                : theme === "releases"
+                  ? "shop-item-visual--releases"
+                  : "shop-item-visual--med";
           const buyMod =
             theme === "discipline"
               ? " shop-buy--disc"
               : theme === "shady"
                 ? " shop-buy--shady"
-                : "";
+                : theme === "releases"
+                  ? " shop-buy--releases"
+                  : "";
           const badge = i.badge_label || "•";
           const medal = i.prize_type === "winner_medal" || i.sku_code === "winner_medal";
+          const foreignPack = i.prize_type === "foreign_release_pack";
           const canBuy = currentClub && ownerBalance >= Number(i.price);
           const buyLabel = medal
             ? "Nominate a player"
             : theme === "shady"
               ? "Slip cash under the door"
-              : `Buy for ${currentClub || "club"}`;
-          return `<article class="shop-item${feat}${theme === "shady" ? " shop-item--shady" : ""}">
+              : foreignPack
+                ? `Add slots for ${currentClub || "club"}`
+                : `Buy for ${currentClub || "club"}`;
+          return `<article class="shop-item${feat}${theme === "shady" ? " shop-item--shady" : ""}${foreignPack ? " shop-item--releases" : ""}">
             <div class="shop-item-visual ${visualMod}">${escapeHtml(badge)}</div>
             <h3>${escapeHtml(i.title)}</h3>
             <p>${escapeHtml(i.description || "")}</p>
@@ -213,7 +224,7 @@ function renderSections() {
           <h2>${escapeHtml(s.label)}</h2>
           <p class="shop-panel-intro">${escapeHtml(s.intro || "")}</p>
         </div></div>
-        <div class="shop-shelf${theme === "discipline" ? " shop-shelf--narrow" : ""}">${items || '<p class="shop-panel-intro">No items in this aisle.</p>'}</div>
+        <div class="shop-shelf${theme === "discipline" || theme === "releases" ? " shop-shelf--narrow" : ""}">${items || '<p class="shop-panel-intro">No items in this aisle.</p>'}</div>
       </section>`;
     })
     .join("");

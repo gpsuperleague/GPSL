@@ -807,9 +807,9 @@ SELECT
   'squad_releases',
   'Squad releases',
   'Foreign slots',
-  'Buy extra foreign-sale slots for the season (max +3 total purchases).',
-  'default',
-  40,
+  'Buy extra foreign-sale slots for the season (max +3 slots purchased this season). Applies immediately — not club inventory.',
+  'releases',
+  35,
   true
 WHERE NOT EXISTS (
   SELECT 1 FROM public.owners_shop_sections s WHERE s.code = 'squad_releases'
@@ -818,13 +818,15 @@ WHERE NOT EXISTS (
 UPDATE public.owners_shop_sections
 SET label = 'Squad releases',
     kicker = 'Foreign slots',
-    intro = 'Buy extra foreign-sale slots for the season (max +3 total purchases).',
+    intro = 'Buy extra foreign-sale slots for the season (max +3 slots purchased this season). Applies immediately — not club inventory.',
+    theme_key = 'releases',
+    sort_order = 35,
     is_active = true
 WHERE code = 'squad_releases';
 
 INSERT INTO public.owners_shop_items (
   section_id, sku_code, title, description, price, prize_type, param_int,
-  quantity_granted, sort_order, is_active
+  quantity_granted, badge_label, sort_order, is_active
 )
 SELECT
   s.id,
@@ -835,15 +837,16 @@ SELECT
   'foreign_release_pack',
   v.n,
   1,
+  v.badge,
   v.sort_order,
   true
 FROM public.owners_shop_sections s
 CROSS JOIN (
   VALUES
-    ('foreign_release_1', 'Foreign release +1', 'Adds 1 foreign-sale slot this season. Season max purchases: 3.', 25000, 1, 10),
-    ('foreign_release_2', 'Foreign release +2', 'Adds 2 foreign-sale slots this season. Season max purchases: 3.', 45000, 2, 20),
-    ('foreign_release_3', 'Foreign release +3', 'Adds 3 foreign-sale slots this season (max pack).', 60000, 3, 30)
-) AS v(sku, title, description, price, n, sort_order)
+    ('foreign_release_1', 'Foreign release +1', 'Adds 1 foreign-sale slot this season. Season purchase cap: +3 slots.', 25000, 1, '+1', 10),
+    ('foreign_release_2', 'Foreign release +2', 'Adds 2 foreign-sale slots this season. Season purchase cap: +3 slots.', 40000, 2, '+2', 20),
+    ('foreign_release_3', 'Foreign release +3', 'Adds 3 foreign-sale slots this season (fills the +3 purchase cap).', 60000, 3, '+3', 30)
+) AS v(sku, title, description, price, n, badge, sort_order)
 WHERE s.code = 'squad_releases'
 ON CONFLICT (sku_code) DO UPDATE
   SET title = EXCLUDED.title,
@@ -851,6 +854,7 @@ ON CONFLICT (sku_code) DO UPDATE
       price = EXCLUDED.price,
       prize_type = EXCLUDED.prize_type,
       param_int = EXCLUDED.param_int,
+      badge_label = EXCLUDED.badge_label,
       is_active = true,
       section_id = EXCLUDED.section_id;
 
