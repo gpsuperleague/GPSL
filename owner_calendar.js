@@ -12,7 +12,11 @@ import {
   loadSeasonCalendarMonths,
   formatUkDateTime,
 } from "./competition_calendar.js";
-import { loadAvailabilityContext, UK_TZ } from "./match_scheduling.js";
+import {
+  loadAvailabilityContext,
+  UK_TZ,
+  enrichDisciplineDelayedFlags,
+} from "./match_scheduling.js?v=20261210-delay-skip";
 import {
   loadClubsMap,
   fullClubName,
@@ -1683,10 +1687,26 @@ async function loadMyPendingProposals() {
     .filter(Boolean);
 }
 
+async function filterDelayedDeadlineRows(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  if (!list.length) return list;
+  const probe = list.map((r) => ({
+    id: Number(r?.fixture_id ?? r?.id),
+  }));
+  const enriched = await enrichDisciplineDelayedFlags(supabase, probe);
+  const delayed = new Set(
+    enriched
+      .filter((r) => r.discipline_delayed === true)
+      .map((r) => Number(r.id))
+  );
+  if (!delayed.size) return list;
+  return list.filter((r) => !delayed.has(Number(r?.fixture_id ?? r?.id)));
+}
+
 async function loadCutoffs() {
   const { data: personal, error: personalErr } = await supabase.rpc("owner_calendar_deadlines");
   if (!personalErr && personal?.ok && Array.isArray(personal.deadlines)) {
-    return personal.deadlines;
+    return filterDelayedDeadlineRows(personal.deadlines);
   }
   if (personalErr) console.warn("owner_calendar_deadlines:", personalErr.message || personalErr);
 
@@ -1695,7 +1715,9 @@ async function loadCutoffs() {
     console.warn("club_wire_cutoffs:", error);
     return [];
   }
-  return Array.isArray(data?.cutoffs) ? data.cutoffs : [];
+  return filterDelayedDeadlineRows(
+    Array.isArray(data?.cutoffs) ? data.cutoffs : []
+  );
 }
 
 async function resolveVideoGraceHours() {

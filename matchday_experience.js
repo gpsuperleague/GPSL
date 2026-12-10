@@ -6,7 +6,7 @@ import {
   bindMatchdayRecordingTicks,
   matchdayRecordingWindowOpen,
   matchdayRecordingProgress,
-} from "./matchday_checklist.js?v=20261207-xp-checklist-step";
+} from "./matchday_checklist.js?v=20261210-delay-skip";
 import { ownerPreviewClub, withPreviewClub, loadOwnerPreviewBundle } from "./admin_owner_preview.js?v=20261113-admin-view";
 import { fullClubName } from "./clubs_lookup.js";
 import {

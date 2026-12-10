@@ -17,6 +17,40 @@ import {
   formatWeatherPitchPlain,
 } from "./competition_conditions.js";
 
+/** Drop Club Wire / deadline rows for admin-delayed fixtures. */
+async function filterDelayedCutoffRows(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  if (!list.length) return list;
+  const ids = [
+    ...new Set(
+      list
+        .map((r) => Number(r?.fixture_id ?? r?.id))
+        .filter((id) => Number.isFinite(id) && id > 0)
+    ),
+  ];
+  if (!ids.length) return list;
+  try {
+    const { data, error } = await supabase.rpc("fixture_discipline_delayed_map", {
+      p_ids: ids,
+    });
+    if (error) {
+      console.warn("fixture_discipline_delayed_map:", error.message || error);
+      return list;
+    }
+    const map =
+      data && typeof data === "object" && !Array.isArray(data) ? data : {};
+    return list.filter((r) => {
+      const id = Number(r?.fixture_id ?? r?.id);
+      if (!Number.isFinite(id) || id <= 0) return true;
+      const key = String(id);
+      return !(map[key] === true || map[id] === true);
+    });
+  } catch (err) {
+    console.warn("filterDelayedCutoffRows:", err);
+    return list;
+  }
+}
+
 const POLL_MS = 60000;
 const COLLAPSE_KEY = "gpsl_cw_collapsed";
 
@@ -671,6 +705,11 @@ async function poll() {
       cutoffs.sort((a, b) => new Date(a?.at).getTime() - new Date(b?.at).getTime());
     } catch (err) {
       console.warn("club wire result deadlines:", err);
+    }
+    try {
+      cutoffs = await filterDelayedCutoffRows(cutoffs);
+    } catch (err) {
+      console.warn("club wire delay filter:", err);
     }
     try {
       cutoffs = await enrichCutoffsWithUnavailable(cutoffs, clubShort);

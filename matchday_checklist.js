@@ -18,6 +18,35 @@ import {
   formatPitchLabel,
   formatWeatherLabel,
 } from "./competition_conditions.js";
+import { enrichDisciplineDelayedFlags } from "./match_scheduling.js?v=20261210-delay-skip";
+
+/** Hide admin-delayed fixtures from arrange / matchday nag lists. */
+async function stripDelayedChecklistRows(data, arrange) {
+  const fx = Array.isArray(data?.fixtures) ? data.fixtures : [];
+  const arr = Array.isArray(arrange?.fixtures) ? arrange.fixtures : [];
+  if (!fx.length && !arr.length) return { data, arrange };
+  const probe = [...fx, ...arr].map((r) => ({
+    id: Number(r?.fixture_id ?? r?.id),
+  }));
+  const enriched = await enrichDisciplineDelayedFlags(supabase, probe);
+  const delayed = new Set(
+    enriched
+      .filter((r) => r.discipline_delayed === true)
+      .map((r) => Number(r.id))
+  );
+  if (!delayed.size) return { data, arrange };
+  if (data?.fixtures) {
+    data.fixtures = fx.filter(
+      (r) => !delayed.has(Number(r?.fixture_id ?? r?.id))
+    );
+  }
+  if (arrange?.fixtures) {
+    arrange.fixtures = arr.filter(
+      (r) => !delayed.has(Number(r?.fixture_id ?? r?.id))
+    );
+  }
+  return { data, arrange };
+}
 
 async function enrichChecklistFixturesWithHomeWeather(data, arrange) {
   const fx = Array.isArray(data?.fixtures) ? data.fixtures : [];
@@ -1051,6 +1080,14 @@ export async function refreshMatchdayChecklist() {
     fetchMatchdayChecklist(),
     fetchUpcomingArrangements(),
   ]);
+  try {
+    ({ data: lastData, arrange: lastArrange } = await stripDelayedChecklistRows(
+      lastData,
+      lastArrange
+    ));
+  } catch (err) {
+    console.warn("checklist delay filter:", err);
+  }
   try {
     if (ownerPreviewClub()) {
       const pack = await loadOwnerPreviewBundle();
