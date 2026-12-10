@@ -1801,11 +1801,11 @@ function ensureNavStyles() {
     portrait.rel = "stylesheet";
     try {
       portrait.href = new URL(
-        `nav_mobile_portrait.css?v=${GLOBAL_JS_VERSION}`,
+        `nav_mobile_portrait.css?v=20261210-portrait-lock`,
         import.meta.url
       ).href;
     } catch {
-      portrait.href = `nav_mobile_portrait.css?v=${GLOBAL_JS_VERSION}`;
+      portrait.href = `nav_mobile_portrait.css?v=20261210-portrait-lock`;
     }
     document.head.appendChild(portrait);
   }

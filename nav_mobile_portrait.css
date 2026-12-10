@@ -10,6 +10,37 @@
 }
 
 @media (max-width: 720px) and (orientation: portrait) {
+  /*
+   * Lock the portrait “frame”: stop document rubber-band / sideways drag
+   * that leaves empty gaps. Body (or page shells like chat) scrolls inside.
+   */
+  html {
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  body {
+    height: 100%;
+    height: 100dvh;
+    max-height: 100%;
+    max-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: none;
+    overscroll-behavior-y: none;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+
+  /* App shells that manage their own scroll (chat, etc.) stay clipped */
+  body.chat-page {
+    overflow: hidden !important;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+  }
+
   /* Desktop mega-menu row off — full list lives on menu.html */
   #nav .gpsl-nav-row-menus {
     display: none !important;

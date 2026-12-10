@@ -1132,12 +1132,36 @@ function renderReactionGlyph(emoji) {
   return `<span aria-hidden="true">${emoji}</span>`;
 }
 
+function isNarrowChat() {
+  return window.matchMedia("(max-width: 720px)").matches;
+}
+
+/** Keep chat shell sized to the visible viewport so the keyboard doesn’t leave a gap. */
+function syncChatVisualViewport() {
+  if (!document.body?.classList.contains("chat-page")) return;
+  const vv = window.visualViewport;
+  if (!vv || !isNarrowChat()) {
+    document.documentElement.style.removeProperty("--gpsl-vv-height");
+    document.body.style.removeProperty("transform");
+    return;
+  }
+  document.documentElement.style.setProperty(
+    "--gpsl-vv-height",
+    `${Math.max(240, Math.round(vv.height))}px`
+  );
+  const offset = Math.max(0, Math.round(vv.offsetTop || 0));
+  document.body.style.transform = offset ? `translateY(${offset}px)` : "";
+  if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+}
+
 function autoGrowTextarea() {
   const ta = document.getElementById("chatBody");
   if (!ta) return;
-  const narrow = window.matchMedia("(max-width: 720px)").matches;
-  const minH = narrow ? 36 : 44;
-  const maxH = narrow ? 120 : 180;
+  const narrow = isNarrowChat();
+  const focused = document.activeElement === ta;
+  // Mobile: expand when typing, collapse when idle / after send.
+  const minH = narrow ? (focused ? 88 : 36) : 44;
+  const maxH = narrow ? 140 : 180;
   ta.style.height = "auto";
   ta.style.height = `${Math.min(Math.max(ta.scrollHeight, minH), maxH)}px`;
 }
@@ -1246,7 +1270,7 @@ function renderWho() {
 
 function reactionRowHtml(m) {
   const reactions = Array.isArray(m.reactions) ? m.reactions : [];
-  const reactHtml = reactions
+  return reactions
     .map((r) => {
       const mine = r.mine ? " mine" : "";
       return (
@@ -1256,10 +1280,6 @@ function reactionRowHtml(m) {
       );
     })
     .join("");
-  return (
-    `${reactHtml}` +
-    `<button type="button" class="chat-react-add" data-react-open="${Number(m.id)}" title="Add reaction" aria-label="Add reaction">+</button>`
-  );
 }
 
 function patchMessageReactions(messageId) {
@@ -1327,6 +1347,7 @@ function renderMessage(m) {
     : "";
 
   const replyBtn = `<button type="button" class="chat-msg-reply-btn chat-msg-icon-act" data-reply="${Number(m.id)}" title="Reply" aria-label="Reply">↩</button>`;
+  const reactBtn = `<button type="button" class="chat-react-add chat-msg-icon-act" data-react-open="${Number(m.id)}" title="Add reaction" aria-label="Add reaction" aria-expanded="false">+</button>`;
 
   const reply = m.reply_to
     ? `<button type="button" class="chat-msg-reply" data-jump-msg="${Number(m.reply_to.id || m.reply_to_id)}" title="Jump to original">` +
@@ -1368,6 +1389,7 @@ function renderMessage(m) {
       `</a>`
     : "";
 
+  const reactChips = reactionRowHtml(m);
   const systemCls = systemCard ? " chat-msg--system-card" : "";
 
   return `
@@ -1375,13 +1397,15 @@ function renderMessage(m) {
       <div class="chat-avatar-slot">${avatar}${fallback}</div>
       <div class="chat-msg-main">
         <div class="chat-msg-head">
-          <span class="chat-msg-tag">@${escapeHtml(m.display_tag || "user")}</span>
-          ${m.club_short_name ? `<span class="chat-msg-club">${escapeHtml(m.club_short_name)}</span>` : ""}
-          ${m.is_supporter ? `<span class="chat-supporter-pill" title="Ko-fi Supporter">Supporter</span>` : ""}
-          <span class="chat-msg-time">${escapeHtml(formatWhen(m.created_at))}</span>
-          ${editedNote}
-          <div class="chat-msg-hoverbar">
-            <button type="button" class="chat-react-hover-btn" data-react-open="${Number(m.id)}" title="Add reaction" aria-label="Add reaction" aria-expanded="false">😊</button>
+          <div class="chat-msg-head-meta">
+            <span class="chat-msg-tag">@${escapeHtml(m.display_tag || "user")}</span>
+            ${m.club_short_name ? `<span class="chat-msg-club">${escapeHtml(m.club_short_name)}</span>` : ""}
+            ${m.is_supporter ? `<span class="chat-supporter-pill" title="Ko-fi Supporter">Supporter</span>` : ""}
+            <span class="chat-msg-time">${escapeHtml(formatWhen(m.created_at))}</span>
+            ${editedNote}
+          </div>
+          <div class="chat-msg-toolbar" aria-label="Message actions">
+            ${reactBtn}
             ${replyBtn}
             ${editBtn}
             ${delBtn}
@@ -1391,17 +1415,11 @@ function renderMessage(m) {
         ${reply}
         ${body}
         ${gif}
-        <div class="chat-msg-actions">
-          <div class="chat-react-row">
-            ${reactionRowHtml(m)}
-          </div>
-        </div>
-      </div>
-      <div class="chat-msg-side-mod" aria-label="Message actions">
-        ${replyBtn}
-        ${editBtn}
-        ${delBtn}
-        ${staffMute}
+        ${
+          reactChips
+            ? `<div class="chat-msg-actions"><div class="chat-react-row">${reactChips}</div></div>`
+            : ""
+        }
       </div>
     </article>`;
 }
@@ -2215,7 +2233,9 @@ async function sendMessage({ body = null, gifUrl = null } = {}) {
   if (ta && (text || gif)) {
     ta.value = "";
     updateCharCount();
+    if (isNarrowChat()) ta.blur();
     autoGrowTextarea();
+    syncChatVisualViewport();
   }
   clearPendingGif();
   clearPendingReply();
@@ -2412,10 +2432,27 @@ function bindUi() {
   });
 
   const ta = document.getElementById("chatBody");
+  syncChatVisualViewport();
+  window.visualViewport?.addEventListener("resize", syncChatVisualViewport);
+  window.visualViewport?.addEventListener("scroll", syncChatVisualViewport);
+  window.addEventListener("orientationchange", () => {
+    window.setTimeout(syncChatVisualViewport, 120);
+  });
   ta?.addEventListener("input", () => {
     updateCharCount();
     autoGrowTextarea();
     onComposeInputForMentions();
+  });
+  ta?.addEventListener("focus", () => {
+    autoGrowTextarea();
+    window.requestAnimationFrame(() => {
+      syncChatVisualViewport();
+      window.scrollTo(0, 0);
+    });
+  });
+  ta?.addEventListener("blur", () => {
+    autoGrowTextarea();
+    window.requestAnimationFrame(syncChatVisualViewport);
   });
   ta?.addEventListener("keydown", (e) => {
     const panel = document.getElementById("chatMentionPanel");
