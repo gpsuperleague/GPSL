@@ -1135,8 +1135,11 @@ function renderReactionGlyph(emoji) {
 function autoGrowTextarea() {
   const ta = document.getElementById("chatBody");
   if (!ta) return;
+  const narrow = window.matchMedia("(max-width: 720px)").matches;
+  const minH = narrow ? 36 : 44;
+  const maxH = narrow ? 120 : 180;
   ta.style.height = "auto";
-  ta.style.height = `${Math.min(Math.max(ta.scrollHeight, 56), 180)}px`;
+  ta.style.height = `${Math.min(Math.max(ta.scrollHeight, minH), maxH)}px`;
 }
 
 function replySnipFromMessage(m) {
@@ -1313,17 +1316,17 @@ function renderMessage(m) {
 
   const staffMute =
     isStaff && me?.user_id && !sameChatUser(me.user_id, m.user_id)
-      ? `<button type="button" class="chat-msg-mute" data-mute="${escapeHtml(m.user_id)}" data-tag="${escapeHtml(m.display_tag)}">Mute</button>`
+      ? `<button type="button" class="chat-msg-mute chat-msg-icon-act" data-mute="${escapeHtml(m.user_id)}" data-tag="${escapeHtml(m.display_tag)}" title="Mute" aria-label="Mute @${escapeHtml(m.display_tag)}">🔇</button>`
       : "";
 
   const delBtn = canDelete
-    ? `<button type="button" class="chat-msg-del" data-del="${Number(m.id)}">Delete</button>`
+    ? `<button type="button" class="chat-msg-del chat-msg-icon-act" data-del="${Number(m.id)}" title="Delete" aria-label="Delete">🗑</button>`
     : "";
   const editBtn = canEdit
-    ? `<button type="button" class="chat-msg-edit" data-edit="${Number(m.id)}">Edit</button>`
+    ? `<button type="button" class="chat-msg-edit chat-msg-icon-act" data-edit="${Number(m.id)}" title="Edit" aria-label="Edit">✎</button>`
     : "";
 
-  const replyBtn = `<button type="button" class="chat-msg-reply-btn" data-reply="${Number(m.id)}">Reply</button>`;
+  const replyBtn = `<button type="button" class="chat-msg-reply-btn chat-msg-icon-act" data-reply="${Number(m.id)}" title="Reply" aria-label="Reply">↩</button>`;
 
   const reply = m.reply_to
     ? `<button type="button" class="chat-msg-reply" data-jump-msg="${Number(m.reply_to.id || m.reply_to_id)}" title="Jump to original">` +
@@ -1392,13 +1395,13 @@ function renderMessage(m) {
           <div class="chat-react-row">
             ${reactionRowHtml(m)}
           </div>
-          <div class="chat-msg-mobile-mod">
-            ${replyBtn}
-            ${editBtn}
-            ${delBtn}
-            ${staffMute}
-          </div>
         </div>
+      </div>
+      <div class="chat-msg-side-mod" aria-label="Message actions">
+        ${replyBtn}
+        ${editBtn}
+        ${delBtn}
+        ${staffMute}
       </div>
     </article>`;
 }
