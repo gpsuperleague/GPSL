@@ -331,11 +331,11 @@ function renderDelayedTracker(payload) {
 
   if (!payload?.ok) {
     summary.textContent =
-      payload?.reason === "missing_column" || payload?.hint
-        ? "Run fixture_discipline_delay_expose_20261209.sql"
-        : payload?.reason === "forbidden"
-          ? "Admin only"
-          : "Could not load delayed list — re-run fixture_discipline_delay_expose_20261209.sql";
+      payload?.reason === "forbidden"
+        ? "Admin only"
+        : payload?.hint
+          ? `Could not load delayed list — run ${payload.hint.replace(/^run\s+/i, "")}`
+          : "Could not load delayed list — run admin_list_discipline_delayed_20261210.sql";
     clubEl.innerHTML = "";
     fixEl.innerHTML = "";
     return;
@@ -434,18 +434,150 @@ function renderDelayedTracker(payload) {
   }
 }
 
+function buildDelayedTrackerFromRows(rows) {
+  const fixtures = (rows || []).map((f) => ({
+    id: f.id,
+    home: f.home_club_short_name,
+    away: f.away_club_short_name,
+    gpsl_month: f.gpsl_month,
+    status: f.status,
+    competition_type: f.competition_type,
+    matchday: f.matchday,
+    note: f.discipline_delayed_note || null,
+    delayed_at: f.discipline_delayed_at || null,
+  }));
+
+  /** @type {Map<string, { club: string, club_name: string, delayed_count: number, latest_at: string|null, notes: string|null, noteSet: Set<string> }>} */
+  const byClub = new Map();
+  const touch = (club, row) => {
+    const key = String(club || "")
+      .trim()
+      .toUpperCase();
+    if (!key) return;
+    let entry = byClub.get(key);
+    if (!entry) {
+      entry = {
+        club: key,
+        club_name: key,
+        delayed_count: 0,
+        latest_at: null,
+        notes: null,
+        noteSet: new Set(),
+      };
+      byClub.set(key, entry);
+    }
+    entry.delayed_count += 1;
+    const at = row.discipline_delayed_at || null;
+    if (at && (!entry.latest_at || Date.parse(at) > Date.parse(entry.latest_at))) {
+      entry.latest_at = at;
+    }
+    const note = String(row.discipline_delayed_note || "").trim();
+    if (note) entry.noteSet.add(note);
+  };
+
+  for (const row of rows || []) {
+    touch(row.home_club_short_name, row);
+    touch(row.away_club_short_name, row);
+  }
+
+  const clubs = [...byClub.values()]
+    .map((c) => ({
+      club: c.club,
+      club_name: c.club_name,
+      delayed_count: c.delayed_count,
+      latest_at: c.latest_at,
+      notes: c.noteSet.size ? [...c.noteSet].join(" · ") : null,
+    }))
+    .sort(
+      (a, b) =>
+        b.delayed_count - a.delayed_count ||
+        String(a.club).localeCompare(String(b.club))
+    );
+
+  return {
+    ok: true,
+    fixture_count: fixtures.length,
+    club_count: clubs.length,
+    clubs,
+    fixtures,
+    source: "table",
+  };
+}
+
+async function loadDelayedTrackerViaTable() {
+  // Prefer current-season fixtures; fall back to any delayed rows if season join fails.
+  const { data: seasons, error: seasonErr } = await supabase
+    .from("competition_seasons")
+    .select("id")
+    .eq("is_current", true)
+    .eq("status", "active")
+    .order("id", { ascending: false })
+    .limit(1);
+
+  if (seasonErr) {
+    return { ok: false, reason: seasonErr.message || "season_error" };
+  }
+
+  const seasonId = seasons?.[0]?.id;
+  let query = supabase
+    .from("competition_fixtures")
+    .select(
+      "id, home_club_short_name, away_club_short_name, gpsl_month, status, competition_type, matchday, discipline_delayed_note, discipline_delayed_at, season_id"
+    )
+    .eq("discipline_delayed", true)
+    .in("competition_type", ["league", "cup"])
+    .order("id", { ascending: true });
+
+  if (seasonId != null) {
+    query = query.eq("season_id", seasonId);
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    return {
+      ok: false,
+      reason: error.message || "table_error",
+      hint:
+        error.message?.includes("discipline_delayed") || error.code === "PGRST204"
+          ? "run fixture_discipline_delay_20261209.sql"
+          : null,
+    };
+  }
+
+  return buildDelayedTrackerFromRows(data || []);
+}
+
 async function refreshDelayedTracker() {
   const summary = document.getElementById("delayedListSummary");
   if (summary) summary.textContent = "Loading…";
+
   const { data, error } = await supabase.rpc("admin_list_discipline_delayed");
-  if (error) {
-    renderDelayedTracker({
-      ok: false,
-      reason: error.message || "rpc_error",
-    });
+  if (!error && data?.ok) {
+    renderDelayedTracker(data);
     return;
   }
-  renderDelayedTracker(data || { ok: false, reason: "empty" });
+
+  // RPC missing (404 / PGRST202) or failed — fall back to direct table read.
+  const fallback = await loadDelayedTrackerViaTable();
+  if (fallback.ok) {
+    renderDelayedTracker(fallback);
+    return;
+  }
+
+  const rpcMissing =
+    error &&
+    (error.code === "PGRST202" ||
+      /404|could not find|not find the function|admin_list_discipline_delayed/i.test(
+        String(error.message || "")
+      ));
+
+  renderDelayedTracker({
+    ok: false,
+    reason: fallback.reason || error?.message || "rpc_error",
+    hint: rpcMissing
+      ? "run admin_list_discipline_delayed_20261210.sql"
+      : fallback.hint || null,
+  });
 }
 
 async function clearDelayForClub(club) {

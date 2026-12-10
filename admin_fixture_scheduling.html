@@ -97,9 +97,10 @@
           Delay clears any agreed kick-off / pending proposal until you remove the delay.
           Vacant / inactive opponents are still awarded 3–0 to the owned club at month end.
           Clearing delay reanchors each fixture to the current GPSL month.
-          Run in Supabase (latest):
-          <a href="supabase/sql/patches/fixture_discipline_delay_reset_vacant_20261210.sql"><code>fixture_discipline_delay_reset_vacant_20261210.sql</code></a>
-          (after base + expose patches if not already applied).
+          Delayed list SQL (fixes 404):
+          <a href="supabase/sql/patches/admin_list_discipline_delayed_20261210.sql"><code>admin_list_discipline_delayed_20261210.sql</code></a>.
+          Schedule reset / vacant walkover:
+          <a href="supabase/sql/patches/fixture_discipline_delay_reset_vacant_20261210.sql"><code>fixture_discipline_delay_reset_vacant_20261210.sql</code></a>.
         </p>
         <div class="form-row">
           <label>
@@ -201,6 +202,6 @@
       </div>
     </div>
   </div>
-  <script type="module" src="admin_fixture_scheduling.js?v=20261210-delay-reset"></script>
+  <script type="module" src="admin_fixture_scheduling.js?v=20261210-delay-list-fallback"></script>
 </body>
 </html>
