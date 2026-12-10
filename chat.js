@@ -245,7 +245,7 @@ function formatChatBody(text) {
 }
 
 /** Absolute link to a room and/or message — pasteable into other chats. */
-function chatShareUrl({ room = chatRoom, msgId = null } = {}) {
+function chatShareUrl({ room = chatRoom, msgId = null, page = null } = {}) {
   const url = new URL("chat.html", window.location.href);
   const r = normalizeChatRoom(room);
   if (r && r !== "league") url.searchParams.set("room", r);
@@ -253,6 +253,9 @@ function chatShareUrl({ room = chatRoom, msgId = null } = {}) {
   const mid = Number(msgId);
   if (mid) url.searchParams.set("msg", String(mid));
   else url.searchParams.delete("msg");
+  const pg = Number(page);
+  if (mid && pg > 0) url.searchParams.set("page", String(pg));
+  else url.searchParams.delete("page");
   return url.href;
 }
 
@@ -260,13 +263,18 @@ function messageSharePaste(m, room = chatRoom) {
   const meta = CHAT_ROOMS[normalizeChatRoom(room)] || CHAT_ROOMS.league;
   const when = formatWhen(m?.created_at) || "";
   let snip = String(m?.body || "")
+    .replace(/https?:\/\/\S+/gi, "")
     .replace(/\s+/g, " ")
     .trim();
   if (!snip && m?.gif_url) snip = "GIF";
   if (!snip && m?.payload) snip = "System update";
   if (!snip) snip = "Message";
   if (snip.length > 72) snip = `${snip.slice(0, 69)}…`;
-  const url = chatShareUrl({ room, msgId: m?.id });
+  const url = chatShareUrl({
+    room,
+    msgId: m?.id,
+    page: chatPage || null,
+  });
   return `${meta.title} · ${when} — ${snip} ${url}`;
 }
 
@@ -596,6 +604,7 @@ function syncRoomChrome() {
     const url = new URL(window.location.href);
     if (chatRoom === "league") url.searchParams.delete("room");
     else url.searchParams.set("room", chatRoom);
+    // Keep ?msg= / ?page= so shared deep links still jump after chrome sync.
     url.hash = "";
     window.history.replaceState(null, "", url.pathname + url.search);
   } catch {
@@ -1225,23 +1234,62 @@ async function dismissMentionNotice(noticeId) {
   }
 }
 
+/** Page 1 = newest ids. Find which page holds messageId (binary search). */
+async function findChatPageForMessage(messageId) {
+  const mid = Number(messageId);
+  if (!mid) return null;
+  if (messages.some((m) => Number(m.id) === mid)) return chatPage || 1;
+
+  await loadChatPage({ page: 1, stickBottom: false, scrollToNew: false, markRead: false });
+  if (messages.some((m) => Number(m.id) === mid)) return 1;
+
+  let lo = 1;
+  let hi = Math.max(1, Number(chatTotalPages) || 1);
+  while (lo <= hi) {
+    const midPage = (lo + hi) >> 1;
+    await loadChatPage({
+      page: midPage,
+      stickBottom: false,
+      scrollToNew: false,
+      markRead: false,
+    });
+    if (!messages.length) return null;
+    if (messages.some((m) => Number(m.id) === mid)) return midPage;
+    const ids = messages.map((m) => Number(m.id) || 0);
+    const maxId = Math.max(...ids);
+    const minId = Math.min(...ids);
+    // Newer messages live on lower page numbers.
+    if (mid > maxId) hi = midPage - 1;
+    else if (mid < minId) lo = midPage + 1;
+    else return null;
+  }
+  return null;
+}
+
 /** Find a message across pages and scroll/flash it. */
-async function jumpToChatMessage(messageId, { mentionStyle = false } = {}) {
+async function jumpToChatMessage(
+  messageId,
+  { mentionStyle = false, preferPage = null } = {}
+) {
   const mid = Number(messageId);
   if (!mid) return false;
 
+  // Don't keep pinning to "latest" while we hunt / highlight a specific post.
+  stickToLatest = false;
+
   let el = document.querySelector(`.chat-msg[data-id="${mid}"]`);
-  if (!el) {
-    await loadChatPage({ page: 1, stickBottom: false });
+  if (!el && preferPage > 0) {
+    await loadChatPage({
+      page: Number(preferPage),
+      stickBottom: false,
+      scrollToNew: false,
+      markRead: false,
+    });
     el = document.querySelector(`.chat-msg[data-id="${mid}"]`);
   }
   if (!el) {
-    const maxScan = Math.min(chatTotalPages || 1, 15);
-    for (let p = 2; p <= maxScan; p += 1) {
-      await loadChatPage({ page: p, stickBottom: false });
-      el = document.querySelector(`.chat-msg[data-id="${mid}"]`);
-      if (el) break;
-    }
+    const page = await findChatPageForMessage(mid);
+    if (page) el = document.querySelector(`.chat-msg[data-id="${mid}"]`);
   }
 
   if (!el) {
@@ -1250,7 +1298,11 @@ async function jumpToChatMessage(messageId, { mentionStyle = false } = {}) {
   }
 
   setMentionsOpen(false);
-  scrollFeedToEl(el, { behavior: "smooth", block: "center" });
+  syncJumpLatestBtn();
+  // Layout settle — then scroll (fixed chat shell can miss the first pass).
+  window.requestAnimationFrame(() => {
+    scrollFeedToEl(el, { behavior: "smooth", block: "center" });
+  });
   el.classList.remove("chat-msg-flash", "chat-msg-mention-hit");
   void el.offsetWidth;
   el.classList.add("chat-msg-flash");
@@ -1259,6 +1311,67 @@ async function jumpToChatMessage(messageId, { mentionStyle = false } = {}) {
     el.classList.remove("chat-msg-flash", "chat-msg-mention-hit");
   }, 2800);
   return true;
+}
+
+/** Open a copied chat.html?room=&msg= link inside this page. */
+async function openChatShareHref(href) {
+  let u;
+  try {
+    u = new URL(href, window.location.href);
+  } catch {
+    window.location.href = href;
+    return;
+  }
+  if (!isChatShareHref(u.href)) {
+    window.location.href = href;
+    return;
+  }
+  const room = normalizeChatRoom(u.searchParams.get("room") || "league");
+  const msgId = Number(u.searchParams.get("msg")) || 0;
+  const preferPage = Number(u.searchParams.get("page")) || 0;
+
+  stickToLatest = false;
+  if (room !== chatRoom) {
+    if (room === "transfers") {
+      await refreshTransfersRoomStatus({ bounceIfClosed: false });
+      if (!transfersRoomAccessible()) {
+        setHint(
+          transfersRoomStatus.blurb ||
+            "Transfers chat only opens in Jun–Aug / Jan when the window is on.",
+          true
+        );
+        return;
+      }
+    }
+    chatRoom = room;
+    syncRoomChrome();
+    messages = [];
+    chatPage = null;
+    firstUnreadId = null;
+    unreadCount = 0;
+    clearPendingReply();
+    hideMentions();
+    setMentionsOpen(false);
+  } else {
+    try {
+      const next = new URL(window.location.href);
+      if (room === "league") next.searchParams.delete("room");
+      else next.searchParams.set("room", room);
+      if (msgId) next.searchParams.set("msg", String(msgId));
+      else next.searchParams.delete("msg");
+      if (preferPage > 0 && msgId) next.searchParams.set("page", String(preferPage));
+      else next.searchParams.delete("page");
+      window.history.replaceState(null, "", next.pathname + next.search);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  if (msgId) {
+    await jumpToChatMessage(msgId, { preferPage });
+  } else {
+    await loadChatPage({ page: 1, stickBottom: true, scrollToNew: false, markRead: true });
+  }
 }
 
 async function jumpToMention(noticeId, messageId) {
@@ -2833,6 +2946,13 @@ function bindUi() {
   });
 
   document.getElementById("chatFeed")?.addEventListener("click", (e) => {
+    const share = e.target.closest("a.chat-share-chip");
+    if (share?.href) {
+      e.preventDefault();
+      closeReactFloating();
+      openChatShareHref(share.href);
+      return;
+    }
     const t = e.target.closest(
       "[data-del],[data-mute],[data-react-open],[data-react-emoji],[data-reply],[data-jump-msg],[data-edit],[data-edit-save],[data-edit-cancel],[data-copy-msg]"
     );
@@ -2938,10 +3058,14 @@ async function main() {
     window.location.hash === "#mentions" ||
     new URLSearchParams(window.location.search).has("mentions");
   let focusMsgId = 0;
+  let focusPage = 0;
   try {
-    focusMsgId = Number(new URLSearchParams(window.location.search).get("msg")) || 0;
+    const params = new URLSearchParams(window.location.search);
+    focusMsgId = Number(params.get("msg")) || 0;
+    focusPage = Number(params.get("page")) || 0;
   } catch {
     focusMsgId = 0;
+    focusPage = 0;
   }
   chatRoom = roomFromLocation();
   if (wantMentions) chatRoom = "league";
@@ -2977,15 +3101,25 @@ async function main() {
   chatPage = null;
   await loadSidePreview();
   await maybePostMatchdayPrompts();
-  await loadChatPage({
-    page: null,
-    scrollToNew: !focusMsgId,
-    markRead: false,
-  });
+  if (focusMsgId) {
+    stickToLatest = false;
+    await loadChatPage({
+      page: focusPage > 0 ? focusPage : null,
+      stickBottom: false,
+      scrollToNew: false,
+      markRead: false,
+    });
+  } else {
+    await loadChatPage({
+      page: null,
+      scrollToNew: true,
+      markRead: false,
+    });
+  }
   await refreshPresenceList();
 
   if (focusMsgId) {
-    await jumpToChatMessage(focusMsgId);
+    await jumpToChatMessage(focusMsgId, { preferPage: focusPage || null });
   }
 
   await refreshMentionNotices({ openIfAny: wantMentions && !focusMsgId });
