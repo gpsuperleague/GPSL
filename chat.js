@@ -126,6 +126,67 @@ function clubBadgeUrl(short) {
 
 const CHAT_GROUP_TAGS = new Set(["everyone", "owners", "members", "visitors"]);
 
+function trimShareUrlTrail(full) {
+  let url = String(full || "");
+  let trail = "";
+  while (/[),.;!?]$/.test(url)) {
+    trail = url.slice(-1) + trail;
+    url = url.slice(0, -1);
+  }
+  return { url, trail };
+}
+
+function isChatShareHref(url) {
+  try {
+    const u = new URL(url, window.location.href);
+    return /\/chat\.html$/i.test(u.pathname) || /chat\.html$/i.test(u.pathname);
+  } catch {
+    return /chat\.html/i.test(String(url || ""));
+  }
+}
+
+function parseChatShareLabel(label) {
+  const raw = String(label || "").trim();
+  if (!raw) return { room: "", when: "", snip: "" };
+  // "Matchday · 10 Dec, 16:18 — yep…"
+  const full = raw.match(/^(.+?)\s*·\s*(.+?)\s*[—–-]\s*(.+)$/);
+  if (full) {
+    return {
+      room: full[1].trim(),
+      when: full[2].trim(),
+      snip: full[3].trim().replace(/^["“]|["”]$/g, ""),
+    };
+  }
+  const roomOnly = raw.match(/^(.+?)\s+room$/i);
+  if (roomOnly) return { room: roomOnly[1].trim(), when: "", snip: "" };
+  return { room: raw, when: "", snip: "" };
+}
+
+function renderChatShareChip(url, label) {
+  const parts = parseChatShareLabel(label);
+  let room = parts.room;
+  let when = parts.when;
+  let snip = parts.snip;
+  if (!room) {
+    try {
+      const u = new URL(url, window.location.href);
+      const key = normalizeChatRoom(u.searchParams.get("room") || "league");
+      room = (CHAT_ROOMS[key] || CHAT_ROOMS.league).title;
+      if (!snip && u.searchParams.get("msg")) snip = "Open message";
+      else if (!snip) snip = "Open room";
+    } catch {
+      room = "Chat";
+    }
+  }
+  return (
+    `<a class="chat-share-chip" href="${escapeHtml(url)}">` +
+    `<span class="chat-share-chip-room">${escapeHtml(room)}</span>` +
+    (when ? `<span class="chat-share-chip-when">${escapeHtml(when)}</span>` : "") +
+    (snip ? `<span class="chat-share-chip-snip">${escapeHtml(snip)}</span>` : "") +
+    `</a>`
+  );
+}
+
 function formatChatBody(text) {
   const raw = String(text ?? "");
   if (!raw) return "";
@@ -133,8 +194,22 @@ function formatChatBody(text) {
     .trim()
     .replace(/^@/, "")
     .toLowerCase();
-  // Highlight a single @tag token only — do not eat the rest of the sentence.
-  let html = escapeHtml(raw).replace(
+
+  // Pull out labelled chat share pastes before escaping:
+  // Matchday · 10 Dec, 16:18 — yep… https://…/chat.html?room=matchday&msg=1
+  const chips = [];
+  let work = raw.replace(
+    /(^|[\n\s])([^\n]+?)\s+(https?:\/\/[^\s]+chat\.html[^\s]*)/gi,
+    (full, pre, label, urlRaw) => {
+      const { url, trail } = trimShareUrlTrail(urlRaw);
+      if (!isChatShareHref(url)) return full;
+      const i = chips.length;
+      chips.push(renderChatShareChip(url, label.trim()));
+      return `${pre}%%GPSLCHIP${i}%%${trail}`;
+    }
+  );
+
+  let html = escapeHtml(work).replace(
     /(^|[\s([{])@([A-Za-z0-9_.\-]{2,48})/g,
     (_, pre, tag) => {
       const lower = String(tag).toLowerCase();
@@ -150,21 +225,21 @@ function formatChatBody(text) {
       return `${pre}<span class="${cls}">@${tag}</span>`;
     }
   );
-  // Make pasted http(s) links tappable (incl. chat.html?room= / &msg=).
+
+  // Bare http(s) links (incl. unlabelled chat.html).
   html = html.replace(/(https?:\/\/[^\s<]+)/gi, (full) => {
-    let url = full;
-    let trail = "";
-    while (/[),.;!?]$/.test(url)) {
-      trail = url.slice(-1) + trail;
-      url = url.slice(0, -1);
-    }
+    const { url, trail } = trimShareUrlTrail(full);
     if (!/^https?:\/\//i.test(url)) return full;
-    const sameChat = /\/chat\.html(?:\?|#|$)/i.test(url);
+    if (isChatShareHref(url)) {
+      return renderChatShareChip(url, "") + trail;
+    }
     return (
-      `<a class="chat-inline-link" href="${url}"` +
-      (sameChat ? "" : ` target="_blank" rel="noopener noreferrer"`) +
-      `>${url}</a>${trail}`
+      `<a class="chat-inline-link" href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>${trail}`
     );
+  });
+
+  chips.forEach((chip, i) => {
+    html = html.split(`%%GPSLCHIP${i}%%`).join(chip);
   });
   return html;
 }
@@ -179,6 +254,25 @@ function chatShareUrl({ room = chatRoom, msgId = null } = {}) {
   if (mid) url.searchParams.set("msg", String(mid));
   else url.searchParams.delete("msg");
   return url.href;
+}
+
+function messageSharePaste(m, room = chatRoom) {
+  const meta = CHAT_ROOMS[normalizeChatRoom(room)] || CHAT_ROOMS.league;
+  const when = formatWhen(m?.created_at) || "";
+  let snip = String(m?.body || "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!snip && m?.gif_url) snip = "GIF";
+  if (!snip && m?.payload) snip = "System update";
+  if (!snip) snip = "Message";
+  if (snip.length > 72) snip = `${snip.slice(0, 69)}…`;
+  const url = chatShareUrl({ room, msgId: m?.id });
+  return `${meta.title} · ${when} — ${snip} ${url}`;
+}
+
+function roomSharePaste(room = chatRoom) {
+  const meta = CHAT_ROOMS[normalizeChatRoom(room)] || CHAT_ROOMS.league;
+  return `${meta.title} room ${chatShareUrl({ room })}`;
 }
 
 async function copyChatLink(text, okHint) {
@@ -2454,7 +2548,7 @@ function bindUi() {
   document.getElementById("chatCopyRoomLink")?.addEventListener("click", () => {
     const meta = CHAT_ROOMS[chatRoom] || CHAT_ROOMS.league;
     copyChatLink(
-      chatShareUrl({ room: chatRoom }),
+      roomSharePaste(chatRoom),
       `Copied ${meta.title} room link — paste it in another chat.`
     );
   });
@@ -2747,8 +2841,12 @@ function bindUi() {
       return;
     }
     if (t.dataset.copyMsg) {
+      const mid = Number(t.dataset.copyMsg);
+      const m = messages.find((x) => Number(x.id) === mid);
       copyChatLink(
-        chatShareUrl({ room: chatRoom, msgId: t.dataset.copyMsg }),
+        m
+          ? messageSharePaste(m, chatRoom)
+          : chatShareUrl({ room: chatRoom, msgId: mid }),
         "Message link copied — paste it in another chat."
       );
       return;
