@@ -7,6 +7,7 @@ import {
   GLOBAL_JS_VERSION,
 } from "./global.js";
 import { bindPushToggleButton, kickPushDispatch } from "./push_notifications.js?v=20261209-per-device";
+import { renderSystemCard } from "./chat_system_cards.js?v=20261210-md-cards";
 
 const MAX_CHARS = 500;
 const POLL_MS = 4000;
@@ -20,7 +21,7 @@ const CHAT_ROOMS = {
   matchday: {
     key: "matchday",
     title: "Matchday",
-    tagline: "Arrange fixtures, share room numbers, get kick-off prompts",
+    tagline: "Live results, 9pm tables, room numbers and kick-off prompts",
   },
   friendlies: {
     key: "friendlies",
@@ -1339,6 +1340,7 @@ function renderMessage(m) {
     : "";
   const editText =
     editing && editingDraft != null ? editingDraft : m.body || "";
+  const systemCard = !editing ? renderSystemCard(m.payload, { prefix: "gpsl" }) : "";
   const body = editing
     ? `<div class="chat-msg-edit-box">` +
       `<textarea class="chat-msg-edit-input" data-edit-input="${Number(m.id)}" maxlength="500" rows="3">${escapeHtml(editText)}</textarea>` +
@@ -1346,17 +1348,21 @@ function renderMessage(m) {
       `<button type="button" class="chat-msg-edit-save" data-edit-save="${Number(m.id)}">Save</button>` +
       `<button type="button" class="chat-msg-edit-cancel" data-edit-cancel="${Number(m.id)}">Cancel</button>` +
       `</div></div>`
-    : m.body
-      ? `<div class="chat-msg-body">${formatChatBody(m.body)}</div>`
-      : "";
+    : systemCard
+      ? systemCard
+      : m.body
+        ? `<div class="chat-msg-body">${formatChatBody(m.body)}</div>`
+        : "";
   const gif = m.gif_url
     ? `<a class="chat-msg-gif-link" href="${escapeHtml(m.gif_url)}" target="_blank" rel="noopener noreferrer">` +
       `<img class="chat-msg-gif" src="${escapeHtml(m.gif_url)}" alt="GIF" loading="lazy">` +
       `</a>`
     : "";
 
+  const systemCls = systemCard ? " chat-msg--system-card" : "";
+
   return `
-    <article class="chat-msg" data-id="${Number(m.id)}">
+    <article class="chat-msg${systemCls}" data-id="${Number(m.id)}">
       <div class="chat-avatar-slot">${avatar}${fallback}</div>
       <div class="chat-msg-main">
         <div class="chat-msg-head">

@@ -1,0 +1,130 @@
+/**
+ * Structured GPSL system cards in chat (Matchday results + league tables).
+ * payload.kind: match_result | league_tables
+ */
+
+function escapeHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function clubBadgeUrl(shortName) {
+  const code = String(shortName || "")
+    .trim()
+    .toUpperCase();
+  return code ? `images/club_badges/${code}.png` : null;
+}
+
+function badgeImg(shortName, className) {
+  const src = clubBadgeUrl(shortName);
+  if (!src) return "";
+  return (
+    `<img class="${escapeHtml(className)}" src="${escapeHtml(src)}" alt="" ` +
+    `width="28" height="28" loading="lazy" decoding="async" ` +
+    `onerror="this.classList.add('gpsl-card-badge--missing')">`
+  );
+}
+
+function sideBlock(side, goalsClass) {
+  if (!side || typeof side !== "object") return "";
+  const name = escapeHtml(side.name || side.short || "—");
+  const tag = String(side.tag || "")
+    .trim()
+    .replace(/^@+/, "");
+  const tagHtml = tag
+    ? `<span class="gpsl-card-tag">@${escapeHtml(tag)}</span>`
+    : `<span class="gpsl-card-tag gpsl-card-tag--vacant">Vacant</span>`;
+  const goals = side.goals != null ? String(side.goals) : "—";
+  return (
+    `<div class="gpsl-card-side">` +
+    `<div class="gpsl-card-club">` +
+    badgeImg(side.short, "gpsl-card-badge") +
+    `<span class="gpsl-card-club-text">` +
+    `<span class="gpsl-card-club-name">${name}</span>` +
+    tagHtml +
+    `</span></div>` +
+    `<span class="${escapeHtml(goalsClass)}">${escapeHtml(goals)}</span>` +
+    `</div>`
+  );
+}
+
+/** FULL TIME vidi-printer style card (fixtures-like clubs + score). */
+export function renderMatchResultCard(payload, { prefix = "gpsl" } = {}) {
+  const p = payload && typeof payload === "object" ? payload : null;
+  if (!p || p.kind !== "match_result") return "";
+  const meta = [p.month, p.competition, p.detail].filter(Boolean).join(" · ");
+  const pens = p.pens_winner
+    ? `<div class="${prefix}-card-pens">Pens: ${escapeHtml(String(p.pens_winner))}</div>`
+    : "";
+  return (
+    `<div class="${prefix}-card ${prefix}-card--result" role="status">` +
+    `<div class="${prefix}-card-kicker">FULL TIME</div>` +
+    (meta ? `<div class="${prefix}-card-meta">${escapeHtml(meta)}</div>` : "") +
+    `<div class="${prefix}-card-scoreboard">` +
+    sideBlock(p.home, `${prefix}-card-goals`) +
+    sideBlock(p.away, `${prefix}-card-goals`) +
+    `</div>` +
+    pens +
+    `</div>`
+  );
+}
+
+/** Daily league table card for one division. */
+export function renderLeagueTableCard(payload, { prefix = "gpsl" } = {}) {
+  const p = payload && typeof payload === "object" ? payload : null;
+  if (!p || p.kind !== "league_tables") return "";
+  const rows = Array.isArray(p.rows) ? p.rows : [];
+  const title = escapeHtml(p.title || "League table");
+  const date = p.uk_date ? escapeHtml(String(p.uk_date)) : "";
+  const body = rows
+    .map((r) => {
+      const pos = r.pos != null ? String(r.pos) : "—";
+      const name = escapeHtml(r.name || r.short || "—");
+      const tag = String(r.tag || "")
+        .trim()
+        .replace(/^@+/, "");
+      const tagHtml = tag
+        ? `<span class="${prefix}-card-tag">@${escapeHtml(tag)}</span>`
+        : "";
+      const pts = r.pts != null ? String(r.pts) : "0";
+      const form = [r.mp, r.w, r.d, r.l, r.gd]
+        .map((n) => (n != null ? String(n) : "—"))
+        .join(" · ");
+      return (
+        `<div class="${prefix}-card-table-row">` +
+        `<span class="${prefix}-card-pos">${escapeHtml(pos)}</span>` +
+        `<span class="${prefix}-card-club">` +
+        badgeImg(r.short, `${prefix}-card-badge ${prefix}-card-badge--sm`) +
+        `<span class="${prefix}-card-club-text">` +
+        `<span class="${prefix}-card-club-name">${name}</span>` +
+        tagHtml +
+        `</span></span>` +
+        `<span class="${prefix}-card-form" title="P · W · D · L · GD">${escapeHtml(form)}</span>` +
+        `<span class="${prefix}-card-pts">${escapeHtml(pts)}</span>` +
+        `</div>`
+      );
+    })
+    .join("");
+
+  return (
+    `<div class="${prefix}-card ${prefix}-card--table" role="status">` +
+    `<div class="${prefix}-card-kicker">TABLE</div>` +
+    `<div class="${prefix}-card-meta">${title}${date ? " · " + date : ""}</div>` +
+    `<div class="${prefix}-card-table-head">` +
+    `<span>#</span><span>Club</span><span>P·W·D·L·GD</span><span>Pts</span>` +
+    `</div>` +
+    `<div class="${prefix}-card-table-body">${body}</div>` +
+    `</div>`
+  );
+}
+
+/** Returns HTML for a system card, or "" if payload is not a known card. */
+export function renderSystemCard(payload, opts) {
+  if (!payload || typeof payload !== "object") return "";
+  if (payload.kind === "match_result") return renderMatchResultCard(payload, opts);
+  if (payload.kind === "league_tables") return renderLeagueTableCard(payload, opts);
+  return "";
+}

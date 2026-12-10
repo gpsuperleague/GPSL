@@ -8,6 +8,7 @@ import {
   isGpslAdminUser,
   refreshChatNavBadge,
 } from "./global.js";
+import { renderSystemCard } from "./chat_system_cards.js?v=20261210-md-cards";
 
 const MAX_CHARS = 500;
 const POLL_MS = 5000;
@@ -323,6 +324,9 @@ export function mountChatDock(
       : "";
     const editText =
       editing && editingDraft != null ? editingDraft : m.body || "";
+    const systemCard = !editing
+      ? renderSystemCard(m.payload, { prefix: "gpsl" })
+      : "";
     const body = editing
       ? `<div class="cd-msg-edit-box">` +
         `<textarea class="cd-msg-edit-input" data-edit-input="${Number(m.id)}" maxlength="500" rows="2">${escapeHtml(editText)}</textarea>` +
@@ -330,14 +334,18 @@ export function mountChatDock(
         `<button type="button" class="cd-reply-btn" data-edit-save="${Number(m.id)}">Save</button>` +
         `<button type="button" class="cd-del-btn" data-edit-cancel="${Number(m.id)}">Cancel</button>` +
         `</div></div>`
-      : m.body
-        ? `<div class="cd-msg-body">${formatBody(m.body)}</div>`
-        : "";
+      : systemCard
+        ? systemCard
+        : m.body
+          ? `<div class="cd-msg-body">${formatBody(m.body)}</div>`
+          : "";
     const gif = m.gif_url
       ? `<a href="${escapeHtml(m.gif_url)}" target="_blank" rel="noopener noreferrer"><img class="cd-msg-gif" src="${escapeHtml(m.gif_url)}" alt="GIF" loading="lazy"></a>`
       : "";
 
-    return `<article class="cd-msg" data-id="${Number(m.id)}">
+    const systemCls = systemCard ? " cd-msg--system-card" : "";
+
+    return `<article class="cd-msg${systemCls}" data-id="${Number(m.id)}">
       <div>${avatar}${fallback}</div>
       <div>
         <div>

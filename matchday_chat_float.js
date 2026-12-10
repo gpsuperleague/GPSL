@@ -3,10 +3,11 @@
  * Translucent overlay dock for room_key = matchday. Always on when signed in.
  */
 import { supabase, getAuthUserFast } from "./global.js";
-import { mountChatDock } from "./chat_dock.js";
+import { mountChatDock } from "./chat_dock.js?v=20261210-md-results-tables";
 
 const CSS_HREF = "matchday_chat_float.css?v=20261209-md2";
-const DOCK_CSS_HREF = "chat_dock.css?v=20261210-mentions-clear";
+const DOCK_CSS_HREF = "chat_dock.css?v=20261210-md-results-tables";
+const CARDS_CSS_HREF = "chat_system_cards.css?v=20261210-md-cards";
 const DOCK_OPTS = {
   sheet: true,
   room: "matchday",
@@ -20,11 +21,17 @@ const DOCK_OPTS = {
 let panelMounted = null;
 
 function ensureCss() {
-  for (const href of [DOCK_CSS_HREF, CSS_HREF]) {
+  for (const href of [DOCK_CSS_HREF, CARDS_CSS_HREF, CSS_HREF]) {
     if (document.querySelector(`link[href="${href}"]`)) continue;
     if (
       href.startsWith("chat_dock.css") &&
       document.querySelector('link[href^="chat_dock.css"]')
+    ) {
+      continue;
+    }
+    if (
+      href.startsWith("chat_system_cards.css") &&
+      document.querySelector('link[href^="chat_system_cards.css"]')
     ) {
       continue;
     }
