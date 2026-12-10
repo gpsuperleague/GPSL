@@ -128,12 +128,25 @@ const CHAT_GROUP_TAGS = new Set(["everyone", "owners", "members", "visitors"]);
 function formatChatBody(text) {
   const raw = String(text ?? "");
   if (!raw) return "";
+  const myTag = String(me?.display_tag || "")
+    .trim()
+    .replace(/^@/, "")
+    .toLowerCase();
   // Highlight a single @tag token only — do not eat the rest of the sentence.
   return escapeHtml(raw).replace(
     /(^|[\s([{])@([A-Za-z0-9_.\-]{2,48})/g,
     (_, pre, tag) => {
-      const group = CHAT_GROUP_TAGS.has(String(tag).toLowerCase());
-      return `${pre}<span class="chat-at${group ? " chat-at-group" : ""}">@${tag}</span>`;
+      const lower = String(tag).toLowerCase();
+      const group = CHAT_GROUP_TAGS.has(lower);
+      const mine = myTag && lower === myTag;
+      const cls = [
+        "chat-at",
+        group ? "chat-at-group" : "",
+        mine ? "chat-at-me" : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+      return `${pre}<span class="${cls}">@${tag}</span>`;
     }
   );
 }
@@ -282,6 +295,7 @@ function setMentionsOpen(open) {
   const btn = document.getElementById("chatMentionsBtn");
   if (panel) panel.hidden = !open;
   if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+  document.body.classList.toggle("chat-mentions-open", Boolean(open));
 }
 
 function renderMentionsPanel() {
@@ -303,11 +317,17 @@ function renderMentionsPanel() {
       return (
         `<button type="button" class="chat-mention-row${gone ? " chat-mention-row-gone" : ""}" ` +
         `data-mention-id="${Number(m.id)}" data-mention-msg="${Number(m.message_id)}">` +
+        `<span class="chat-mention-row-badge" aria-hidden="true">@</span>` +
+        `<span class="chat-mention-row-main">` +
         `<span class="chat-mention-row-from">@${escapeHtml(m.from_tag || "someone")}</span>` +
         `<span class="chat-mention-row-when">${escapeHtml(formatWhen(m.created_at))}</span>` +
         `<span class="chat-mention-row-snip">${escapeHtml(
-          gone ? "Message no longer in the room — tap to dismiss" : m.body_snip || "Mentioned you"
+          gone
+            ? "Message no longer in the room — tap to dismiss"
+            : m.body_snip || "Mentioned you"
         )}</span>` +
+        `</span>` +
+        `<span class="chat-mention-row-go">${gone ? "Dismiss" : "Open →"}</span>` +
         `</button>`
       );
     })
@@ -1071,8 +1091,13 @@ async function jumpToMention(noticeId, messageId) {
   if (el) {
     setMentionsOpen(false);
     scrollFeedToEl(el, { behavior: "smooth", block: "center" });
-    el.classList.add("chat-msg-flash");
-    window.setTimeout(() => el.classList.remove("chat-msg-flash"), 1600);
+    el.classList.remove("chat-msg-flash", "chat-msg-mention-hit");
+    // Force reflow so the pulse restarts if jumping again quickly.
+    void el.offsetWidth;
+    el.classList.add("chat-msg-flash", "chat-msg-mention-hit");
+    window.setTimeout(() => {
+      el.classList.remove("chat-msg-flash", "chat-msg-mention-hit");
+    }, 2800);
   } else {
     setHint("That message is no longer in the room (rolled off or deleted).", true);
   }

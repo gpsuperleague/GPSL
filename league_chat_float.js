@@ -6,7 +6,7 @@ import { getAuthUserFast } from "./global.js";
 import { mountChatDock } from "./chat_dock.js";
 
 const CSS_HREF = "league_chat_float.css?v=20261209-lg1";
-const DOCK_CSS_HREF = "chat_dock.css?v=20261209-lgfloat";
+const DOCK_CSS_HREF = "chat_dock.css?v=20261210-mentions-clear";
 const DOCK_OPTS = {
   sheet: true,
   room: "league",

@@ -6,7 +6,7 @@ import { supabase, getAuthUserFast } from "./global.js";
 import { mountChatDock } from "./chat_dock.js";
 
 const CSS_HREF = "matchday_chat_float.css?v=20261209-md2";
-const DOCK_CSS_HREF = "chat_dock.css?v=20261209-mdfloat";
+const DOCK_CSS_HREF = "chat_dock.css?v=20261210-mentions-clear";
 const DOCK_OPTS = {
   sheet: true,
   room: "matchday",

@@ -7,7 +7,7 @@ import { supabase, getAuthUserFast, isGpslAdminUser } from "./global.js";
 import { mountChatDock } from "./chat_dock.js";
 
 const CSS_HREF = "transfers_chat_float.css?v=20261209-float3";
-const DOCK_CSS_HREF = "chat_dock.css?v=20261209-txfloat";
+const DOCK_CSS_HREF = "chat_dock.css?v=20261210-mentions-clear";
 const DOCK_OPTS = {
   sheet: true,
   room: "transfers",

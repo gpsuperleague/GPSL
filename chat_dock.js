@@ -118,6 +118,10 @@ function dockMarkup({
       </div>
     </header>
     <section class="cd-mentions-panel" data-cd="mentionsPanel" hidden>
+      <div class="cd-mentions-head">
+        <strong>Tagged you</strong>
+        <span class="cd-mentions-sub">Tap to jump — not the chat feed</span>
+      </div>
       <div data-cd="mentionsList"></div>
     </section>
     <div class="cd-error" data-cd="error" hidden></div>
@@ -577,8 +581,10 @@ export function mountChatDock(
   function setMentionsOpen(open) {
     const panel = $("mentionsPanel");
     const btn = $("mentionsBtn");
+    const root = panel?.closest(".cd-root");
     if (panel) panel.hidden = !open;
     if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+    root?.classList.toggle("cd-mentions-open", Boolean(open));
   }
 
   function renderMentions() {
@@ -598,8 +604,12 @@ export function mountChatDock(
       .map(
         (m) =>
           `<button type="button" class="cd-mention-row" data-mention-id="${Number(m.id)}" data-mention-msg="${Number(m.message_id)}">` +
+          `<span class="cd-mention-badge" aria-hidden="true">@</span>` +
+          `<span class="cd-mention-main">` +
           `<span class="cd-mention-from">@${escapeHtml(m.from_tag || "someone")}</span>` +
           `<span class="cd-mention-snip">${escapeHtml(m.body_snip || "Mentioned you")}</span>` +
+          `</span>` +
+          `<span class="cd-mention-go">Open →</span>` +
           `</button>`
       )
       .join("");
@@ -652,8 +662,12 @@ export function mountChatDock(
     if (el) {
       setMentionsOpen(false);
       scrollFeedToEl(el);
-      el.classList.add("cd-msg-flash");
-      window.setTimeout(() => el.classList.remove("cd-msg-flash"), 1400);
+      el.classList.remove("cd-msg-flash", "cd-msg-mention-hit");
+      void el.offsetWidth;
+      el.classList.add("cd-msg-flash", "cd-msg-mention-hit");
+      window.setTimeout(() => {
+        el.classList.remove("cd-msg-flash", "cd-msg-mention-hit");
+      }, 2800);
     } else {
       setHint("Message not in room.", true);
     }

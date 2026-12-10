@@ -13,7 +13,7 @@
   <title>Chat — GPSL</title>
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
-  <link rel="stylesheet" href="chat.css?v=20261209-presence-dm">
+  <link rel="stylesheet" href="chat.css?v=20261210-mentions-clear">
 </head>
 <body class="chat-page">
   <div id="nav"></div>
@@ -72,7 +72,10 @@
 
     <section id="chatMentionsPanel" class="chat-mentions-panel" hidden>
       <div class="chat-mentions-head">
-        <strong>Times you were tagged</strong>
+        <div>
+          <strong>Tagged you</strong>
+          <p class="chat-mentions-sub">Not the chat feed — tap a row to jump to that message</p>
+        </div>
         <button type="button" id="chatMentionsClose" class="chat-icon-btn" aria-label="Close mentions">×</button>
       </div>
       <div id="chatMentionsList" class="chat-mentions-list"></div>
@@ -174,6 +177,6 @@
     </aside>
     </div><!-- /.chat-layout -->
   </div>
-  <script type="module" src="chat.js?v=20261209-per-device-alerts"></script>
+  <script type="module" src="chat.js?v=20261210-mentions-clear"></script>
 </body>
 </html>
