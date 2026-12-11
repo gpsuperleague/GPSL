@@ -19,25 +19,17 @@
     <header class="app-top" id="appTop">
       <div class="app-brand">GPSL APP</div>
       <div class="app-top-actions">
-        <button type="button" id="reloadBtn" class="btn-ghost" title="Reload page">↻</button>
+        <button type="button" id="reloadBtn" class="btn-ghost" title="Reload">↻</button>
         <button type="button" id="logoutBtn" class="btn-ghost" title="Sign out">Out</button>
       </div>
     </header>
 
     <section id="loginHost" class="login-host" hidden></section>
-
-    <div id="frameWrap" class="frame-wrap" hidden>
-      <iframe
-        id="siteFrame"
-        class="site-frame"
-        title="GPSL"
-        referrerpolicy="same-origin"
-      ></iframe>
-    </div>
+    <main id="screenHost" class="screen-host" hidden></main>
 
     <aside id="moreSheet" class="more-sheet" hidden>
       <div class="more-sheet-head">
-        <strong>All sections</strong>
+        <strong>More</strong>
         <button type="button" id="moreClose" class="btn-ghost">Close</button>
       </div>
       <div id="moreBody" class="more-body"></div>

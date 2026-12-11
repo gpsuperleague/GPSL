@@ -1,4 +1,4 @@
-/** Thin RPC helpers for the mobile shell — same backend as the website. */
+/** Thin RPC helpers for the app — same Supabase backend as the website. */
 import { supabase } from "./supabase.js";
 
 export async function loadMe() {
@@ -29,34 +29,60 @@ export async function loadMe() {
   };
 }
 
-export async function loadInbox({ limit = 40 } = {}) {
-  const me = await loadMe();
-  const ownerId = me?.user_id || null;
-  const club = me?.club_short_name || null;
-  if (!ownerId && !club) return { me, items: [] };
-
-  let q = supabase
-    .from("competition_inbox")
-    .select(
-      "id, title, body, message_type, created_at, read_at, archived_at, action_href, from_owner_id, owner_id, recipient_club_short_name"
-    )
-    .order("created_at", { ascending: false })
-    .limit(limit);
-
+function buildInboxOrFilter(ownerId, club) {
   const parts = [];
   if (ownerId) parts.push(`owner_id.eq.${ownerId}`);
   if (club) parts.push(`recipient_club_short_name.eq.${club}`);
-  if (parts.length) q = q.or(parts.join(","));
-
-  const { data, error } = await q;
-  if (error) throw error;
-  return {
-    me,
-    items: (data || []).filter((m) => m.archived_at == null || m.archived_at === ""),
-  };
+  return parts.length ? parts.join(",") : null;
 }
 
-export async function loadChatPage({ room = "league", page = 1, pageSize = 30 } = {}) {
+export async function loadInbox({ limit = 80 } = {}) {
+  const me = await loadMe();
+  const ownerId = me?.user_id || null;
+  const club = me?.club_short_name || null;
+  const orFilter = buildInboxOrFilter(ownerId, club);
+  if (!orFilter) return { me, items: [] };
+
+  const { data, error } = await supabase
+    .from("competition_inbox")
+    .select(
+      "id, title, body, message_type, created_at, read_at, archived_at, is_favourite, action_href, from_owner_id, owner_id, recipient_club_short_name"
+    )
+    .or(orFilter)
+    .order("created_at", { ascending: false })
+    .limit(Math.max(limit * 2, 100));
+
+  if (error) throw error;
+
+  const items = (data || [])
+    .filter((m) => {
+      const mine =
+        (ownerId && String(m.owner_id) === String(ownerId)) ||
+        (club && String(m.recipient_club_short_name || "") === String(club));
+      return mine && (m.archived_at == null || m.archived_at === "");
+    })
+    .slice(0, limit);
+
+  return { me, items };
+}
+
+export async function markInboxRead(ids) {
+  const list = (Array.isArray(ids) ? ids : [ids]).filter(Boolean);
+  for (const id of list) {
+    const { error } = await supabase.rpc("competition_inbox_mark_read", {
+      p_inbox_id: id,
+    });
+    if (error) throw error;
+  }
+}
+
+export async function markInboxAllRead() {
+  const { data, error } = await supabase.rpc("competition_inbox_mark_all_read");
+  if (error) throw error;
+  return data;
+}
+
+export async function loadChatPage({ room = "league", page = 1, pageSize = 40 } = {}) {
   const { data, error } = await supabase.rpc("gpsl_chat_page", {
     p_page: page,
     p_page_size: pageSize,
@@ -82,7 +108,10 @@ export async function sendChat({ body, room = "league" } = {}) {
 export async function loadCalendarDeadlines() {
   const { data, error } = await supabase.rpc("owner_calendar_deadlines");
   if (error) throw error;
-  return Array.isArray(data) ? data : data?.items || data?.deadlines || [];
+  if (data?.ok === false) return [];
+  if (Array.isArray(data?.deadlines)) return data.deadlines;
+  if (Array.isArray(data)) return data;
+  return data?.items || [];
 }
 
 export async function loadMyFixtures({ limit = 40 } = {}) {

@@ -1,39 +1,36 @@
 # GPSL App (`/app`)
 
-**App mode** = work in this folder. **Browser mode** = the main site at repo root. Say which mode you want.
+**App mode** = rebuild here. **Browser mode** = repo-root website (leave it alone).
 
-## Strategy: copy, then strip
+This is a **separate mobile UI** — simpler navigation, basic but functional. It is **not** the portrait website and does **not** load browser HTML.
 
-`app/pages/` holds **full HTML copies** of the browser site (inbox, chat with all rooms, Wire/calendar, matchday, markets, …). The app shell tabs load those copies — it is **not** linking out to the live site pages.
+## Screens (rebuild one-by-one)
 
-Shared `*.js` / `*.css` / `images/` still load from the repo root (`../../…`) so we do not maintain two runtimes yet. When a screen is rebuilt native, delete its copy from `app/pages/` and drop the More-menu entry.
+| Tab | Status |
+|-----|--------|
+| Wire | Native agenda (deadlines + upcoming fixtures) |
+| Inbox | Native email-style list + detail |
+| Chat | Native — League / Matchday / Friendlies / Transfers |
+| Matchday | Native fixture list (v1) |
+| More | Placeholders until each screen is rebuilt |
 
-Re-copy after big site HTML changes:
+Same Supabase project / login as the website. Browser pages stay untouched.
 
-```powershell
-powershell -File app/sync-pages.ps1
-```
+`app/pages/` may still hold old HTML copies from an earlier experiment — the shell no longer uses them.
 
-## Run (must serve repo root)
+## Run
+
+From `app/`:
 
 ```bash
-python -m http.server 5173 --directory .
-# → http://127.0.0.1:5173/app/
+npx serve -l 5173
+# → http://127.0.0.1:5173/
 ```
+
+Or from repo root: `http://127.0.0.1:5173/app/` if you serve `.`
 
 Live (once pushed): `https://gpsuperleague.github.io/GPSL/app/`
 
-## Shell
+## Capacitor
 
-- Login (same Supabase project / session storage as the site)
-- Tabs: **Wire · Inbox · Chat · Matchday · More**
-- Wire → `pages/owner_calendar.html`
-- Inbox → `pages/inbox.html` (real email-style inbox)
-- Chat → `pages/chat.html` (League / Matchday / Friendlies / Transfers rooms)
-- More → rest of the copied owner surface
-
-Website root files stay the browser product. Do not edit site HTML for app-only experiments — edit `app/pages/` copies (or re-sync, then patch).
-
-## Capacitor (later)
-
-`capacitor.config.json` `webDir` is this folder. Native packs will need either a root-asset sync into `app/` or a start URL change — GH Pages / local root serve is enough for now.
+`capacitor.config.json` `webDir` is this folder. `npm install` then `npx cap sync` on a machine with npm.

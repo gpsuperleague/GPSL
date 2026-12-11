@@ -2,12 +2,26 @@ import { loadChatPage, sendChat } from "../api.js";
 import { escapeHtml, formatWhen, setStatus } from "../util.js";
 import { getSessionUser } from "../supabase.js";
 
+const ROOMS = [
+  { id: "league", label: "League" },
+  { id: "matchday", label: "Matchday" },
+  { id: "friendlies", label: "Friendlies" },
+  { id: "transfers", label: "Transfers" },
+];
+
 export async function renderChat(root) {
+  let room = "league";
+
   root.innerHTML = `
     <section class="screen screen-chat">
-      <header class="screen-head">
+      <header class="chat-app-head">
         <h1>Chat</h1>
-        <p class="screen-sub">League room</p>
+        <div class="room-tabs" id="roomTabs" role="tablist">
+          ${ROOMS.map(
+            (r) =>
+              `<button type="button" class="room-tab${r.id === room ? " is-on" : ""}" data-room="${r.id}">${r.label}</button>`
+          ).join("")}
+        </div>
       </header>
       <p class="status" id="chatStatus">Loading…</p>
       <div id="chatFeed" class="chat-feed" aria-live="polite"></div>
@@ -17,30 +31,43 @@ export async function renderChat(root) {
       </form>
     </section>
   `;
+
   const status = root.querySelector("#chatStatus");
   const feed = root.querySelector("#chatFeed");
   const form = root.querySelector("#chatForm");
   const input = root.querySelector("#chatInput");
+  const tabs = root.querySelector("#roomTabs");
 
   async function refresh() {
-    const data = await loadChatPage({ room: "league", page: 1, pageSize: 40 });
+    setStatus(status, "Loading…");
+    const data = await loadChatPage({ room, page: 1, pageSize: 50 });
     const me = await getSessionUser();
     const msgs = Array.isArray(data.messages) ? data.messages : [];
     setStatus(status, "");
-    if (!msgs.length) {
-      feed.innerHTML = `<p class="empty">No messages yet.</p>`;
+
+    if (data.transfers_open === false && room === "transfers") {
+      feed.innerHTML = `<p class="empty">Transfers room opens in the transfer window (Jun–Aug / Jan).</p>`;
       return;
     }
-    feed.innerHTML = msgs
+
+    if (!msgs.length) {
+      feed.innerHTML = `<p class="empty">No messages in ${room} yet.</p>`;
+      return;
+    }
+
+    // API often returns newest-first; show oldest at top for chat feel
+    const ordered = [...msgs].reverse();
+    feed.innerHTML = ordered
       .map((m) => {
         const mine = me?.id && String(m.user_id) === String(me.id);
+        const body = m.body || (m.gif_url ? "GIF" : "");
         return (
           `<article class="chat-bubble${mine ? " mine" : ""}">` +
           `<div class="chat-meta">` +
           `<span>${mine ? "You" : `@${escapeHtml(m.display_tag || "user")}`}</span>` +
           `<span>${escapeHtml(formatWhen(m.created_at))}</span>` +
           `</div>` +
-          `<div class="chat-body">${escapeHtml(m.body || (m.gif_url ? "GIF" : ""))}</div>` +
+          `<div class="chat-body">${escapeHtml(body)}</div>` +
           `</article>`
         );
       })
@@ -48,11 +75,15 @@ export async function renderChat(root) {
     feed.scrollTop = feed.scrollHeight;
   }
 
-  try {
-    await refresh();
-  } catch (err) {
-    setStatus(status, err?.message || "Could not load chat", true);
-  }
+  tabs.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-room]");
+    if (!btn) return;
+    room = btn.dataset.room;
+    tabs.querySelectorAll(".room-tab").forEach((t) => {
+      t.classList.toggle("is-on", t.dataset.room === room);
+    });
+    void refresh().catch((err) => setStatus(status, err?.message || "Could not load chat", true));
+  });
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -60,10 +91,16 @@ export async function renderChat(root) {
     if (!text) return;
     input.value = "";
     try {
-      await sendChat({ body: text, room: "league" });
+      await sendChat({ body: text, room });
       await refresh();
     } catch (err) {
       setStatus(status, err?.message || "Send failed", true);
     }
   });
+
+  try {
+    await refresh();
+  } catch (err) {
+    setStatus(status, err?.message || "Could not load chat", true);
+  }
 }
