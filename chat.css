@@ -969,6 +969,31 @@ body.chat-page.chat-room-friendlies .chat-preview-body:has(> .chat-preview-empty
   line-height: 1.35;
 }
 
+.chat-mentions-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.chat-mentions-clear {
+  border: 1px solid rgba(230, 92, 0, 0.45);
+  border-radius: 8px;
+  background: rgba(18, 24, 32, 0.65);
+  color: #ffd2a8;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.chat-mentions-clear:hover {
+  background: rgba(230, 92, 0, 0.22);
+  border-color: #ff8a2a;
+}
+
 .chat-mentions-list {
   max-height: min(36vh, 280px);
   overflow-y: auto;
@@ -980,23 +1005,56 @@ body.chat-page.chat-room-friendlies .chat-preview-body:has(> .chat-preview-empty
 
 .chat-mention-row {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 8px;
+  align-items: stretch;
+  width: 100%;
+  border: 1px solid rgba(230, 92, 0, 0.28);
+  border-radius: 10px;
+  background: rgba(18, 24, 32, 0.72);
+  color: var(--chat-ink);
+  padding: 4px;
+}
+
+.chat-mention-row-open {
+  display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 8px 10px;
   align-items: center;
   width: 100%;
   text-align: left;
-  border: 1px solid rgba(230, 92, 0, 0.28);
-  border-radius: 10px;
-  background: rgba(18, 24, 32, 0.72);
-  color: var(--chat-ink);
-  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  padding: 6px 8px;
   cursor: pointer;
   font: inherit;
 }
 
-.chat-mention-row:hover {
+.chat-mention-row-open:hover {
   background: rgba(230, 92, 0, 0.18);
-  border-color: rgba(255, 138, 42, 0.7);
+}
+
+.chat-mention-row-discard {
+  align-self: center;
+  border: 1px solid rgba(230, 92, 0, 0.35);
+  border-radius: 8px;
+  background: transparent;
+  color: #ffb067;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+
+.chat-mention-row-discard:hover {
+  background: rgba(240, 113, 120, 0.16);
+  border-color: #f07178;
+  color: #ffb4b8;
 }
 
 .chat-mention-row-badge {

@@ -512,13 +512,20 @@ function setMentionsOpen(open) {
   document.body.classList.toggle("chat-mentions-open", Boolean(open));
 }
 
+function mentionRoomLabel(roomKey) {
+  const key = normalizeChatRoom(roomKey || "league");
+  return CHAT_ROOMS[key]?.title || key;
+}
+
 function renderMentionsPanel() {
   const list = document.getElementById("chatMentionsList");
   const btn = document.getElementById("chatMentionsBtn");
   const countEl = document.getElementById("chatMentionsCount");
+  const clearAll = document.getElementById("chatMentionsDismissAll");
   const n = mentionNotices.length;
   if (countEl) countEl.textContent = n > 99 ? "99+" : String(n);
   if (btn) btn.hidden = n === 0;
+  if (clearAll) clearAll.hidden = n === 0;
   if (!list) return;
   if (!n) {
     list.innerHTML = `<p class="chat-empty" style="margin:12px">No open tags.</p>`;
@@ -528,30 +535,42 @@ function renderMentionsPanel() {
   list.innerHTML = mentionNotices
     .map((m) => {
       const gone = m.message_alive === false;
+      const room = mentionRoomLabel(m.room_key);
       return (
-        `<button type="button" class="chat-mention-row${gone ? " chat-mention-row-gone" : ""}" ` +
-        `data-mention-id="${Number(m.id)}" data-mention-msg="${Number(m.message_id)}">` +
+        `<div class="chat-mention-row${gone ? " chat-mention-row-gone" : ""}" ` +
+        `data-mention-id="${Number(m.id)}">` +
+        `<button type="button" class="chat-mention-row-open" data-mention-open="${Number(
+          m.id
+        )}" data-mention-msg="${Number(m.message_id)}" data-mention-room="${escapeHtml(
+          String(m.room_key || "league")
+        )}">` +
         `<span class="chat-mention-row-badge" aria-hidden="true">@</span>` +
         `<span class="chat-mention-row-main">` +
         `<span class="chat-mention-row-from">@${escapeHtml(m.from_tag || "someone")}</span>` +
-        `<span class="chat-mention-row-when">${escapeHtml(formatWhen(m.created_at))}</span>` +
+        `<span class="chat-mention-row-when">${escapeHtml(formatWhen(m.created_at))}` +
+        ` · ${escapeHtml(room)}</span>` +
         `<span class="chat-mention-row-snip">${escapeHtml(
           gone
-            ? "Message no longer in the room — tap to dismiss"
+            ? "Message no longer in the room — discard to clear"
             : m.body_snip || "Mentioned you"
         )}</span>` +
         `</span>` +
-        `<span class="chat-mention-row-go">${gone ? "Dismiss" : "Open →"}</span>` +
-        `</button>`
+        `<span class="chat-mention-row-go">${gone ? "Gone" : "Open →"}</span>` +
+        `</button>` +
+        `<button type="button" class="chat-mention-row-discard" data-mention-dismiss="${Number(
+          m.id
+        )}" title="Discard" aria-label="Discard mention">Discard</button>` +
+        `</div>`
       );
     })
     .join("");
 }
 
 async function refreshMentionNotices({ openIfAny = false } = {}) {
+  // All rooms — badge counts every open tag; panel must match so you can discard.
   const { data, error } = await supabase.rpc("gpsl_chat_mention_list", {
     p_limit: 40,
-    p_room: chatRoom,
+    p_room: null,
   });
   if (error || !data?.ok) {
     console.warn("gpsl_chat_mention_list", error || data);
@@ -1355,13 +1374,13 @@ async function editMyChatTag() {
 
 async function dismissMentionNotice(noticeId) {
   const id = Number(noticeId);
-  if (!id) return;
+  if (!id) return false;
   const { data, error } = await supabase.rpc("gpsl_chat_mention_dismiss", {
     p_id: id,
   });
   if (error || !data?.ok) {
-    setHint(error?.message || "Could not dismiss mention.", true);
-    return;
+    setHint(error?.message || "Could not discard mention.", true);
+    return false;
   }
   mentionNotices = mentionNotices.filter((m) => Number(m.id) !== id);
   renderMentionsPanel();
@@ -1370,6 +1389,28 @@ async function dismissMentionNotice(noticeId) {
   } catch {
     /* ignore */
   }
+  return true;
+}
+
+async function dismissAllMentionNotices() {
+  if (!mentionNotices.length) return;
+  const { data, error } = await supabase.rpc("gpsl_chat_mention_dismiss_all");
+  if (error || !data?.ok) {
+    setHint(error?.message || "Could not discard mentions.", true);
+    return;
+  }
+  mentionNotices = [];
+  renderMentionsPanel();
+  try {
+    await refreshChatNavBadge();
+  } catch {
+    /* ignore */
+  }
+  setHint(
+    data.dismissed > 0
+      ? `Discarded ${data.dismissed} mention${data.dismissed === 1 ? "" : "s"}.`
+      : "No open mentions."
+  );
 }
 
 /** Page 1 = newest ids. Find which page holds messageId (binary search). */
@@ -1512,12 +1553,38 @@ async function openChatShareHref(href) {
   }
 }
 
-async function jumpToMention(noticeId, messageId) {
+async function jumpToMention(noticeId, messageId, roomKey = null) {
   const mid = Number(messageId);
   const nid = Number(noticeId);
   if (!mid) return;
-  await jumpToChatMessage(mid, { mentionStyle: true });
-  if (nid) await dismissMentionNotice(nid);
+  const wantRoom = normalizeChatRoom(roomKey || chatRoom);
+  if (wantRoom !== chatRoom) {
+    if (wantRoom === "transfers") {
+      await refreshTransfersRoomStatus({ bounceIfClosed: false });
+      if (!transfersRoomAccessible()) {
+        setHint(
+          transfersRoomStatus.blurb ||
+            "That mention is in Transfers chat, which is closed right now.",
+          true
+        );
+        return;
+      }
+    }
+    chatRoom = wantRoom;
+    syncRoomChrome();
+    await loadChatPage({
+      page: 1,
+      stickBottom: false,
+      scrollToNew: false,
+      markRead: false,
+    });
+  }
+  const found = await jumpToChatMessage(mid, { mentionStyle: true });
+  if (nid && found) await dismissMentionNotice(nid);
+  else if (nid && !found) {
+    // Still allow discard of dead / rolled-off tags after a failed jump.
+    await dismissMentionNotice(nid);
+  }
 }
 
 function setError(text) {
@@ -3072,10 +3139,24 @@ function bindUi() {
   document.getElementById("chatMentionsClose")?.addEventListener("click", () => {
     setMentionsOpen(false);
   });
+  document.getElementById("chatMentionsDismissAll")?.addEventListener("click", () => {
+    void dismissAllMentionNotices();
+  });
   document.getElementById("chatMentionsList")?.addEventListener("click", (e) => {
-    const row = e.target.closest("[data-mention-id]");
-    if (!row) return;
-    jumpToMention(row.dataset.mentionId, row.dataset.mentionMsg);
+    const discard = e.target.closest("[data-mention-dismiss]");
+    if (discard) {
+      e.preventDefault();
+      e.stopPropagation();
+      void dismissMentionNotice(discard.dataset.mentionDismiss);
+      return;
+    }
+    const open = e.target.closest("[data-mention-open]");
+    if (!open) return;
+    jumpToMention(
+      open.dataset.mentionOpen,
+      open.dataset.mentionMsg,
+      open.dataset.mentionRoom
+    );
   });
   document.getElementById("chatPresenceList")?.addEventListener("click", (e) => {
     const expandBtn = e.target.closest("[data-presence-expand]");

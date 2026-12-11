@@ -123,8 +123,13 @@ function dockMarkup({
     </header>
     <section class="cd-mentions-panel" data-cd="mentionsPanel" hidden>
       <div class="cd-mentions-head">
-        <strong>Tagged you</strong>
-        <span class="cd-mentions-sub">Tap to jump — not the chat feed</span>
+        <div>
+          <strong>Tagged you</strong>
+          <span class="cd-mentions-sub">Open to jump, or Discard to clear</span>
+        </div>
+        <button type="button" class="cd-mentions-clear" data-cd="mentionsDismissAll" hidden>
+          Discard all
+        </button>
       </div>
       <div data-cd="mentionsList"></div>
     </section>
@@ -713,9 +718,11 @@ export function mountChatDock(
     const list = $("mentionsList");
     const btn = $("mentionsBtn");
     const count = $("mentionsCount");
+    const clearAll = $("mentionsDismissAll");
     const n = mentionNotices.length;
     if (count) count.textContent = n > 99 ? "99+" : String(n);
     if (btn) btn.hidden = n === 0;
+    if (clearAll) clearAll.hidden = n === 0;
     if (!list) return;
     if (!n) {
       list.innerHTML = "";
@@ -723,24 +730,37 @@ export function mountChatDock(
       return;
     }
     list.innerHTML = mentionNotices
-      .map(
-        (m) =>
-          `<button type="button" class="cd-mention-row" data-mention-id="${Number(m.id)}" data-mention-msg="${Number(m.message_id)}">` +
+      .map((m) => {
+        const gone = m.message_alive === false;
+        return (
+          `<div class="cd-mention-row${gone ? " cd-mention-row-gone" : ""}" data-mention-id="${Number(m.id)}">` +
+          `<button type="button" class="cd-mention-row-open" data-mention-open="${Number(
+            m.id
+          )}" data-mention-msg="${Number(m.message_id)}">` +
           `<span class="cd-mention-badge" aria-hidden="true">@</span>` +
           `<span class="cd-mention-main">` +
           `<span class="cd-mention-from">@${escapeHtml(m.from_tag || "someone")}</span>` +
-          `<span class="cd-mention-snip">${escapeHtml(m.body_snip || "Mentioned you")}</span>` +
+          `<span class="cd-mention-snip">${escapeHtml(
+            gone
+              ? "Message gone — discard to clear"
+              : m.body_snip || "Mentioned you"
+          )}</span>` +
           `</span>` +
-          `<span class="cd-mention-go">Open →</span>` +
-          `</button>`
-      )
+          `<span class="cd-mention-go">${gone ? "Gone" : "Open →"}</span>` +
+          `</button>` +
+          `<button type="button" class="cd-mention-discard" data-mention-dismiss="${Number(
+            m.id
+          )}" title="Discard" aria-label="Discard mention">Discard</button>` +
+          `</div>`
+        );
+      })
       .join("");
   }
 
   async function refreshMentions({ openIfAny = false } = {}) {
     const { data, error } = await supabase.rpc("gpsl_chat_mention_list", {
       p_limit: 40,
-      p_room: roomKey,
+      p_room: null,
     });
     if (error || !data?.ok) return;
     mentionNotices = Array.isArray(data.mentions) ? data.mentions : [];
@@ -759,6 +779,22 @@ export function mountChatDock(
     });
     if (error || !data?.ok) return;
     mentionNotices = mentionNotices.filter((m) => Number(m.id) !== Number(id));
+    renderMentions();
+    try {
+      await refreshChatNavBadge();
+    } catch {
+      /* ignore */
+    }
+  }
+
+  async function dismissAllMentions() {
+    if (!mentionNotices.length) return;
+    const { data, error } = await supabase.rpc("gpsl_chat_mention_dismiss_all");
+    if (error || !data?.ok) {
+      setHint(error?.message || "Could not discard mentions.", true);
+      return;
+    }
+    mentionNotices = [];
     renderMentions();
     try {
       await refreshChatNavBadge();
@@ -1316,10 +1352,20 @@ export function mountChatDock(
       const panel = $("mentionsPanel");
       setMentionsOpen(Boolean(panel?.hidden));
     });
+    $("mentionsDismissAll")?.addEventListener("click", () => {
+      void dismissAllMentions();
+    });
     $("mentionsList")?.addEventListener("click", (e) => {
-      const row = e.target.closest("[data-mention-id]");
-      if (!row) return;
-      jumpMention(row.dataset.mentionId, row.dataset.mentionMsg);
+      const discard = e.target.closest("[data-mention-dismiss]");
+      if (discard) {
+        e.preventDefault();
+        e.stopPropagation();
+        void dismissMention(discard.dataset.mentionDismiss);
+        return;
+      }
+      const open = e.target.closest("[data-mention-open]");
+      if (!open) return;
+      jumpMention(open.dataset.mentionOpen, open.dataset.mentionMsg);
     });
 
     $("gifBtn")?.addEventListener("click", async () => {

@@ -13,7 +13,7 @@
   <title>Chat — GPSL</title>
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
-  <link rel="stylesheet" href="chat.css?v=20261211-msg-colour">
+  <link rel="stylesheet" href="chat.css?v=20261211-mention-discard">
   <link rel="stylesheet" href="chat_system_cards.css?v=20261211-card-fold">
 </head>
 <body class="chat-page">
@@ -86,9 +86,14 @@
       <div class="chat-mentions-head">
         <div>
           <strong>Tagged you</strong>
-          <p class="chat-mentions-sub">Not the chat feed — tap a row to jump to that message</p>
+          <p class="chat-mentions-sub">Open a row to jump, or Discard to clear without opening</p>
         </div>
-        <button type="button" id="chatMentionsClose" class="chat-icon-btn" aria-label="Close mentions">×</button>
+        <div class="chat-mentions-head-actions">
+          <button type="button" id="chatMentionsDismissAll" class="chat-mentions-clear" hidden>
+            Discard all
+          </button>
+          <button type="button" id="chatMentionsClose" class="chat-icon-btn" aria-label="Close mentions">×</button>
+        </div>
       </div>
       <div id="chatMentionsList" class="chat-mentions-list"></div>
     </section>
@@ -195,6 +200,6 @@
     </aside>
     </div><!-- /.chat-layout -->
   </div>
-  <script type="module" src="chat.js?v=20261211-msg-colour"></script>
+  <script type="module" src="chat.js?v=20261211-mention-discard"></script>
 </body>
 </html>
