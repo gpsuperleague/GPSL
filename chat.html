@@ -13,7 +13,7 @@
   <title>Chat — GPSL</title>
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
-  <link rel="stylesheet" href="chat.css?v=20261211-card-fold">
+  <link rel="stylesheet" href="chat.css?v=20261211-friendly-slim">
   <link rel="stylesheet" href="chat_system_cards.css?v=20261211-card-fold">
 </head>
 <body class="chat-page">
@@ -70,14 +70,16 @@
     <div class="chat-workspace-main">
     <aside id="chatPreview" class="chat-preview" hidden aria-label="Room preview">
       <div class="chat-preview-head">
-        <div>
+        <div class="chat-preview-head-text">
           <strong id="chatPreviewTitle">Preview</strong>
           <p id="chatPreviewBlurb" class="chat-preview-blurb"></p>
         </div>
-        <a id="chatPreviewOpen" class="chat-preview-open" href="#" hidden>Open full page</a>
+        <div class="chat-preview-links">
+          <a id="chatPreviewOpen" class="chat-preview-open" href="#" hidden>Open full page</a>
+          <a id="chatPreviewSecondary" class="chat-preview-secondary" href="#" hidden></a>
+        </div>
       </div>
       <div id="chatPreviewBody" class="chat-preview-body"></div>
-      <a id="chatPreviewSecondary" class="chat-preview-secondary" href="#" hidden></a>
     </aside>
 
     <section id="chatMentionsPanel" class="chat-mentions-panel" hidden>
@@ -193,6 +195,6 @@
     </aside>
     </div><!-- /.chat-layout -->
   </div>
-  <script type="module" src="chat.js?v=20261211-card-fold"></script>
+  <script type="module" src="chat.js?v=20261211-friendly-slim"></script>
 </body>
 </html>

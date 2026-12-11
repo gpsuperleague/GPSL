@@ -838,16 +838,14 @@ function renderSidePreview(data) {
   if (chatRoom === "friendlies") {
     const recent = Array.isArray(data.recent) ? data.recent : [];
     const pending = Number(data.pending_reports) || 0;
+    // Month lives in the room menu — don't repeat it here.
     const head =
       pending > 0
         ? `<p class="chat-preview-empty">You have <span class="chat-preview-badge">${pending} pending</span> waiting for a match.</p>`
-        : data.gpsl_month
-          ? `<p class="chat-preview-empty">Month ${escapeHtml(String(data.gpsl_month))} — recent confirmed</p>`
-          : "";
+        : "";
     if (!recent.length) {
-      body.innerHTML =
-        head ||
-        `<p class="chat-preview-empty">No confirmed friendlies yet this month.</p>`;
+      // No month banner — empty board stays header-only unless pending.
+      body.innerHTML = head;
       return;
     }
     body.innerHTML =
@@ -861,11 +859,13 @@ function renderSidePreview(data) {
           const paid =
             Number(r.paid_left) || Number(r.paid_right)
               ? "paid"
-              : r.gpsl_month || "";
+              : "";
           return (
             `<div class="chat-preview-row">` +
             `<span class="chat-preview-row-main">${escapeHtml(line)}</span>` +
-            `<span class="chat-preview-row-meta">${escapeHtml(String(paid))}</span>` +
+            (paid
+              ? `<span class="chat-preview-row-meta">${escapeHtml(paid)}</span>`
+              : "") +
             `</div>`
           );
         })

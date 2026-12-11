@@ -538,13 +538,13 @@ body.chat-page.chat-room-transfers .chat-msg.mine .chat-bubble {
   position: relative;
   z-index: 2;
   flex: 0 0 auto;
-  margin: 0 0 10px;
+  margin: 0 0 6px;
   border: 1px solid var(--chat-line);
   border-radius: 12px;
   background: linear-gradient(180deg, rgba(24, 33, 44, 0.95), rgba(18, 24, 32, 0.98));
-  padding: 10px 12px;
+  padding: 8px 10px;
   /* Keep the board out of the feed — long result lists scroll inside the panel. */
-  max-height: min(32vh, 220px);
+  max-height: min(28vh, 180px);
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -556,7 +556,12 @@ body.chat-page.chat-room-transfers .chat-msg.mine .chat-bubble {
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 8px;
+  margin-bottom: 0;
+}
+
+.chat-preview-head-text {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .chat-preview-head strong {
@@ -566,20 +571,28 @@ body.chat-page.chat-room-transfers .chat-msg.mine .chat-bubble {
 }
 
 .chat-preview-blurb {
-  margin: 3px 0 0;
+  margin: 2px 0 0;
   color: var(--chat-muted);
   font-size: 11px;
-  line-height: 1.35;
+  line-height: 1.3;
+}
+
+.chat-preview-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
 }
 
 .chat-preview-open,
 .chat-preview-secondary {
-  flex-shrink: 0;
   color: var(--chat-accent);
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
+  line-height: 1.25;
 }
 
 .chat-preview-open:hover,
@@ -589,7 +602,22 @@ body.chat-page.chat-room-transfers .chat-msg.mine .chat-bubble {
 
 .chat-preview-secondary {
   display: inline-block;
+  margin-top: 0;
+  font-weight: 600;
+  font-size: 11px;
+}
+
+/* When the body only has empty/pending copy, keep the board compact. */
+.chat-preview-body:empty {
+  display: none;
+}
+
+.chat-preview-body:not(:empty) {
   margin-top: 6px;
+}
+
+body.chat-page.chat-room-friendlies .chat-preview-body:has(> .chat-preview-empty:only-child) {
+  margin-top: 4px;
 }
 
 .chat-preview-body {
