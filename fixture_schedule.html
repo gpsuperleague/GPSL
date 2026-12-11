@@ -485,6 +485,30 @@
       font-size:10px; color:#999; font-weight:600; margin-top:2px; line-height:1.2;
     }
     .slot-btn.slot-used:disabled { cursor:not-allowed; }
+    /* In-page confirm — replaces window.confirm (blocked as popups on some mobile browsers) */
+    .fs-confirm-backdrop {
+      position: fixed; inset: 0; z-index: 10050;
+      background: rgba(0,0,0,0.72);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; box-sizing: border-box;
+    }
+    .fs-confirm-dialog {
+      width: min(440px, 100%);
+      background: #1a1a1a;
+      border: 1px solid #555;
+      border-radius: 10px;
+      padding: 16px 18px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.55);
+    }
+    .fs-confirm-body {
+      color: #ddd; font-size: 14px; line-height: 1.45;
+      margin-bottom: 16px; white-space: normal;
+    }
+    .fs-confirm-actions {
+      display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;
+    }
+    .fs-confirm-actions .button { min-height: 40px; }
+    .fs-confirm-danger { background: #8a2f1a; border-color: #c45; }
   </style>
 </head>
 <body>
@@ -502,6 +526,6 @@
     <div id="scheduleRoot"></div>
     <p id="scheduleStatus" class="meta" role="status"></p>
   </div>
-  <script type="module" src="fixture_schedule.js?v=20261207-holiday-ko"></script>
+  <script type="module" src="fixture_schedule.js?v=20261211-playnow-confirm"></script>
 </body>
 </html>

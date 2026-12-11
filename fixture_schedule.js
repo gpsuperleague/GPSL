@@ -394,6 +394,91 @@ function escapeHtmlLite(text) {
     .replace(/"/g, "&quot;");
 }
 
+/**
+ * In-page confirm — privacy browsers (e.g. DuckDuckGo mobile) often block
+ * window.confirm/alert as "popups", which makes Play now look broken.
+ */
+function confirmInPage(
+  message,
+  { confirmLabel = "Continue", cancelLabel = "Cancel", danger = false } = {}
+) {
+  return new Promise((resolve) => {
+    document.getElementById("fsConfirmBackdrop")?.remove();
+    const backdrop = document.createElement("div");
+    backdrop.id = "fsConfirmBackdrop";
+    backdrop.className = "fs-confirm-backdrop";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+    const bodyHtml = escapeHtmlLite(message).replace(/\n/g, "<br>");
+    backdrop.innerHTML =
+      `<div class="fs-confirm-dialog">` +
+      `<div class="fs-confirm-body">${bodyHtml}</div>` +
+      `<div class="fs-confirm-actions">` +
+      `<button type="button" class="button secondary" data-fs-c="no">${escapeHtmlLite(
+        cancelLabel
+      )}</button>` +
+      `<button type="button" class="button${danger ? " fs-confirm-danger" : ""}" data-fs-c="yes">${escapeHtmlLite(
+        confirmLabel
+      )}</button>` +
+      `</div></div>`;
+    const finish = (ok) => {
+      backdrop.remove();
+      document.removeEventListener("keydown", onKey);
+      resolve(ok);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        finish(false);
+      }
+    };
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) finish(false);
+    });
+    backdrop.querySelector('[data-fs-c="no"]')?.addEventListener("click", () => finish(false));
+    backdrop.querySelector('[data-fs-c="yes"]')?.addEventListener("click", () => finish(true));
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(backdrop);
+    backdrop.querySelector('[data-fs-c="yes"]')?.focus();
+  });
+}
+
+function alertInPage(message, { okLabel = "OK" } = {}) {
+  return new Promise((resolve) => {
+    document.getElementById("fsConfirmBackdrop")?.remove();
+    const backdrop = document.createElement("div");
+    backdrop.id = "fsConfirmBackdrop";
+    backdrop.className = "fs-confirm-backdrop";
+    backdrop.setAttribute("role", "alertdialog");
+    backdrop.setAttribute("aria-modal", "true");
+    const bodyHtml = escapeHtmlLite(message).replace(/\n/g, "<br>");
+    backdrop.innerHTML =
+      `<div class="fs-confirm-dialog">` +
+      `<div class="fs-confirm-body">${bodyHtml}</div>` +
+      `<div class="fs-confirm-actions">` +
+      `<button type="button" class="button" data-fs-c="ok">${escapeHtmlLite(okLabel)}</button>` +
+      `</div></div>`;
+    const finish = () => {
+      backdrop.remove();
+      document.removeEventListener("keydown", onKey);
+      resolve();
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape" || e.key === "Enter") {
+        e.preventDefault();
+        finish();
+      }
+    };
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) finish();
+    });
+    backdrop.querySelector('[data-fs-c="ok"]')?.addEventListener("click", finish);
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(backdrop);
+    backdrop.querySelector('[data-fs-c="ok"]')?.focus();
+  });
+}
+
 const POKE_NEAR_MS = 2 * 60 * 60 * 1000;
 
 /** Slots within 2h of any slot in the other list (absolute UTC gap). */
@@ -752,7 +837,7 @@ function wireMutualPendingButtons() {
     cancelMutualBtn.onclick = async () => {
       const declining = /decline/i.test(cancelMutualBtn.textContent || "");
       if (
-        !confirm(
+        !await confirmInPage(
           declining
             ? "Decline this Discord lock?\n\nUse this if you did not agree that kick-off on Discord. They can propose a different time on Schedule."
             : "Cancel this mutual request?"
@@ -950,7 +1035,7 @@ function wireDiscordLockPanel(homeTz, awayTz, ownerTz, usedIsoSet = null) {
     const iso = selectedIso();
     if (!iso || usedIsoSet?.has(kickoffIsoKey(iso))) return;
     if (
-      !confirm(
+      !await confirmInPage(
         "Lock this Discord-agreed kick-off? Your opponent must confirm. Reply deadlines keep running until both lock."
       )
     ) {
@@ -1245,7 +1330,7 @@ function wirePlayReportButtons() {
         ? "Report them for not turning up?\n\nWinter cup only — no match video needed. Admin reviews it before any extra strike. You can still enter the result."
         : "Report them for not turning up, and send the video?\n\nAdmin reviews it before any extra strike. You can still enter the result."
       : "Report them for not turning up?\n\nAdmin reviews it before any extra strike. If the match was not played, pick a new time.";
-    if (!confirm(label)) return;
+    if (!await confirmInPage(label)) return;
     if (playedBtn) playedBtn.disabled = true;
     if (plainBtn) plainBtn.disabled = true;
     const res = await filePlayReport(fixtureId, matchPlayed, videoUrl.trim());
@@ -1316,7 +1401,7 @@ function wireAlreadyPlayedButtons() {
     pressBtn.onclick = async () => {
       const trustCup = isHolidayTrustCup();
       if (
-        !confirm(
+        !await confirmInPage(
           trustCup
             ? "File Already played?\n\nThis charges both clubs now:\n• ₿500k fine each\n• 1 season strike each\n• Match Day unlocks for the result\n\nWinter cup only — no match video needed.\n\nContinue?"
             : "File Already played?\n\nThis charges both clubs now:\n• ₿500k fine each\n• 1 season strike each\n• Match Day unlocks for the result\n\nAdmin can see the video link.\n\nContinue?"
@@ -1762,9 +1847,9 @@ function renderAgreedPanel(root, f, sch) {
   });
   const koChangeBtn = document.getElementById("koChangeBtn");
   if (koChangeBtn) {
-    koChangeBtn.onclick = () => {
+    koChangeBtn.onclick = async () => {
       if (
-        !confirm(
+        !await confirmInPage(
           "Change kick-off?\n\nBoth clubs confirm in Inbox within 24 hours. No fine.\nA time you are both marked free uses the one free change for this fixture.\nA different time from the calendar does not use that free change, and you can ask again. It has to be earlier than the agreed kick-off.\n\nNothing is sent until you pick a time and confirm the request."
         )
       ) {
@@ -1779,10 +1864,10 @@ function renderAgreedPanel(root, f, sch) {
   }
   const calBtn = document.getElementById("addKickoffCalendarBtn");
   if (calBtn && sch.agreed_kickoff_at) {
-    calBtn.onclick = () => {
+    calBtn.onclick = async () => {
       showKoTab("calendar");
       if (
-        !confirm(
+        !await confirmInPage(
           "Add this kick-off to your calendar?\n\nThis downloads a calendar file for the agreed date and time. It does not change the match, and it does not message the other club."
         )
       ) {
@@ -1833,13 +1918,13 @@ function renderAgreedPanel(root, f, sch) {
     volBtn.onclick = async () => {
       showKoTab("voluntary");
       if (!al.can_voluntary_drop) {
-        window.alert(
+        await alertInPage(
           "Voluntary drop is not available on this fixture right now.\n\nIt is for when the kick-off is still more than 24 hours away, once per GPSL month, and not on a catch-up. It throws away the agreed time. No fine. Use Change kick-off if you can still reach the other club."
         );
         return;
       }
       if (
-        !confirm(
+        !await confirmInPage(
           "Voluntary drop?\n\nThis throws away the agreed kick-off and both clubs arrange again. It uses your 1 reschedule for this GPSL month. No fine. The other club does not have to agree.\n\nUse it when you cannot reach them, for example no answer to a Discord DM. If Change kick-off is still open, use that instead."
         )
       ) {
@@ -1860,7 +1945,7 @@ function renderAgreedPanel(root, f, sch) {
   const catchUpResetBtn = document.getElementById("catchUpResetBtn");
   if (catchUpResetBtn) {
     catchUpResetBtn.onclick = async () => {
-      if (!confirm(replayResetConfirmMessage(al))) return;
+      if (!await confirmInPage(replayResetConfirmMessage(al))) return;
       catchUpResetBtn.disabled = true;
       const res = await catchUpResetSchedule(fixtureId);
       if (!res.ok) {
@@ -1879,13 +1964,13 @@ function renderAgreedPanel(root, f, sch) {
       showKoTab("emergency");
       const left = al.emergency_drops_remaining ?? 0;
       if (!(al.can_emergency_drop && Number(left) > 0)) {
-        window.alert(
+        await alertInPage(
           "Emergency drop is not available on this fixture right now.\n\nIt is only inside the last 24 hours, before kick-off, twice per season, and not on a catch-up. If none are left, the kick-off can only move when both clubs agree a new time."
         );
         return;
       }
       if (
-        !confirm(
+        !await confirmInPage(
           `Emergency drop?\n\nThis is for inside the last 24 hours, before kick-off. It uses 1 of ${left} left this season, unschedules the match, and moves it to the next play attempt. The other club does not have to agree.\n\nExample: your connection fails and they are not answering a Discord DM. If they will confirm a new time, use Change kick-off instead.`
         )
       ) {
@@ -1986,9 +2071,10 @@ function renderAgreedPanel(root, f, sch) {
     playNowReadyBtn.onclick = async () => {
       showKoTab("playnow");
       if (
-        !confirm(
-          "Play now?\n\nThe first press opens a shared 20-minute check-in. Both clubs must press Play now, then check in. No allowance is used. The agreed kick-off stays unless the match is played. Miss the window and the Play now no-show rules apply."
-        )
+        !(await confirmInPage(
+          "Play now?\n\nThe first press opens a shared 20-minute check-in. Both clubs must press Play now, then check in. No allowance is used. The agreed kick-off stays unless the match is played. Miss the window and the Play now no-show rules apply.",
+          { confirmLabel: "Play now" }
+        ))
       ) {
         return;
       }
@@ -1999,7 +2085,7 @@ function renderAgreedPanel(root, f, sch) {
         if (!res.ok) {
           const msg = res.msg || "Could not start Play now";
           setStatus(msg, true);
-          window.alert(msg);
+          await alertInPage(msg);
           playNowReadyBtn.disabled = false;
           return;
         }
@@ -2012,7 +2098,7 @@ function renderAgreedPanel(root, f, sch) {
       } catch (err) {
         const msg = err?.message || String(err) || "Play now failed";
         setStatus(msg, true);
-        window.alert(msg);
+        await alertInPage(msg);
         playNowReadyBtn.disabled = false;
       }
     };
@@ -2022,9 +2108,10 @@ function renderAgreedPanel(root, f, sch) {
   if (playNowCheckInBtn) {
     playNowCheckInBtn.onclick = async () => {
       if (
-        !confirm(
-          "Check in for Play now?\n\nThis says you are here inside the 20-minute window. If you do not check in before it ends, that is a missed Play now."
-        )
+        !(await confirmInPage(
+          "Check in for Play now?\n\nThis says you are here inside the 20-minute window. If you do not check in before it ends, that is a missed Play now.",
+          { confirmLabel: "Check in" }
+        ))
       ) {
         return;
       }
@@ -2045,7 +2132,7 @@ function renderAgreedPanel(root, f, sch) {
   if (playNowResetBtn) {
     playNowResetBtn.onclick = async () => {
       if (
-        !confirm(
+        !await confirmInPage(
           "Reset Play now? Agreed kick-off stays. Any Play now fines/strikes already applied stay. Check-ins from this session are cleared."
         )
       ) {
@@ -2104,7 +2191,7 @@ function renderAgreedPanel(root, f, sch) {
         return;
       }
       if (
-        !confirm(
+        !await confirmInPage(
           `Request this different time?\n\n${formatKickoffPair(iso, homeTz, awayTz)}\n\nThe other club confirms in Inbox within 24 hours. No fine. This does not use the free change, and you can ask again later.`
         )
       ) {
@@ -2128,7 +2215,7 @@ function renderAgreedPanel(root, f, sch) {
     newTimeBtn.onclick = async () => {
       if (!mutualSelectedKickoff) return;
       if (
-        !confirm(
+        !await confirmInPage(
           "Request this kick-off?\n\nBoth clubs confirm in Inbox within 24 hours. No fine. This uses the one free change for this fixture."
         )
       ) {
@@ -2742,7 +2829,7 @@ function render() {
   const catchUpResetBtn = document.getElementById("catchUpResetBtn");
   if (catchUpResetBtn) {
     catchUpResetBtn.onclick = async () => {
-      if (!confirm(replayResetConfirmMessage(ctx.allowances))) return;
+      if (!await confirmInPage(replayResetConfirmMessage(ctx.allowances))) return;
       catchUpResetBtn.disabled = true;
       const res = await catchUpResetSchedule(fixtureId);
       if (!res.ok) {

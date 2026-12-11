@@ -1163,24 +1163,66 @@ async function adminRenameFromPresence(userId, tag, role) {
   await refreshPresenceList();
 }
 
-async function refreshPresenceList() {
-  const list = document.getElementById("chatPresenceList");
-  const countEl = document.getElementById("chatPresenceCount");
-  if (!list) return;
-  const { data, error } = await supabase.rpc("gpsl_presence_list", {
-    p_within_seconds: 180,
-  });
-  if (error || !data?.ok) {
-    list.innerHTML = `<p class="chat-empty">Online list needs the presence SQL.</p>`;
-    if (countEl) countEl.textContent = "0";
-    return;
+/** Expanded presence sections (recent / offline) survive list refreshes. */
+const presenceSectionOpen = new Set();
+const PRESENCE_PREVIEW = 4;
+
+function presenceSeenLabel(iso) {
+  if (!iso) return "";
+  const t = new Date(iso).getTime();
+  if (!Number.isFinite(t)) return "";
+  const mins = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 48) return `${hrs}h ago`;
+  const days = Math.round(hrs / 24);
+  return `${days}d ago`;
+}
+
+function presenceRowHtml(p, { bucket = "online" } = {}) {
+  const orderRole = ["owner", "member", "visitor", "user"];
+  const role = orderRole.includes(p.role) ? p.role : "user";
+  const uid = String(p.user_id || "");
+  const tag = escapeHtml(p.tag || "user");
+  const club = p.club ? escapeHtml(p.club) : "";
+  const self = sameChatUser(uid, me?.user_id);
+  const iAmOwner = Boolean(me?.club_short_name);
+  const actions = [];
+  const dmBtn =
+    iAmOwner && !self && canDmPresenceRole(role)
+      ? `<button type="button" class="chat-presence-dm" data-presence-dm="${escapeHtml(uid)}" data-presence-tag="${tag}" data-presence-role="${escapeHtml(role)}" title="Message @${tag}" aria-label="Message @${tag}">` +
+        `<svg class="chat-presence-dm-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9.2L5 20.5V17H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v9h3v2.1L9.9 15H20V6H4z"/></svg>` +
+        `</button>`
+      : "";
+  if (isStaff && !self && role !== "visitor") {
+    actions.push(
+      `<button type="button" class="chat-presence-act" data-presence-rename="${escapeHtml(uid)}" data-presence-tag="${tag}" data-presence-role="${escapeHtml(role)}" title="Admin rename tag">Rename</button>`
+    );
   }
-  const people = Array.isArray(data.people) ? data.people : [];
-  if (countEl) countEl.textContent = String(people.length);
-  if (!people.length) {
-    list.innerHTML = `<p class="chat-empty">Nobody else pinged in recently.</p>`;
-    return;
-  }
+  const seen =
+    bucket === "online" ? "" : presenceSeenLabel(p.last_seen_at);
+  const metaBits = [club, seen].filter(Boolean);
+  return (
+    `<div class="chat-presence-row chat-presence-row--${escapeHtml(bucket)}" title="@${tag}">` +
+    `<span class="chat-presence-dot" aria-hidden="true"></span>` +
+    `<div class="chat-presence-main">` +
+    `<div class="chat-presence-tag-row">` +
+    `<div class="chat-presence-tag">@${tag}</div>` +
+    dmBtn +
+    `</div>` +
+    (metaBits.length
+      ? `<div class="chat-presence-meta">${metaBits.join(" · ")}</div>`
+      : "") +
+    `</div>` +
+    (actions.length
+      ? `<div class="chat-presence-actions">${actions.join("")}</div>`
+      : `<div class="chat-presence-actions"></div>`) +
+    `</div>`
+  );
+}
+
+function presenceOnlineByRoleHtml(people) {
   const order = ["owner", "member", "visitor", "user"];
   const labels = {
     owner: "Owners",
@@ -1194,47 +1236,87 @@ async function refreshPresenceList() {
     if (!groups.has(role)) groups.set(role, []);
     groups.get(role).push(p);
   }
-  const iAmOwner = Boolean(me?.club_short_name);
   let html = "";
   for (const role of order) {
     const rows = groups.get(role);
     if (!rows?.length) continue;
     html += `<div class="chat-presence-group">${labels[role]}</div>`;
-    html += rows
-      .map((p) => {
-        const uid = String(p.user_id || "");
-        const tag = escapeHtml(p.tag || "user");
-        const club = p.club ? escapeHtml(p.club) : "";
-        const self = sameChatUser(uid, me?.user_id);
-        const actions = [];
-        const dmBtn =
-          iAmOwner && !self && canDmPresenceRole(role)
-            ? `<button type="button" class="chat-presence-dm" data-presence-dm="${escapeHtml(uid)}" data-presence-tag="${tag}" data-presence-role="${escapeHtml(role)}" title="Message @${tag}" aria-label="Message @${tag}">` +
-              `<svg class="chat-presence-dm-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9.2L5 20.5V17H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v9h3v2.1L9.9 15H20V6H4z"/></svg>` +
-              `</button>`
-            : "";
-        if (isStaff && !self && role !== "visitor") {
-          actions.push(
-            `<button type="button" class="chat-presence-act" data-presence-rename="${escapeHtml(uid)}" data-presence-tag="${tag}" data-presence-role="${escapeHtml(role)}" title="Admin rename tag">Rename</button>`
-          );
-        }
-        return (
-          `<div class="chat-presence-row" title="@${tag}">` +
-          `<span class="chat-presence-dot" aria-hidden="true"></span>` +
-          `<div class="chat-presence-main">` +
-          `<div class="chat-presence-tag-row">` +
-          `<div class="chat-presence-tag">@${tag}</div>` +
-          dmBtn +
-          `</div>` +
-          (club ? `<div class="chat-presence-meta">${club}</div>` : "") +
-          `</div>` +
-          (actions.length
-            ? `<div class="chat-presence-actions">${actions.join("")}</div>`
-            : `<div class="chat-presence-actions"></div>`) +
-          `</div>`
-        );
-      })
-      .join("");
+    html += rows.map((p) => presenceRowHtml(p, { bucket: "online" })).join("");
+  }
+  return html;
+}
+
+function presenceCollapsibleSectionHtml(key, title, people, bucket) {
+  const rows = Array.isArray(people) ? people : [];
+  if (!rows.length) {
+    return (
+      `<div class="chat-presence-section" data-presence-section="${escapeHtml(key)}">` +
+      `<div class="chat-presence-group">${escapeHtml(title)}</div>` +
+      `<p class="chat-presence-empty">None right now.</p>` +
+      `</div>`
+    );
+  }
+  const open = presenceSectionOpen.has(key);
+  const preview = rows.slice(0, PRESENCE_PREVIEW);
+  const rest = rows.slice(PRESENCE_PREVIEW);
+  const shown = open ? rows : preview;
+  let html =
+    `<div class="chat-presence-section${open ? " is-expanded" : " is-collapsed"}" data-presence-section="${escapeHtml(key)}">` +
+    `<div class="chat-presence-group">${escapeHtml(title)}` +
+    `<span class="chat-presence-section-count">${rows.length}</span></div>` +
+    shown.map((p) => presenceRowHtml(p, { bucket })).join("");
+  if (rest.length) {
+    html +=
+      `<div class="chat-presence-more-fade" aria-hidden="true"></div>` +
+      `<button type="button" class="chat-presence-more" data-presence-expand="${escapeHtml(key)}" aria-expanded="${open ? "true" : "false"}">` +
+      (open ? `− Show less` : `+ Show ${rest.length} more`) +
+      `</button>`;
+  }
+  html += `</div>`;
+  return html;
+}
+
+async function refreshPresenceList() {
+  const list = document.getElementById("chatPresenceList");
+  const countEl = document.getElementById("chatPresenceCount");
+  if (!list) return;
+  const { data, error } = await supabase.rpc("gpsl_presence_list", {
+    p_within_seconds: 180,
+  });
+  if (error || !data?.ok) {
+    list.innerHTML = `<p class="chat-empty">Online list needs the presence SQL.</p>`;
+    if (countEl) countEl.textContent = "0";
+    return;
+  }
+  const online = Array.isArray(data.online)
+    ? data.online
+    : Array.isArray(data.people)
+      ? data.people
+      : [];
+  const recent = Array.isArray(data.recent) ? data.recent : [];
+  const offline = Array.isArray(data.offline) ? data.offline : [];
+  if (countEl) countEl.textContent = String(online.length);
+
+  let html = "";
+  if (!online.length) {
+    html += `<p class="chat-presence-empty">Nobody active in the last few minutes.</p>`;
+  } else {
+    html += presenceOnlineByRoleHtml(online);
+  }
+  // Older SQL without recent/offline still works — only online shows.
+  if (data.recent != null || data.offline != null) {
+    html += presenceCollapsibleSectionHtml(
+      "recent",
+      "Recently online",
+      recent,
+      "recent"
+    );
+    html += presenceCollapsibleSectionHtml(
+      "offline",
+      "Offline",
+      offline,
+      "offline"
+    );
   }
   list.innerHTML = html;
 }
@@ -2992,6 +3074,16 @@ function bindUi() {
     jumpToMention(row.dataset.mentionId, row.dataset.mentionMsg);
   });
   document.getElementById("chatPresenceList")?.addEventListener("click", (e) => {
+    const expandBtn = e.target.closest("[data-presence-expand]");
+    if (expandBtn) {
+      e.preventDefault();
+      const key = String(expandBtn.dataset.presenceExpand || "");
+      if (!key) return;
+      if (presenceSectionOpen.has(key)) presenceSectionOpen.delete(key);
+      else presenceSectionOpen.add(key);
+      refreshPresenceList();
+      return;
+    }
     const dmBtn = e.target.closest("[data-presence-dm]");
     if (dmBtn) {
       dmFromPresence(dmBtn.dataset.presenceDm, dmBtn.dataset.presenceTag, dmBtn.dataset.presenceRole);

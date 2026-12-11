@@ -148,12 +148,79 @@ body.chat-page > #nav {
 }
 
 .chat-presence-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin: 6px 4px 2px;
   color: var(--chat-muted);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+.chat-presence-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.chat-presence-section-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--chat-muted);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.chat-presence-empty {
+  margin: 0 4px;
+  color: var(--chat-muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.chat-presence-more-fade {
+  height: 14px;
+  margin: -10px 4px 0;
+  background: linear-gradient(180deg, transparent, var(--chat-panel));
+  pointer-events: none;
+}
+
+.chat-presence-section.is-expanded .chat-presence-more-fade {
+  display: none;
+}
+
+.chat-presence-more {
+  align-self: stretch;
+  margin: 2px 4px 0;
+  border: 1px dashed var(--chat-line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--chat-muted);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 8px;
+  cursor: pointer;
+  text-align: left;
+  touch-action: manipulation;
+}
+
+.chat-presence-more:hover,
+.chat-presence-more:focus-visible {
+  border-color: var(--chat-accent);
+  color: var(--chat-accent);
+  outline: none;
 }
 
 .chat-presence-row {
@@ -164,6 +231,21 @@ body.chat-page > #nav {
   padding: 6px 8px;
   border-radius: 10px;
   background: var(--chat-panel-2);
+}
+
+.chat-presence-row--recent .chat-presence-dot {
+  background: #e0b35a;
+  box-shadow: 0 0 0 3px rgba(224, 179, 90, 0.16);
+}
+
+.chat-presence-row--offline .chat-presence-dot {
+  background: #5b6775;
+  box-shadow: none;
+  opacity: 0.85;
+}
+
+.chat-presence-row--offline {
+  opacity: 0.88;
 }
 
 .chat-presence-actions {
