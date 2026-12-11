@@ -187,6 +187,39 @@ export async function loadClubSquadPlayers(clubShort) {
   });
 }
 
+export async function loadClubNation(clubShort) {
+  if (!clubShort) return null;
+  const { data, error } = await supabase
+    .from("Clubs")
+    .select("Nation, Club, ShortName")
+    .eq("ShortName", clubShort)
+    .maybeSingle();
+  if (error) {
+    console.warn("club nation", error);
+    return null;
+  }
+  return data?.Nation || null;
+}
+
+export async function loadSquadDiscipline(clubShort) {
+  const empty = { cards: [], injuries: [], suspensions: [] };
+  if (!clubShort) return empty;
+  const [discRes, suspRes] = await Promise.all([
+    supabase.rpc("competition_club_squad_discipline", { p_club: clubShort }),
+    supabase.rpc("competition_active_suspensions", {
+      p_club: clubShort,
+      p_player_ids: null,
+    }),
+  ]);
+  if (discRes.error) console.warn("squad discipline", discRes.error);
+  if (suspRes.error) console.warn("suspensions", suspRes.error);
+  return {
+    cards: Array.isArray(discRes.data?.cards) ? discRes.data.cards : [],
+    injuries: Array.isArray(discRes.data?.injuries) ? discRes.data.injuries : [],
+    suspensions: Array.isArray(suspRes.data) ? suspRes.data : [],
+  };
+}
+
 export async function loadMatchdayPitchAndSquad() {
   const [squadRes, layoutRes] = await Promise.all([
     supabase.from("club_matchday_squad_public").select("*"),
