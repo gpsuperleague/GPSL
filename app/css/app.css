@@ -1083,6 +1083,27 @@ body.app-mode {
   overflow-x: auto;
   padding: 0 0 10px;
   margin-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mail-chip {
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.mail-chip.is-on {
+  background: rgba(255, 153, 0, 0.15);
+  border-color: var(--accent-2);
+  color: var(--accent-2);
 }
 
 .row-meta {
@@ -1481,4 +1502,84 @@ body.app-mode {
   background: #1a2a1a;
   border-color: #364;
   color: #9fd99f;
+}
+
+/* Handbook */
+.hb-back {
+  border: 0;
+  background: transparent;
+  color: var(--accent-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  padding: 0 0 10px;
+  cursor: pointer;
+}
+
+.hb-article {
+  padding-bottom: 24px;
+}
+
+.hb-article h2 {
+  margin: 0 0 12px;
+  font-size: 1.25rem;
+  color: var(--ink);
+}
+
+.hb-article h3 {
+  margin: 16px 0 6px;
+  font-size: 0.95rem;
+  color: var(--accent-2);
+}
+
+.hb-article p,
+.hb-article li {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.hb-article ul {
+  padding-left: 1.1rem;
+  margin: 6px 0 10px;
+}
+
+.hb-tip,
+.hb-warn {
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 10px 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.hb-tip {
+  background: rgba(62, 207, 142, 0.1);
+  border: 1px solid rgba(62, 207, 142, 0.28);
+}
+
+.hb-warn {
+  background: rgba(255, 153, 0, 0.1);
+  border: 1px solid rgba(255, 153, 0, 0.3);
+}
+
+.hb-links {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+
+.hb-links a {
+  color: var(--accent-2);
+  text-decoration: none;
+  font-size: 13px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-2);
+}
+
+.hb-toc-row {
+  cursor: pointer;
 }

@@ -19,6 +19,8 @@ import { renderTables } from "./screens/tables.js";
 import { renderCups } from "./screens/cups.js";
 import { renderClubs } from "./screens/clubs.js";
 import { renderNation } from "./screens/nation.js";
+import { renderGpdb } from "./screens/gpdb.js";
+import { renderHandbook } from "./screens/handbook.js";
 
 const loginHost = document.getElementById("loginHost");
 const screenHost = document.getElementById("screenHost");
@@ -43,6 +45,8 @@ const RENDERERS = {
   cups: renderCups,
   clubs: renderClubs,
   nation: renderNation,
+  gpdb: renderGpdb,
+  handbook: renderHandbook,
 };
 
 function setAuthedUi(on) {

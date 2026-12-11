@@ -568,3 +568,54 @@ export async function loadNationalSquad(nationCode) {
   }
   return data || [];
 }
+
+function normalizeGpdbSearch(value) {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Lightweight player lookup for the app GPDB screen. */
+export async function searchGpdbPlayers({
+  query = "",
+  position = "",
+  limit = 40,
+} = {}) {
+  const needle = normalizeGpdbSearch(query);
+  const pos = String(position || "").trim();
+  if (!needle && !pos) return [];
+
+  const cols =
+    "Konami_ID, Name, Position, Rating, Contracted_Team, market_value, Playstyle";
+
+  let q = supabase
+    .from("Players")
+    .select(cols)
+    .order("Rating", { ascending: false })
+    .limit(limit);
+
+  if (needle) {
+    q = q.ilike("name_search_key", `%${needle}%`);
+  }
+  if (pos) {
+    q = q.eq("Position", pos);
+  }
+
+  let { data, error } = await q;
+  if (error && /name_search_key/i.test(error.message || "")) {
+    let fallback = supabase
+      .from("Players")
+      .select(cols)
+      .ilike("Name", `%${String(query || "").trim()}%`)
+      .order("Rating", { ascending: false })
+      .limit(limit);
+    if (pos) fallback = fallback.eq("Position", pos);
+    ({ data, error } = await fallback);
+  }
+  if (error) throw error;
+  return data || [];
+}

@@ -19,6 +19,6 @@ export const MORE_ITEMS = [
   { id: "cups", label: "Cups", ready: true },
   { id: "clubs", label: "Clubs", ready: true },
   { id: "nation", label: "Nation", ready: true },
-  { id: "gpdb", label: "Player database", ready: false },
-  { id: "handbook", label: "Handbook", ready: false },
+  { id: "gpdb", label: "Player database", ready: true },
+  { id: "handbook", label: "Handbook", ready: true },
 ];
