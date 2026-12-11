@@ -172,12 +172,21 @@ const POS_ORDER = {
   CF: 12,
 };
 
+const SQUAD_PLAYER_COLS =
+  "Konami_ID, Name, Position, Rating, Age, Nation, market_value, Playstyle, Contracted_Team, Season_Signed, contract_seasons_remaining, contract_wage, contract_end_window, contract_join_second_half";
+
 export async function loadClubSquadPlayers(clubShort) {
   if (!clubShort) return [];
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("Players")
-    .select("Konami_ID, Name, Position, Rating, Age, Nation")
+    .select(SQUAD_PLAYER_COLS)
     .eq("Contracted_Team", clubShort);
+  if (error && /contract_|Playstyle|market_value|Season_Signed/i.test(error.message || "")) {
+    ({ data, error } = await supabase
+      .from("Players")
+      .select("Konami_ID, Name, Position, Rating, Age, Nation, Contracted_Team")
+      .eq("Contracted_Team", clubShort));
+  }
   if (error) throw error;
   return (data || []).slice().sort((a, b) => {
     const pa = POS_ORDER[String(a.Position || "").toUpperCase()] ?? 50;
@@ -185,6 +194,36 @@ export async function loadClubSquadPlayers(clubShort) {
     if (pa !== pb) return pa - pb;
     return Number(b.Rating || 0) - Number(a.Rating || 0);
   });
+}
+
+export async function loadSquadMatchFitness(clubShort) {
+  const byPlayer = new Map();
+  let toMax = 4;
+  if (!clubShort) return { byPlayer, toMax };
+  try {
+    const { data, error } = await supabase.rpc("club_match_fitness_map", {
+      p_club: clubShort,
+    });
+    if (error) {
+      if (!/club_match_fitness_map|schema cache|Could not find/i.test(error.message || "")) {
+        console.warn("club_match_fitness_map", error);
+      }
+      return { byPlayer, toMax };
+    }
+    const n = Number(data?.matches_to_max);
+    toMax = Number.isFinite(n) && n >= 1 ? n : 4;
+    const by = data?.by_player && typeof data.by_player === "object" ? data.by_player : {};
+    for (const [id, v] of Object.entries(by)) {
+      byPlayer.set(String(id), {
+        level: Number(v?.level) || 1,
+        consecutive: Number(v?.consecutive) || 0,
+        label: v?.label || null,
+      });
+    }
+  } catch (err) {
+    console.warn("club_match_fitness_map", err);
+  }
+  return { byPlayer, toMax };
 }
 
 export async function loadClubNation(clubShort) {

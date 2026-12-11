@@ -3,13 +3,49 @@ import {
   loadClubSquadPlayers,
   loadClubNation,
   loadSquadDiscipline,
+  loadSquadMatchFitness,
 } from "../api.js";
+import { supabase } from "../supabase.js";
 import {
   analyseSquadComposition,
   isHomeGrownPlayer,
   isUnder21,
 } from "../squad_rules.js";
+import {
+  DESIGNATION_STAR,
+  DESIGNATION_OOO,
+  DESIGNATION_FF,
+  designationForPlayer,
+  designationRoleBadge,
+  squadRoleActionOptionsHtml,
+  loadSquadDesignationsState,
+  setSquadDesignation,
+  starComplianceRow,
+  oooComplianceRow,
+  fanFavouriteComplianceRow,
+  playerEligibleStar,
+} from "../../../squad_designations.js";
+import {
+  loadContractPhase,
+  formatSquadContractCell,
+  signingSellLockBadgeHtml,
+  playerSellLockReason,
+  getContractPhase,
+} from "../../../player_contracts.js";
+import {
+  loadTransferStatusState,
+  resolvePlayerTransferStatus,
+  formatSquadStatusHtml,
+} from "../../../player_transfer_status.js";
 import { escapeHtml, setStatus } from "../util.js";
+
+const MATCH_FITNESS_LABELS = {
+  1: "Fully Fit",
+  2: "Match Ready",
+  3: "Managing Load",
+  4: "Fitness Concern",
+  5: "Injury Risk",
+};
 
 function byPlayerMap(rows, key = "player_id") {
   const map = new Map();
@@ -117,11 +153,16 @@ export async function renderSquad(root) {
   const complianceEl = root.querySelector("#sqCompliance");
 
   let players = [];
+  let club = "";
   let clubNation = "";
   let filter = "all";
   let injuriesById = new Map();
   let suspensionsById = new Map();
   let openDetailId = null;
+  let designationsState = null;
+  let transferState = null;
+  let fitnessByPlayer = new Map();
+  let seasonLabel = "";
 
   const DEF = new Set(["CB", "LB", "RB"]);
   const MID = new Set(["DMF", "CMF", "AMF", "LMF", "RMF"]);
@@ -146,28 +187,124 @@ export async function renderSquad(root) {
 
   function renderCompliance() {
     const c = analyseSquadComposition(players, clubNation);
+    const extra = [];
+    if (designationsState) {
+      const star = starComplianceRow(designationsState);
+      const ooo = oooComplianceRow(designationsState);
+      const ff = fanFavouriteComplianceRow(designationsState);
+      const starParts = String(star.count || "").split("/").map((s) => s.trim());
+      extra.push(
+        {
+          label: "Stars",
+          count: starParts[0] || "0",
+          need: starParts[1] || String(designationsState.star_cap ?? "—"),
+          ok: star.ok !== false,
+        },
+        {
+          label: "OooO",
+          count: ooo.count ? "1" : "0",
+          need: "1",
+          ok: true,
+        },
+        {
+          label: "FF",
+          count: ff.count ? "1" : "0",
+          need: "1",
+          ok: true,
+        }
+      );
+    }
+    const allRows = [
+      ...c.rows.map((r) => ({
+        label: r.label,
+        count: r.count,
+        need: r.need.replace(/[≥≤]/, ""),
+        ok: r.ok,
+      })),
+      ...extra,
+    ];
+    const failCount = allRows.filter((r) => !r.ok).length;
     complianceEl.hidden = false;
-    complianceEl.className = `sq-compliance ${c.compliant ? "is-ok" : "is-warn"}`;
+    complianceEl.className = `sq-compliance ${failCount ? "is-warn" : "is-ok"}`;
     complianceEl.innerHTML = `
       <div class="sq-comp-head">
         <strong>Squad compliance</strong>
-        <span>${c.compliant ? "All rules met" : `${c.failCount} short`}</span>
+        <span>${failCount ? `${failCount} short` : "All rules met"}</span>
       </div>
       <div class="sq-comp-grid">
-        ${c.rows
+        ${allRows
           .map(
             (r) =>
               `<div class="sq-comp-cell ${r.ok ? "ok" : "fail"}">` +
               `<span class="sq-comp-mark">${r.ok ? "✓" : "✗"}</span>` +
               `<span class="sq-comp-label">${escapeHtml(r.label)}</span>` +
-              `<span class="sq-comp-count">${r.count}<em>/${escapeHtml(
-                r.need.replace(/[≥≤]/, "")
+              `<span class="sq-comp-count">${escapeHtml(String(r.count))}<em>/${escapeHtml(
+                String(r.need)
               )}</em></span>` +
               `</div>`
           )
           .join("")}
       </div>
     `;
+  }
+
+  function roleBadgesHtml(p) {
+    const pid = p.Konami_ID;
+    const role = designationForPlayer(designationsState, pid);
+    let html = "";
+    if (role === DESIGNATION_OOO) html += designationRoleBadge(DESIGNATION_OOO);
+    else if (role === DESIGNATION_FF) html += designationRoleBadge(DESIGNATION_FF);
+    else if (
+      playerEligibleStar(p, Number(designationsState?.star_min_rating ?? 79))
+    ) {
+      html += designationRoleBadge(DESIGNATION_STAR);
+    }
+    html += signingSellLockBadgeHtml(p, seasonLabel);
+    return html;
+  }
+
+  function fitnessHtml(p) {
+    const id = String(p.Konami_ID);
+    const { inj } = playerStatus(p);
+    const row = fitnessByPlayer.get(id);
+    const level = Math.max(1, Math.min(5, Number(row?.level) || 1));
+    let label = MATCH_FITNESS_LABELS[level] || MATCH_FITNESS_LABELS[1];
+    if (inj?.kind === "injured") label = "Injured";
+    else if (inj?.kind === "recovery") label = "Regaining fitness";
+    const pips = [1, 2, 3, 4, 5]
+      .map(
+        (n) =>
+          `<span class="sq-fit-pip sq-fit-pip-${n}${n === level ? " is-on" : ""}"></span>`
+      )
+      .join("");
+    return (
+      `<div class="sq-fit sq-fit-l${level}" title="${escapeHtml(label)} (level ${level}/5)">` +
+      `<div class="sq-fit-meter">${pips}</div>` +
+      `<span class="sq-fit-label">${escapeHtml(label)}</span>` +
+      `</div>`
+    );
+  }
+
+  function statusHtml(p) {
+    if (!transferState) return `<span class="sq-status-pill">—</span>`;
+    const row = resolvePlayerTransferStatus({
+      konamiId: p.Konami_ID,
+      contractedTeam: p.Contracted_Team || club,
+      viewerClubShort: club,
+      state: transferState,
+      seasonSigned: p.Season_Signed,
+      contractSeasonsRemaining: p.contract_seasons_remaining,
+      contractEndWindow: p.contract_end_window,
+      contractJoinSecondHalf: p.contract_join_second_half === true,
+    });
+    return `<div class="sq-status-wrap">${formatSquadStatusHtml(row)}</div>`;
+  }
+
+  function contractHtml(p) {
+    const ff = designationForPlayer(designationsState, p.Konami_ID) === DESIGNATION_FF;
+    return `<div class="sq-contract">${formatSquadContractCell(p, {
+      fanFavourite: ff,
+    })}</div>`;
   }
 
   function detailHtml(p) {
@@ -215,14 +352,22 @@ export async function renderSquad(root) {
     return `<div class="sq-detail">${blocks.join("")}</div>`;
   }
 
-  function actionOptions() {
+  function actionOptions(p) {
+    const roleOpts = squadRoleActionOptionsHtml(p, designationsState, clubNation);
+    const lock = playerSellLockReason(p, seasonLabel);
+    const listBlocked = lock === "signed_this_season" || lock === "final_half" || lock === "legacy";
     return `
       <option value="">Action…</option>
       <option value="details">Details / unavailable</option>
-      <option value="list">Transfer List</option>
+      ${roleOpts || ""}
+      ${
+        listBlocked
+          ? `<option value="noop:locked" disabled>🔒 Listing locked</option>`
+          : `<option value="list">Transfer List</option>
       <option value="list_preview">List for preview</option>
       <option value="mark_sale">Mark for sale</option>
-      <option value="foreign">Sell to foreign club</option>
+      <option value="foreign">Sell to foreign club</option>`
+      }
       <option value="release">Voluntary release</option>
     `;
   }
@@ -261,6 +406,7 @@ export async function renderSquad(root) {
     if (inj) badges.push(inj.badge);
     const statusLine = [sus?.detail, inj?.detail].filter(Boolean).join(" · ");
     const open = openDetailId === id;
+    const roles = roleBadgesHtml(p);
     return (
       `<li class="sq-row${sus || inj?.kind === "injured" ? " is-out" : ""}" data-id="${escapeHtml(
         id
@@ -269,7 +415,9 @@ export async function renderSquad(root) {
       `<span class="md-pos">${escapeHtml(p.Position || "—")}</span>` +
       `<div class="sq-row-text">` +
       `<div class="sq-name-line">` +
-      `<span class="md-name">${escapeHtml(p.Name || "Player")}</span>` +
+      `<span class="md-name">${escapeHtml(p.Name || "Player")}${
+        roles ? `<span class="sq-role-badges">${roles}</span>` : ""
+      }</span>` +
       `<span class="md-rating">${escapeHtml(String(p.Rating ?? ""))}</span>` +
       `</div>` +
       `<div class="row-meta">${escapeHtml(p.Nation || "")}${
@@ -280,10 +428,15 @@ export async function renderSquad(root) {
         : "") +
       `</div>` +
       (statusLine ? `<div class="sq-status-line">${escapeHtml(statusLine)}</div>` : "") +
+      `<div class="sq-meta-row">` +
+      fitnessHtml(p) +
+      contractHtml(p) +
+      statusHtml(p) +
+      `</div>` +
       `</div>` +
       `<select class="sq-action" data-player-id="${escapeHtml(
         id
-      )}" aria-label="Actions for ${escapeHtml(p.Name || "player")}">${actionOptions()}</select>` +
+      )}" aria-label="Actions for ${escapeHtml(p.Name || "player")}">${actionOptions(p)}</select>` +
       `</div>` +
       (open ? detailHtml(p) : "") +
       `</li>`
@@ -340,17 +493,43 @@ export async function renderSquad(root) {
     render();
   });
 
-  body.addEventListener("change", (e) => {
+  body.addEventListener("change", async (e) => {
     const sel = e.target.closest("select.sq-action");
     if (!sel) return;
     const action = sel.value;
     const pid = sel.dataset.playerId;
     sel.value = "";
-    if (!action) return;
+    if (!action || action.startsWith("noop:")) return;
 
     if (action === "details") {
       openDetailId = openDetailId === pid ? null : pid;
       render();
+      return;
+    }
+
+    if (action.startsWith("role:")) {
+      const designation = action.slice("role:".length) || null;
+      try {
+        setStatus(status, "Saving…");
+        const data = await setSquadDesignation(supabase, pid, designation);
+        designationsState =
+          data?.state ||
+          (await loadSquadDesignationsState(supabase, club)) ||
+          designationsState;
+        setStatus(status, "");
+        note(
+          designation === DESIGNATION_OOO
+            ? "Set as One of our own"
+            : designation === DESIGNATION_FF
+              ? "Set as Fan Favourite"
+              : "Designation cleared"
+        );
+        renderCompliance();
+        render();
+      } catch (err) {
+        setStatus(status, "");
+        note(err?.message || "Could not update designation", true);
+      }
       return;
     }
 
@@ -366,25 +545,41 @@ export async function renderSquad(root) {
 
   try {
     const me = await loadMe();
-    const club = me?.club_short_name;
+    club = me?.club_short_name || "";
     if (!club) {
       setStatus(status, "");
       body.innerHTML = `<p class="empty">No club linked.</p>`;
       return;
     }
 
-    const [list, nation, discipline] = await Promise.all([
+    const [list, nation, discipline, fitnessPack, desig, xfer] = await Promise.all([
       loadClubSquadPlayers(club),
       loadClubNation(club),
       loadSquadDiscipline(club),
+      loadSquadMatchFitness(club),
+      loadSquadDesignationsState(supabase, club),
+      loadTransferStatusState(supabase).catch((err) => {
+        console.warn("transfer status", err);
+        return null;
+      }),
+      loadContractPhase(supabase),
     ]);
     players = list;
     clubNation = nation || "";
     injuriesById = byPlayerMap(discipline.injuries);
     suspensionsById = byPlayerMap(discipline.suspensions);
+    fitnessByPlayer = fitnessPack.byPlayer;
+    designationsState = desig;
+    transferState = xfer;
+    seasonLabel =
+      xfer?.currentSeasonLabel || getContractPhase().currentLabel || "";
 
     const outN = players.filter((p) => playerStatus(p).out || playerStatus(p).inj).length;
-    sub.textContent = `${club} · ${players.length} players${outN ? ` · ${outN} out / recovering` : ""}`;
+    const ooo = designationsState?.one_of_our_own_player_id ? " · OooO set" : "";
+    const ff = designationsState?.fan_favourite_player_id ? " · FF set" : "";
+    sub.textContent = `${club} · ${players.length} players${
+      outN ? ` · ${outN} out / recovering` : ""
+    }${ooo}${ff}`;
     setStatus(status, "");
     renderCompliance();
     render();

@@ -1617,6 +1617,178 @@ body.app-mode {
   align-items: start;
 }
 
+.sq-role-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.squad-role-badge,
+.sq-role-badges .squad-role-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  border-radius: 4px;
+  padding: 1px 5px;
+  line-height: 1.2;
+}
+
+.squad-role-star {
+  color: #1a1400;
+  background: linear-gradient(180deg, #ffe566, #e8c84a);
+}
+
+.squad-role-ooo {
+  color: #dff5ff;
+  background: #1a4a6a;
+  border: 1px solid #3a7aa0;
+}
+
+.squad-role-ff {
+  color: #1a1000;
+  background: linear-gradient(180deg, #ffb347, #ff9900);
+}
+
+.squad-sell-lock-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #f0c0c0;
+  background: #2a1a1a;
+  border: 1px solid #633;
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.sq-meta-row {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr 0.9fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.sq-fit {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sq-fit-meter {
+  display: flex;
+  gap: 2px;
+}
+
+.sq-fit-pip {
+  flex: 1;
+  height: 5px;
+  border-radius: 2px;
+  background: #2a3544;
+  opacity: 0.45;
+}
+
+.sq-fit-pip.is-on {
+  opacity: 1;
+}
+
+.sq-fit-pip-1.is-on { background: #3ecf8e; }
+.sq-fit-pip-2.is-on { background: #7bcf3e; }
+.sq-fit-pip-3.is-on { background: #e8c84a; }
+.sq-fit-pip-4.is-on { background: #ff9900; }
+.sq-fit-pip-5.is-on { background: #f07178; }
+
+.sq-fit-label {
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sq-contract {
+  min-width: 0;
+  font-size: 11px;
+  color: var(--ink);
+}
+
+.squad-contract-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.squad-contract-years {
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.squad-contract-window {
+  margin-right: 3px;
+}
+
+.squad-contract-wage {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.squad-contract-wage--ff {
+  color: var(--accent-2);
+}
+
+.sq-status-wrap {
+  min-width: 0;
+}
+
+.sq-status-wrap .status-pill,
+.sq-status-pill {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 2px 7px;
+  background: #1a222d;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sq-status-wrap .status-listed,
+.sq-status-wrap .status-awaiting-window {
+  color: #9fd99f;
+  border-color: rgba(62, 207, 142, 0.4);
+  background: rgba(62, 207, 142, 0.1);
+}
+
+.sq-status-wrap .status-signed-season,
+.sq-status-wrap .status-contract-final,
+.sq-status-wrap .status-expiry-bid {
+  color: #f0c0c0;
+  border-color: #633;
+  background: #2a1a1a;
+}
+
+.sq-status-wrap .squad-status-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 9px;
+  color: var(--muted);
+}
+
+@media (max-width: 380px) {
+  .sq-meta-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 .sq-name-line {
   display: flex;
   justify-content: space-between;
