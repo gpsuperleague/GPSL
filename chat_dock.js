@@ -245,6 +245,8 @@ export function mountChatDock(
   let editingDraft = null;
   /** Only follow the live bottom when the user is actually there. */
   let stickToLatest = true;
+  /** Bumps on every page load so stale poll/jump responses cannot overwrite a newer one. */
+  let chatLoadSeq = 0;
   /** Long posts / reply quotes: "body:12" / "reply:12" stay open across re-renders. */
   const CHAT_FOLD_CHARS = 88;
   const chatFoldOpen = new Set();
@@ -480,6 +482,11 @@ export function mountChatDock(
     parts.push(
       `<button type="button" class="cd-page-btn" data-chat-page="${page - 1}" ${page <= 1 ? "disabled" : ""}>Newer</button>`
     );
+    if (page > 1) {
+      parts.push(
+        `<button type="button" class="cd-page-btn cd-page-btn-latest" data-chat-latest="1" title="Jump to newest on page 1">Latest</button>`
+      );
+    }
     pager.innerHTML =
       `<div class="cd-pager-row">${parts.join("")}</div>` +
       `<div class="cd-pager-meta">Page ${page}/${chatTotalPages}${unreadCount ? ` · ${unreadCount} new` : ""}</div>`;
@@ -606,6 +613,18 @@ export function mountChatDock(
     }, 1000);
   }
 
+  async function jumpToLatest() {
+    stickToLatest = true;
+    firstUnreadId = null;
+    await loadPage({ page: 1, stickBottom: true, scrollToNew: false, mark: true });
+    const feed = $("feed");
+    if (feed) feed.scrollTop = feed.scrollHeight;
+    requestAnimationFrame(() => {
+      if (feed) feed.scrollTop = feed.scrollHeight;
+      syncJumpLatestBtn();
+    });
+  }
+
   async function loadPage({
     page = chatPage,
     stickBottom = false,
@@ -613,9 +632,11 @@ export function mountChatDock(
     mark = false,
   } = {}) {
     if (destroyed) return;
+    const seq = ++chatLoadSeq;
     const args = { p_page_size: PAGE_SIZE, p_room: roomKey };
     if (page != null) args.p_page = Number(page);
     let { data, error } = await supabase.rpc("gpsl_chat_page", args);
+    if (seq !== chatLoadSeq) return;
     if (error && /p_room|gpsl_chat_page|schema cache|could not find/i.test(error.message || "")) {
       if (roomKey !== "league") {
         setError("Player chat needs the rooms SQL patch applied.");
@@ -625,6 +646,7 @@ export function mountChatDock(
         p_after_id: null,
         p_limit: 40,
       });
+      if (seq !== chatLoadSeq) return;
       data = legacy.data;
       error = legacy.error;
       if (data?.ok) {
@@ -649,8 +671,12 @@ export function mountChatDock(
     chatTotalCount = Number(data.total_count) || messages.length;
     lastReadMessageId =
       data.last_read_message_id != null ? Number(data.last_read_message_id) : null;
-    firstUnreadId =
-      data.first_unread_id != null ? Number(data.first_unread_id) : null;
+    if (stickToLatest && stickBottom === true && chatPage === 1) {
+      firstUnreadId = null;
+    } else {
+      firstUnreadId =
+        data.first_unread_id != null ? Number(data.first_unread_id) : null;
+    }
     unreadCount = Number(data.unread_count) || 0;
     renderFeed({
       stickBottom: stickBottom === true,
@@ -1070,12 +1096,7 @@ export function mountChatDock(
 
   function bind() {
     $("jumpLatest")?.addEventListener("click", () => {
-      stickToLatest = true;
-      loadPage({ page: 1, stickBottom: true, scrollToNew: false, mark: true }).then(() => {
-        const feed = $("feed");
-        if (feed) feed.scrollTop = feed.scrollHeight;
-        syncJumpLatestBtn();
-      });
+      jumpToLatest();
     });
     $("feed")?.addEventListener(
       "scroll",
@@ -1122,12 +1143,23 @@ export function mountChatDock(
     });
 
     $("pager")?.addEventListener("click", (e) => {
+      if (e.target.closest("[data-chat-latest]")) {
+        e.preventDefault();
+        jumpToLatest();
+        return;
+      }
       const btn = e.target.closest("[data-chat-page]");
       if (!btn || btn.disabled) return;
       const next = Number(btn.dataset.chatPage);
       if (!Number.isFinite(next) || next < 1) return;
       if (messages.length) {
         markRead(Math.max(...messages.map((m) => Number(m.id) || 0)));
+      }
+      if (next === 1) {
+        stickToLatest = true;
+        firstUnreadId = null;
+      } else {
+        stickToLatest = false;
       }
       loadPage({ page: next, stickBottom: next === 1, mark: next === 1 });
     });

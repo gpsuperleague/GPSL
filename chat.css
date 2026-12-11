@@ -1123,6 +1123,12 @@ body.chat-mentions-open .chat-feed-wrap {
   color: #fff;
 }
 
+.chat-page-btn-latest {
+  border-color: var(--chat-accent);
+  color: #9fd4ff;
+  padding: 0 10px;
+}
+
 .chat-page-btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;

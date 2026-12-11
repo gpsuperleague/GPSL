@@ -192,8 +192,12 @@ function renderHow() {
       <p>Same arranging and Match Day rules as the GPSL league: either club can propose a kick-off on the fixture schedule page, accept or counter, check in, and enter the result. For <b>this winter cup only</b>, match video is not required — it runs on trust. GPSL league and the other cups still need recordings as usual.</p>
     </div>
     <div class="cl-how-block">
-      <h3>Dates</h3>
-      <p>Entry closes 16 Dec, 19:00 UK. Draw after that on the 16th. League phase: ${escapeHtml(from)} to ${escapeHtml(swissEnd)}. Knockout finished by ${escapeHtml(knockEnd)}.</p>
+      <h3>Dates · two-week window</h3>
+      <p>Entry closes <b>Wed 16 Dec, 19:00 UK</b>. Draw after that on the 16th.</p>
+      <ul>
+        <li><b>League phase</b> ${escapeHtml(from)} → ${escapeHtml(swissEnd)} UK — every league fixture unlocks in this window. Arrange freely (propose / accept / counter). With 8+ clubs you play six games: aim to clear about three by ~22 Dec and the rest before the 26 Dec lock.</li>
+        <li><b>Knockout</b> through ${escapeHtml(knockEnd)} UK — higher table place at home; a draw goes to penalties.</li>
+      </ul>
     </div>
     <div class="cl-how-block">
       <h3>Knockout</h3>

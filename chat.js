@@ -107,6 +107,8 @@ let unreadCount = 0;
 let markReadTimer = null;
 /** User is watching the live bottom — only then may poll stick to latest. */
 let stickToLatest = true;
+/** Bumps on every page load so stale poll/jump responses cannot overwrite a newer one. */
+let chatLoadSeq = 0;
 
 function sameChatUser(a, b) {
   const x = String(a || "").trim().toLowerCase();
@@ -1884,6 +1886,11 @@ function renderPager() {
       page <= 1 ? "disabled" : ""
     } title="Newer messages">Newer</button>`
   );
+  if (page > 1) {
+    parts.push(
+      `<button type="button" class="chat-page-btn chat-page-btn-latest" data-chat-latest="1" title="Jump to newest on page 1">Latest</button>`
+    );
+  }
 
   const unreadLabel =
     unreadCount > 0 ? `<span class="chat-page-unread">${unreadCount} new</span>` : "";
@@ -1950,9 +1957,37 @@ function syncJumpLatestBtn() {
 
 async function jumpToLatest() {
   stickToLatest = true;
-  await loadChatPage({ page: 1, stickBottom: true, scrollToNew: false, markRead: true });
-  pinFeedBottom(document.getElementById("chatFeed"));
-  syncJumpLatestBtn();
+  // Explicit Latest means the live bottom — not the unread divider mid-page.
+  firstUnreadId = null;
+  if (window.history?.replaceState) {
+    try {
+      const url = new URL(window.location.href);
+      let changed = false;
+      for (const key of ["page", "msg"]) {
+        if (url.searchParams.has(key)) {
+          url.searchParams.delete(key);
+          changed = true;
+        }
+      }
+      if (changed) {
+        window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  await loadChatPage({
+    page: 1,
+    stickBottom: true,
+    scrollToNew: false,
+    markRead: true,
+  });
+  const feed = document.getElementById("chatFeed");
+  pinFeedBottom(feed);
+  requestAnimationFrame(() => {
+    pinFeedBottom(feed);
+    syncJumpLatestBtn();
+  });
 }
 
 function renderFeed({ stickBottom = false, scrollToNew = false } = {}) {
@@ -2057,10 +2092,13 @@ async function loadChatPage({
   scrollToNew = false,
   markRead = false,
 } = {}) {
+  const seq = ++chatLoadSeq;
   const args = { p_page_size: CHAT_PAGE_SIZE, p_room: chatRoom };
   if (page != null) args.p_page = Number(page);
 
   const { data, error } = await supabase.rpc("gpsl_chat_page", args);
+  // Newer jump/poll started while we were in flight — drop this stale result.
+  if (seq !== chatLoadSeq) return;
 
   if (error) {
     // Fallback while SQL patch is pending.
@@ -2083,8 +2121,13 @@ async function loadChatPage({
   chatTotalCount = Number(data.total_count) || messages.length;
   lastReadMessageId =
     data.last_read_message_id != null ? Number(data.last_read_message_id) : null;
-  firstUnreadId =
-    data.first_unread_id != null ? Number(data.first_unread_id) : null;
+  // Explicit Latest (stick + page 1) stays on the live bottom, not the unread cut.
+  if (stickToLatest && stickBottom === true && chatPage === 1) {
+    firstUnreadId = null;
+  } else {
+    firstUnreadId =
+      data.first_unread_id != null ? Number(data.first_unread_id) : null;
+  }
   unreadCount = Number(data.unread_count) || 0;
 
   // Preserve scroll unless caller asks to stick/jump. Poll must not yank the view.
@@ -2819,6 +2862,11 @@ function bindUi() {
   );
 
   document.getElementById("chatPager")?.addEventListener("click", (e) => {
+    if (e.target.closest("[data-chat-latest]")) {
+      e.preventDefault();
+      jumpToLatest();
+      return;
+    }
     const btn = e.target.closest("[data-chat-page]");
     if (!btn || btn.disabled) return;
     const next = Number(btn.dataset.chatPage);
@@ -2828,10 +2876,16 @@ function bindUi() {
       const maxId = Math.max(...messages.map((m) => Number(m.id) || 0));
       if (maxId) markChatRead(maxId);
     }
+    if (next === 1) {
+      stickToLatest = true;
+      firstUnreadId = null;
+    } else {
+      stickToLatest = false;
+    }
     loadChatPage({
       page: next,
       stickBottom: next === 1,
-      scrollToNew: next === (chatPage || 1) ? false : false,
+      scrollToNew: false,
       markRead: next === 1,
     });
   });
