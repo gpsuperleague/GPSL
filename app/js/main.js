@@ -22,6 +22,8 @@ import { renderClubs } from "./screens/clubs.js";
 import { renderNation } from "./screens/nation.js";
 import { renderGpdb } from "./screens/gpdb.js";
 import { renderHandbook } from "./screens/handbook.js";
+import { loadMatchdaySynopsis } from "./api.js";
+import { needsMatchAction, shouldBootToMatch } from "./matchMode.js";
 
 const loginHost = document.getElementById("loginHost");
 const screenHost = document.getElementById("screenHost");
@@ -31,6 +33,8 @@ const moreBody = document.getElementById("moreBody");
 const appTop = document.getElementById("appTop");
 
 let currentTab = "home";
+/** @type {{ live: boolean, urgent: boolean } | null} */
+let matchTabHint = null;
 
 const RENDERERS = {
   home: renderHome,
@@ -60,13 +64,41 @@ function setAuthedUi(on) {
 }
 
 function renderTabbar() {
-  tabbar.innerHTML = PRIMARY_TABS.map(
-    (t) =>
-      `<button type="button" class="tab${t.id === currentTab ? " active" : ""}" data-tab="${t.id}">` +
-      `<span class="tab-ico" aria-hidden="true">${t.icon}</span>` +
+  tabbar.innerHTML = PRIMARY_TABS.map((t) => {
+    const matchHot =
+      t.id === "matchday" && matchTabHint
+        ? ` is-match-hot${matchTabHint.urgent ? " is-match-urgent" : ""}`
+        : "";
+    const badge =
+      t.id === "matchday" && matchTabHint?.urgent
+        ? `<span class="tab-badge" aria-hidden="true"></span>`
+        : "";
+    return (
+      `<button type="button" class="tab${t.id === currentTab ? " active" : ""}${matchHot}" data-tab="${t.id}">` +
+      `<span class="tab-ico" aria-hidden="true">${t.icon}${badge}</span>` +
       `<span class="tab-label">${t.label}</span>` +
       `</button>`
-  ).join("");
+    );
+  }).join("");
+}
+
+async function refreshMatchTabHint() {
+  try {
+    const syn = await loadMatchdaySynopsis();
+    const list = syn.fixtures || [];
+    if (!list.length) {
+      matchTabHint = null;
+      return syn;
+    }
+    matchTabHint = {
+      live: true,
+      urgent: list.some((f) => needsMatchAction(f)),
+    };
+    return syn;
+  } catch {
+    matchTabHint = null;
+    return null;
+  }
 }
 
 function openMore(open) {
@@ -98,10 +130,19 @@ function escape(s) {
 async function go(tabId) {
   openMore(false);
   currentTab = tabId;
+  void refreshMatchTabHint().then(() => renderTabbar());
   renderTabbar();
   screenHost.innerHTML = "";
   const render = RENDERERS[tabId] || renderHome;
   await render(screenHost, { go });
+}
+
+async function bootAuthed() {
+  setAuthedUi(true);
+  const syn = await refreshMatchTabHint();
+  renderTabbar();
+  const start = shouldBootToMatch(syn) ? "matchday" : "home";
+  await go(start);
 }
 
 function showLogin() {
@@ -111,9 +152,7 @@ function showLogin() {
   renderLogin(loginHost, {
     onSignedIn: async () => {
       await waitForSession();
-      setAuthedUi(true);
-      renderTabbar();
-      await go("home");
+      await bootAuthed();
     },
   });
 }
@@ -152,8 +191,7 @@ async function boot() {
     showLogin();
     return;
   }
-  setAuthedUi(true);
-  await go("home");
+  await bootAuthed();
 }
 
 void boot();

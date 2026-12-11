@@ -7,9 +7,17 @@ import {
   loadMyFixtures,
   loadClubsNameMap,
   loadTickerStories,
+  loadMatchdaySynopsis,
   pickNextFixture,
   clubBadgeUrl,
 } from "../api.js";
+import {
+  competitionLabel,
+  matchStatusLine,
+  matchPhase,
+  needsMatchAction,
+  minutesUntil,
+} from "../matchMode.js";
 import { escapeHtml, formatWhen, formatMoney, setStatus } from "../util.js";
 
 function storyLabel(story) {
@@ -101,7 +109,7 @@ export async function renderHome(root, { go } = {}) {
     const club = me?.club_short_name || null;
     const tag = me?.display_tag || me?.owner_tag || "owner";
 
-    const [profile, balanceRow, wire, inboxPack, fixtures, nameMap, ticker] =
+    const [profile, balanceRow, wire, inboxPack, fixtures, nameMap, ticker, synopsis] =
       await Promise.all([
         loadClubProfile(club),
         loadClubBalance(club).catch(() => null),
@@ -113,6 +121,7 @@ export async function renderHome(root, { go } = {}) {
           stories: [],
           brandMode: "league",
         })),
+        loadMatchdaySynopsis().catch(() => ({ fixtures: [] })),
       ]);
 
     setStatus(status, "");
@@ -122,11 +131,55 @@ export async function renderHome(root, { go } = {}) {
     const unread = (inboxPack.items || []).filter((m) => !m.read_at).length;
     const wireCount = Number(wire.count) || (wire.items || []).length || 0;
     const next = pickNextFixture(fixtures, club);
-    const nextLabel = opponentLabel(next, club, nameMap);
-    const nextWhen = next
-      ? formatWhen(next.agreed_kickoff_at || next.kickoff_at) || "KO TBC"
-      : "—";
+    const liveFx = (synopsis.fixtures || [])[0] || null;
+    const phase = matchPhase({ synopsisFx: liveFx, nextFx: next });
+    const nextLabel = liveFx
+      ? opponentLabel(
+          {
+            home_club_short_name: liveFx.home_club_short_name,
+            away_club_short_name: liveFx.away_club_short_name,
+            home_club_name: liveFx.home_club_name,
+            away_club_name: liveFx.away_club_name,
+          },
+          club,
+          nameMap
+        )
+      : opponentLabel(next, club, nameMap);
+    const nextWhen = liveFx
+      ? formatWhen(liveFx.agreed_kickoff_at) || "KO TBC"
+      : next
+        ? formatWhen(next.agreed_kickoff_at || next.kickoff_at) || "KO TBC"
+        : "—";
     const bal = balanceRow?.balance;
+
+    let matchBanner = "";
+    if (liveFx || phase === "warmup") {
+      const fx = liveFx || next;
+      const action = needsMatchAction(liveFx);
+      const mins = minutesUntil(fx?.agreed_kickoff_at || fx?.kickoff_at);
+      const timing =
+        mins != null && mins > 0
+          ? `KO in ${mins} min`
+          : mins != null && mins > -90
+            ? "Live window"
+            : nextWhen;
+      matchBanner = `
+        <button type="button" class="home-match-banner ${
+          action ? "is-action" : phase === "warmup" ? "is-warmup" : "is-live"
+        }" data-go="matchday">
+          <div class="home-match-banner-top">
+            <span>${escapeHtml(
+              action ? "Action needed" : phase === "warmup" ? "Warm-up" : "Match Mode"
+            )}</span>
+            <span>${escapeHtml(liveFx ? competitionLabel(liveFx) : "Upcoming")}</span>
+          </div>
+          <b>${escapeHtml(nextLabel)}</b>
+          <em>${escapeHtml(timing)}${
+            liveFx ? ` · ${escapeHtml(matchStatusLine(liveFx))}` : " · Confirm lineup"
+          }</em>
+        </button>
+      `;
+    }
 
     body.innerHTML = `
       <header class="home-hero">
@@ -151,9 +204,13 @@ export async function renderHome(root, { go } = {}) {
 
       ${renderTicker(ticker.stories || [], ticker.brandMode || "league")}
 
+      ${matchBanner}
+
       <div class="home-chips">
-        <button type="button" class="home-chip" data-go="matchday">
-          <span>Next match</span>
+        <button type="button" class="home-chip ${
+          liveFx || phase === "warmup" ? "is-match-hot" : ""
+        }" data-go="matchday">
+          <span>${liveFx ? "Match Mode" : "Next match"}</span>
           <b>${escapeHtml(nextLabel)}</b>
           <em>${escapeHtml(nextWhen)}</em>
         </button>

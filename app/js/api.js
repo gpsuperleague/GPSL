@@ -264,6 +264,43 @@ export async function loadUnavailableForFixture(fixtureId, clubShort) {
   return out;
 }
 
+export async function loadMatchdaySynopsis() {
+  const { data, error } = await supabase.rpc("dashboard_my_matchday_synopsis");
+  if (error) {
+    console.warn("dashboard_my_matchday_synopsis", error);
+    return { ok: false, fixtures: [], club: null };
+  }
+  return {
+    ok: data?.ok !== false,
+    club: data?.club || null,
+    fixtures: Array.isArray(data?.fixtures) ? data.fixtures : [],
+    preview_minutes: Number(data?.preview_minutes) || 30,
+    checkin_minutes: Number(data?.checkin_minutes) || 10,
+    block_minutes: Number(data?.block_minutes) || 30,
+    server_now: data?.server_now || null,
+  };
+}
+
+export async function fixtureCheckIn(fixtureId) {
+  const { data, error } = await supabase.rpc("fixture_check_in", {
+    p_fixture_id: Number(fixtureId),
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function loadCheckinReady(fixtureId) {
+  if (!fixtureId) return null;
+  const { data, error } = await supabase.rpc("club_matchday_checkin_ready", {
+    p_fixture_id: Number(fixtureId),
+  });
+  if (error) {
+    console.warn("club_matchday_checkin_ready", error);
+    return null;
+  }
+  return data;
+}
+
 export function pickNextFixture(fixtures, clubShort) {
   const now = Date.now();
   const open = (Array.isArray(fixtures) ? fixtures : []).filter((f) => {
