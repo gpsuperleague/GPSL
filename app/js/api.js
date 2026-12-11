@@ -457,3 +457,114 @@ export async function loadTransferWindowOpen() {
   }
   return data?.transfer_window_open === true;
 }
+
+export async function loadStandingsLive() {
+  let { data, error } = await supabase
+    .from("competition_standings_prizes_live")
+    .select("*")
+    .order("table_position", { ascending: true });
+  if (error) {
+    ({ data, error } = await supabase
+      .from("competition_standings_prizes_public")
+      .select("*")
+      .order("table_position", { ascending: true }));
+  }
+  if (error) {
+    ({ data, error } = await supabase
+      .from("competition_standings_public")
+      .select("*")
+      .order("table_position", { ascending: true }));
+  }
+  if (error) throw error;
+  return data || [];
+}
+
+export const APP_CUP_CODES = [
+  "league_cup",
+  "premier_challenge",
+  "super8",
+  "plate",
+  "shield",
+  "bowl",
+];
+
+export const APP_CUP_LABELS = {
+  league_cup: "League Cup",
+  premier_challenge: "Challenge Cup",
+  super8: "Super8",
+  plate: "Plate",
+  shield: "Shield",
+  bowl: "Bowl",
+};
+
+export async function loadCupBracket(cupCode) {
+  const { data, error } = await supabase
+    .from("competition_cup_bracket_public")
+    .select("*")
+    .eq("cup_code", cupCode)
+    .order("round_no", { ascending: true })
+    .order("match_no", { ascending: true });
+  if (error) {
+    console.warn("cup bracket", error);
+    return [];
+  }
+  return data || [];
+}
+
+export async function loadClubsDirectory() {
+  const clubsRes = await supabase
+    .from("Clubs")
+    .select("ShortName, Club, owner, owner_id, Nation, is_archived")
+    .neq("ShortName", "FOREIGN")
+    .order("Club", { ascending: true });
+  if (clubsRes.error) throw clubsRes.error;
+  let rows = (clubsRes.data || []).filter((c) => !c.is_archived);
+
+  const { data: season } = await supabase
+    .from("competition_seasons")
+    .select("id")
+    .eq("is_current", true)
+    .maybeSingle();
+
+  const divisionByClub = new Map();
+  if (season?.id) {
+    const { data: seasons } = await supabase
+      .from("competition_club_seasons")
+      .select("club_short_name, division")
+      .eq("season_id", season.id);
+    for (const row of seasons || []) {
+      divisionByClub.set(String(row.club_short_name), row.division);
+    }
+  }
+
+  return rows.map((c) => ({
+    ...c,
+    division: divisionByClub.get(String(c.ShortName)) || null,
+  }));
+}
+
+export async function loadMyNation() {
+  const { data, error } = await supabase
+    .from("international_my_nation_public")
+    .select("*")
+    .maybeSingle();
+  if (error) {
+    console.warn("my nation", error);
+    return null;
+  }
+  return data;
+}
+
+export async function loadNationalSquad(nationCode) {
+  if (!nationCode) return [];
+  const { data, error } = await supabase
+    .from("international_squad_public")
+    .select("*")
+    .eq("nation_code", nationCode)
+    .order("player_name", { ascending: true });
+  if (error) {
+    console.warn("national squad", error);
+    return [];
+  }
+  return data || [];
+}

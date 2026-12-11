@@ -15,6 +15,10 @@ import { renderSquad } from "./screens/squad.js";
 import { renderFixtures } from "./screens/fixtures.js";
 import { renderFinances } from "./screens/finances.js";
 import { renderTransfers } from "./screens/transfers.js";
+import { renderTables } from "./screens/tables.js";
+import { renderCups } from "./screens/cups.js";
+import { renderClubs } from "./screens/clubs.js";
+import { renderNation } from "./screens/nation.js";
 
 const loginHost = document.getElementById("loginHost");
 const screenHost = document.getElementById("screenHost");
@@ -35,6 +39,10 @@ const RENDERERS = {
   fixtures: renderFixtures,
   finances: renderFinances,
   transfers: renderTransfers,
+  tables: renderTables,
+  cups: renderCups,
+  clubs: renderClubs,
+  nation: renderNation,
 };
 
 function setAuthedUi(on) {

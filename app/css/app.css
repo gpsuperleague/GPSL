@@ -1195,6 +1195,65 @@ body.app-mode {
   margin-top: 16px;
 }
 
+.search-row {
+  margin-bottom: 10px;
+}
+
+.search-row input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-2);
+  color: var(--ink);
+  padding: 12px;
+  font: inherit;
+  font-size: 16px;
+}
+
+.tb-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.tb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  min-width: 320px;
+}
+
+.tb-table th,
+.tb-table td {
+  padding: 8px 6px;
+  text-align: center;
+  border-bottom: 1px solid var(--line);
+}
+
+.tb-table th {
+  background: #0e1319;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tb-table .tb-club {
+  text-align: left;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.tb-table tr.is-mine {
+  background: rgba(255, 153, 0, 0.1);
+}
+
+.list-row.card.is-mine-row {
+  border-color: rgba(255, 153, 0, 0.45);
+}
+
 .fin-stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
