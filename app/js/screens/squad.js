@@ -1,7 +1,7 @@
 import {
   loadMe,
   loadClubSquadPlayers,
-  loadClubNation,
+  loadClubProfile,
   loadSquadDiscipline,
   loadSquadMatchFitness,
 } from "../api.js";
@@ -128,7 +128,7 @@ export async function renderSquad(root) {
   root.innerHTML = `
     <section class="screen screen-list screen-squad">
       <header class="screen-head">
-        <h1>Squad</h1>
+        <h1 id="sqTitle">Squad</h1>
         <p class="screen-sub" id="sqSub">Your players</p>
       </header>
       <div id="sqCompliance" class="sq-compliance" hidden></div>
@@ -150,6 +150,7 @@ export async function renderSquad(root) {
   const status = root.querySelector("#sqStatus");
   const actionNote = root.querySelector("#sqActionNote");
   const body = root.querySelector("#sqBody");
+  const titleEl = root.querySelector("#sqTitle");
   const sub = root.querySelector("#sqSub");
   const complianceEl = root.querySelector("#sqCompliance");
 
@@ -576,9 +577,9 @@ export async function renderSquad(root) {
       return;
     }
 
-    const [list, nation, discipline, fitnessPack, desig, xfer] = await Promise.all([
+    const [list, profile, discipline, fitnessPack, desig, xfer] = await Promise.all([
       loadClubSquadPlayers(club),
-      loadClubNation(club),
+      loadClubProfile(club),
       loadSquadDiscipline(club),
       loadSquadMatchFitness(club),
       loadSquadDesignationsState(supabase, club),
@@ -589,7 +590,7 @@ export async function renderSquad(root) {
       loadContractPhase(supabase),
     ]);
     players = list;
-    clubNation = nation || "";
+    clubNation = profile?.Nation || "";
     injuriesById = byPlayerMap(discipline.injuries);
     suspensionsById = byPlayerMap(discipline.suspensions);
     fitnessByPlayer = fitnessPack.byPlayer;
@@ -598,10 +599,13 @@ export async function renderSquad(root) {
     seasonLabel =
       xfer?.currentSeasonLabel || getContractPhase().currentLabel || "";
 
+    const clubName = profile?.Club || club;
+    if (titleEl) titleEl.textContent = `${clubName} Squad`;
+
     const outN = players.filter((p) => playerStatus(p).out || playerStatus(p).inj).length;
     const ooo = designationsState?.one_of_our_own_player_id ? " · OooO set" : "";
     const ff = designationsState?.fan_favourite_player_id ? " · FF set" : "";
-    sub.textContent = `${club} · ${players.length} players${
+    sub.textContent = `${players.length} players${
       outN ? ` · ${outN} out / recovering` : ""
     }${ooo}${ff}`;
     setStatus(status, "");
