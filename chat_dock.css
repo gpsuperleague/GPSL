@@ -457,7 +457,7 @@
   padding: 8px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
 }
 
 .cd-jump-latest {
@@ -488,15 +488,95 @@
 }
 
 .cd-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  width: fit-content;
+  max-width: min(92%, 100%);
+  box-sizing: border-box;
+  padding: 3px 4px;
+  border-radius: 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  position: relative;
+}
+
+.cd-msg-other {
+  align-self: flex-start;
+  margin-right: auto;
+}
+
+.cd-msg-mine {
+  align-self: flex-end;
+  margin-left: auto;
+  flex-direction: row-reverse;
+}
+
+.cd-msg-mine .cd-msg-head {
+  text-align: right;
+}
+
+.cd-msg-mine .cd-msg-tag {
+  color: var(--cd-accent);
+}
+
+.cd-msg-mine .cd-msg-actions {
+  justify-content: flex-end;
+}
+
+.cd-msg-mine .cd-msg-time {
+  float: none;
+}
+
+.cd-msg--system-card {
+  align-self: stretch;
+  width: 100%;
+  max-width: 100%;
+  flex-direction: row;
+  padding: 6px;
+  background: color-mix(in srgb, var(--cd-panel-2) 80%, transparent);
+}
+
+.cd-msg:hover,
+.cd-msg:focus-within {
+  background: color-mix(in srgb, var(--cd-panel-2) 70%, transparent);
+  border-color: color-mix(in srgb, var(--cd-line) 70%, transparent);
+}
+
+.cd-msg-mine:hover,
+.cd-msg-mine:focus-within {
+  background: color-mix(in srgb, var(--cd-accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--cd-accent) 28%, transparent);
+}
+
+.cd-avatar-slot {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 50%;
+  overflow: hidden;
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  gap: 6px 8px;
+  place-items: center;
+  margin-top: 1px;
+}
+
+.cd-msg-main {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.cd-msg-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 4px;
+  margin-bottom: 1px;
 }
 
 .cd-avatar {
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: 50%;
   object-fit: cover;
   background: var(--cd-panel-2);
 }
@@ -504,7 +584,7 @@
 .cd-avatar-fallback {
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
   background: var(--cd-panel-2);

@@ -431,12 +431,15 @@ export function mountChatDock(
       : "";
 
     const systemCls = systemCard ? " cd-msg--system-card" : "";
+    const sideCls = systemCard ? "" : isOwn ? " cd-msg-mine" : " cd-msg-other";
 
-    return `<article class="cd-msg${systemCls}" data-id="${Number(m.id)}">
-      <div>${avatar}${fallback}</div>
-      <div>
-        <div>
-          <span class="cd-msg-tag">@${escapeHtml(m.display_tag || "user")}</span>
+    return `<article class="cd-msg${systemCls}${sideCls}" data-id="${Number(m.id)}">
+      <div class="cd-avatar-slot">${avatar}${fallback}</div>
+      <div class="cd-msg-main">
+        <div class="cd-msg-head">
+          <span class="cd-msg-tag">${
+            isOwn ? "You" : `@${escapeHtml(m.display_tag || "user")}`
+          }</span>
           ${m.club_short_name ? `<span class="cd-msg-club">${escapeHtml(m.club_short_name)}</span>` : ""}
           ${m.is_supporter ? `<span class="cd-supporter">Supporter</span>` : ""}
           <span class="cd-msg-time">${escapeHtml(formatWhen(m.created_at))}</span>

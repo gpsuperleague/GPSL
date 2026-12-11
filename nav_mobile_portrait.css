@@ -181,6 +181,22 @@
     display: none !important;
   }
 
+  /* Qualifying members keep a return chip in the slim bar (★ only) */
+  #nav .gpsl-nav-actions-primary .nav-shortcut-my-qualifying {
+    display: inline-flex !important;
+    color: #111 !important;
+    background: #e8c84a !important;
+    border: 1px solid #c9a227 !important;
+    font-weight: 800 !important;
+  }
+  #nav .gpsl-nav-actions-primary .nav-shortcut-my-qualifying .nav-my-qualifying-label {
+    display: none !important;
+  }
+  #nav .gpsl-nav-actions-primary .nav-shortcut-my-qualifying .nav-my-qualifying-mark {
+    font-size: 18px !important;
+    line-height: 1 !important;
+  }
+
   #nav .gpsl-nav-actions-primary .nav-logout,
   #nav .gpsl-nav-actions-primary #logoutBtn {
     flex: 0 0 auto !important;

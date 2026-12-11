@@ -36,23 +36,25 @@ export function applyMemberViewOnlyChrome({ homeHref = "waiting_list.html" } = {
       #${BAR_ID} a.gpsl-vo-chat {
         background: #243545; border-color: #3a5a75; color: #cfe6ff;
       }
+      #${BAR_ID} a.gpsl-vo-qualifying {
+        background: #e8c84a; border-color: #c9a227; color: #111; font-weight: 800;
+      }
     `;
     document.head.appendChild(style);
   }
 
-  const homeLabel = String(homeHref || "").includes("qualifying")
-    ? "Home · Qualifying"
-    : "Home · Waiting list";
+  const onQualifying = String(homeHref || "").includes("qualifying");
+  const homeLabel = onQualifying ? "★ Qualifying" : "Home · Waiting list";
 
   if (!document.getElementById(BAR_ID)) {
     const bar = document.createElement("div");
     bar.id = BAR_ID;
     bar.innerHTML = `
-      <span class="gpsl-vo-note">No club yet — use <b>Chat</b>, finish setup, and browse the league <b>read only</b> (tables, cups, markets, auctions).</span>
+      <span class="gpsl-vo-note">No club yet — use <b>Chat</b>, finish setup, and browse the league <b>read only</b> (tables, cups, fixtures, markets, auctions).</span>
       <span style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;">
         <span class="gpsl-vo-bank" id="gpslPreClubBank" hidden></span>
         <a class="gpsl-vo-chat" href="chat.html">Open Chat</a>
-        <a class="gpsl-view-ok" href="${homeHref}">${homeLabel}</a>
+        <a class="${onQualifying ? "gpsl-vo-qualifying" : "gpsl-view-ok"}" href="${homeHref}">${homeLabel}</a>
       </span>
     `;
     document.body.prepend(bar);

@@ -1838,14 +1838,17 @@ function renderMessage(m) {
 
   const reactChips = reactionRowHtml(m);
   const systemCls = systemCard ? " chat-msg--system-card" : "";
+  const sideCls = systemCard ? "" : isOwn ? " chat-msg-mine" : " chat-msg-other";
 
   return `
-    <article class="chat-msg${systemCls}" data-id="${Number(m.id)}">
+    <article class="chat-msg${systemCls}${sideCls}" data-id="${Number(m.id)}">
       <div class="chat-avatar-slot">${avatar}${fallback}</div>
       <div class="chat-msg-main">
         <div class="chat-msg-head">
           <div class="chat-msg-head-meta">
-            <span class="chat-msg-tag">@${escapeHtml(m.display_tag || "user")}</span>
+            <span class="chat-msg-tag">${
+              isOwn ? "You" : `@${escapeHtml(m.display_tag || "user")}`
+            }</span>
             ${m.club_short_name ? `<span class="chat-msg-club">${escapeHtml(m.club_short_name)}</span>` : ""}
             ${m.is_supporter ? `<span class="chat-supporter-pill" title="Ko-fi Supporter">Supporter</span>` : ""}
             <span class="chat-msg-time">${escapeHtml(formatWhen(m.created_at))}</span>

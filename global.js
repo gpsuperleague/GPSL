@@ -33,7 +33,7 @@ export { supabase, getAuthUser, waitForAuthSession } from "./supabase_client.js"
 applyStoredSiteTheme();
 
 /** Bump when nav/admin chrome changes (cache bust for dynamic imports). */
-import { APP_VERSION } from "./app_version.js?v=20261207-chat-unread-badge";
+import { APP_VERSION } from "./app_version.js?v=20261211-qual-browse";
 
 export const GLOBAL_JS_VERSION = APP_VERSION;
 
@@ -1456,16 +1456,23 @@ function renderNavOwnerClubBadge(ownerClub) {
 
 function renderNavDashboardHomeLink(ownerClub, homeHref, dashActive) {
   const active = dashActive ? " active" : "";
+  const hrefLow = String(homeHref || "").toLowerCase();
+  const isQualifyingHome = hrefLow.includes("qualifying");
   const isMemberHome =
-    String(homeHref || "").toLowerCase().includes("waiting_list") ||
-    String(homeHref || "").toLowerCase().includes("member_home");
-  const label = isMemberHome ? "Home" : "Dashboard";
+    hrefLow.includes("waiting_list") || hrefLow.includes("member_home");
+  const label = isQualifyingHome
+    ? "Qualifying"
+    : isMemberHome
+      ? "Home"
+      : "Dashboard";
   const title = escapeNavAttr(
-    isMemberHome
-      ? "Waiting list home"
-      : ownerClub?.name
-        ? `${ownerClub.name} — Dashboard`
-        : "Dashboard"
+    isQualifyingHome
+      ? "Your qualifying journey — home"
+      : isMemberHome
+        ? "Waiting list home"
+        : ownerClub?.name
+          ? `${ownerClub.name} — Dashboard`
+          : "Dashboard"
   );
   let badgeHtml = "";
   if (ownerClub?.short) {
@@ -1801,11 +1808,11 @@ function ensureNavStyles() {
     portrait.rel = "stylesheet";
     try {
       portrait.href = new URL(
-        `nav_mobile_portrait.css?v=20261210-portrait-lock`,
+        `nav_mobile_portrait.css?v=20261211-qual-browse`,
         import.meta.url
       ).href;
     } catch {
-      portrait.href = `nav_mobile_portrait.css?v=20261210-portrait-lock`;
+      portrait.href = `nav_mobile_portrait.css?v=20261211-qual-browse`;
     }
     document.head.appendChild(portrait);
   }
@@ -3417,20 +3424,9 @@ export async function buildNav() {
     !accountArchived &&
     qualifyingState?.subject === true &&
     registrySelf?.has_club !== true;
-  const qualifyingOpen =
-    qualifyingSubject && qualifyingState?.video_approved !== true;
-  if (qualifyingOpen) {
-    const qualifyingAllowed = new Set([
-      "qualifying.html",
-      "learning_gpsl.html",
-      "getting_started.html",
-      "video_tutorials.html",
-    ]);
-    if (!qualifyingAllowed.has(pathNorm)) {
-      window.location.replace("qualifying.html");
-      return;
-    }
-  }
+  // Qualifiers browse Chat + league pages read-only from day one (owner_gate +
+  // MEMBER_ALLOWED_PAGES). Do not hard-lock them back to qualifying.html —
+  // that page stays their home and the ★ Qualifying shortcut returns them.
 
   const isPreClubOwner =
     !isGpslAdminNav &&
@@ -3800,6 +3796,20 @@ export async function buildNav() {
   }
   if (!isVisitorNav) {
   html += renderNavDashboardHomeLink(ownerClub, homeHref, dashActive);
+  }
+  // Qualifying members: always-visible return chip (home is also qualifying.html)
+  if (qualifyingSubject) {
+    const qMineActive = pathNorm === "qualifying.html";
+    html +=
+      `<a href="qualifying.html" ` +
+      `class="nav-shortcut nav-shortcut-my-qualifying${qMineActive ? " active" : ""}" ` +
+      `title="Back to your qualifying journey" aria-label="Qualifying home" ` +
+      `style="color:#111;background:#e8c84a;font-weight:800;white-space:nowrap;` +
+      `padding:4px 10px;border-radius:4px;border:1px solid #c9a227;` +
+      `display:inline-flex;align-items:center;gap:4px;">` +
+      `<span class="nav-my-qualifying-mark" aria-hidden="true">★</span>` +
+      `<span class="nav-my-qualifying-label">Qualifying</span>` +
+      `</a>`;
   }
   if (handpickNavVisible) {
     const hpActive = pathNorm === "handpick_squad.html";

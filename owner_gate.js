@@ -16,7 +16,7 @@ import {
   isVisitorUser,
   isVisitorAllowedPage,
   visitorHome,
-} from "./member_access.js?v=20261208-preclub-browse";
+} from "./member_access.js?v=20261211-qual-browse";
 
 function isAdminPath() {
   const p = (window.location.pathname || "").toLowerCase();
@@ -156,4 +156,4 @@ export {
   isMemberAllowedPage,
   isClubOwnerPage,
   normalizePageId,
-} from "./member_access.js?v=20261208-preclub-browse";
+} from "./member_access.js?v=20261211-qual-browse";

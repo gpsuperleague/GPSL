@@ -62,6 +62,10 @@ export const MEMBER_BROWSE_PAGES = new Set([
   "fixtures",
   "league_stats",
   "inbox",
+  "clubs",
+  "playoffs",
+  "world_cup",
+  "season_calendar",
 ]);
 
 /** Pre-club owners (waiting list + club auction invitees + qualifying). */
@@ -179,6 +183,9 @@ export const PRE_CLUB_NAV_ITEMS = [
   { href: "progress.html", label: "Tables", page: "progress" },
   { href: "cups.html", label: "Cups", page: "cups" },
   { href: "fixtures.html", label: "Fixtures", page: "fixtures" },
+  { href: "playoffs.html", label: "Playoffs", page: "playoffs" },
+  { href: "world_cup.html", label: "World Cup", page: "world_cup" },
+  { href: "clubs.html", label: "Clubs", page: "clubs" },
   { href: "all_listings.html", label: "Transfer market", page: "all_listings" },
   { href: "owner_rankings.html", label: "Owner rankings", page: "owner_rankings" },
   { href: "draftauction.html", label: "Player draft auction", page: "draftauction" },
@@ -204,6 +211,11 @@ export const PRE_CLUB_NAV_ITEMS = [
     href: "champions_league.html",
     label: "Champions League",
     page: "champions_league",
+  },
+  {
+    href: "season_calendar.html",
+    label: "Season calendar",
+    page: "season_calendar",
   },
   {
     href: "learning_gpsl.html",
