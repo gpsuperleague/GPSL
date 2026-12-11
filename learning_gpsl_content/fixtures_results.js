@@ -246,7 +246,7 @@ export const SECTION_MATCH_SCHEDULING = {
         `<b>July</b> window sets Aug–Dec. <b>December</b> window sets Jan onward (takes effect from January). No December change keeps your Aug–Dec choice.`,
         `<b>Both clubs OFF</b> for that fixture → no propose / reply deadlines; Fixtures shows <b>Manual arrange</b>. Play and enter the result on Match Day in the GPSL month.`,
         `<b>Either club ON</b> → normal GPSL arranging applies.`,
-        `Still <b>unplayed at that month’s lock</b> → <b>mutual forfeit</b> (0 points each — not a draw) + <b>₿2.5m</b> each. Cups: both go out; the next-round opponent gets a bye.`,
+        `Still <b>unplayed at that month’s lock</b> → <b>mutual forfeit</b> (0 points each — not a draw) + <b>₿2.5m</b> each — unless either club has a <b>booked holiday</b> overlapping that GPSL month (forfeit waits). Cups: both go out; the next-round opponent gets a bye.`,
       ],
     },
 

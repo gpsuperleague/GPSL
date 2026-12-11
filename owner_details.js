@@ -1029,7 +1029,7 @@ function setMatchSystemSwitch(el, on, { morph = false } = {}) {
     caption.classList.toggle("is-off", !next);
     caption.innerHTML = next
       ? "<strong>GPSL arranging</strong>Propose / reply deadlines and arrangement fines apply."
-      : "<strong>Manual black box</strong>Off-site arrange only vs other OFF clubs — month lock = mutual forfeit + ₿2.5m.";
+      : "<strong>Manual black box</strong>Off-site arrange only vs other OFF clubs — month lock = mutual forfeit + ₿2.5m (holiday overlap defers).";
   }
 }
 
@@ -1130,7 +1130,7 @@ function wireMatchSystem() {
     if (
       turningOff &&
       !confirm(
-        "Turn GPSL match system OFF?\n\nAgainst other OFF clubs you arrange fully off-site (no propose deadlines). Still unplayed at month lock → mutual forfeit (0 pts each) + ₿2.5m each. Cups: both go out."
+        "Turn GPSL match system OFF?\n\nAgainst other OFF clubs you arrange fully off-site (no propose deadlines). Still unplayed at month lock → mutual forfeit (0 pts each) + ₿2.5m each, unless a booked holiday overlaps that month. Cups: both go out."
       )
     ) {
       setMatchSystemSwitch(switchEl, true, { morph: true });

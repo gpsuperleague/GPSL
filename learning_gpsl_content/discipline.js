@@ -54,7 +54,7 @@ export const SECTION_DISCIPLINE = {
         `<b>₿500k strike</b> — missed reply, league and cup. 48 hours, and that clock can cross a month lock. Still silent at the next lock is another strike. The proposal stays open.`,
         `<b>₿2.5m + 3–0</b> — one-sided no-show recorded, match still unfinished at month lock.`,
         `<b>₿3m + 3–0</b> — emergency drop (&lt;24h before KO) with no season allowance left (2 per season).`,
-        `<b>₿2.5m each + mutual forfeit</b> — both clubs had GPSL match system OFF and the fixture is still unplayed at that month’s lock (0 points each; cups both out).`,
+        `<b>₿2.5m each + mutual forfeit</b> — both clubs had GPSL match system OFF and the fixture is still unplayed at that month’s lock (0 points each; cups both out). Skipped / deferred if either club’s booked holiday overlaps that GPSL month.`,
       ],
     },
 
