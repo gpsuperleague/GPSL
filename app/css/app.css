@@ -1610,9 +1610,9 @@ body.app-mode {
   border-color: rgba(240, 113, 120, 0.35);
 }
 
-.sq-row-main {
+.sq-row-top {
   display: grid;
-  grid-template-columns: 40px 1fr auto;
+  grid-template-columns: 40px 1fr;
   gap: 8px;
   align-items: start;
 }
@@ -1668,32 +1668,33 @@ body.app-mode {
 
 .sq-meta-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
-  gap: 8px;
-  align-items: start;
+  grid-template-columns: auto minmax(0, 1.1fr) minmax(0, 1fr) 28px auto;
+  gap: 6px 8px;
+  align-items: center;
   margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(42, 53, 68, 0.7);
 }
 
 .sq-fit {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
   flex: 0 0 auto;
-  width: auto;
-  max-width: 52px;
+  min-width: 0;
 }
 
 .sq-fit-meter {
   display: flex;
   gap: 2px;
-  width: 42px;
+  width: auto;
 }
 
 .sq-fit-pip {
   flex: 0 0 auto;
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 10px;
   border-radius: 1px;
   background: #2a3544;
   opacity: 0.4;
@@ -1714,7 +1715,15 @@ body.app-mode {
   font-weight: 650;
   color: var(--muted);
   white-space: nowrap;
-  line-height: 1.1;
+  line-height: 1;
+}
+
+.sq-rating {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .sq-contract {
@@ -1789,18 +1798,22 @@ body.app-mode {
   color: var(--muted);
 }
 
-@media (max-width: 360px) {
+@media (max-width: 400px) {
   .sq-meta-row {
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "fit contract rating action"
+      "status status status status";
   }
-  .sq-status-wrap {
-    grid-column: 1 / -1;
-  }
+  .sq-fit { grid-area: fit; }
+  .sq-contract { grid-area: contract; }
+  .sq-status-wrap { grid-area: status; }
+  .sq-rating { grid-area: rating; }
+  .sq-meta-row .sq-action { grid-area: action; }
 }
 
 .sq-name-line {
   display: flex;
-  justify-content: space-between;
   gap: 8px;
   align-items: baseline;
 }
@@ -1825,7 +1838,8 @@ body.app-mode {
 }
 
 .sq-action {
-  max-width: 108px;
+  max-width: 96px;
+  justify-self: end;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--bg);

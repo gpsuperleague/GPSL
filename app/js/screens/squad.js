@@ -309,6 +309,10 @@ export async function renderSquad(root) {
     );
   }
 
+  function ratingHtml(p) {
+    return `<span class="sq-rating">${escapeHtml(String(p.Rating ?? "—"))}</span>`;
+  }
+
   function statusHtml(p) {
     if (!transferState) return `<span class="sq-status-pill">—</span>`;
     const row = resolvePlayerTransferStatus({
@@ -435,14 +439,13 @@ export async function renderSquad(root) {
       `<li class="sq-row${sus || inj?.kind === "injured" ? " is-out" : ""}" data-id="${escapeHtml(
         id
       )}">` +
-      `<div class="sq-row-main">` +
+      `<div class="sq-row-top">` +
       `<span class="md-pos">${escapeHtml(p.Position || "—")}</span>` +
       `<div class="sq-row-text">` +
       `<div class="sq-name-line">` +
       `<span class="md-name">${escapeHtml(p.Name || "Player")}${
         roles ? `<span class="sq-role-badges">${roles}</span>` : ""
       }</span>` +
-      `<span class="md-rating">${escapeHtml(String(p.Rating ?? ""))}</span>` +
       `</div>` +
       `<div class="row-meta">${escapeHtml(p.Nation || "")}${
         p.Age != null ? ` · ${escapeHtml(String(p.Age))}` : ""
@@ -452,12 +455,13 @@ export async function renderSquad(root) {
         : "") +
       `</div>` +
       (statusLine ? `<div class="sq-status-line">${escapeHtml(statusLine)}</div>` : "") +
+      `</div>` +
+      `</div>` +
       `<div class="sq-meta-row">` +
       fitnessHtml(p) +
       contractHtml(p) +
       statusHtml(p) +
-      `</div>` +
-      `</div>` +
+      ratingHtml(p) +
       `<select class="sq-action" data-player-id="${escapeHtml(
         id
       )}" aria-label="Actions for ${escapeHtml(p.Name || "player")}">${actionOptions(p)}</select>` +
