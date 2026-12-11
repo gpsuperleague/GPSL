@@ -1,267 +1,191 @@
 /**
- * Wire tab = My Calendar (app-native). Browser owner_calendar.html untouched.
+ * Club Wire (app) — cutoffs + market/result alerts.
+ * Uses club_wire_list / club_wire_cutoffs (not owner_calendar_deadlines).
  */
-import { loadCalendarDeadlines, loadMyFixtures, loadMe } from "../api.js";
+import { loadClubWire, dismissClubWire, loadMe } from "../api.js";
 import { escapeHtml, formatWhen, setStatus } from "../util.js";
 
-const TZ = "Europe/London";
-const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const KIND_BADGE = {
+  outbid: "OUTBID",
+  offer_accepted: "ACCEPTED",
+  offer_rejected: "REJECTED",
+  review_needed: "REVIEW",
+  under_review: "PENDING",
+  review_accepted: "ACCEPTED",
+  review_declined: "DECLINED",
+  won: "WON",
+  lost: "LOST",
+  offer_received: "OFFER",
+};
 
-function pad2(n) {
-  return String(n).padStart(2, "0");
+const CUTOFF_BADGE = {
+  month_lock: "LOCK",
+  propose: "PROPOSE",
+  late_fee: "LATE FEE",
+  reply: "REPLY",
+  checkin: "CHECK-IN",
+  noshow: "NO-SHOW",
+  play_window: "PLAY BY",
+  video: "VIDEO",
+  video_suspend: "VIDEO PT",
+  result_enter: "RESULT",
+  result_close: "RESULT",
+  result_month: "RESULT",
+  result_void: "VOID",
+};
+
+const MARKET_LABEL = {
+  player_draft: "Draft auction",
+  transfer_list: "Transfer list",
+  direct_offer: "Direct offer",
+  club_auction: "Club auction",
+  manager_draft: "Manager draft",
+  manager_market: "Manager market",
+  special_auction: "Special auction",
+  wage_bid: "Wage bid",
+};
+
+function itemBlurb(it) {
+  return (
+    it.title ||
+    it.summary ||
+    it.body ||
+    it.message ||
+    it.detail ||
+    [MARKET_LABEL[it.market], it.player_name || it.subject].filter(Boolean).join(" · ") ||
+    "Alert"
+  );
 }
 
-function ymd(y, m, d) {
-  return `${y}-${pad2(m)}-${pad2(d)}`;
-}
-
-function ymdInTz(iso) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: TZ,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(d);
-  const get = (t) => parts.find((p) => p.type === t)?.value;
-  return `${get("year")}-${get("month")}-${get("day")}`;
-}
-
-function todayYmd() {
-  return ymdInTz(new Date());
-}
-
-function hhmm(iso) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString("en-GB", {
-    timeZone: TZ,
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-}
-
-function monthLabel(y, m) {
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleString("en-GB", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
-
-/** Mon-first month grid cells. */
-function gridCells(year, month) {
-  const first = new Date(Date.UTC(year, month - 1, 1));
-  let startDow = first.getUTCDay(); // 0 Sun
-  startDow = startDow === 0 ? 6 : startDow - 1; // Mon=0
-  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  const cells = [];
-  for (let i = 0; i < startDow; i += 1) {
-    const prev = new Date(Date.UTC(year, month - 1, -startDow + i + 1));
-    cells.push({
-      ymd: ymd(prev.getUTCFullYear(), prev.getUTCMonth() + 1, prev.getUTCDate()),
-      day: prev.getUTCDate(),
-      outside: true,
-    });
-  }
-  for (let d = 1; d <= daysInMonth; d += 1) {
-    cells.push({ ymd: ymd(year, month, d), day: d, outside: false });
-  }
-  while (cells.length % 7 !== 0) {
-    const n = cells.length - startDow - daysInMonth + 1;
-    const next = new Date(Date.UTC(year, month, n));
-    cells.push({
-      ymd: ymd(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate()),
-      day: next.getUTCDate(),
-      outside: true,
-    });
-  }
-  return cells;
-}
-
-function fixtureTitle(f, club) {
-  const home = f.home_club_short_name || f.home || "?";
-  const away = f.away_club_short_name || f.away || "?";
-  if (club && home === club) return `vs ${away}`;
-  if (club && away === club) return `@ ${home}`;
-  return `${home} vs ${away}`;
-}
-
-function buildEvents(fixtures, deadlines, club) {
-  /** @type {Map<string, object[]>} */
-  const map = new Map();
-  const push = (day, ev) => {
-    if (!day) return;
-    if (!map.has(day)) map.set(day, []);
-    map.get(day).push(ev);
-  };
-
-  for (const f of fixtures || []) {
-    const at = f.agreed_kickoff_at || f.kickoff_at;
-    if (!at) continue;
-    const day = ymdInTz(at);
-    push(day, {
-      key: `match:${f.id}`,
-      kind: "match",
-      sort: new Date(at).getTime(),
-      title: fixtureTitle(f, club),
-      detail: f.competition_label || f.competition_type || "Match",
-      chip: `${hhmm(at)} ${fixtureTitle(f, club)}`,
-      at,
-    });
-  }
-
-  for (const c of deadlines || []) {
-    const at = c.at || c.deadline_at || c.due_at;
-    if (!at) continue;
-    const day = ymdInTz(at);
-    const title = c.title || c.label || c.kind || "Deadline";
-    push(day, {
-      key: `deadline:${at}:${title}`,
-      kind: "deadline",
-      sort: new Date(at).getTime(),
-      title,
-      detail: c.detail || c.blurb || c.chip || "",
-      chip: `${hhmm(at)} ${title}`,
-      at,
-    });
-  }
-
-  for (const [, list] of map) {
-    list.sort((a, b) => a.sort - b.sort);
-  }
-  return map;
+function relWhen(iso) {
+  if (!iso) return "";
+  const t = new Date(iso).getTime();
+  if (!Number.isFinite(t)) return "";
+  const mins = Math.round((Date.now() - t) / 60000);
+  if (mins < 1) return "now";
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 48) return `${hrs}h`;
+  return formatWhen(iso);
 }
 
 export async function renderWire(root) {
-  const now = new Date();
-  let viewYear = now.getFullYear();
-  let viewMonth = now.getMonth() + 1;
-  let selectedYmd = todayYmd();
-  let eventsByDay = new Map();
-  let club = "";
-
   root.innerHTML = `
-    <section class="screen screen-cal">
-      <header class="cal-head">
-        <h1>My Calendar</h1>
-        <p class="screen-sub" id="calClub"></p>
+    <section class="screen screen-wire">
+      <header class="screen-head wire-head">
+        <div>
+          <h1>Club Wire</h1>
+          <p class="screen-sub" id="wireSub">Cutoffs · videos · outbids &amp; results</p>
+        </div>
+        <button type="button" class="btn-ghost" id="wireClear" hidden>Clear all</button>
       </header>
-      <div class="cal-nav">
-        <button type="button" class="btn-ghost" id="calPrev">‹</button>
-        <div class="cal-month" id="calMonth"></div>
-        <button type="button" class="btn-ghost" id="calNext">›</button>
-      </div>
-      <p class="status" id="calStatus">Loading…</p>
-      <div class="cal-dow">${DOW.map((d) => `<span>${d}</span>`).join("")}</div>
-      <div class="cal-grid" id="calGrid"></div>
-      <div class="cal-day" id="calDay"></div>
+      <p class="status" id="wireStatus">Loading…</p>
+      <div id="wireBody"></div>
     </section>
   `;
 
-  const status = root.querySelector("#calStatus");
-  const grid = root.querySelector("#calGrid");
-  const dayEl = root.querySelector("#calDay");
-  const monthEl = root.querySelector("#calMonth");
-  const clubEl = root.querySelector("#calClub");
+  const status = root.querySelector("#wireStatus");
+  const body = root.querySelector("#wireBody");
+  const sub = root.querySelector("#wireSub");
+  const clearBtn = root.querySelector("#wireClear");
 
-  function renderDay() {
-    const events = eventsByDay.get(selectedYmd) || [];
-    const isToday = selectedYmd === todayYmd();
-    dayEl.innerHTML = `
-      <div class="cal-day-head">
-        <strong>${escapeHtml(selectedYmd)}</strong>
-        ${isToday ? `<span class="cal-today-pill">Today</span>` : ""}
-      </div>
-      ${
-        events.length
-          ? `<ul class="cal-events">${events
-              .map(
-                (ev) =>
-                  `<li class="cal-ev cal-ev--${escapeHtml(ev.kind)}">` +
-                  `<div class="cal-ev-time">${escapeHtml(hhmm(ev.at))}</div>` +
-                  `<div class="cal-ev-main">` +
-                  `<div class="cal-ev-title">${escapeHtml(ev.title)}</div>` +
-                  (ev.detail
-                    ? `<div class="cal-ev-detail">${escapeHtml(ev.detail)}</div>`
-                    : "") +
-                  `</div></li>`
-              )
-              .join("")}</ul>`
-          : `<p class="empty">No matches or deadlines this day.</p>`
+  async function refresh() {
+    setStatus(status, "Loading…");
+    try {
+      const [me, wire] = await Promise.all([loadMe(), loadClubWire()]);
+      const club = me?.club_short_name || wire.club || "";
+      sub.textContent = club
+        ? `${club} · cutoffs · videos · outbids`
+        : "Cutoffs · videos · outbids & results";
+
+      const cutoffs = wire.cutoffs || [];
+      const items = wire.items || [];
+      clearBtn.hidden = !items.length;
+      setStatus(status, "");
+
+      if (!cutoffs.length && !items.length) {
+        body.innerHTML = `<p class="empty">All quiet — no outbids, results, or cutoffs right now.</p>`;
+        return;
       }
-    `;
-  }
 
-  function renderGrid() {
-    monthEl.textContent = monthLabel(viewYear, viewMonth);
-    const today = todayYmd();
-    const cells = gridCells(viewYear, viewMonth);
-    grid.innerHTML = cells
-      .map((c) => {
-        const events = eventsByDay.get(c.ymd) || [];
-        const dots = events
-          .slice(0, 3)
-          .map((ev) => `<i class="cal-dot cal-dot--${ev.kind}"></i>`)
-          .join("");
-        const cls = [
-          "cal-cell",
-          c.outside ? "is-outside" : "",
-          c.ymd === today ? "is-today" : "",
-          c.ymd === selectedYmd ? "is-selected" : "",
-          events.length ? "has-events" : "",
-        ]
-          .filter(Boolean)
-          .join(" ");
-        return (
-          `<button type="button" class="${cls}" data-ymd="${c.ymd}">` +
-          `<span class="cal-num">${c.day}</span>` +
-          `<span class="cal-dots">${dots}</span>` +
-          `</button>`
-        );
-      })
-      .join("");
-    renderDay();
-  }
+      body.innerHTML = `
+        ${
+          cutoffs.length
+            ? `<h2 class="section-title">Cutoffs</h2>
+               <ul class="cw-list">${cutoffs
+                 .map((c) => {
+                   const badge = CUTOFF_BADGE[c.kind] || "CUTOFF";
+                   const sev =
+                     c.severity === "urgent" || c.severity === "warn"
+                       ? ` is-${c.severity}`
+                       : "";
+                   return (
+                     `<li class="cw-row${sev}">` +
+                     `<span class="cw-badge">${escapeHtml(badge)}</span>` +
+                     `<div class="cw-main">` +
+                     `<div class="cw-title">${escapeHtml(c.title || c.kind || "Cutoff")}</div>` +
+                     (c.detail
+                       ? `<div class="cw-detail">${escapeHtml(c.detail)}</div>`
+                       : "") +
+                     `</div>` +
+                     `<div class="cw-when">${escapeHtml(formatWhen(c.at))}</div>` +
+                     `</li>`
+                   );
+                 })
+                 .join("")}</ul>`
+            : ""
+        }
+        ${
+          items.length
+            ? `<h2 class="section-title">Alerts</h2>
+               <ul class="cw-list">${items
+                 .map((it) => {
+                   const badge = KIND_BADGE[it.kind] || "ALERT";
+                   const market = MARKET_LABEL[it.market] || "";
+                   return (
+                     `<li class="cw-row" data-id="${escapeHtml(String(it.id))}">` +
+                     `<span class="cw-badge cw-badge-alert">${escapeHtml(badge)}</span>` +
+                     `<div class="cw-main">` +
+                     (market
+                       ? `<div class="cw-market">${escapeHtml(market)}</div>`
+                       : "") +
+                     `<div class="cw-title">${escapeHtml(itemBlurb(it))}</div>` +
+                     `</div>` +
+                     `<div class="cw-when">${escapeHtml(relWhen(it.updated_at || it.created_at))}</div>` +
+                     `<button type="button" class="cw-x" data-dismiss="${escapeHtml(
+                       String(it.id)
+                     )}" aria-label="Dismiss">✕</button>` +
+                     `</li>`
+                   );
+                 })
+                 .join("")}</ul>`
+            : ""
+        }
+      `;
 
-  grid.addEventListener("click", (e) => {
-    const cell = e.target.closest("[data-ymd]");
-    if (!cell) return;
-    selectedYmd = cell.dataset.ymd;
-    renderGrid();
-  });
-
-  root.querySelector("#calPrev")?.addEventListener("click", () => {
-    viewMonth -= 1;
-    if (viewMonth < 1) {
-      viewMonth = 12;
-      viewYear -= 1;
+      body.querySelectorAll("[data-dismiss]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          try {
+            await dismissClubWire(Number(btn.dataset.dismiss));
+            await refresh();
+          } catch (err) {
+            setStatus(status, err?.message || "Dismiss failed", true);
+          }
+        });
+      });
+    } catch (err) {
+      setStatus(status, err?.message || "Could not load Club Wire", true);
     }
-    renderGrid();
-  });
-  root.querySelector("#calNext")?.addEventListener("click", () => {
-    viewMonth += 1;
-    if (viewMonth > 12) {
-      viewMonth = 1;
-      viewYear += 1;
+  }
+
+  clearBtn.addEventListener("click", async () => {
+    try {
+      await dismissClubWire(null);
+      await refresh();
+    } catch (err) {
+      setStatus(status, err?.message || "Clear failed", true);
     }
-    renderGrid();
   });
 
-  try {
-    const [me, fixtures, deadlines] = await Promise.all([
-      loadMe(),
-      loadMyFixtures({ limit: 120 }),
-      loadCalendarDeadlines(),
-    ]);
-    club = me?.club_short_name || "";
-    clubEl.textContent = club ? `${club} · Europe/London` : "Europe/London";
-    eventsByDay = buildEvents(fixtures, deadlines, club);
-    setStatus(status, "");
-    renderGrid();
-  } catch (err) {
-    setStatus(status, err?.message || "Could not load calendar", true);
-  }
+  await refresh();
 }

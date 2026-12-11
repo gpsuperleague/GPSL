@@ -1,13 +1,16 @@
 /**
  * Native app tabs — each screen is rebuilt under js/screens/*.
  * Browser site / portrait pages are never loaded here.
+ *
+ * Essentials: Wire (Club Wire) · Cal · Inbox · Chat · Matchday
+ * More lives in the top bar (☰).
  */
 export const PRIMARY_TABS = [
   { id: "wire", label: "Wire", icon: "⚡" },
+  { id: "calendar", label: "Cal", icon: "📅" },
   { id: "inbox", label: "Inbox", icon: "📥" },
   { id: "chat", label: "Chat", icon: "💬" },
-  { id: "matchday", label: "Matchday", icon: "⚽" },
-  { id: "more", label: "More", icon: "☰" },
+  { id: "matchday", label: "Match", icon: "⚽" },
 ];
 
 /** Placeholders until each screen is rebuilt for the app. */

@@ -8,11 +8,12 @@ This is a **separate mobile UI** — simpler navigation, basic but functional. I
 
 | Tab | Status |
 |-----|--------|
-| Wire | My Calendar (month grid + day events) |
+| Wire | Club Wire (`club_wire_list` + cutoffs) |
+| Cal | My Calendar (fixtures + cutoffs; no broken deadlines RPC) |
 | Inbox | Outlook-style folders + From/Subject/Date + reading pane |
 | Chat | League / Matchday / Friendlies / Transfers |
-| Matchday | Pitch on top + available players below |
-| More | Placeholders until each screen is rebuilt |
+| Match | Pitch on top + available players below |
+| ☰ More | Top-bar placeholders until rebuilt |
 
 Same Supabase project / login as the website. Browser pages stay untouched.
 

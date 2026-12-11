@@ -105,13 +105,39 @@ export async function sendChat({ body, room = "league" } = {}) {
   return data;
 }
 
-export async function loadCalendarDeadlines() {
-  const { data, error } = await supabase.rpc("owner_calendar_deadlines");
+/** Club Wire cutoffs — preferred over owner_calendar_deadlines (live 400). */
+export async function loadWireCutoffs() {
+  const { data, error } = await supabase.rpc("club_wire_cutoffs");
+  if (error) {
+    console.warn("club_wire_cutoffs", error);
+    return [];
+  }
+  return Array.isArray(data?.cutoffs) ? data.cutoffs : [];
+}
+
+export async function loadClubWire() {
+  const [listRes, cutRes] = await Promise.all([
+    supabase.rpc("club_wire_list", { p_limit: 20 }),
+    supabase.rpc("club_wire_cutoffs"),
+  ]);
+  if (listRes.error) console.warn("club_wire_list", listRes.error);
+  if (cutRes.error) console.warn("club_wire_cutoffs", cutRes.error);
+  return {
+    count: Number(listRes.data?.count) || 0,
+    items: Array.isArray(listRes.data?.items) ? listRes.data.items : [],
+    cutoffs: Array.isArray(cutRes.data?.cutoffs) ? cutRes.data.cutoffs : [],
+    club: cutRes.data?.club_short_name || listRes.data?.club_short_name || null,
+  };
+}
+
+export async function dismissClubWire(id = null) {
+  const { error } = await supabase.rpc("club_wire_dismiss", { p_id: id ?? null });
   if (error) throw error;
-  if (data?.ok === false) return [];
-  if (Array.isArray(data?.deadlines)) return data.deadlines;
-  if (Array.isArray(data)) return data;
-  return data?.items || [];
+}
+
+/** @deprecated Prefer loadWireCutoffs — owner_calendar_deadlines returns 400 live. */
+export async function loadCalendarDeadlines() {
+  return loadWireCutoffs();
 }
 
 export async function loadMyFixtures({ limit = 80 } = {}) {

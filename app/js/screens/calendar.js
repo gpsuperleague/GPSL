@@ -1,44 +1,255 @@
-import { loadCalendarDeadlines } from "../api.js";
-import { escapeHtml, formatWhen, setStatus } from "../util.js";
+/**
+ * My Calendar (app essential tab). Fixtures + club_wire_cutoffs.
+ * Avoids owner_calendar_deadlines (live 400).
+ */
+import { loadMyFixtures, loadMe, loadWireCutoffs } from "../api.js";
+import { escapeHtml, setStatus } from "../util.js";
+
+const TZ = "Europe/London";
+const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
+function ymd(y, m, d) {
+  return `${y}-${pad2(m)}-${pad2(d)}`;
+}
+
+function ymdInTz(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(d);
+  const get = (t) => parts.find((p) => p.type === t)?.value;
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+function todayYmd() {
+  return ymdInTz(new Date());
+}
+
+function hhmm(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString("en-GB", {
+    timeZone: TZ,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+}
+
+function monthLabel(y, m) {
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleString("en-GB", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+function gridCells(year, month) {
+  const first = new Date(Date.UTC(year, month - 1, 1));
+  let startDow = first.getUTCDay();
+  startDow = startDow === 0 ? 6 : startDow - 1;
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const cells = [];
+  for (let i = 0; i < startDow; i += 1) {
+    const prev = new Date(Date.UTC(year, month - 1, -startDow + i + 1));
+    cells.push({
+      ymd: ymd(prev.getUTCFullYear(), prev.getUTCMonth() + 1, prev.getUTCDate()),
+      day: prev.getUTCDate(),
+      outside: true,
+    });
+  }
+  for (let d = 1; d <= daysInMonth; d += 1) {
+    cells.push({ ymd: ymd(year, month, d), day: d, outside: false });
+  }
+  while (cells.length % 7 !== 0) {
+    const n = cells.length - startDow - daysInMonth + 1;
+    const next = new Date(Date.UTC(year, month, n));
+    cells.push({
+      ymd: ymd(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate()),
+      day: next.getUTCDate(),
+      outside: true,
+    });
+  }
+  return cells;
+}
+
+function fixtureTitle(f, club) {
+  const home = f.home_club_short_name || f.home || "?";
+  const away = f.away_club_short_name || f.away || "?";
+  if (club && home === club) return `vs ${away}`;
+  if (club && away === club) return `@ ${home}`;
+  return `${home} vs ${away}`;
+}
+
+function buildEvents(fixtures, cutoffs, club) {
+  const map = new Map();
+  const push = (day, ev) => {
+    if (!day) return;
+    if (!map.has(day)) map.set(day, []);
+    map.get(day).push(ev);
+  };
+
+  for (const f of fixtures || []) {
+    const at = f.agreed_kickoff_at || f.kickoff_at;
+    if (!at) continue;
+    push(ymdInTz(at), {
+      key: `match:${f.id}`,
+      kind: "match",
+      sort: new Date(at).getTime(),
+      title: fixtureTitle(f, club),
+      detail: f.competition_label || f.competition_type || "Match",
+      at,
+    });
+  }
+
+  for (const c of cutoffs || []) {
+    const at = c.at || c.deadline_at || c.due_at;
+    if (!at) continue;
+    push(ymdInTz(at), {
+      key: `deadline:${at}:${c.kind || c.title || ""}`,
+      kind: "deadline",
+      sort: new Date(at).getTime(),
+      title: c.title || c.label || c.kind || "Deadline",
+      detail: c.detail || c.blurb || "",
+      at,
+    });
+  }
+
+  for (const [, list] of map) list.sort((a, b) => a.sort - b.sort);
+  return map;
+}
 
 export async function renderCalendar(root) {
+  const now = new Date();
+  let viewYear = now.getFullYear();
+  let viewMonth = now.getMonth() + 1;
+  let selectedYmd = todayYmd();
+  let eventsByDay = new Map();
+
   root.innerHTML = `
-    <section class="screen">
-      <header class="screen-head">
-        <h1>Calendar</h1>
-        <p class="screen-sub">Club deadlines &amp; reminders</p>
+    <section class="screen screen-cal">
+      <header class="cal-head">
+        <h1>My Calendar</h1>
+        <p class="screen-sub" id="calClub"></p>
       </header>
+      <div class="cal-nav">
+        <button type="button" class="btn-ghost" id="calPrev">‹</button>
+        <div class="cal-month" id="calMonth"></div>
+        <button type="button" class="btn-ghost" id="calNext">›</button>
+      </div>
       <p class="status" id="calStatus">Loading…</p>
-      <div id="calBody"></div>
+      <div class="cal-dow">${DOW.map((d) => `<span>${d}</span>`).join("")}</div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="cal-day" id="calDay"></div>
     </section>
   `;
-  const status = root.querySelector("#calStatus");
-  const body = root.querySelector("#calBody");
 
-  try {
-    const deadlines = await loadCalendarDeadlines();
-    const rows = Array.isArray(deadlines) ? deadlines : [];
-    setStatus(status, "");
-    if (!rows.length) {
-      body.innerHTML = `<p class="empty">No deadlines on your calendar board right now.</p>`;
-      return;
-    }
-    body.innerHTML = `<ul class="list">${rows
-      .map((d) => {
-        const title = d.title || d.label || d.kind || d.deadline_type || "Deadline";
-        const when = formatWhen(d.at || d.deadline_at || d.due_at || d.kickoff_at);
-        const detail = d.detail || d.blurb || d.club_short_name || "";
+  const status = root.querySelector("#calStatus");
+  const grid = root.querySelector("#calGrid");
+  const dayEl = root.querySelector("#calDay");
+  const monthEl = root.querySelector("#calMonth");
+  const clubEl = root.querySelector("#calClub");
+
+  function renderDay() {
+    const events = eventsByDay.get(selectedYmd) || [];
+    const isToday = selectedYmd === todayYmd();
+    dayEl.innerHTML = `
+      <div class="cal-day-head">
+        <strong>${escapeHtml(selectedYmd)}</strong>
+        ${isToday ? `<span class="cal-today-pill">Today</span>` : ""}
+      </div>
+      ${
+        events.length
+          ? `<ul class="cal-events">${events
+              .map(
+                (ev) =>
+                  `<li class="cal-ev cal-ev--${escapeHtml(ev.kind)}">` +
+                  `<div class="cal-ev-time">${escapeHtml(hhmm(ev.at))}</div>` +
+                  `<div class="cal-ev-main">` +
+                  `<div class="cal-ev-title">${escapeHtml(ev.title)}</div>` +
+                  (ev.detail
+                    ? `<div class="cal-ev-detail">${escapeHtml(ev.detail)}</div>`
+                    : "") +
+                  `</div></li>`
+              )
+              .join("")}</ul>`
+          : `<p class="empty">No matches or deadlines this day.</p>`
+      }
+    `;
+  }
+
+  function renderGrid() {
+    monthEl.textContent = monthLabel(viewYear, viewMonth);
+    const today = todayYmd();
+    grid.innerHTML = gridCells(viewYear, viewMonth)
+      .map((c) => {
+        const events = eventsByDay.get(c.ymd) || [];
+        const dots = events
+          .slice(0, 3)
+          .map((ev) => `<i class="cal-dot cal-dot--${ev.kind}"></i>`)
+          .join("");
+        const cls = [
+          "cal-cell",
+          c.outside ? "is-outside" : "",
+          c.ymd === today ? "is-today" : "",
+          c.ymd === selectedYmd ? "is-selected" : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
         return (
-          `<li class="list-row card">` +
-          `<div class="list-main">` +
-          `<div class="list-title">${escapeHtml(title)}</div>` +
-          (detail ? `<div class="list-snip">${escapeHtml(detail)}</div>` : "") +
-          `</div>` +
-          `<div class="list-meta">${escapeHtml(when)}</div>` +
-          `</li>`
+          `<button type="button" class="${cls}" data-ymd="${c.ymd}">` +
+          `<span class="cal-num">${c.day}</span>` +
+          `<span class="cal-dots">${dots}</span>` +
+          `</button>`
         );
       })
-      .join("")}</ul>`;
+      .join("");
+    renderDay();
+  }
+
+  grid.addEventListener("click", (e) => {
+    const cell = e.target.closest("[data-ymd]");
+    if (!cell) return;
+    selectedYmd = cell.dataset.ymd;
+    renderGrid();
+  });
+
+  root.querySelector("#calPrev")?.addEventListener("click", () => {
+    viewMonth -= 1;
+    if (viewMonth < 1) {
+      viewMonth = 12;
+      viewYear -= 1;
+    }
+    renderGrid();
+  });
+  root.querySelector("#calNext")?.addEventListener("click", () => {
+    viewMonth += 1;
+    if (viewMonth > 12) {
+      viewMonth = 1;
+      viewYear += 1;
+    }
+    renderGrid();
+  });
+
+  try {
+    const [me, fixtures, cutoffs] = await Promise.all([
+      loadMe(),
+      loadMyFixtures({ limit: 120 }),
+      loadWireCutoffs(),
+    ]);
+    const club = me?.club_short_name || "";
+    clubEl.textContent = club ? `${club} · Europe/London` : "Europe/London";
+    eventsByDay = buildEvents(fixtures, cutoffs, club);
+    setStatus(status, "");
+    renderGrid();
   } catch (err) {
     setStatus(status, err?.message || "Could not load calendar", true);
   }

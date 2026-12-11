@@ -201,7 +201,109 @@ body.app-mode {
   font-size: 16px;
 }
 
-/* —— Wire / My Calendar —— */
+/* —— Club Wire —— */
+.screen-wire {
+  padding: 12px 12px 18px;
+}
+
+.wire-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.section-title {
+  margin: 16px 0 8px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cw-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cw-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: start;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.cw-row.is-urgent {
+  border-color: #8b3a3a;
+  background: #1a1214;
+}
+
+.cw-row.is-warn {
+  border-color: #8a6a20;
+}
+
+.cw-badge {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #062416;
+  background: var(--accent-2);
+  border-radius: 5px;
+  padding: 4px 6px;
+  white-space: nowrap;
+}
+
+.cw-badge-alert {
+  background: #3b82f6;
+  color: #fff;
+}
+
+.cw-market {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+.cw-title {
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.cw-detail {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.cw-when {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  text-align: right;
+}
+
+.cw-x {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+/* —— My Calendar —— */
 .screen-cal {
   padding: 10px 10px 18px;
 }

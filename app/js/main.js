@@ -1,15 +1,12 @@
 /**
  * GPSL App — native mobile UI (separate from the browser site).
- * Rebuild screens one-by-one under js/screens/*. Do not load website HTML.
- *
- * Serve app folder (or repo /app/):
- *   cd app && npx serve -l 5173
- *   → http://127.0.0.1:5173/
+ * Essentials: Club Wire · My Calendar · Inbox · Chat · Matchday
  */
 import { supabase, getSessionUser, waitForSession } from "./supabase.js";
 import { PRIMARY_TABS, MORE_ITEMS } from "./pages.js";
 import { renderLogin } from "./screens/login.js";
 import { renderWire } from "./screens/wire.js";
+import { renderCalendar } from "./screens/calendar.js";
 import { renderInbox } from "./screens/inbox.js";
 import { renderChat } from "./screens/chat.js";
 import { renderMatchday } from "./screens/matchday.js";
@@ -68,20 +65,13 @@ function escape(s) {
 }
 
 async function go(tabId) {
-  if (tabId === "more") {
-    currentTab = "more";
-    openMore(true);
-    renderTabbar();
-    return;
-  }
-
   openMore(false);
   currentTab = tabId;
   renderTabbar();
   screenHost.innerHTML = "";
-  const ctx = { go };
 
   if (tabId === "wire") await renderWire(screenHost);
+  else if (tabId === "calendar") await renderCalendar(screenHost);
   else if (tabId === "inbox") await renderInbox(screenHost);
   else if (tabId === "chat") await renderChat(screenHost);
   else if (tabId === "matchday") await renderMatchday(screenHost);
@@ -108,16 +98,13 @@ tabbar.addEventListener("click", (e) => {
   void go(btn.dataset.tab);
 });
 
-document.getElementById("moreClose")?.addEventListener("click", () => {
-  openMore(false);
-  if (currentTab === "more") {
-    currentTab = "wire";
-    renderTabbar();
-  }
+document.getElementById("moreBtn")?.addEventListener("click", () => {
+  openMore(moreSheet.hidden);
 });
+document.getElementById("moreClose")?.addEventListener("click", () => openMore(false));
 
 document.getElementById("reloadBtn")?.addEventListener("click", () => {
-  if (!screenHost.hidden) void go(currentTab === "more" ? "wire" : currentTab);
+  if (!screenHost.hidden) void go(currentTab);
 });
 
 document.getElementById("logoutBtn")?.addEventListener("click", async () => {
