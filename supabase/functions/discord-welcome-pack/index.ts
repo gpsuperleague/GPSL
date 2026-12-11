@@ -877,6 +877,146 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Admin/cron: find by Discord username or display name, then DM + Great Hall
+    // if not already successfully welcomed. Optional force re-send.
+    if (action === "welcome_by_username") {
+      const rawQuery = String(
+        body.query || body.username || body.display_name || ""
+      ).trim();
+      const q = rawQuery.toLowerCase();
+      if (!q) {
+        return jsonResponse(
+          { ok: false, error: "query / username required" },
+          400
+        );
+      }
+
+      const humans = await fetchGuildHumans(botToken, guildId);
+      let hits = humans.filter((h) => {
+        const u = String(h.username || "").toLowerCase();
+        const d = String(h.display_name || "").toLowerCase();
+        return u === q || d === q || u.includes(q) || d.includes(q);
+      });
+
+      // Guild member search (catches people list pagination / nick quirks)
+      if (!hits.length) {
+        const searchUrl = new URL(
+          `https://discord.com/api/v10/guilds/${guildId}/members/search`
+        );
+        searchUrl.searchParams.set("query", rawQuery);
+        searchUrl.searchParams.set("limit", "10");
+        const searchRes = await fetch(searchUrl.toString(), {
+          headers: {
+            Authorization: `Bot ${botToken}`,
+            "Content-Type": "application/json",
+          },
+        });
+        if (searchRes.ok) {
+          const batch = (await searchRes.json()) as Array<{
+            nick?: string | null;
+            joined_at?: string | null;
+            user?: {
+              id?: string;
+              bot?: boolean;
+              username?: string;
+              global_name?: string | null;
+            };
+            roles?: string[];
+          }>;
+          for (const m of batch || []) {
+            const id = m.user?.id ? String(m.user.id) : "";
+            if (!id || m.user?.bot) continue;
+            const username = m.user?.username
+              ? String(m.user.username)
+              : undefined;
+            const display =
+              (m.nick && String(m.nick).trim()) ||
+              (m.user?.global_name && String(m.user.global_name).trim()) ||
+              username;
+            hits.push({
+              id,
+              roles: Array.isArray(m.roles) ? m.roles.map(String) : [],
+              username,
+              display_name: display,
+              joined_at: m.joined_at || null,
+            });
+          }
+        }
+      }
+
+      if (!hits.length) {
+        return jsonResponse({
+          ok: false,
+          action: "welcome_by_username",
+          error: "not_in_guild",
+          query: rawQuery,
+          guild_humans: humans.length,
+          note: "No guild member matched that username/display name. They may have left.",
+        });
+      }
+
+      // Prefer exact username match
+      hits.sort((a, b) => {
+        const au = String(a.username || "").toLowerCase() === q ? 0 : 1;
+        const bu = String(b.username || "").toLowerCase() === q ? 0 : 1;
+        return au - bu;
+      });
+      const target = hits[0];
+
+      const { data: prior } = await admin
+        .from("gpsl_discord_welcome_sent")
+        .select(
+          "discord_user_id, sent_at, ok, via, hall_message_id, dm_channel_id, error"
+        )
+        .eq("discord_user_id", target.id)
+        .maybeSingle();
+
+      const alreadyOk =
+        !!prior?.ok &&
+        (!!prior?.hall_message_id || !!prior?.dm_channel_id) &&
+        body.force !== true;
+
+      if (alreadyOk) {
+        return jsonResponse({
+          ok: true,
+          action: "welcome_by_username",
+          skipped: "already_sent",
+          query: rawQuery,
+          discord_user_id: target.id,
+          username: target.username || null,
+          display_name: target.display_name || null,
+          prior,
+        });
+      }
+
+      const one = await welcomeOneUser({
+        admin,
+        botToken,
+        guildId,
+        discordUserId: target.id,
+        visitorRole,
+        memberRole,
+        ownerRole,
+        assignVisitor: true,
+        force: true,
+        via: "welcome_by_username",
+        audience: "visitor",
+        packCtx: { audience: "visitor", ...intake },
+      });
+
+      return jsonResponse({
+        ...one,
+        action: "welcome_by_username",
+        query: rawQuery,
+        matched: hits.slice(0, 5).map((h) => ({
+          discord_user_id: h.id,
+          username: h.username || null,
+          display_name: h.display_name || null,
+          joined_at: h.joined_at,
+        })),
+      });
+    }
+
     if (
       action === "seed_existing" ||
       action === "welcome_newcomers" ||
@@ -1417,7 +1557,7 @@ Deno.serve(async (req) => {
       return jsonResponse(
         {
           error:
-            "Unknown action — use welcome_newcomers, welcome_members, remove_great_hall, diagnose_pending, resolve_great_hall, on_join, or welcome_one",
+            "Unknown action — use welcome_newcomers, welcome_members, remove_great_hall, diagnose_pending, resolve_great_hall, welcome_by_username, on_join, or welcome_one",
         },
         400
       );

@@ -13,7 +13,7 @@
   <title>Chat — GPSL</title>
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
-  <link rel="stylesheet" href="chat.css?v=20261210-msg-menu">
+  <link rel="stylesheet" href="chat.css?v=20261211-desk-rail">
   <link rel="stylesheet" href="chat_system_cards.css?v=20261210-arranged">
 </head>
 <body class="chat-page">
@@ -24,7 +24,7 @@
     <header class="chat-top">
       <div class="chat-brand-block">
         <div class="chat-mark" aria-hidden="true">💬</div>
-        <div>
+        <div class="chat-brand-text">
           <h1 class="chat-title" id="chatTitle">Chat</h1>
           <p class="chat-tagline" id="chatTagline">League room — owners, members &amp; visitors</p>
         </div>
@@ -45,6 +45,7 @@
       </div>
     </header>
 
+    <div class="chat-workspace">
     <nav id="chatRoomTabs" class="chat-room-tabs" aria-label="Chat rooms">
       <button type="button" class="chat-room-tab is-active" data-room="league" aria-pressed="true">Chat</button>
       <button type="button" class="chat-room-tab" data-room="matchday" aria-pressed="false">Matchday</button>
@@ -66,6 +67,7 @@
       >Copy room link</button>
     </nav>
 
+    <div class="chat-workspace-main">
     <aside id="chatPreview" class="chat-preview" hidden aria-label="Room preview">
       <div class="chat-preview-head">
         <div>
@@ -175,6 +177,8 @@
         <span id="chatCharCount" class="chat-chars">0 / 500</span>
       </div>
     </section>
+    </div><!-- /.chat-workspace-main -->
+    </div><!-- /.chat-workspace -->
     </div><!-- /.chat-main -->
 
     <aside id="chatPresence" class="chat-presence" aria-label="Online now">
@@ -189,6 +193,6 @@
     </aside>
     </div><!-- /.chat-layout -->
   </div>
-  <script type="module" src="chat.js?v=20261210-msg-menu"></script>
+  <script type="module" src="chat.js?v=20261211-desk-rail"></script>
 </body>
 </html>
