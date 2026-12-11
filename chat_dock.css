@@ -572,6 +572,101 @@
   word-break: break-word;
 }
 
+.cd-msg-body-wrap,
+.cd-msg-reply-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  max-width: 100%;
+}
+
+.cd-msg-reply-wrap {
+  margin: 0 0 4px;
+}
+
+.cd-msg-body-wrap > .cd-msg-body,
+.cd-msg-reply-wrap > .cd-msg-reply {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cd-msg-fold {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--cd-line);
+  border-radius: 6px;
+  background: var(--cd-panel-2, rgba(255, 255, 255, 0.06));
+  color: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cd-msg-fold:hover,
+.cd-msg-fold:focus-visible {
+  border-color: var(--cd-accent);
+  color: var(--cd-accent);
+  outline: none;
+}
+
+.cd-msg-body-wrap.is-collapsed > .cd-msg-body {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cd-msg-reply-wrap > .cd-msg-reply {
+  margin: 0;
+}
+
+.cd-msg-reply-wrap.is-collapsed > .cd-msg-reply,
+.cd-msg-reply-wrap--short > .cd-msg-reply {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cd-msg-reply-wrap.is-collapsed .cd-msg-reply-tag,
+.cd-msg-reply-wrap.is-collapsed .cd-msg-reply-snip,
+.cd-msg-reply-wrap--short .cd-msg-reply-tag,
+.cd-msg-reply-wrap--short .cd-msg-reply-snip {
+  display: inline;
+  white-space: nowrap;
+}
+
+.cd-msg-reply-wrap.is-collapsed .cd-msg-reply-tag::after,
+.cd-msg-reply-wrap--short .cd-msg-reply-tag::after {
+  content: " — ";
+  font-weight: 500;
+}
+
+.cd-msg-reply-wrap.is-expanded .cd-msg-reply-tag {
+  display: block;
+  color: var(--cd-accent);
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.cd-msg-reply-wrap.is-expanded .cd-msg-reply-snip {
+  display: block;
+  white-space: pre-wrap;
+  overflow: visible;
+  text-overflow: unset;
+}
+
+.cd-msg-reply-tag {
+  color: var(--cd-accent);
+  font-weight: 700;
+}
+
 .cd-at {
   color: var(--cd-accent);
   font-weight: 700;
@@ -602,7 +697,7 @@
   display: block;
   width: 100%;
   text-align: left;
-  margin: 0 0 4px;
+  margin: 0;
   padding: 4px 6px;
   border: 0;
   border-left: 2px solid var(--cd-accent);

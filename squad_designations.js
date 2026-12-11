@@ -19,10 +19,33 @@ export function playerEligibleStar(player, minRating = 79) {
   return r != null && r >= minRating;
 }
 
-export function playerEligibleOoo(player, clubNation, minRating = 79) {
-  return (
-    isHomeGrownPlayer(player, clubNation) && playerEligibleStar(player, minRating)
-  );
+/**
+ * OooO = star AND (home-grown for club nation OR naturalised for that nation).
+ * Pass naturalisedIds (Set/array of player ids) from designations state when known.
+ */
+export function playerEligibleOoo(
+  player,
+  clubNation,
+  minRating = 79,
+  naturalisedIds = null
+) {
+  if (!playerEligibleStar(player, minRating)) return false;
+  if (isHomeGrownPlayer(player, clubNation)) return true;
+  const id = String(player?.Konami_ID ?? player?.player_id ?? "");
+  if (!id) return false;
+  if (player?.naturalised_oooo || player?.is_naturalised) return true;
+  if (!naturalisedIds) return false;
+  if (naturalisedIds instanceof Set) return naturalisedIds.has(id);
+  if (Array.isArray(naturalisedIds)) return naturalisedIds.map(String).includes(id);
+  return false;
+}
+
+export function naturalisedIdSet(state) {
+  const raw = state?.naturalised_player_ids;
+  if (!raw) return new Set();
+  if (raw instanceof Set) return raw;
+  if (Array.isArray(raw)) return new Set(raw.map(String));
+  return new Set();
 }
 
 export function playerEligibleFanFavourite(player) {
@@ -83,7 +106,7 @@ export function squadRoleActionOptionsHtml(player, state, clubNation) {
 
   const canOoo =
     oooAllowed &&
-    playerEligibleOoo(player, clubNation, minRating) &&
+    playerEligibleOoo(player, clubNation, minRating, naturalisedIdSet(state)) &&
     !ffId &&
     (!oooId || oooId === pid);
   if (canOoo) {
@@ -203,13 +226,14 @@ export function oooComplianceRow(state) {
   }
   return {
     rule: "One of our own",
-    whoCounts: "Home-grown star — Action menu (XOR Fan Favourite)",
-    requirement: "Optional (1 slot)",
-    note: designationEditNote(
-      state,
-      "Excused from star cap/tax. Editable in GPSL preseason or January.",
-      "Excused from star cap/tax. Locked until GPSL preseason or January."
-    ),
+      whoCounts:
+        "Home-grown or naturalised star (5 seasons at one club) — Action menu (XOR Fan Favourite)",
+      requirement: "Optional (1 slot)",
+      note: designationEditNote(
+        state,
+        "Excused from star cap/tax. Naturalised = OooO only (not HG quota). Editable in GPSL preseason or January.",
+        "Excused from star cap/tax. Locked until GPSL preseason or January."
+      ),
     count: has ? 1 : 0,
     ok: true,
     status: has ? "Assigned" : "Not assigned",

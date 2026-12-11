@@ -52,9 +52,10 @@ import {
 } from "./squad_rules.js?v=20261210-release-nominate";
 import {
   loadSquadDesignationsState,
+  naturalisedIdSet,
   playerEligibleStar,
   playerEligibleOoo,
-} from "./squad_designations.js";
+} from "./squad_designations.js?v=20261211-nat-oooo";
 
 /** Compact HG / ★ / U21 markers for scouting name cells. */
 function scoutingPlayerBadgesHtml(player) {
@@ -602,8 +603,9 @@ function updateRegistrationStrip() {
   const listState =
     listBoardFilter !== "all" ? boardViewStateCache.get(String(listBoardFilter)) : null;
   const starCap = planStarCap(listState?.planDivision || null, listState?.planSize || null);
+  const natIds = naturalisedIdSet(squadDesignationsState);
   const oooCandidates = combinedPlayers
-    .filter((p) => playerEligibleOoo(p, nation, minStar))
+    .filter((p) => playerEligibleOoo(p, nation, minStar, natIds))
     .sort((a, b) =>
       String(a.Name || "").localeCompare(String(b.Name || ""), undefined, { sensitivity: "base" })
     );
@@ -1109,7 +1111,9 @@ function updatePlannerCompositionStrip(state) {
   const mvTotal = sumMv(players);
 
   const oooOptions = players
-    .filter((p) => playerEligibleOoo(p, nation, minStar))
+    .filter((p) =>
+      playerEligibleOoo(p, nation, minStar, naturalisedIdSet(squadDesignationsState))
+    )
     .sort((a, b) =>
       String(a.Name || "").localeCompare(String(b.Name || ""), undefined, {
         sensitivity: "base",
@@ -1214,7 +1218,8 @@ function wirePlannerCompositionStrip() {
             playerEligibleOoo(
               p,
               plannerPlanNation,
-              Number(squadDesignationsState?.star_min_rating ?? 79)
+              Number(squadDesignationsState?.star_min_rating ?? 79),
+              naturalisedIdSet(squadDesignationsState)
             )
         )
       ) {

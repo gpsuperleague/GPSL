@@ -19,8 +19,9 @@ import {
 } from "./squad_rules.js";
 import {
   loadSquadDesignationsState,
+  naturalisedIdSet,
   playerEligibleOoo,
-} from "./squad_designations.js";
+} from "./squad_designations.js?v=20261211-nat-oooo";
 import { loadWagePercentages, wageFromMarketValue } from "./wages.js";
 import { stadiumImageUrl } from "./stadium_images.js";
 import {
@@ -924,9 +925,10 @@ function renderBuildPanel() {
 
   const oooSel = document.getElementById("plannedOooSelect");
   if (oooSel) {
-    // OooO = home-grown for this club's nation AND star-rated (same as Squad / Scouting)
+    // OooO = HG star or naturalised star (5 seasons) — same as Squad
+    const natIds = naturalisedIdSet(designations);
     const oooEligible = players
-      .filter((p) => playerEligibleOoo(p, clubNation, starMin))
+      .filter((p) => playerEligibleOoo(p, clubNation, starMin, natIds))
       .sort((a, b) =>
         String(a.Name || "").localeCompare(String(b.Name || ""), undefined, {
           sensitivity: "base",
@@ -936,13 +938,13 @@ function renderBuildPanel() {
       plannedOooId &&
       !oooEligible.some((p) => String(p.Konami_ID) === plannedOooId)
     ) {
-      // Drop sticky pick if no longer a HG star in the projected squad
+      // Drop sticky pick if no longer an OooO-eligible star in the projected squad
       plannedOooId = "";
       writeStickyOoo(activeClub, "");
     }
     const emptyLabel = clubNation
-      ? `— none yet (need HG ★ ≥${starMin} · ${clubNation}) —`
-      : `— none yet (need HG ★ ≥${starMin}) —`;
+      ? `— none yet (need HG/naturalised ★ ≥${starMin} · ${clubNation}) —`
+      : `— none yet (need HG/naturalised ★ ≥${starMin}) —`;
     const opts = [`<option value="">${escapeHtml(emptyLabel)}</option>`].concat(
       oooEligible.map((p) => {
         const id = String(p.Konami_ID || "");

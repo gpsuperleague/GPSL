@@ -125,7 +125,7 @@ import {
   DESIGNATION_STAR,
   DESIGNATION_OOO,
   DESIGNATION_FF,
-} from "./squad_designations.js?v=20261106-handpick-ooo";
+} from "./squad_designations.js?v=20261211-nat-oooo";
 import {
   loadClubSaleMarks,
   setClubSaleMark,

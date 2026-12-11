@@ -242,6 +242,54 @@ export function mountChatDock(
   let editingDraft = null;
   /** Only follow the live bottom when the user is actually there. */
   let stickToLatest = true;
+  /** Long posts / reply quotes: "body:12" / "reply:12" stay open across re-renders. */
+  const CHAT_FOLD_CHARS = 88;
+  const chatFoldOpen = new Set();
+
+  function chatTextNeedsFold(text) {
+    const s = String(text || "");
+    if (!s) return false;
+    if (s.includes("\n")) return true;
+    return s.trim().length > CHAT_FOLD_CHARS;
+  }
+
+  function chatFoldKey(kind, id) {
+    return `${String(kind || "")}:${Number(id)}`;
+  }
+
+  function wrapChatFold({ kind, id, innerHtml, wrapClass }) {
+    const key = chatFoldKey(kind, id);
+    const open = chatFoldOpen.has(key);
+    const label = open ? "Collapse" : "Expand";
+    return (
+      `<div class="${wrapClass} ${open ? "is-expanded" : "is-collapsed"}" data-chat-fold-wrap="${escapeHtml(key)}">` +
+      innerHtml +
+      `<button type="button" class="cd-msg-fold" data-chat-fold="${escapeHtml(kind)}" data-chat-fold-id="${Number(id)}" aria-expanded="${open ? "true" : "false"}" title="${label}" aria-label="${label}">${open ? "−" : "+"}</button>` +
+      `</div>`
+    );
+  }
+
+  function toggleChatFold(btn) {
+    const kind = String(btn?.dataset?.chatFold || "");
+    const id = Number(btn?.dataset?.chatFoldId);
+    if (!kind || !id) return;
+    const key = chatFoldKey(kind, id);
+    const wrap =
+      btn.closest("[data-chat-fold-wrap]") ||
+      root.querySelector(`[data-chat-fold-wrap="${key}"]`);
+    const open = !chatFoldOpen.has(key);
+    if (open) chatFoldOpen.add(key);
+    else chatFoldOpen.delete(key);
+    if (wrap) {
+      wrap.classList.toggle("is-expanded", open);
+      wrap.classList.toggle("is-collapsed", !open);
+    }
+    btn.textContent = open ? "−" : "+";
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    const label = open ? "Collapse" : "Expand";
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+  }
 
   function setHint(text, isErr = false) {
     const el = $("hint");
@@ -307,17 +355,33 @@ export function mountChatDock(
         ? `<button type="button" class="cd-del-btn" data-mute="${escapeHtml(m.user_id)}" data-tag="${escapeHtml(m.display_tag)}">Mute</button>`
         : "";
     const replyBtn = `<button type="button" class="cd-reply-btn" data-reply="${Number(m.id)}">Reply</button>`;
-    const reply = m.reply_to
-      ? `<button type="button" class="cd-msg-reply" data-jump-msg="${Number(m.reply_to.id || m.reply_to_id)}">@${escapeHtml(m.reply_to.display_tag || "user")} — ${escapeHtml(
-          m.reply_to.deleted
-            ? "deleted"
-            : m.reply_to.body
-              ? String(m.reply_to.body).slice(0, 80)
-              : m.reply_to.gif_url
-                ? "GIF"
-                : "Message"
-        )}</button>`
+    const mid = Number(m.id);
+    const replyRaw = m.reply_to
+      ? m.reply_to.deleted
+        ? "deleted"
+        : m.reply_to.body
+          ? String(m.reply_to.body)
+          : m.reply_to.gif_url
+            ? "GIF"
+            : "Message"
       : "";
+    const replyQuote = m.reply_to
+      ? `<button type="button" class="cd-msg-reply" data-jump-msg="${Number(m.reply_to.id || m.reply_to_id)}">` +
+        `<span class="cd-msg-reply-tag">@${escapeHtml(m.reply_to.display_tag || "user")}</span>` +
+        `<span class="cd-msg-reply-snip">${escapeHtml(replyRaw)}</span>` +
+        `</button>`
+      : "";
+    const reply =
+      replyQuote && chatTextNeedsFold(replyRaw) && !m.reply_to?.deleted
+        ? wrapChatFold({
+            kind: "reply",
+            id: mid,
+            wrapClass: "cd-msg-reply-wrap",
+            innerHtml: replyQuote,
+          })
+        : replyQuote
+          ? `<div class="cd-msg-reply-wrap cd-msg-reply-wrap--short">${replyQuote}</div>`
+          : "";
     const editing = Number(editingMessageId) === Number(m.id);
     const editedNote = m.edited_at
       ? `<span class="cd-msg-edited" title="Edited ${escapeHtml(formatWhen(m.edited_at))}">edited</span>`
@@ -327,7 +391,7 @@ export function mountChatDock(
     const systemCard = !editing
       ? renderSystemCard(m.payload, { prefix: "gpsl" })
       : "";
-    const body = editing
+    let body = editing
       ? `<div class="cd-msg-edit-box">` +
         `<textarea class="cd-msg-edit-input" data-edit-input="${Number(m.id)}" maxlength="500" rows="2">${escapeHtml(editText)}</textarea>` +
         `<div class="cd-msg-edit-actions">` +
@@ -339,6 +403,14 @@ export function mountChatDock(
         : m.body
           ? `<div class="cd-msg-body">${formatBody(m.body)}</div>`
           : "";
+    if (!editing && !systemCard && m.body && chatTextNeedsFold(m.body)) {
+      body = wrapChatFold({
+        kind: "body",
+        id: mid,
+        wrapClass: "cd-msg-body-wrap",
+        innerHtml: body,
+      });
+    }
     const gif = m.gif_url
       ? `<a href="${escapeHtml(m.gif_url)}" target="_blank" rel="noopener noreferrer"><img class="cd-msg-gif" src="${escapeHtml(m.gif_url)}" alt="GIF" loading="lazy"></a>`
       : "";
@@ -1055,6 +1127,13 @@ export function mountChatDock(
     });
 
     $("feed")?.addEventListener("click", (e) => {
+      const foldBtn = e.target.closest("[data-chat-fold]");
+      if (foldBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleChatFold(foldBtn);
+        return;
+      }
       const t = e.target.closest(
         "[data-del],[data-mute],[data-react-open],[data-react-emoji],[data-reply],[data-jump-msg],[data-edit],[data-edit-save],[data-edit-cancel]"
       );

@@ -187,6 +187,56 @@ function renderChatShareChip(url, label) {
   );
 }
 
+/** Long / multi-line posts start collapsed to one line with a +/- fold control. */
+const CHAT_FOLD_CHARS = 88;
+/** Keys like "body:123" / "reply:123" stay open across feed re-renders. */
+const chatFoldOpen = new Set();
+
+function chatTextNeedsFold(text) {
+  const s = String(text || "");
+  if (!s) return false;
+  if (s.includes("\n")) return true;
+  return s.trim().length > CHAT_FOLD_CHARS;
+}
+
+function chatFoldKey(kind, id) {
+  return `${String(kind || "")}:${Number(id)}`;
+}
+
+function wrapChatFold({ kind, id, innerHtml, wrapClass }) {
+  const key = chatFoldKey(kind, id);
+  const open = chatFoldOpen.has(key);
+  const label = open ? "Collapse" : "Expand";
+  return (
+    `<div class="${wrapClass} ${open ? "is-expanded" : "is-collapsed"}" data-chat-fold-wrap="${escapeHtml(key)}">` +
+    innerHtml +
+    `<button type="button" class="chat-msg-fold" data-chat-fold="${escapeHtml(kind)}" data-chat-fold-id="${Number(id)}" aria-expanded="${open ? "true" : "false"}" title="${label}" aria-label="${label}">${open ? "−" : "+"}</button>` +
+    `</div>`
+  );
+}
+
+function toggleChatFold(btn) {
+  const kind = String(btn?.dataset?.chatFold || "");
+  const id = Number(btn?.dataset?.chatFoldId);
+  if (!kind || !id) return;
+  const key = chatFoldKey(kind, id);
+  const wrap =
+    btn.closest("[data-chat-fold-wrap]") ||
+    document.querySelector(`[data-chat-fold-wrap="${key.replace(/"/g, "")}"]`);
+  const open = !chatFoldOpen.has(key);
+  if (open) chatFoldOpen.add(key);
+  else chatFoldOpen.delete(key);
+  if (wrap) {
+    wrap.classList.toggle("is-expanded", open);
+    wrap.classList.toggle("is-collapsed", !open);
+  }
+  btn.textContent = open ? "−" : "+";
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+  const label = open ? "Collapse" : "Expand";
+  btn.title = label;
+  btn.setAttribute("aria-label", label);
+}
+
 function formatChatBody(text) {
   const raw = String(text ?? "");
   if (!raw) return "";
@@ -1628,20 +1678,32 @@ function renderMessage(m) {
         )
       : "";
 
-  const reply = m.reply_to
+  const replyRaw = m.reply_to
+    ? m.reply_to.deleted
+      ? "Original message deleted"
+      : m.reply_to.body
+        ? String(m.reply_to.body)
+        : m.reply_to.gif_url
+          ? "GIF"
+          : "Message"
+    : "";
+  const replyBtn = m.reply_to
     ? `<button type="button" class="chat-msg-reply" data-jump-msg="${Number(m.reply_to.id || m.reply_to_id)}" title="Jump to original">` +
       `<span class="chat-msg-reply-tag">@${escapeHtml(m.reply_to.display_tag || "user")}</span>` +
-      `<span class="chat-msg-reply-snip">${escapeHtml(
-        m.reply_to.deleted
-          ? "Original message deleted"
-          : m.reply_to.body
-            ? String(m.reply_to.body).slice(0, 120)
-            : m.reply_to.gif_url
-              ? "GIF"
-              : "Message"
-      )}</span>` +
+      `<span class="chat-msg-reply-snip">${escapeHtml(replyRaw)}</span>` +
       `</button>`
     : "";
+  const reply =
+    replyBtn && chatTextNeedsFold(replyRaw) && !m.reply_to?.deleted
+      ? wrapChatFold({
+          kind: "reply",
+          id: mid,
+          wrapClass: "chat-msg-reply-wrap",
+          innerHtml: replyBtn,
+        })
+      : replyBtn
+        ? `<div class="chat-msg-reply-wrap chat-msg-reply-wrap--short">${replyBtn}</div>`
+        : "";
 
   const editing = Number(editingMessageId) === Number(m.id);
   const editedNote = m.edited_at
@@ -1650,7 +1712,7 @@ function renderMessage(m) {
   const editText =
     editing && editingDraft != null ? editingDraft : m.body || "";
   const systemCard = !editing ? renderSystemCard(m.payload, { prefix: "gpsl" }) : "";
-  const body = editing
+  let body = editing
     ? `<div class="chat-msg-edit-box">` +
       `<textarea class="chat-msg-edit-input" data-edit-input="${Number(m.id)}" maxlength="500" rows="3">${escapeHtml(editText)}</textarea>` +
       `<div class="chat-msg-edit-actions">` +
@@ -1662,6 +1724,14 @@ function renderMessage(m) {
       : m.body
         ? `<div class="chat-msg-body">${formatChatBody(m.body)}</div>`
         : "";
+  if (!editing && !systemCard && m.body && chatTextNeedsFold(m.body)) {
+    body = wrapChatFold({
+      kind: "body",
+      id: mid,
+      wrapClass: "chat-msg-body-wrap",
+      innerHtml: body,
+    });
+  }
   const gif = m.gif_url
     ? `<a class="chat-msg-gif-link" href="${escapeHtml(m.gif_url)}" target="_blank" rel="noopener noreferrer">` +
       `<img class="chat-msg-gif" src="${escapeHtml(m.gif_url)}" alt="GIF" loading="lazy">` +
@@ -2988,6 +3058,13 @@ function bindUi() {
   });
 
   document.getElementById("chatFeed")?.addEventListener("click", (e) => {
+    const foldBtn = e.target.closest("[data-chat-fold]");
+    if (foldBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleChatFold(foldBtn);
+      return;
+    }
     const share = e.target.closest("a.chat-share-chip");
     if (share?.href) {
       e.preventDefault();
