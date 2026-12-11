@@ -93,16 +93,22 @@ export async function renderTables(root) {
             const short = r.club_short_name || r.club || "";
             const mine = myClub && String(short) === String(myClub);
             const pos = r.table_position ?? r.position ?? "";
-            const gd = Number(r.goal_difference ?? r.gd ?? 0);
+            // Standings views use mp/w/d/l/gd/pts (not played/won/…)
+            const mp = Number(r.mp ?? r.played ?? r.p ?? 0);
+            const w = Number(r.w ?? r.won ?? 0);
+            const d = Number(r.d ?? r.drawn ?? 0);
+            const l = Number(r.l ?? r.lost ?? 0);
+            const gd = Number(r.gd ?? r.goal_difference ?? 0);
+            const pts = Number(r.pts ?? r.points ?? 0);
             return `<tr class="${mine ? "is-mine" : ""}">
               <td>${escapeHtml(String(pos))}</td>
               <td class="tb-club">${escapeHtml(clubLabel(short))}</td>
-              <td>${escapeHtml(String(r.played ?? r.p ?? 0))}</td>
-              <td>${escapeHtml(String(r.won ?? r.w ?? 0))}</td>
-              <td>${escapeHtml(String(r.drawn ?? r.d ?? 0))}</td>
-              <td>${escapeHtml(String(r.lost ?? r.l ?? 0))}</td>
+              <td>${escapeHtml(String(mp))}</td>
+              <td>${escapeHtml(String(w))}</td>
+              <td>${escapeHtml(String(d))}</td>
+              <td>${escapeHtml(String(l))}</td>
               <td>${gd > 0 ? "+" : ""}${escapeHtml(String(gd))}</td>
-              <td><b>${escapeHtml(String(r.points ?? r.pts ?? 0))}</b></td>
+              <td><b>${escapeHtml(String(pts))}</b></td>
             </tr>`;
           })
           .join("")}
