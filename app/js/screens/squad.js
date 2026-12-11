@@ -134,6 +134,7 @@ export async function renderSquad(root) {
       <div id="sqCompliance" class="sq-compliance" hidden></div>
       <div class="filter-row" id="sqFilters">
         <button type="button" class="mail-chip is-on" data-pos="all">All</button>
+        <button type="button" class="mail-chip" data-pos="in">In</button>
         <button type="button" class="mail-chip" data-pos="out">Out</button>
         <button type="button" class="mail-chip" data-pos="GK">GK</button>
         <button type="button" class="mail-chip" data-pos="DEF">DEF</button>
@@ -175,9 +176,21 @@ export async function renderSquad(root) {
     return { sus, inj, out: !!(sus || (inj && inj.kind === "injured")) };
   }
 
+  function isAvailable(p) {
+    const { sus, inj } = playerStatus(p);
+    // Available for selection: not suspended, not fully injured (recovery can still train/play light)
+    return !sus && !(inj && inj.kind === "injured");
+  }
+
   function visible() {
     if (filter === "all") return players;
-    if (filter === "out") return players.filter((p) => playerStatus(p).out || playerStatus(p).inj);
+    if (filter === "in") return players.filter((p) => isAvailable(p));
+    if (filter === "out") {
+      return players.filter((p) => {
+        const st = playerStatus(p);
+        return st.out || st.inj;
+      });
+    }
     if (filter === "GK") return players.filter((p) => String(p.Position || "").toUpperCase() === "GK");
     if (filter === "DEF") return players.filter((p) => DEF.has(String(p.Position || "").toUpperCase()));
     if (filter === "MID") return players.filter((p) => MID.has(String(p.Position || "").toUpperCase()));
@@ -269,8 +282,18 @@ export async function renderSquad(root) {
     const row = fitnessByPlayer.get(id);
     const level = Math.max(1, Math.min(5, Number(row?.level) || 1));
     let label = MATCH_FITNESS_LABELS[level] || MATCH_FITNESS_LABELS[1];
-    if (inj?.kind === "injured") label = "Injured";
-    else if (inj?.kind === "recovery") label = "Regaining fitness";
+    let short = label;
+    if (inj?.kind === "injured") {
+      label = "Injured";
+      short = "Out";
+    } else if (inj?.kind === "recovery") {
+      label = "Regaining fitness";
+      short = "Rec";
+    } else {
+      short =
+        { 1: "Fit", 2: "Ready", 3: "Load", 4: "Concern", 5: "Risk" }[level] ||
+        "Fit";
+    }
     const pips = [1, 2, 3, 4, 5]
       .map(
         (n) =>
@@ -279,8 +302,8 @@ export async function renderSquad(root) {
       .join("");
     return (
       `<div class="sq-fit sq-fit-l${level}" title="${escapeHtml(label)} (level ${level}/5)">` +
-      `<div class="sq-fit-meter">${pips}</div>` +
-      `<span class="sq-fit-label">${escapeHtml(label)}</span>` +
+      `<div class="sq-fit-meter" aria-hidden="true">${pips}</div>` +
+      `<span class="sq-fit-label">${escapeHtml(short)}</span>` +
       `</div>`
     );
   }
@@ -461,8 +484,9 @@ export async function renderSquad(root) {
       (a, b) => (GROUP_META[a[0]]?.order ?? 9) - (GROUP_META[b[0]]?.order ?? 9)
     );
 
-    // Single-category filters keep a slim header; All / Out use full dividers.
-    const showDividers = filter === "all" || filter === "out" || ordered.length > 1;
+    // Single-category filters keep a slim header; All / In / Out use full dividers.
+    const showDividers =
+      filter === "all" || filter === "in" || filter === "out" || ordered.length > 1;
 
     body.innerHTML = ordered
       .map(([key, list]) => {
