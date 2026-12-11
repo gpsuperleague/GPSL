@@ -28,3 +28,12 @@ export function setStatus(el, text, isErr = false) {
   el.classList.toggle("is-err", Boolean(isErr && text));
   el.hidden = !text;
 }
+
+export function formatMoney(n) {
+  const v = Number(n);
+  if (!Number.isFinite(v)) return "—";
+  const abs = Math.abs(Math.trunc(v));
+  const formatted = abs.toLocaleString("en-GB");
+  if (v < 0) return `−₿${formatted}`;
+  return `₿${formatted}`;
+}

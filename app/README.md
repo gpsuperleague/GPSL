@@ -13,7 +13,7 @@ This is a **separate mobile UI** — simpler navigation, basic but functional. I
 | Inbox | Outlook-style folders + From/Subject/Date + reading pane |
 | Chat | League / Matchday / Friendlies / Transfers |
 | Match | Pitch on top + available players below |
-| ☰ More | Top-bar placeholders until rebuilt |
+| ☰ More | Squad · Fixtures · Finances · Transfers ready; rest Soon |
 
 Same Supabase project / login as the website. Browser pages stay untouched.
 

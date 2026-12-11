@@ -1,6 +1,7 @@
 /**
  * GPSL App — native mobile UI (separate from the browser site).
  * Essentials: Club Wire · My Calendar · Inbox · Chat · Matchday
+ * More: Squad · Fixtures · Finances · Transfers (+ soon)
  */
 import { supabase, getSessionUser, waitForSession } from "./supabase.js";
 import { PRIMARY_TABS, MORE_ITEMS } from "./pages.js";
@@ -10,6 +11,10 @@ import { renderCalendar } from "./screens/calendar.js";
 import { renderInbox } from "./screens/inbox.js";
 import { renderChat } from "./screens/chat.js";
 import { renderMatchday } from "./screens/matchday.js";
+import { renderSquad } from "./screens/squad.js";
+import { renderFixtures } from "./screens/fixtures.js";
+import { renderFinances } from "./screens/finances.js";
+import { renderTransfers } from "./screens/transfers.js";
 
 const loginHost = document.getElementById("loginHost");
 const screenHost = document.getElementById("screenHost");
@@ -19,6 +24,18 @@ const moreBody = document.getElementById("moreBody");
 const appTop = document.getElementById("appTop");
 
 let currentTab = "wire";
+
+const RENDERERS = {
+  wire: renderWire,
+  calendar: renderCalendar,
+  inbox: renderInbox,
+  chat: renderChat,
+  matchday: renderMatchday,
+  squad: renderSquad,
+  fixtures: renderFixtures,
+  finances: renderFinances,
+  transfers: renderTransfers,
+};
 
 function setAuthedUi(on) {
   loginHost.hidden = on;
@@ -45,7 +62,7 @@ function openMore(open) {
 
 function renderMoreSheet() {
   moreBody.innerHTML = `
-    <p class="more-lead">Screens rebuild one-by-one for the app. Browser site stays as-is.</p>
+    <p class="more-lead">App screens — browser site stays separate.</p>
     <div class="more-list">
       ${MORE_ITEMS.map(
         (it) =>
@@ -69,13 +86,8 @@ async function go(tabId) {
   currentTab = tabId;
   renderTabbar();
   screenHost.innerHTML = "";
-
-  if (tabId === "wire") await renderWire(screenHost);
-  else if (tabId === "calendar") await renderCalendar(screenHost);
-  else if (tabId === "inbox") await renderInbox(screenHost);
-  else if (tabId === "chat") await renderChat(screenHost);
-  else if (tabId === "matchday") await renderMatchday(screenHost);
-  else await renderWire(screenHost);
+  const render = RENDERERS[tabId] || renderWire;
+  await render(screenHost);
 }
 
 function showLogin() {
@@ -96,6 +108,12 @@ tabbar.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-tab]");
   if (!btn) return;
   void go(btn.dataset.tab);
+});
+
+moreBody.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-more]");
+  if (!btn || btn.disabled) return;
+  void go(btn.dataset.more);
 });
 
 document.getElementById("moreBtn")?.addEventListener("click", () => {

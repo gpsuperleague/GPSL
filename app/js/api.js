@@ -248,3 +248,85 @@ export function pickNextFixture(fixtures, clubShort) {
   });
   return upcoming || open[0] || null;
 }
+
+export async function loadClubBalance(clubShort) {
+  if (!clubShort) return null;
+  const { data, error } = await supabase
+    .from("Club_Finances")
+    .select("balance, club_name")
+    .eq("club_name", clubShort)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function loadFinanceLedgerRecent(clubShort, limit = 40) {
+  if (!clubShort) return [];
+  const { data, error } = await supabase
+    .from("competition_finance_ledger_public")
+    .select("*")
+    .eq("club_short_name", clubShort)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) {
+    console.warn("finance ledger", error);
+    return [];
+  }
+  return data || [];
+}
+
+export async function loadWageBill(clubShort) {
+  if (!clubShort) return null;
+  const { data, error } = await supabase.rpc("competition_club_upkeep_preview", {
+    p_club_short_name: clubShort,
+  });
+  if (error) {
+    console.warn("wage bill", error);
+    return null;
+  }
+  const players = Number(data?.player_wage_bill ?? data?.wage_bill ?? 0) || 0;
+  const manager = Number(data?.manager_salary ?? 0) || 0;
+  const total = Number(data?.total_wage_bill) || Math.round(players + manager);
+  return { players, manager, total };
+}
+
+export async function loadTransferListings({ limit = 60 } = {}) {
+  const nowIso = new Date().toISOString();
+  const [openRes, pendingRes] = await Promise.all([
+    supabase
+      .from("Player_Transfer_Listings")
+      .select(
+        "id, player_id, player_name, position, rating, selling_club, status, listing_type, buy_now_price, current_bid, end_time, created_at"
+      )
+      .neq("listing_type", "draft")
+      .eq("status", "Active")
+      .gt("end_time", nowIso)
+      .order("end_time", { ascending: true })
+      .limit(limit),
+    supabase
+      .from("Player_Transfer_Listings")
+      .select(
+        "id, player_id, player_name, position, rating, selling_club, status, listing_type, buy_now_price, current_bid, end_time, created_at"
+      )
+      .neq("listing_type", "draft")
+      .eq("status", "Pending Window")
+      .order("created_at", { ascending: true })
+      .limit(Math.min(limit, 30)),
+  ]);
+  if (openRes.error) throw openRes.error;
+  const open = openRes.data || [];
+  const pending = pendingRes.error ? [] : pendingRes.data || [];
+  return { open, pending };
+}
+
+export async function loadTransferWindowOpen() {
+  const { data, error } = await supabase
+    .from("global_settings_public")
+    .select("transfer_window_open")
+    .maybeSingle();
+  if (error) {
+    console.warn("transfer window", error);
+    return null;
+  }
+  return data?.transfer_window_open === true;
+}

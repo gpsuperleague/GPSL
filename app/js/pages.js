@@ -2,8 +2,8 @@
  * Native app tabs — each screen is rebuilt under js/screens/*.
  * Browser site / portrait pages are never loaded here.
  *
- * Essentials: Wire (Club Wire) · Cal · Inbox · Chat · Matchday
- * More lives in the top bar (☰).
+ * Essentials: Wire · Cal · Inbox · Chat · Match
+ * More (☰): Squad, Fixtures, Finances, Transfers, …
  */
 export const PRIMARY_TABS = [
   { id: "wire", label: "Wire", icon: "⚡" },
@@ -13,12 +13,11 @@ export const PRIMARY_TABS = [
   { id: "matchday", label: "Match", icon: "⚽" },
 ];
 
-/** Placeholders until each screen is rebuilt for the app. */
 export const MORE_ITEMS = [
-  { id: "squad", label: "Squad", ready: false },
-  { id: "finances", label: "Finances", ready: false },
-  { id: "fixtures", label: "Fixtures", ready: false },
-  { id: "transfers", label: "Transfer market", ready: false },
+  { id: "squad", label: "Squad", ready: true },
+  { id: "fixtures", label: "Fixtures", ready: true },
+  { id: "finances", label: "Finances", ready: true },
+  { id: "transfers", label: "Transfer market", ready: true },
   { id: "gpdb", label: "Player database", ready: false },
   { id: "clubs", label: "Clubs", ready: false },
   { id: "tables", label: "Tables", ready: false },

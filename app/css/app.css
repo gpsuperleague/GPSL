@@ -1076,3 +1076,140 @@ body.app-mode {
 .screen-inbox .status {
   padding: 0 12px;
 }
+
+.filter-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 0 0 10px;
+  margin-bottom: 4px;
+}
+
+.row-meta {
+  display: block;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.list-row.card {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.list-title {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.list-snip {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.list-meta {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.list-meta.is-pos {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.list-meta.is-neg {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 14px;
+}
+
+.fin-hero {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.fin-hero.is-pos {
+  border-color: rgba(62, 207, 142, 0.35);
+}
+
+.fin-hero.is-neg {
+  border-color: rgba(240, 113, 120, 0.4);
+}
+
+.fin-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.fin-balance {
+  font-size: 1.8rem;
+  font-weight: 800;
+  margin-top: 4px;
+}
+
+.fin-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.fin-stat {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 8px;
+  text-align: center;
+}
+
+.fin-stat span {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.fin-stat b {
+  font-size: 12px;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.screen-list .screen-head h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  color: var(--accent-2);
+}
