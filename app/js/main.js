@@ -1,11 +1,12 @@
 /**
  * GPSL App — native mobile UI (separate from the browser site).
- * Essentials: Club Wire · My Calendar · Inbox · Chat · Matchday
- * More: Squad · Fixtures · Finances · Transfers (+ soon)
+ * Essentials: Home · Club Wire · My Calendar · Inbox · Chat · Matchday
+ * More: Squad · Fixtures · Finances · Transfers · Tables · Cups · …
  */
 import { supabase, getSessionUser, waitForSession } from "./supabase.js";
 import { PRIMARY_TABS, MORE_ITEMS } from "./pages.js";
 import { renderLogin } from "./screens/login.js";
+import { renderHome } from "./screens/home.js";
 import { renderWire } from "./screens/wire.js";
 import { renderCalendar } from "./screens/calendar.js";
 import { renderInbox } from "./screens/inbox.js";
@@ -29,9 +30,10 @@ const moreSheet = document.getElementById("moreSheet");
 const moreBody = document.getElementById("moreBody");
 const appTop = document.getElementById("appTop");
 
-let currentTab = "wire";
+let currentTab = "home";
 
 const RENDERERS = {
+  home: renderHome,
   wire: renderWire,
   calendar: renderCalendar,
   inbox: renderInbox,
@@ -98,8 +100,8 @@ async function go(tabId) {
   currentTab = tabId;
   renderTabbar();
   screenHost.innerHTML = "";
-  const render = RENDERERS[tabId] || renderWire;
-  await render(screenHost);
+  const render = RENDERERS[tabId] || renderHome;
+  await render(screenHost, { go });
 }
 
 function showLogin() {
@@ -111,7 +113,7 @@ function showLogin() {
       await waitForSession();
       setAuthedUi(true);
       renderTabbar();
-      await go("wire");
+      await go("home");
     },
   });
 }
@@ -151,7 +153,7 @@ async function boot() {
     return;
   }
   setAuthedUi(true);
-  await go("wire");
+  await go("home");
 }
 
 void boot();

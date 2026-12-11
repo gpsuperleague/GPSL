@@ -3,6 +3,7 @@
  * Browser site / portrait pages are never loaded here.
  */
 export const PRIMARY_TABS = [
+  { id: "home", label: "Home", icon: "⌂" },
   { id: "wire", label: "Wire", icon: "⚡" },
   { id: "calendar", label: "Cal", icon: "📅" },
   { id: "inbox", label: "Inbox", icon: "📥" },

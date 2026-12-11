@@ -579,6 +579,63 @@ function normalizeGpdbSearch(value) {
     .trim();
 }
 
+/** Club crest path relative to /app/. */
+export function clubBadgeUrl(shortName) {
+  const code = String(shortName ?? "").trim();
+  if (!code) return null;
+  return `../images/club_badges/${encodeURIComponent(code)}.png`;
+}
+
+export async function loadClubProfile(clubShort) {
+  if (!clubShort) return null;
+  const { data, error } = await supabase
+    .from("Clubs")
+    .select("ShortName, Club, Nation, owner")
+    .eq("ShortName", clubShort)
+    .maybeSingle();
+  if (error) {
+    console.warn("club profile", error);
+    return null;
+  }
+  return data;
+}
+
+/** Transfer / league news stories for the home ticker. */
+export async function loadTickerStories({ limit = 8 } = {}) {
+  const month = new Date()
+    .toLocaleString("en-GB", { month: "long", timeZone: "Europe/London" })
+    .toLowerCase();
+  const inWindow = ["june", "july", "august", "january"].includes(month);
+
+  const leagueRes = await supabase.rpc("gpsl_league_ticker_feed");
+  const league =
+    !leagueRes.error && leagueRes.data?.visible && Array.isArray(leagueRes.data.stories)
+      ? leagueRes.data.stories
+      : [];
+
+  let transfer = [];
+  let brandMode = "league";
+  if (inWindow) {
+    const tr = await supabase.rpc("gpsl_transfer_news_feed");
+    if (!tr.error && tr.data?.visible && Array.isArray(tr.data.stories)) {
+      transfer = tr.data.stories;
+    }
+    brandMode = "transfer";
+  }
+
+  const out = [];
+  const seen = new Set();
+  for (const s of [...transfer, ...league]) {
+    if (!s) continue;
+    const key = String(s.id || `${s.kind}:${s.headline}`);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(s);
+    if (out.length >= limit) break;
+  }
+  return { stories: out, brandMode };
+}
+
 /** Lightweight player lookup for the app GPDB screen. */
 export async function searchGpdbPlayers({
   query = "",
