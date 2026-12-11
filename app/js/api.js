@@ -293,7 +293,7 @@ export async function loadClubBalance(clubShort) {
   return data;
 }
 
-export async function loadFinanceLedgerRecent(clubShort, limit = 40) {
+export async function loadFinanceLedgerRecent(clubShort, limit = 10) {
   if (!clubShort) return [];
   const { data, error } = await supabase
     .from("competition_finance_ledger_public")
@@ -306,6 +306,70 @@ export async function loadFinanceLedgerRecent(clubShort, limit = 40) {
     return [];
   }
   return data || [];
+}
+
+/** Published EOS forecast, with live projectedBalance when site finance module is reachable. */
+export async function loadEosForecast(clubShort, balanceNow = 0) {
+  let published = null;
+  if (clubShort) {
+    const { data, error } = await supabase
+      .from("club_finance_eos_forecast")
+      .select("projected_balance, updated_at, source")
+      .eq("club_short_name", clubShort)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!error && data) published = data;
+  }
+
+  // Live projection via existing site helper (same origin / repo root serve).
+  try {
+    const mod = await import("../../finance_page_common.js");
+    if (typeof mod.loadFinanceSeasonContext === "function") {
+      const ctx = await mod.loadFinanceSeasonContext(supabase, clubShort);
+      if (ctx && Number.isFinite(Number(ctx.projectedBalance))) {
+        return {
+          projected: Number(ctx.projectedBalance),
+          source: "live",
+          published: published?.projected_balance != null ? Number(published.projected_balance) : null,
+        };
+      }
+    }
+  } catch (err) {
+    console.warn("live eos forecast", err);
+  }
+
+  if (published?.projected_balance != null) {
+    return {
+      projected: Number(published.projected_balance),
+      source: "published",
+      published: Number(published.projected_balance),
+    };
+  }
+
+  return {
+    projected: Number.isFinite(Number(balanceNow)) ? Number(balanceNow) : null,
+    source: "balance",
+    published: null,
+  };
+}
+
+export async function loadClubsNameMap() {
+  const { data, error } = await supabase
+    .from("Clubs")
+    .select("ShortName, Club");
+  if (error) {
+    console.warn("clubs map", error);
+    return new Map();
+  }
+  const map = new Map();
+  for (const row of data || []) {
+    const short = String(row.ShortName || "").trim();
+    if (!short) continue;
+    map.set(short, row.Club || short);
+    map.set(short.toUpperCase(), row.Club || short);
+  }
+  return map;
 }
 
 export async function loadWageBill(clubShort) {
@@ -325,12 +389,12 @@ export async function loadWageBill(clubShort) {
 
 export async function loadTransferListings({ limit = 60 } = {}) {
   const nowIso = new Date().toISOString();
+  const listingSelect =
+    "id, player_id, seller_club_id, status, listing_type, market_value, current_highest_bid, end_time, created_at";
   const [openRes, pendingRes] = await Promise.all([
     supabase
       .from("Player_Transfer_Listings")
-      .select(
-        "id, player_id, player_name, position, rating, selling_club, status, listing_type, buy_now_price, current_bid, end_time, created_at"
-      )
+      .select(listingSelect)
       .neq("listing_type", "draft")
       .eq("status", "Active")
       .gt("end_time", nowIso)
@@ -338,9 +402,7 @@ export async function loadTransferListings({ limit = 60 } = {}) {
       .limit(limit),
     supabase
       .from("Player_Transfer_Listings")
-      .select(
-        "id, player_id, player_name, position, rating, selling_club, status, listing_type, buy_now_price, current_bid, end_time, created_at"
-      )
+      .select(listingSelect)
       .neq("listing_type", "draft")
       .eq("status", "Pending Window")
       .order("created_at", { ascending: true })
@@ -349,7 +411,39 @@ export async function loadTransferListings({ limit = 60 } = {}) {
   if (openRes.error) throw openRes.error;
   const open = openRes.data || [];
   const pending = pendingRes.error ? [] : pendingRes.data || [];
-  return { open, pending };
+
+  const ids = [
+    ...new Set(
+      [...open, ...pending]
+        .map((r) => Number(r.player_id))
+        .filter((n) => Number.isFinite(n))
+    ),
+  ];
+  const playerMap = new Map();
+  if (ids.length) {
+    const { data: players, error: pErr } = await supabase
+      .from("Players")
+      .select("Konami_ID, Name, Position, Rating")
+      .in("Konami_ID", ids);
+    if (pErr) console.warn("listing players", pErr);
+    for (const p of players || []) playerMap.set(String(p.Konami_ID), p);
+  }
+
+  const clubs = await loadClubsNameMap();
+  const enrich = (row) => {
+    const p = playerMap.get(String(row.player_id));
+    const seller = String(row.seller_club_id || "").trim();
+    return {
+      ...row,
+      player_name: p?.Name || `Player ${row.player_id}`,
+      position: p?.Position || "",
+      rating: p?.Rating ?? "",
+      selling_club: clubs.get(seller) || clubs.get(seller.toUpperCase()) || seller || "?",
+      current_bid: row.current_highest_bid ?? row.market_value,
+    };
+  };
+
+  return { open: open.map(enrich), pending: pending.map(enrich) };
 }
 
 export async function loadTransferWindowOpen() {

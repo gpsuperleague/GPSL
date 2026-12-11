@@ -1177,6 +1177,24 @@ body.app-mode {
   margin-top: 4px;
 }
 
+.fin-balance-sm {
+  font-size: 1.35rem;
+}
+
+.fin-eos {
+  margin-top: 0;
+}
+
+.fin-eos-note {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.fx-month {
+  margin-top: 16px;
+}
+
 .fin-stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

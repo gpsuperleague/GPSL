@@ -3,6 +3,7 @@ import {
   loadClubBalance,
   loadFinanceLedgerRecent,
   loadWageBill,
+  loadEosForecast,
 } from "../api.js";
 import { escapeHtml, formatWhen, formatMoney, setStatus } from "../util.js";
 
@@ -11,7 +12,7 @@ export async function renderFinances(root) {
     <section class="screen screen-list">
       <header class="screen-head">
         <h1>Finances</h1>
-        <p class="screen-sub" id="finSub">Balance &amp; recent ledger</p>
+        <p class="screen-sub" id="finSub">Balance &amp; forecast</p>
       </header>
       <p class="status" id="finStatus">Loading…</p>
       <div id="finBody"></div>
@@ -33,11 +34,20 @@ export async function renderFinances(root) {
 
     const [bal, ledger, wages] = await Promise.all([
       loadClubBalance(club),
-      loadFinanceLedgerRecent(club, 40),
+      loadFinanceLedgerRecent(club, 10),
       loadWageBill(club),
     ]);
 
     const balance = Number(bal?.balance ?? 0);
+    const eos = await loadEosForecast(club, balance);
+    const projected = eos?.projected;
+    const eosSource =
+      eos?.source === "live"
+        ? "Live forecast"
+        : eos?.source === "published"
+          ? "Published forecast"
+          : "Current balance (no forecast yet)";
+
     sub.textContent = club;
     setStatus(status, "");
 
@@ -45,6 +55,15 @@ export async function renderFinances(root) {
       <div class="fin-hero ${balance >= 0 ? "is-pos" : "is-neg"}">
         <div class="fin-label">Current balance</div>
         <div class="fin-balance">${escapeHtml(formatMoney(balance))}</div>
+      </div>
+      <div class="fin-hero fin-eos ${
+        projected == null ? "" : Number(projected) >= 0 ? "is-pos" : "is-neg"
+      }">
+        <div class="fin-label">Forecasted end-of-season</div>
+        <div class="fin-balance fin-balance-sm">${escapeHtml(
+          projected == null ? "—" : formatMoney(projected)
+        )}</div>
+        <div class="fin-eos-note">${escapeHtml(eosSource)}</div>
       </div>
       ${
         wages

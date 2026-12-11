@@ -38,7 +38,7 @@ export async function renderTransfers(root) {
     }
     body.innerHTML = `<ul class="list">${rows
       .map((row) => {
-        const bid = row.current_bid ?? row.buy_now_price;
+        const bid = row.current_bid ?? row.current_highest_bid ?? row.market_value;
         const end = row.end_time ? formatWhen(row.end_time) : "Window";
         return (
           `<li class="list-row card">` +
