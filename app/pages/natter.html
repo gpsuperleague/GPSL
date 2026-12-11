@@ -1,0 +1,128 @@
+﻿<script>window.CURRENT_PAGE = "natter";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Natter — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../natter_mobile.css?v=20261210-gap-mobile">
+  <link rel="stylesheet" href="../../natter.css?v=20261129-admin-edit">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="page-natter" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div class="natter-shell">
+    <header class="natter-top">
+      <div class="natter-brand-block">
+        <div class="natter-mark" aria-hidden="true">N</div>
+        <div>
+          <h1 class="natter-title">Natter</h1>
+          <p class="natter-tagline">GPSL boardroom chat — two posts in Pre-season, June and July; one a month after that, plus one in Summer Break</p>
+        </div>
+      </div>
+      <div id="natterContext" class="natter-context">Loading…</div>
+    </header>
+
+    <div id="natterError" class="natter-error" hidden></div>
+
+    <section id="natterCompose" class="natter-compose" hidden>
+      <div class="natter-compose-head">
+        <div class="natter-avatar-slot" aria-hidden="true">
+          <img id="composeBadge" class="natter-avatar" alt="" hidden>
+          <div class="natter-avatar-fallback" id="composeFallback">?</div>
+        </div>
+        <div>
+          <div class="natter-compose-club" id="composeClub">Your club</div>
+          <div class="natter-compose-meta" id="composeMeta">This GPSL month</div>
+        </div>
+      </div>
+      <div class="natter-insert-wrap">
+        <div class="natter-format-bar" role="toolbar" aria-label="Formatting">
+          <button type="button" class="natter-format-btn" data-fmt="bold" title="Bold"><b>B</b></button>
+          <button type="button" class="natter-format-btn" data-fmt="italic" title="Italic"><i>I</i></button>
+          <button type="button" class="natter-format-btn" data-fmt="underline" title="Underline"><u>U</u></button>
+          <button type="button" class="natter-format-btn" data-fmt="header" title="Header">H</button>
+          <button type="button" class="natter-format-btn" data-fmt="bullet" title="Bullet list">•</button>
+          <button type="button" class="natter-format-btn" id="natterEmojiBtn" aria-expanded="false" title="Emoji">Emoji</button>
+          <button type="button" class="natter-format-btn" id="natterBadgeBtn" aria-expanded="false" title="Club badges">Badges</button>
+        </div>
+        <div id="natterEmojiPanel" class="natter-insert-panel" hidden></div>
+        <div id="natterBadgePanel" class="natter-insert-panel" hidden>
+          <input type="search" id="natterBadgeFilter" class="natter-badge-filter" placeholder="Find a club" autocomplete="off">
+          <div id="natterBadgeGrid" class="natter-badge-grid"></div>
+        </div>
+      </div>
+      <textarea
+        id="natterBody"
+        class="natter-textarea"
+        maxlength="1000"
+        rows="8"
+        placeholder="What’s happening at your club this GPSL month?"
+      ></textarea>
+      <div class="natter-compose-tools">
+        <label class="natter-attach">
+          <input type="file" id="natterImage" accept="image/jpeg,image/png,image/webp" hidden>
+          <span>Add image</span>
+        </label>
+        <span id="natterImageName" class="natter-image-name"></span>
+        <span id="natterCharCount" class="natter-chars">0 / 1000</span>
+        <button type="button" id="natterPostBtn" class="natter-post-btn">Post</button>
+      </div>
+      <div id="natterComposeHint" class="natter-hint" role="status"></div>
+      <div id="natterImagePreviewWrap" class="natter-preview-wrap" hidden>
+        <img id="natterImagePreview" class="natter-preview" alt="Selected image preview">
+        <div class="natter-preview-actions">
+          <button type="button" id="natterRecropImage" class="natter-clear-image natter-recrop">Crop again</button>
+          <button type="button" id="natterClearImage" class="natter-clear-image">Remove</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="natterCropModal" class="natter-crop-modal" hidden>
+      <div class="natter-crop-dialog" role="dialog" aria-modal="true" aria-labelledby="natterCropTitle">
+        <header class="natter-crop-header">
+          <h2 id="natterCropTitle">Crop image</h2>
+          <p class="natter-crop-sub">Drag to reposition · zoom out or in · we’ll compress to under 3&nbsp;MB</p>
+        </header>
+        <div class="natter-crop-viewport" id="natterCropViewport">
+          <img id="natterCropSource" class="natter-crop-source" alt="" draggable="false">
+          <div class="natter-crop-frame" id="natterCropFrame"></div>
+        </div>
+        <div class="natter-crop-controls">
+          <label class="natter-crop-aspect">
+            Aspect
+            <select id="natterCropAspect">
+              <option value="free">Free</option>
+              <option value="16:9" selected>16:9</option>
+              <option value="4:3">4:3</option>
+              <option value="1:1">1:1</option>
+            </select>
+          </label>
+          <label class="natter-crop-zoom">
+            Zoom
+            <input type="range" id="natterCropZoom" min="0.5" max="3" step="0.01" value="1">
+          </label>
+          <span id="natterCropSizeHint" class="natter-crop-size">—</span>
+        </div>
+        <footer class="natter-crop-footer">
+          <button type="button" id="natterCropCancel" class="natter-crop-btn natter-crop-btn--ghost">Cancel</button>
+          <button type="button" id="natterCropApply" class="natter-crop-btn">Use image</button>
+        </footer>
+      </div>
+    </div>
+
+    <section id="natterAlreadyPosted" class="natter-banner" hidden>
+      You’ve already Nattered for this window — one-and-done. Browse the feed below.
+    </section>
+
+    <nav id="natterMonthTabs" class="natter-months" aria-label="Natter months"></nav>
+
+    <main id="natterFeed" class="natter-feed">
+      <p class="natter-empty">Loading Natter…</p>
+    </main>
+  </div>
+  <script type="module" src="../../natter.js?v=20261129-admin-edit"></script>
+</body>
+</html>

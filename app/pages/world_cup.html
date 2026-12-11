@@ -1,0 +1,114 @@
+﻿<script>window.CURRENT_PAGE = "world_cup";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>World Cup — GPSL</title>
+  <link rel="icon" href="../../images/trophies/world_cup.png" type="image/png">
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../international.css?v=20260710-ko-polish">
+  <link rel="stylesheet" href="../../competition_themes.css">
+  <style>
+    body { background:#111; color:#ddd; font-family:Arial,sans-serif; margin:0; }
+    .page-container { width:100%; max-width:none; margin:16px 0 40px; padding:0 20px; box-sizing:border-box; }
+    h1 { color:var(--gpsl-accent, #ff9900); }
+    h2 { color:var(--gpsl-accent, #ff9900); font-size:18px; margin:0 0 12px; }
+    .panel {
+      background:#1a1a1a; border:1px solid #333; border-radius:8px;
+      padding:20px; margin-bottom:24px;
+    }
+    .toolbar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+    .toolbar a.button { font-size:13px; }
+    .empty { color:#888; }
+    a { color:var(--gpsl-accent, #ff9900); }
+    .wc-phase { color:#aaa; font-size:14px; margin-bottom:16px; }
+  </style>
+  <link rel="stylesheet" href="../../world_cup_mobile.css?v=20261203-portrait">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="theme-world-cup page-world-cup" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div class="page-container">
+    <header class="comp-hero comp-hero--wc">
+      <img class="comp-hero-trophy" src="../../images/trophies/world_cup.png" alt="World Cup trophy" width="88" height="110">
+      <div class="comp-hero-text">
+        <p class="comp-hero-kicker">GPSL International</p>
+        <h1 class="comp-hero-title">World Cup</h1>
+        <p class="comp-hero-tagline">All GPDB nations · qualifying · finals knockout</p>
+      </div>
+    </header>
+    <p class="intl-note">
+      All GPDB nations selectable · World Cup finals format: 12 qualifying groups of 5 · top 2 plus 8 best third places (32 finalists) ·
+      8 groups of 4 in the finals · R16 → QF → SF → Final.
+      Finals held in pre-season of Season 5, 9, … (after the two qualifying seasons).
+    </p>
+
+    <div class="toolbar">
+      <a class="button" href="nation_select.html">Nation selection</a>
+      <a class="button" href="owner_rankings.html">Owner rankings</a>
+      <a class="button" href="international_matchday.html">International matchday</a>
+      <a class="button" href="national_team.html" id="myNationLink" hidden>My national team</a>
+    </div>
+
+    <div class="panel">
+      <h2>Current cycle</h2>
+      <div id="cycleInfo" class="wc-phase">Loading…</div>
+      <p id="nextIntl" class="intl-note" hidden style="margin-top:12px;"></p>
+    </div>
+
+    <div class="panel">
+      <h2>Qualifying — 12 × groups of 5</h2>
+      <p class="intl-note">
+        Top 2 in each group qualify automatically (cut line below 2nd). 3rd place is marked;
+        the best 8 thirds overall also reach the finals (32 teams).
+      </p>
+      <div id="qualGroups" class="intl-grid"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Best third-place ranking</h2>
+      <p id="bestThirdsNote" class="intl-note">Loading…</p>
+      <div id="bestThirds"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Qualifying fixtures</h2>
+      <p class="intl-note">
+        Each nation plays 8 matches (4 per season). Use the window tabs (Aug / Oct / Dec / Feb / Apr × two seasons).
+        Your nation’s ties are highlighted. Arrange results on
+        <a href="international_matchday.html">International matchday</a>.
+      </p>
+      <div id="qualFixtures"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Finals — 8 × groups of 4</h2>
+      <p class="intl-note">Top two from each group advance to the last 16 (cut line below 2nd).</p>
+      <div id="finalsGroups" class="intl-grid"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Finals group fixtures</h2>
+      <p class="intl-note">Pre-season windows for the finals season. Your nation’s ties are highlighted.</p>
+      <div id="finalsFixtures"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Knockout stage</h2>
+      <p class="intl-note">R16 → QF → SF → Final, plus 3rd-place playoff. Your nation’s ties are highlighted.</p>
+      <p class="portrait-table-note">On a phone, the rounds run down the page. The round of 16 is at the top and the final is at the bottom.</p>
+      <div id="knockoutBracket"></div>
+      <p id="knockoutNote" class="empty" hidden>Knockout bracket will appear once finals groups are complete.</p>
+    </div>
+
+    <div class="panel">
+      <h2>World Cup history</h2>
+      <div id="wcHistory"></div>
+    </div>
+  </div>
+  <script type="module" src="../../world_cup.js?v=20260817-popup-wc"></script>
+  <script type="module" src="../../matchday_chat_float.js?v=20261211-mention-discard"></script>
+</body>
+</html>

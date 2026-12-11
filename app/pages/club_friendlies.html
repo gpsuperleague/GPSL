@@ -1,0 +1,216 @@
+﻿<script>window.CURRENT_PAGE = "club_friendlies";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Friendlies — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../gpsl_rules_cards.css?v=20260806-friendlies">
+  <link rel="stylesheet" href="../../gpsl_info_tips.css?v=20260915-myclub-tips">
+  <style>
+    body { background:#111; color:#ddd; font-family:Arial,sans-serif; margin:0; }
+    .page-container { width:100%; max-width:none; margin:16px 0 40px; padding:0 20px; box-sizing:border-box; }
+    h1 { color:var(--gpsl-accent, #ff9900); margin-bottom:8px; }
+    .meta { color:#aaa; margin-bottom:16px; font-size:14px; line-height:1.45; }
+    #clubFriendliesRules {
+      margin:0 0 18px;
+      max-width:none;
+      padding:12px 14px;
+    }
+    #friendliesError {
+      color:#f88; background:#2a1515; border:1px solid #633;
+      border-radius:6px; padding:10px 14px; margin-bottom:14px; font-size:13px;
+      display:none;
+    }
+    .summary {
+      display:flex; flex-wrap:wrap; gap:8px; margin:0 0 18px;
+    }
+    .summary .pill {
+      padding:6px 12px; border:1px solid #333; border-radius:6px;
+      background:#1a1a1a; color:#ccc; font-size:13px;
+    }
+    .summary .pill b { color:var(--gpsl-accent-hover, #ffcc66); font-weight:600; }
+    .month-tabs {
+      display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px;
+    }
+    .month-tab {
+      appearance:none; cursor:pointer;
+      background:#1a1a1a; border:1px solid #444; color:#ccc;
+      border-radius:6px; padding:6px 12px; font:inherit; font-size:13px;
+    }
+    .month-tab:hover { border-color:var(--gpsl-accent, #ff9900); color:#eee; }
+    .month-tab.is-active {
+      background:#2a2210; border-color:var(--gpsl-accent, #ff9900);
+      color:var(--gpsl-accent-hover, #ffcc66); font-weight:700;
+    }
+    .month-tab .tab-count {
+      margin-left:6px; color:#888; font-weight:normal; font-size:11px;
+    }
+    .month-tab.is-active .tab-count { color:#c9a86a; }
+    .month-block {
+      background:#1a1a1a; border:1px solid #333; border-radius:8px;
+      margin-bottom:18px; overflow:hidden;
+    }
+    .month-head {
+      background:#222; padding:12px 16px; color:var(--gpsl-accent, #ff9900); font-weight:bold;
+      font-size:16px; border-bottom:1px solid #333;
+      display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 16px;
+    }
+    .month-head .cap { color:#aaa; font-weight:normal; font-size:13px; }
+    .friendly-card {
+      padding:14px 16px; border-top:1px solid #2a2a2a;
+    }
+    .friendly-card:first-of-type { border-top:none; }
+    .friendly-top {
+      display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px;
+      margin-bottom:8px;
+    }
+    .friendly-match { font-size:15px; color:#fff; font-weight:bold; }
+    .friendly-match .mine { color:var(--gpsl-accent-hover, #ffcc66); }
+    .friendly-score {
+      font-size:16px; font-weight:bold; color:#fff;
+      background:#2a2a2a; padding:2px 10px; border-radius:4px;
+    }
+    .friendly-badge {
+      font-size:11px; text-transform:uppercase; letter-spacing:.04em;
+      padding:3px 8px; border-radius:4px; background:#333; color:#bbb;
+    }
+    .friendly-badge.friendly { background:#1e3a2f; color:#9fd4b0; }
+    .friendly-badge.pending { background:#3a2e14; color:#fc9; }
+    .friendly-badge.paid { background:#14301f; color:#8d8; }
+    .friendly-badge.unpaid { background:#3a2222; color:#f99; }
+    .friendly-meta {
+      display:flex; flex-wrap:wrap; gap:8px 18px; font-size:13px; color:#aaa;
+    }
+    .friendly-meta b { color:#ccc; font-weight:600; }
+    .ingame-stadium-line {
+      display:block; margin-top:4px; font-size:11px; line-height:1.35;
+      font-weight:600; color:#8ec8ff;
+    }
+    .empty { color:#888; padding:24px; }
+    .pending-note { color:#fc9; font-size:12px; margin-top:6px; }
+    .wdl {
+      display:inline-flex; align-items:center; justify-content:center;
+      width:22px; height:22px; border-radius:4px; font-size:12px; font-weight:bold;
+      color:#111; margin-right:3px;
+    }
+    .wdl--W { background:#3fbf6f; }
+    .wdl--D { background:#c9b24a; }
+    .wdl--L { background:#d9534f; color:#fff; }
+    .wdl-pending .wdl { opacity:.45; outline:1px dashed #888; }
+    .fdr {
+      font-size:11px; font-weight:bold; padding:3px 8px; border-radius:4px;
+      cursor:help;
+    }
+    .fdr--1 { background:#1a5030; color:#9fdfb0; }
+    .fdr--2 { background:#2a5040; color:#b8e0a8; }
+    .fdr--3 { background:#504820; color:#e0d090; }
+    .fdr--4 { background:#603028; color:#f0b090; }
+    .fdr--5 { background:#602028; color:#f09090; }
+    #friendliesForm {
+      display:none; background:#1a1a1a; border:1px solid #333; border-radius:8px;
+      padding:12px 16px; margin:0 0 18px;
+    }
+    .form-head { color:var(--gpsl-accent, #ff9900); font-weight:bold; margin-bottom:8px; }
+    .form-hint { color:#888; font-weight:normal; font-size:12px; }
+    .form-row {
+      display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px;
+      padding:6px 0; border-top:1px solid #2a2a2a;
+    }
+    .form-row:first-of-type { border-top:none; }
+    .form-month { width:48px; color:#ccc; font-weight:bold; }
+    .form-chips { display:inline-flex; flex-wrap:wrap; gap:2px; }
+    .form-stats { color:#aaa; font-size:13px; }
+    .form-stats b { color:var(--gpsl-accent-hover, #ffcc66); }
+    .form-empty { color:#777; font-size:13px; }
+    #friendliesTable {
+      display:none; background:#1a1a1a; border:1px solid #333; border-radius:8px;
+      padding:12px 16px; margin:0 0 18px;
+    }
+    .ft-head {
+      display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+      gap:8px 14px; margin-bottom:8px;
+    }
+    .ft-title { color:var(--gpsl-accent, #ff9900); font-weight:bold; font-size:16px; }
+    .ft-title .ft-live {
+      font-size:10px; text-transform:uppercase; letter-spacing:.05em; margin-left:6px;
+      padding:2px 6px; border-radius:4px; background:#14301f; color:#8d8; vertical-align:middle;
+    }
+    .ft-head select {
+      background:#111; color:#ddd; border:1px solid #444; border-radius:4px; padding:4px 6px;
+    }
+    .ft-prizes { color:#aaa; font-size:13px; margin-bottom:10px; }
+    .ft-prizes b { color:var(--gpsl-accent-hover, #ffcc66); }
+    .ft-winners { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+    .ft-winner {
+      padding:5px 10px; border-radius:6px; background:#2a2410; border:1px solid #5a4a14;
+      color:#ffd77a; font-size:13px;
+    }
+    .ft-scroll { overflow-x:auto; }
+    .ft-table { width:100%; border-collapse:collapse; font-size:13px; }
+    .ft-table th {
+      text-align:left; color:#888; font-weight:normal; font-size:12px;
+      padding:6px 8px; border-bottom:1px solid #333; white-space:nowrap;
+    }
+    .ft-table td { padding:6px 8px; border-bottom:1px solid #242424; white-space:nowrap; }
+    .ft-table td.num, .ft-table th.num { text-align:right; }
+    .ft-table td.pts { color:var(--gpsl-accent-hover, #ffcc66); font-weight:bold; }
+    .ft-table tr.mine td { background:#262010; }
+    .ft-table tr.prize td:first-child { color:#ffd77a; font-weight:bold; }
+    .ft-table tr.unqualified td { color:#777; }
+    .ft-table .ft-note { color:#888; font-size:11px; margin-left:6px; }
+    .ft-table .standings-club .club-badge-thumb { width:18px; height:18px; }
+    .ft-table td .standings-club { white-space:normal; }
+    .ft-key { color:#888; font-size:12px; margin-top:8px; line-height:1.5; }
+  </style>
+  <link rel="stylesheet" href="../../club_friendlies_mobile.css?v=20261204-ingame">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="page-friendlies" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div class="page-container">
+    <h1 id="friendliesTitle" class="gpsl-has-tip" data-gpsl-tip="Discord-confirmed friendlies for your club, grouped by GPSL month. Standalone only — no league/cup records from these games." tabindex="0">Friendlies</h1>
+    <div class="info-box" id="clubFriendliesRules" aria-label="Friendlies help">
+      <div class="rules-grid">
+        <section class="rules-card">
+          <h3 class="gpsl-has-tip" data-gpsl-tip="Discord-confirmed friendlies for your club. Use the month tabs to switch results." tabindex="0">What you see</h3>
+          <ul>
+            <li><b>Discord-confirmed</b> friendlies for your club.</li>
+            <li>Results by <b>GPSL month</b> (tabs).</li>
+          </ul>
+        </section>
+        <section class="rules-card">
+          <h3 class="gpsl-has-tip" data-gpsl-tip="First 20 paid friendlies each month earn ₿5,000 gate each (up to ₿100,000 a month). Season cap: ₿1,200,000 total from friendlies across the 12 months, June to May." tabindex="0">Gate receipts</h3>
+          <ul>
+            <li>First <b>20 paid</b> friendlies each month earn <b>₿5,000</b> each.</li>
+            <li>Season cap: <b>₿1,200,000</b> total from friendlies.</li>
+          </ul>
+        </section>
+        <section class="rules-card">
+          <h3 class="gpsl-has-tip" data-gpsl-tip="Each month has its own friendlies table. Points depend on the result and how hard the opponent is. 1st wins ₿3,000 and 2nd ₿1,500 to the owner's account at month end." tabindex="0">Monthly table</h3>
+          <ul>
+            <li>Points for the result, more against <b>harder opponents</b>.</li>
+            <li>Only your <b>first 2 games</b> against the same club each month count (extra games still earn gate money).</li>
+            <li>Month winner <b>₿3,000</b>, runner-up <b>₿1,500</b> to your owner account.</li>
+          </ul>
+        </section>
+        <section class="rules-card">
+          <h3 class="gpsl-has-tip" data-gpsl-tip="Standalone only — no league or cup fixtures, and no player match records from these games." tabindex="0">Standalone only</h3>
+          <ul>
+            <li>No league or cup fixtures.</li>
+            <li>No player match records from these games.</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+    <div id="friendliesError"></div>
+    <div id="friendliesSummary" class="summary gpsl-has-tip" data-gpsl-tip="Quick counts for this season: paid friendlies, gate earned, and remaining room under the season cap." tabindex="0"></div>
+    <div id="friendliesForm"></div>
+    <div id="friendliesTable"></div>
+    <div id="friendliesRoot"><p class="empty">Loading…</p></div>
+  </div>
+  <script type="module" src="../../club_friendlies.js?v=20261207-member20k"></script>
+</body>
+</html>

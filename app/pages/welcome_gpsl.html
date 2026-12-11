@@ -1,0 +1,192 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Welcome to GPSL</title>
+  <style>
+    body {
+      font-family: system-ui, Segoe UI, sans-serif;
+      background: #111;
+      color: #eee;
+      margin: 0;
+      padding: 32px 16px 64px;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 560px; margin: 0 auto; }
+    h1 { color: var(--gpsl-accent, #ff9900); font-size: 1.7rem; margin: 0 0 8px; }
+    h2 { color: #ff9900; font-size: 1.05rem; margin: 0 0 8px; }
+    .sub { color: #999; font-size: 14px; margin: 0 0 20px; }
+    .card {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+    }
+    .card p { margin: 0 0 10px; font-size: 14px; color: #ccc; }
+    .card p:last-child { margin-bottom: 0; }
+    ol, ul { margin: 8px 0 0; padding-left: 1.25rem; color: #ccc; font-size: 14px; }
+    li { margin: 6px 0; }
+    .btn {
+      display: inline-block; box-sizing: border-box;
+      margin-top: 12px; padding: 12px 16px;
+      background: var(--gpsl-accent, #ff9900); color: #111; border: none; border-radius: 6px;
+      font-weight: 700; cursor: pointer; font-size: 15px; text-align: center;
+      text-decoration: none;
+    }
+    .btn.discord { background: #5865F2; color: #fff; }
+    .btn.secondary { background: #333; color: #ddd; border: 1px solid #555; }
+    .btn:hover { filter: brightness(1.08); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+    .meta { font-size: 12px; color: #888; margin-top: 10px; }
+    .now {
+      background: #221a0a;
+      border: 1px solid #5a3d00;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 14px;
+      color: #f0d9a8;
+    }
+    .now strong { color: #ff9900; }
+    a { color: var(--gpsl-accent, #ff9900); }
+    code {
+      font-size: 12px; background: #111; border: 1px solid #333;
+      border-radius: 4px; padding: 2px 6px; color: #ccc;
+    }
+    [data-mode] { display: none; }
+    [data-mode].show { display: block; }
+  </style>
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body data-gpsl-app-copy="1">
+  <div class="wrap">
+    <h1>Welcome to GPSL</h1>
+    <p class="sub">
+      Global Pro Super League — football management on eFootball.
+      Browse as a visitor, or apply for a club. You do not need to message admins for the basics.
+    </p>
+
+    <div class="now" id="nowBanner">
+      Checking whether GPSL is mid-season or in pre-season…
+    </div>
+
+    <div class="card">
+      <h2>1. Browse the site (optional)</h2>
+      <p>
+        Sign in as a <b>Visitor</b> to follow tables, cups, auctions and the
+        transfer market — read only. No club required.
+      </p>
+      <div class="btn-row">
+        <a class="btn secondary" href="login.html">Sign in as Visitor</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Want a club?</h2>
+      <p>
+        <a href="join_gpsl.html"><b>Apply to join GPSL</b></a> — creates your account,
+        opens <b>Qualifying</b>, and gives you <b>Chat</b> plus read-only browse of the league
+        while you finish setup. After the film is approved you join the <b>waiting list</b>.
+        No DM to admin needed.
+      </p>
+      <div class="btn-row">
+        <a class="btn" href="join_gpsl.html">Apply to join the league</a>
+      </div>
+
+      <div data-mode="mid_season">
+        <p class="meta" style="margin-top:16px"><b>What happens next (mid-season)</b></p>
+        <ol>
+          <li>Open the <a href="waiting_list.html">waiting list</a>.</li>
+          <li>If a club is vacant, claim it.</li>
+          <li>
+            <a href="handpick_squad.html">Build your starting squad (handpick)</a> and submit
+            for approval — no auction.
+          </li>
+          <li>
+            Fill in your <a href="awaiting_club.html">owner profile</a>
+            (owner tag, timezone, when you can play).
+          </li>
+        </ol>
+      </div>
+
+      <div data-mode="pre_season">
+        <p class="meta" style="margin-top:16px"><b>What happens next (pre-season)</b></p>
+        <ol>
+          <li>Open the <a href="waiting_list.html">waiting list</a>.</li>
+          <li>
+            Fill in your <a href="awaiting_club.html">owner profile</a>
+            (owner tag, timezone, when you can play).
+          </li>
+          <li>
+            When a slot opens, admin invites you to the
+            <a href="club_auction.html">club draft auction</a> — you bid for a club there.
+          </li>
+        </ol>
+      </div>
+
+      <div data-mode="unknown">
+        <p class="meta" style="margin-top:16px"><b>What happens next</b> depends on the calendar:</p>
+        <ul>
+          <li>
+            <b>Mid-season</b> (league already running): claim a vacant club on the
+            <a href="waiting_list.html">waiting list</a> →
+            <a href="handpick_squad.html">handpick</a> → submit for approval.
+          </li>
+          <li>
+            <b>Pre-season / setup</b>: stay on the list, complete your
+            <a href="awaiting_club.html">owner profile</a>, then join the
+            <a href="club_auction.html">club draft auction</a> when invited.
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Learning the rules</h2>
+      <p>
+        Nobody expects you to know every rule on day one. After a few matches we do expect
+        the basics (scheduling, check-in, results, transfers).
+      </p>
+      <p>
+        Use the <a href="learning_gpsl.html">league handbook</a> and learn as you play.
+      </p>
+    </div>
+
+  </div>
+  <script type="module">
+    import { supabase } from "./supabase_client.js";
+
+    const banner = document.getElementById("nowBanner");
+    const show = (mode) => {
+      for (const el of document.querySelectorAll("[data-mode]")) {
+        el.classList.toggle("show", el.getAttribute("data-mode") === mode);
+      }
+    };
+
+    try {
+      const { data } = await supabase
+        .from("competition_seasons")
+        .select("status, label")
+        .eq("is_current", true)
+        .order("id", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const status = String(data?.status || "").toLowerCase();
+      const label = data?.label ? ` (${data.label})` : "";
+      if (status === "active") {
+        banner.innerHTML = `<strong>Right now:</strong> mid-season${label} — free clubs can be claimed from the waiting list (no auction).`;
+        show("mid_season");
+      } else {
+        banner.innerHTML = `<strong>Right now:</strong> pre-season / setup${label} — new clubs are filled by the <b>club draft auction</b> when a slot opens.`;
+        show("pre_season");
+      }
+    } catch {
+      banner.innerHTML = `<strong>Calendar:</strong> path depends on whether the league is mid-season (claim a vacant club) or pre-season (draft auction). Both start with Apply.`;
+      show("unknown");
+    }
+  </script>
+</body>
+</html>

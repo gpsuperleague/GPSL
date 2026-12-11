@@ -1,0 +1,104 @@
+﻿<script>window.CURRENT_PAGE = "central_bank_counter";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Service counter — GPSL Central Bank</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../gpsl_info_tips.css?v=20260811-tips-refresh">
+  <link rel="stylesheet" href="../../central_bank.css?v=20261028-credit-rating">
+  <link rel="stylesheet" href="../../central_bank_counter_mobile.css?v=20261206-portrait">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="bank-page" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+
+  <header class="bank-hero bank-hero-compact">
+    <div class="bank-hero-text">
+      <p class="bank-welcome">GPSL Central Bank</p>
+      <h1 class="gpsl-has-tip" data-gpsl-tip="Borrow against your credit headroom or repay loans here. Interest is charged on the schedule; early settle waives remaining interest (principal only)." tabindex="0">Service counter</h1>
+      <p class="bank-tagline" id="bankTagline">Apply for credit or make a repayment at the desk</p>
+      <div class="bank-hero-stats" id="heroStats"></div>
+    </div>
+  </header>
+
+  <main class="bank-main page-container">
+    <nav class="bank-section-nav" id="bankSubnav" aria-label="Bank sections"></nav>
+
+    <section class="bank-panel counter-panel">
+      <h2>Service counter</h2>
+      <p class="bank-intro" id="counterClubLine">Present your club account to apply for credit or make a repayment.</p>
+
+      <div class="counter-layout">
+        <div class="counter-window">
+          <div class="counter-glass"></div>
+          <div class="counter-clerk" aria-hidden="true">🏦</div>
+          <p class="counter-label">Clerk on duty</p>
+        </div>
+
+        <div class="counter-desk" id="counterDesk">
+          <div class="counter-your-account">
+            <h3 class="gpsl-has-tip" data-gpsl-tip="Open loans with remaining principal and interest. Season accounts only show payments already posted — full terms live here." tabindex="0">Your loans</h3>
+            <p class="bank-hint">Full terms, interest, and early repayment — Season accounts only lists payments already made.</p>
+            <p class="gpsl-has-tip" data-gpsl-tip="Credit headroom left for new borrowing after existing loans. Requests still go through a credit check." tabindex="0">Available to borrow: <strong id="counterHeadroom">—</strong></p>
+            <div class="club-credit-rating gpsl-has-tip" id="clubCreditRating" hidden data-gpsl-tip="Your club’s bank credit rating (you only). Financial risk blocks new loans until the club clears the month-end / FFP rules." tabindex="0">
+              <p class="club-credit-rating-label">Bank credit rating: <strong id="clubCreditRatingValue">—</strong></p>
+              <p class="bank-hint" id="clubCreditRatingDetail"></p>
+            </div>
+            <div id="counterLoanList"></div>
+          </div>
+
+          <div class="counter-forms">
+            <form class="counter-form" id="loanTakeForm">
+              <h3 class="gpsl-has-tip" data-gpsl-tip="Request a new bank loan within your available headroom. Instalments follow the GPSL month calendar. Rejected requests show the bank manager’s reason." tabindex="0">Take a loan</h3>
+              <label for="loanAmount">Amount (₿)</label>
+              <input type="text" id="loanAmount" inputmode="numeric" autocomplete="off" placeholder="e.g. 22,000,000" required>
+              <p class="bank-hint" id="loanLimits"></p>
+              <button type="submit" id="loanTakeBtn" class="counter-btn">Request loan</button>
+              <div class="counter-msg" id="loanTakeMsg"></div>
+              <div class="loan-credit-check" id="loanCreditCheck" hidden aria-live="polite">
+                <p class="loan-credit-check-flash" id="loanCreditCheckFlash">Running credit check…</p>
+              </div>
+              <div class="loan-credit-reject" id="loanCreditReject" hidden aria-live="polite">
+                <div class="loan-credit-reject-stage">
+                  <img
+                    class="loan-credit-manager"
+                    src="../../images/bank/bank_manager.png"
+                    alt="GPSL Central Bank manager"
+                    width="160"
+                    height="200"
+                  >
+                  <div class="loan-credit-speech">
+                    <p class="loan-credit-speech-label">Bank manager</p>
+                    <p class="loan-credit-speech-text" id="loanCreditRejectText"></p>
+                  </div>
+                </div>
+              </div>
+            </form>
+
+            <form class="counter-form" id="loanRepayForm">
+              <h3 class="gpsl-has-tip" data-gpsl-tip="Pay toward a loan or early-settle. Early repayment is principal only — remaining interest is waived." tabindex="0">Repay / early settle</h3>
+              <p class="bank-hint gpsl-has-tip" id="loanEarlyHint" data-gpsl-tip="Early repayment is principal only — remaining interest is waived." tabindex="0">Early repayment is principal only — remaining interest is waived.</p>
+              <label for="repayAmount">Amount (₿)</label>
+              <input type="text" id="repayAmount" inputmode="numeric" autocomplete="off" placeholder="e.g. 5,000,000" required>
+              <label for="repayLoanId">Loan</label>
+              <select id="repayLoanId"></select>
+              <button type="submit" id="loanRepayBtn" class="counter-btn secondary">Make repayment</button>
+              <button type="button" id="loanRepayAllBtn" class="counter-btn ghost">Early settle all outstanding</button>
+              <div class="counter-msg" id="loanRepayMsg"></div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <p class="bank-empty" id="counterDisabled" hidden>
+        The counter is closed — bank loans are disabled. Contact league admin.
+      </p>
+    </section>
+  </main>
+
+  <script type="module" src="../../central_bank_counter.js?v=20261206-portrait"></script>
+</body>
+</html>

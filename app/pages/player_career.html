@@ -1,0 +1,109 @@
+﻿<script>window.CURRENT_PAGE = "player_career";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Player career — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../player_career_medals.css?v=20260617-ribbons">
+  <style>
+    body { background:#111; color:#ddd; font-family:Arial,sans-serif; margin:0; }
+    .page-container { width:100%; max-width:none; margin:16px 0 50px; padding:0 20px; box-sizing:border-box; }
+    h1 { color:var(--gpsl-accent, #ff9900); margin-bottom:4px; }
+    .sub { color:#999; margin:0 0 18px; }
+    .panel { background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:20px; margin-bottom:18px; }
+    .panel h2 { color:var(--gpsl-accent-hover, #ffcc66); margin:0 0 12px; font-size:17px; }
+    .head-row { display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap; }
+    .player-thumb { width:96px; border-radius:6px; }
+    .totals { display:flex; flex-wrap:wrap; gap:14px; margin-top:10px; }
+    .totals span { background:#222; border:1px solid #444; border-radius:6px; padding:8px 12px; font-size:14px; }
+    .totals b { color:var(--gpsl-accent, #ff9900); }
+    .gpsl-table { width:100%; border-collapse:collapse; font-size:14px; }
+    .gpsl-table th { text-align:left; padding:8px; background:#222; color:var(--gpsl-accent, #ff9900); }
+    .gpsl-table td { padding:8px; border-bottom:1px solid #2a2a2a; }
+    .num { text-align:right; font-variant-numeric:tabular-nums; }
+    .gpsl-table .move-row td { color:#bbb; }
+    .gpsl-table .move-meta { color:#999; font-size:12px; margin-top:3px; }
+    .gpsl-table .row-kind {
+      display:inline-block; font-size:11px; text-transform:uppercase; letter-spacing:0.04em;
+      color:#888; margin-right:6px;
+    }
+    .gpsl-table tr.season-total td { background:#241f16; font-weight:700; }
+    .gpsl-table tr.comp-row td { color:#ccc; }
+    .gpsl-table tr.comp-row td.comp-name { padding-left:18px; }
+    .gpsl-link { color:var(--gpsl-accent, #ff9900); text-decoration:none; }
+    .discipline-active { background: rgba(160, 55, 35, 0.2); }
+    .card-pill {
+      display:inline-block; border-radius:4px; padding:2px 7px; font-size:12px; font-weight:600; margin-right:4px;
+    }
+    .card-pill.y { background:#5a5010; color:#ffe08a; border:1px solid #8a7820; }
+    .card-pill.r { background:#5a2018; color:#ffd0a8; border:1px solid #a04830; }
+    .award-pill { display:inline-block; background:#332200; border:1px solid #664400; color:var(--gpsl-accent-hover, #ffcc66); border-radius:4px; padding:4px 8px; margin:4px 6px 0 0; font-size:13px; }
+    .trophy-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
+    .trophy-item {
+      display:flex; gap:12px; align-items:flex-start;
+      background:#222; border:1px solid #3a3a3a; border-radius:8px; padding:12px 14px;
+    }
+    .trophy-icon { font-size:24px; line-height:1; margin-top:2px; }
+    .trophy-title { color:var(--gpsl-accent-hover, #ffcc66); font-weight:600; font-size:15px; }
+    .trophy-meta { color:#999; font-size:13px; margin-top:4px; }
+    .honours-subhead { color:#ccc; font-size:14px; margin:0 0 10px; font-weight:600; }
+    #careerError { color:#f88; display:none; margin-bottom:12px; }
+  </style>
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div class="page-container">
+    <p><a href="javascript:history.back()" class="gpsl-link">← Back</a></p>
+    <div id="careerError"></div>
+    <div id="previewBanner" class="preview-banner" hidden>
+      Showing <b>sample winner medals</b> on this profile — stats and transfers are still real.
+    </div>
+    <div class="head-row">
+      <a id="playerImgLink" href="#" target="_blank" rel="noopener">
+        <img id="playerImg" class="player-thumb" src="https://i.imgur.com/3s8XQ7Y.png" alt="">
+      </a>
+      <div>
+        <h1 id="playerTitle">Player</h1>
+        <p class="sub" id="playerMeta"></p>
+        <div class="totals" id="totalsRow"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>GPSL clubs &amp; seasons</h2>
+      <p class="sub" style="margin-top:-6px;">
+        Each season’s total, then league and cup appearances. World Cup games are not included. Transfers stay in the same list.
+      </p>
+      <div id="stintsPanel"><span class="empty">Loading…</span></div>
+    </div>
+
+    <div class="panel">
+      <h2>Cards &amp; suspensions</h2>
+      <p class="sub" style="margin-top:-6px;">Yellow/red cards from confirmed match reports and resulting bans (red = 2 matches; every 5 yellows = 2 matches).</p>
+      <div id="disciplinePanel"><span class="empty">Loading…</span></div>
+    </div>
+
+    <div class="panel">
+      <h2>Honours &amp; awards</h2>
+      <h3 class="honours-subhead">
+        Winner medals
+        <button type="button" class="preview-medals-btn" id="previewMedalsBtn" hidden>
+          Preview sample medals
+        </button>
+      </h3>
+      <p class="sub honours-medal-note" style="margin:-4px 0 12px;">
+        Gold, silver &amp; bronze medals with competition ribbons — earned with the champion club (5+ league apps or 1+ cup app that season). After a title is archived, the owner can buy an extra medal in the Owners Shop for someone who was in that season’s squad and did not already earn one.
+      </p>
+      <div id="medalsPanel"><span class="empty">Loading…</span></div>
+      <h3 class="honours-subhead" style="margin-top:22px;">Individual awards</h3>
+      <p class="sub" style="margin:-4px 0 12px;">Ballon d'Or, Team of the Month/Season, Golden Boot, and other personal GPSL trophies.</p>
+      <div id="awardsPanel"><span class="empty">Loading…</span></div>
+    </div>
+  </div>
+  <script type="module" src="../../player_career.js?v=20261128-nor-price"></script>
+</body>
+</html>

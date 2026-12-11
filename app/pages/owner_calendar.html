@@ -1,0 +1,329 @@
+﻿<script>window.CURRENT_PAGE = "owner_calendar";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My Calendar — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../owner_calendar_mobile.css?v=20261210-gap-mobile">
+  <style>
+    body { background:#111; color:#ddd; font-family:Arial,sans-serif; margin:0; }
+    .page-container { width:100%; max-width:none; margin:16px 0 48px; padding:0 20px; box-sizing:border-box; }
+    h1 { color:var(--gpsl-accent, #ff9900); margin:0 0 8px; }
+    .meta { color:#aaa; margin-bottom:12px; font-size:14px; line-height:1.45; }
+    .oc-intro {
+      color:#bbb; font-size:14px; line-height:1.5; margin:0 0 16px; max-width:52rem;
+    }
+    .oc-error {
+      color:#f88; background:#2a1515; border:1px solid #633;
+      border-radius:6px; padding:10px 14px; margin-bottom:14px; font-size:13px;
+      display:none;
+    }
+    .oc-toolbar {
+      display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+      justify-content:space-between; margin-bottom:14px;
+    }
+    .oc-month-nav { display:flex; gap:8px; align-items:center; }
+    .oc-month-nav button,
+    .oc-season-link {
+      padding:8px 12px; background:#222; border:1px solid #444; color:#ddd;
+      border-radius:6px; cursor:pointer; font-size:13px;
+      text-decoration:none; display:inline-block;
+    }
+    .oc-month-nav button:hover,
+    .oc-season-link:hover {
+      border-color:var(--gpsl-accent, #ff9900); color:var(--gpsl-accent, #ff9900);
+    }
+    .oc-season-link {
+      border-color:#2a5c56; color:#9fd9d0; margin-left:4px;
+    }
+    .oc-cal-all-btn {
+      padding:8px 12px; background:#222; border:1px solid #5a4a20; color:#f0c14b;
+      border-radius:6px; cursor:pointer; font-size:13px; margin-left:4px;
+    }
+    .oc-cal-all-btn:hover {
+      border-color:var(--gpsl-accent, #ff9900); color:var(--gpsl-accent, #ff9900);
+    }
+    .oc-cal-all-btn:disabled {
+      opacity:.45; cursor:not-allowed; border-color:#444; color:#888;
+    }
+    .oc-month-title,
+    .oc-month-select {
+      font-size:18px; font-weight:bold; color:#eee; min-width:10rem; text-align:center;
+    }
+    .oc-month-select {
+      appearance:none; -webkit-appearance:none;
+      background:#1a1a1a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23aaa' d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 10px center;
+      border:1px solid #444; border-radius:6px;
+      padding:6px 28px 6px 12px; cursor:pointer; color:#eee;
+      font:inherit; font-size:18px; font-weight:bold;
+    }
+    .oc-month-select:hover,
+    .oc-month-select:focus {
+      border-color:var(--gpsl-accent, #ff9900); color:var(--gpsl-accent, #ff9900);
+      outline:none;
+    }
+    .oc-month-select option {
+      background:#1a1a1a; color:#eee; font-weight:normal; font-size:14px;
+    }
+    .oc-tz { color:#888; font-size:12px; }
+    .oc-legend {
+      display:flex; flex-wrap:wrap; gap:10px 16px; margin:0 0 14px;
+      font-size:12px; color:#aaa;
+    }
+    .oc-legend span {
+      display:inline-flex; align-items:center; gap:6px;
+    }
+    .oc-dot {
+      width:10px; height:10px; border-radius:2px; display:inline-block;
+    }
+    .oc-dot--match { background:#3b82f6; }
+    .oc-dot--match_pending {
+      background:transparent;
+      box-shadow:inset 0 0 0 1.5px #3b82f6;
+      opacity:0.85;
+    }
+    .oc-dot--deadline { background:#e67e22; }
+    .oc-dot--gpsl { background:#f0c14b; }
+    .oc-dot--auction { background:#0d9488; }
+    .oc-dot--transfer { background:#0284c7; }
+    .oc-dot--video { background:#be185d; }
+    .oc-dot--video_ext { background:#e11d48; }
+    .oc-dot--holiday { background:#64748b; }
+    .oc-dot--avail { background:#2f6b3a; }
+    .oc-layout {
+      display:grid;
+      grid-template-columns:minmax(0, 1.6fr) minmax(260px, 0.9fr);
+      gap:16px;
+      align-items:start;
+    }
+    @media (max-width: 860px) {
+      .oc-layout { grid-template-columns:1fr; }
+    }
+    .oc-grid-wrap {
+      background:#1a1a1a; border:1px solid #333; border-radius:8px;
+      overflow:hidden; /* clip to radius — keep day cells inside */
+    }
+    .oc-dow {
+      display:grid; grid-template-columns:repeat(7, minmax(0, 1fr));
+      background:#222; border-bottom:1px solid #333;
+    }
+    .oc-dow span {
+      padding:8px 4px; text-align:center; font-size:11px; color:#aaa;
+      text-transform:uppercase; letter-spacing:.04em;
+    }
+    .oc-grid {
+      display:grid; grid-template-columns:repeat(7, minmax(0, 1fr));
+    }
+    .oc-day {
+      min-height:102px; border-right:1px solid #2a2a2a; border-bottom:1px solid #2a2a2a;
+      padding:5px 6px 6px; cursor:pointer; position:relative; background:#161616;
+      transition:background .12s ease;
+      width:100%; margin:0; font:inherit; color:inherit; text-align:left;
+      appearance:none; -webkit-appearance:none;
+      display:flex; flex-direction:column; align-items:stretch; gap:4px;
+      box-sizing:border-box; min-width:0;
+    }
+    .oc-day:nth-child(7n) {
+      border-right:none;
+      padding-right:10px; /* Sunday — keep day numbers inside the rounded edge */
+    }
+    .oc-day:hover { background:#1e1e1e; }
+    .oc-day.is-outside { opacity:0.38; }
+    .oc-day.is-today { box-shadow:inset 0 0 0 1px var(--gpsl-accent, #ff9900); }
+    .oc-day.is-selected { background:#242018; box-shadow:inset 0 0 0 1px #c9a227; }
+    .oc-day.is-expanded { min-height:auto; z-index:2; }
+    .oc-day.has-avail { background:linear-gradient(180deg, rgba(47,107,58,0.18), #161616 42%); }
+    .oc-day.has-avail.is-selected {
+      background:linear-gradient(180deg, rgba(47,107,58,0.22), #242018 42%);
+    }
+    .oc-day.has-holiday {
+      background:linear-gradient(180deg, rgba(100,116,139,0.28), #161616 48%);
+    }
+    .oc-day.has-holiday.has-avail {
+      background:linear-gradient(180deg, rgba(100,116,139,0.22) 0%, rgba(47,107,58,0.14) 40%, #161616 70%);
+    }
+    .oc-day.has-holiday.is-selected {
+      background:linear-gradient(180deg, rgba(100,116,139,0.3), #242018 48%);
+    }
+    .oc-day.has-break {
+      box-shadow:inset 0 -3px 0 #7eb6d6;
+    }
+    .oc-day.has-break.is-today {
+      box-shadow:inset 0 0 0 1px var(--gpsl-accent, #ff9900), inset 0 -3px 0 #7eb6d6;
+    }
+    .oc-day.has-break.is-selected {
+      box-shadow:inset 0 0 0 1px #c9a227, inset 0 -3px 0 #7eb6d6;
+    }
+    .oc-day-num {
+      font-size:12px; color:#ccc; font-weight:bold; text-align:right;
+      line-height:1.2; flex:0 0 auto; padding-right:1px;
+      font-variant-numeric:tabular-nums;
+    }
+    .oc-day.is-today .oc-day-num { color:var(--gpsl-accent, #ff9900); }
+    .oc-chips {
+      display:flex; flex-direction:column; gap:3px; flex:1; min-width:0;
+    }
+    .oc-chip {
+      display:block; width:100%; box-sizing:border-box;
+      font-size:10px; line-height:1.25; font-weight:600;
+      padding:2px 4px; border-radius:3px;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+      text-align:left; cursor:pointer;
+    }
+    .oc-chip:hover { filter:brightness(1.15); }
+    .oc-chip--match { background:rgba(59,130,246,0.22); color:#9ec5ff; border-left:2px solid #3b82f6; }
+    .oc-chip--match_pending {
+      background:rgba(59,130,246,0.08);
+      color:#7eb0e0;
+      border:1px dashed rgba(59,130,246,0.7);
+      border-left:2px dashed #3b82f6;
+      font-weight:500;
+      opacity:0.92;
+    }
+    .oc-chip--deadline { background:rgba(230,126,34,0.22); color:#ffc089; border-left:2px solid #e67e22; }
+    .oc-chip--gpsl { background:rgba(240,193,75,0.2); color:#f0d78a; border-left:2px solid #f0c14b; }
+    .oc-chip--auction { background:rgba(13,148,136,0.22); color:#5eead4; border-left:2px solid #0d9488; }
+    .oc-chip--transfer { background:rgba(2,132,199,0.22); color:#7dd3fc; border-left:2px solid #0284c7; }
+    .oc-chip--video { background:rgba(190,24,93,0.2); color:#f9a8d4; border-left:2px solid #be185d; }
+    .oc-chip--video_ext { background:rgba(225,29,72,0.22); color:#fda4af; border-left:2px solid #e11d48; }
+    .oc-chip--holiday { background:rgba(100,116,139,0.28); color:#cbd5e1; border-left:2px solid #94a3b8; }
+    .oc-chip--break { background:rgba(27,58,75,0.85); color:#f4e7b0; border-left:2px solid #7eb6d6; }
+    .oc-more {
+      font-size:10px; color:#6ea8ff; font-weight:600; padding:1px 2px; cursor:pointer;
+    }
+    .oc-panel {
+      background:#1a1a1a; border:1px solid #333; border-radius:8px;
+      padding:14px 16px; min-height:220px;
+    }
+    .oc-panel h2 {
+      margin:0 0 6px; font-size:16px; color:var(--gpsl-accent, #ff9900);
+    }
+    .oc-panel .oc-panel-sub { color:#888; font-size:12px; margin:0 0 12px; }
+    .oc-event {
+      border:1px solid #333; border-radius:6px; padding:10px 12px; margin-bottom:8px;
+      background:#141414;
+      transition: box-shadow .2s ease, border-color .2s ease, background .2s ease;
+    }
+    .oc-event.is-pending-ghost {
+      border-style:dashed;
+      border-color:rgba(59,130,246,0.55);
+      background:rgba(59,130,246,0.05);
+      opacity:0.95;
+    }
+    .oc-event.is-focus {
+      border-color: var(--gpsl-accent, #ff9900);
+      background: #242018;
+      box-shadow: 0 0 0 1px var(--gpsl-accent, #ff9900), 0 0 18px rgba(255,153,0,0.22);
+      animation: oc-focus-pulse 1.4s ease;
+    }
+    @keyframes oc-focus-pulse {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.02); }
+      100% { transform: scale(1); }
+    }
+    .oc-event-kind {
+      display:inline-block; font-size:10px; font-weight:bold; letter-spacing:.04em;
+      padding:2px 6px; border-radius:3px; margin-bottom:6px; color:#111;
+    }
+    .oc-event-kind--match { background:#3b82f6; color:#fff; }
+    .oc-event-kind--match_pending {
+      background:transparent;
+      color:#9ec5ff;
+      border:1px dashed #3b82f6;
+    }
+    .oc-event-kind--deadline { background:#e67e22; color:#fff; }
+    .oc-event-kind--gpsl { background:#f0c14b; }
+    .oc-event-kind--auction { background:#0d9488; color:#fff; }
+    .oc-event-kind--transfer { background:#0284c7; color:#fff; }
+    .oc-event-kind--video { background:#be185d; color:#fff; }
+    .oc-event-kind--video_ext { background:#e11d48; color:#fff; }
+    .oc-event-kind--holiday { background:#64748b; color:#fff; }
+    .oc-event-kind--break { background:#1b3a4b; color:#f4e7b0; }
+    .oc-event-kind--avail { background:#2f6b3a; color:#dff5e4; }
+    .oc-event b { display:block; color:#eee; font-size:13px; margin-bottom:4px; }
+    .oc-event .detail { color:#999; font-size:12px; line-height:1.4; }
+    .oc-event-actions {
+      display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; margin-top:8px;
+    }
+    .oc-event a {
+      display:inline-block; color:var(--gpsl-accent, #ff9900);
+      font-size:12px; text-decoration:none;
+    }
+    .oc-event a:hover { text-decoration:underline; }
+    .oc-cal-btn {
+      margin:0; padding:0; border:none; background:none; cursor:pointer;
+      color:var(--gpsl-accent, #ff9900); font:inherit; font-size:12px;
+      text-decoration:none;
+    }
+    .oc-cal-btn:hover { text-decoration:underline; }
+    .oc-empty { color:#777; font-size:13px; padding:12px 0; }
+    .oc-links { margin-top:14px; font-size:12px; color:#888; }
+    .oc-links a { color:var(--gpsl-accent, #ff9900); }
+  </style>
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="page-owner-calendar" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div class="page-container">
+    <h1>My Calendar</h1>
+    <p class="oc-intro">
+      Real-world month in <b>your</b> timezone — agreed kick-offs, pending proposals (ghost),
+      Club Wire deadlines, GPSL play-month unlock/lock, planned auctions, transfer windows,
+      match video deadlines, owner holidays, and your weekly availability wash.
+      Season structure (Aug–May) stays on
+      <a href="season_calendar.html" style="color:var(--gpsl-accent,#ff9900);">Season Calendar</a>.
+    </p>
+    <div id="ocError" class="oc-error"></div>
+    <div class="oc-toolbar">
+      <div class="oc-month-nav">
+        <button type="button" id="ocPrev" aria-label="Previous month">←</button>
+        <select class="oc-month-select" id="ocMonthSelect" aria-label="Select month"></select>
+        <button type="button" id="ocNext" aria-label="Next month">→</button>
+        <button type="button" id="ocToday">Today</button>
+        <button type="button" class="oc-cal-all-btn" id="ocAddAllCal" title="Download a .ics with every timed appointment on My Calendar (agreed matches, pending proposals, deadlines, locks, auctions, video dues, holidays)">
+          Add all to calendar
+        </button>
+        <a class="oc-season-link" href="season_calendar.html" title="GPSL Aug–May season roadmap">Season roadmap</a>
+      </div>
+      <div class="oc-tz" id="ocTzLabel">Times in —</div>
+    </div>
+    <div class="oc-legend">
+      <span><i class="oc-dot oc-dot--match"></i> Match (agreed KO)</span>
+      <span><i class="oc-dot oc-dot--match_pending"></i> Pending proposal</span>
+      <span><i class="oc-dot oc-dot--deadline"></i> Deadline</span>
+      <span><i class="oc-dot oc-dot--gpsl"></i> GPSL unlock / lock</span>
+      <span><i class="oc-dot oc-dot--auction"></i> Auction</span>
+      <span><i class="oc-dot oc-dot--transfer"></i> Transfer window</span>
+      <span><i class="oc-dot oc-dot--video"></i> Video due</span>
+      <span><i class="oc-dot oc-dot--video_ext"></i> Video +24h (missed)</span>
+      <span><i class="oc-dot oc-dot--holiday"></i> Owner holiday</span>
+      <span><i class="oc-dot oc-dot--avail"></i> Availability day</span>
+    </div>
+    <div class="oc-layout">
+      <div class="oc-grid-wrap">
+        <div class="oc-dow" aria-hidden="true">
+          <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span>
+          <span>Fri</span><span>Sat</span><span>Sun</span>
+        </div>
+        <div class="oc-grid" id="ocGrid"></div>
+      </div>
+      <aside class="oc-panel" id="ocPanel">
+        <h2 id="ocPanelTitle">Select a day</h2>
+        <p class="oc-panel-sub" id="ocPanelSub">Click a day for matches, deadlines, and availability.</p>
+        <div id="ocPanelBody"></div>
+        <p class="oc-links">
+          <a href="owner_details.html">Edit availability</a>
+          · <a href="dashboard.html">Club Wire (Dashboard)</a>
+          · <a href="club_fixtures.html">My fixtures</a>
+        </p>
+      </aside>
+    </div>
+  </div>
+  <script type="module" src="../../owner_calendar.js?v=20261210-full-bleed"></script>
+  <script type="module" src="../../matchday_chat_float.js?v=20261211-mention-discard"></script>
+  <script type="module" src="../../league_chat_float.js?v=20261211-mention-discard"></script>
+</body>
+</html>

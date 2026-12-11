@@ -1,0 +1,241 @@
+﻿<script>
+  const CURRENT_PAGE = "manager_listings";
+</script>
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GPSL Manager Transfer Market</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../transfer_market_theme.css?v=20261127-bid-modal">
+  <style>
+    body.tm-market { /* theme owns body chrome */ }
+    h1.tm-hero-title { /* theme */ }
+    #nav { text-align: center; margin-bottom: 12px; }
+    table {
+      width: 100%; max-width: none; margin: 0 0 30px; padding: 0 20px; box-sizing: border-box;
+      border-collapse: collapse;
+    }
+    th { padding: 8px; font-size: 13px; }
+    td { padding: 8px; border-bottom: 1px solid #333; text-align: center; font-size: 13px; }
+    .button {
+      display: inline-block; padding: 8px 16px;
+      border: 1px solid #666; font-weight: bold; cursor: pointer;
+    }
+    #bidModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 50; align-items: center; justify-content: center; }
+    #bidModal.open { display: flex; }
+    .modal-box { padding: 20px; width: 420px; }
+    #bidError { color: #f88; font-size: 12px; min-height: 16px; }
+    .muted { color: #888; font-size: 12px; }
+    tr.mgr-in-draft td { color: #777; }
+    tr.mgr-in-draft .mgr-card-link { color: #888; }
+    tr.mgr-in-draft a.mgr-draft-link { color: #aaa; }
+
+    .mgr-market-toolbar {
+      width: 100%;
+      max-width: none;
+      margin: 0 0 14px;
+      padding: 0 20px;
+      box-sizing: border-box;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: 8px;
+    }
+    .mgr-market-mod {
+      flex: 1 1 160px;
+      min-width: 140px;
+      padding: 8px 10px;
+      text-align: left;
+      font-size: 12px;
+      line-height: 1.35;
+      color: #bbb;
+    }
+    .mgr-market-mod b {
+      display: block;
+      font-size: 11px;
+      margin-bottom: 3px;
+    }
+    #hasManagerBanner {
+      width: 100%;
+      max-width: none;
+      margin: 0 0 12px;
+      padding: 0 20px;
+      box-sizing: border-box;
+      text-align: center;
+      color: #f88;
+      font-size: 13px;
+      background: rgba(120, 40, 40, 0.25);
+      border: 1px solid rgba(200, 80, 80, 0.45);
+      padding: 6px 12px;
+    }
+    #hasManagerBanner[hidden] { display: none !important; }
+    .mgr-card-link { color: var(--gpsl-accent-hover, #ffcc66); font-weight: bold; text-decoration: none; cursor: pointer; }
+    .mgr-card-link:hover { text-decoration: underline; }
+    .club-bank-wrap {
+      width: 100%;
+      max-width: none;
+      margin: 0 0 8px;
+      padding: 0 20px;
+      box-sizing: border-box;
+      display: flex;
+      justify-content: center;
+    }
+    button.high-bid-link,
+    button.bids-link {
+      background: none;
+      border: 0;
+      padding: 0;
+      font: inherit;
+      cursor: pointer;
+      color: var(--gpsl-accent, #ff9900);
+    }
+    button.high-bid-link:hover,
+    button.bids-link:hover { text-decoration: underline; }
+    button.bids-link { font-size: 12px; margin-left: 8px; }
+    #bidModal .modal-box { width: min(560px, 94vw); }
+    #bidHistorySection { margin: 8px 0 12px; text-align: left; }
+    #bidHistorySection h4 {
+      margin: 0 0 6px;
+      font-size: 13px;
+      color: #ccc;
+    }
+    table.bid-history { width: 100%; max-width: none; margin: 0; }
+    table.bid-history th,
+    table.bid-history td {
+      font-size: 12px;
+      text-align: left;
+      padding: 4px 6px;
+    }
+    #bidFormSection[hidden] { display: none !important; }
+  </style>
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="tm-market tm-market--managers" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+
+  <header class="tm-hero">
+    <div class="tm-hero-top">
+      <div class="tm-brand" aria-hidden="true">
+        <span class="tm-brand-transfer">Transfer</span>
+        <span class="tm-brand-chevron">&gt;&gt;</span>
+        <span class="tm-brand-desk">Managers</span>
+      </div>
+      <span class="tm-live"><span class="tm-live-dot" aria-hidden="true"></span> Live desk</span>
+    </div>
+    <h1 class="tm-hero-title">Manager Transfer Market</h1>
+    <p class="tm-hero-sub">
+      Club-listed bosses and the free-agent board — broadcast desk styling, same rules as before.
+    </p>
+    <nav class="tm-desk-switch" aria-label="Transfer desks">
+      <a href="all_listings.html">Players</a>
+      <a href="manager_listings.html" class="is-active">Managers</a>
+      <a href="club_auction.html">Clubs</a>
+      <a href="MGDB.html">MGDB</a>
+    </nav>
+  </header>
+  <div class="club-bank-wrap">
+    <div id="clubBankBalance" class="club-bank-balance" hidden></div>
+  </div>
+
+  <div class="mgr-market-toolbar" aria-label="Market rules">
+    <div class="mgr-market-mod">
+      <b>Listings</b>
+      Club-listed managers + monthly free-agent board of 10
+    </div>
+    <div class="mgr-market-mod">
+      <b>FA board months</b>
+      June · July · August · January
+    </div>
+    <div class="mgr-market-mod">
+      <b>Auction clock</b>
+      ≥24 hours, ends at 7pm UK (same as players)
+    </div>
+    <div class="mgr-market-mod">
+      <b>Already have a manager?</b>
+      Cannot bid — sack or list first (Jun / Jul / Aug / Jan)
+    </div>
+    <div class="mgr-market-mod">
+      <b>August vacant</b>
+      May hire here; cannot play until a manager is signed
+    </div>
+    <div class="mgr-market-mod">
+      <b>Draft FAs</b>
+      Still in <a href="MGDB.html">MGDB</a> when manager draft is on
+    </div>
+    <div class="mgr-market-mod">
+      <b>Also in the draft?</b>
+      Greyed here until that auction ends. If they sell there, a new free agent replaces them.
+    </div>
+  </div>
+
+  <p id="hasManagerBanner" hidden></p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Manager</th>
+        <th>Rating</th>
+        <th>Seller</th>
+        <th>Market Value</th>
+        <th title="Weekly wage. Season salary at Close Finances is this × 52.">Wage</th>
+        <th>Highest Bid</th>
+        <th>Highest bidder</th>
+        <th>Placed (UK)</th>
+        <th>Ends</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="listingsBody"></tbody>
+  </table>
+
+  <div id="bidModal">
+    <div class="modal-box">
+      <h3 id="bidManagerName" style="color:var(--gpsl-accent, #ff9900);margin-top:0;"></h3>
+      <p id="bidHint" style="font-size:12px;color:#aaa;"></p>
+      <div id="bidHistorySection">
+        <h4>Bids</h4>
+        <table class="bid-history">
+          <thead>
+            <tr>
+              <th>Club</th>
+              <th>Bid</th>
+              <th>Placed (UK)</th>
+            </tr>
+          </thead>
+          <tbody id="bidHistoryBody">
+            <tr><td colspan="3">No bids yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div id="bidFormSection">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0;">
+        <span style="color:var(--gpsl-accent, #ff9900);font-weight:bold;font-size:18px;">₿</span>
+        <input id="bidAmount" type="text" inputmode="numeric" autocomplete="off" style="width:160px;padding:6px;border-radius:4px;border:1px solid #444;background:#111;color:#ddd;">
+        <button type="button" class="button" id="bidQuickMin" style="padding:6px 10px;font-size:12px;">Min bid</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+        <button type="button" class="button dec-btn" data-delta="-5000000" style="padding:4px 8px;font-size:11px;">−5m</button>
+        <button type="button" class="button dec-btn" data-delta="-1000000" style="padding:4px 8px;font-size:11px;">−1m</button>
+        <button type="button" class="button dec-btn" data-delta="-500000" style="padding:4px 8px;font-size:11px;">−500k</button>
+        <button type="button" class="button inc-btn" data-delta="500000" style="padding:4px 8px;font-size:11px;">+500k</button>
+        <button type="button" class="button inc-btn" data-delta="1000000" style="padding:4px 8px;font-size:11px;">+1m</button>
+        <button type="button" class="button inc-btn" data-delta="5000000" style="padding:4px 8px;font-size:11px;">+5m</button>
+      </div>
+      <p id="bidError"></p>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:14px;">
+        <button class="button" id="bidCancel">Close</button>
+        <button class="button" id="bidSubmit">Place Bid</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="../../global.js?v=20261002-light-mode"></script>
+  <script type="module" src="../../manager_listings.js?v=20261130-mgr-bids"></script>
+  <script type="module" src="../../transfers_chat_float.js?v=20261211-mention-discard"></script>
+</body>
+</html>

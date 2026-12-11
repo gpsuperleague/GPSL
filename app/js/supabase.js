@@ -1,6 +1,7 @@
 /**
- * App-local Supabase client (same project as the website).
- * Self-contained so Capacitor webDir = app/ does not need the parent site.
+ * Same Supabase project + default auth storage as the website.
+ * Shared localStorage key so login in the app works inside app/pages copies
+ * (same origin when served from repo root / GitHub Pages).
  */
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
@@ -13,7 +14,7 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: false,
-    storageKey: "gpsl-app-auth",
+    // Default key — must match website supabase_client.js so sessions share.
   },
 });
 

@@ -1,0 +1,1622 @@
+﻿<script>
+  const CURRENT_PAGE = "special_auction";
+</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Special Auction — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../special_auction_mobile.css?v=20261210-gap-mobile">
+  <link rel="stylesheet" href="../../player_career_medals.css?v=20260617-ribbons">
+  <style>
+    body { background: #111; color: #ddd; font-family: Arial, sans-serif; margin: 0; }
+    #nav { padding: 15px; background: #1a1a1a; border-bottom: 1px solid #333; text-align: center; }
+    h1 { color: var(--gpsl-accent, #ff9900); margin: 20px; }
+    .panel {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 8px;
+      margin: 20px 20px;
+      padding: 22px 24px;
+      width: auto;
+      max-width: none;
+      box-sizing: border-box;
+    }
+    .panel h2 { color: var(--gpsl-accent, #ff9900); margin: 0 0 8px; font-size: 22px; }
+    .sa-type-badge {
+      display: inline-block;
+      background: #2a2200;
+      border: 1px solid #664400;
+      color: var(--gpsl-accent-hover, #ffcc66);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      margin-bottom: 12px;
+    }
+    .sa-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin: 14px 0 18px;
+    }
+    .sa-meta-card {
+      background: #151515;
+      border: 1px solid #2e2e2e;
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .sa-meta-card .label {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #888;
+      margin-bottom: 6px;
+    }
+    .sa-prize-card {
+      border-color: #4a3a12;
+      background: linear-gradient(145deg, #221a08 0%, #151515 70%);
+    }
+    .sa-prize-card .headline {
+      color: #ffd27a;
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0 0 6px;
+    }
+    .sa-prize-card .detail {
+      margin: 0;
+      color: #bbb;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .sa-participation .headline {
+      color: #eee;
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 4px;
+    }
+    .sa-participation .detail {
+      margin: 0;
+      color: #999;
+      font-size: 12px;
+    }
+    .sa-participation-bar {
+      margin-top: 10px;
+      height: 8px;
+      background: #222;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #333;
+    }
+    .sa-participation-bar > span {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #cc7a00, var(--gpsl-accent, #ff9900));
+      width: 0%;
+      transition: width 0.35s ease;
+    }
+    .timer { font-family: monospace; font-size: 20px; color: var(--gpsl-accent, #ff9900); margin: 0; }
+    .timer.countup { color: #ff6666; }
+    .timer-sub { display: block; font-size: 12px; color: #ccc; margin-top: 4px; font-family: Arial, sans-serif; }
+    .clue-box {
+      background: #222;
+      border-left: 4px solid var(--gpsl-accent, #ff9900);
+      padding: 12px;
+      margin: 12px 0;
+    }
+    .sa-rules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .sa-rule-card {
+      background: #1c1c1c;
+      border: 1px solid #333;
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: #bbb;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .sa-rule-icon { font-size: 18px; line-height: 1; }
+    .sa-rule-label {
+      margin: 6px 0 4px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--gpsl-accent-hover, #ffcc66);
+    }
+    .sa-rule-body b { color: #eee; }
+    .sa-clue-track {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin: 14px 0 6px;
+    }
+    .sa-clue-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 120px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #333;
+      background: #1a1a1a;
+    }
+    .sa-clue-card.open {
+      border-color: var(--gpsl-accent, #ff9900);
+      background: linear-gradient(160deg, #2e2210 0%, #1c1c1c 70%);
+      box-shadow: 0 0 0 1px rgba(var(--gpsl-accent-rgb), 0.25), 0 6px 18px rgba(var(--gpsl-accent-rgb), 0.12);
+    }
+    .sa-clue-card.locked { opacity: 0.55; border-style: dashed; }
+    .sa-clue-card.locked.next { opacity: 0.85; border-color: #806020; }
+    .sa-clue-head { display: flex; align-items: center; justify-content: space-between; }
+    .sa-clue-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      font-weight: 800;
+      background: #333;
+      color: #aaa;
+    }
+    .sa-clue-card.open .sa-clue-num { background: var(--gpsl-accent, #ff9900); color: #111; }
+    .sa-clue-time { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #888; }
+    .sa-clue-text { flex: 1; color: #f2f2f2; font-size: 15px; font-weight: 600; line-height: 1.4; }
+    .sa-clue-locked { flex: 1; color: #888; font-size: 13px; display: flex; align-items: center; }
+    .sa-clue-disc {
+      align-self: flex-start;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #24361f;
+      color: #8fd27a;
+    }
+    .sa-clue-disc.none { background: #2a2a2a; color: #888; }
+    .sa-identity-note {
+      margin: 8px 0 0;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: #1c1c1c;
+      border: 1px solid #333;
+      color: #ccc;
+      font-size: 13px;
+    }
+    .sa-player-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+    .sa-player-row .sa-player-card-link {
+      flex: 0 0 auto;
+      line-height: 0;
+    }
+    .sa-player-row .player-thumb,
+    .sa-player-row .sa-player-card {
+      height: 140px;
+      width: auto;
+      max-width: 110px;
+      object-fit: contain;
+      display: block;
+      margin: 0;
+      background: #000;
+      border-radius: 6px;
+      border: 1px solid #333;
+      padding: 2px;
+    }
+    .sa-player-meta {
+      flex: 1 1 180px;
+      min-width: 0;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #eee;
+    }
+    .sa-player-meta .gpsl-player-link {
+      color: var(--gpsl-accent, #ff9900);
+      font-weight: bold;
+      text-decoration: none;
+    }
+    .sa-player-meta .gpsl-player-link:hover { text-decoration: underline; }
+    .sa-player-meta .sa-player-sub {
+      color: #aaa;
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .sa-career-block {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #333;
+      display: grid;
+      gap: 12px;
+    }
+    .sa-career-heading {
+      color: var(--gpsl-accent-hover, #ffcc66);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+    .sa-career-totals {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .sa-career-totals span {
+      background: #222;
+      border: 1px solid #3a3a3a;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: #ddd;
+    }
+    .sa-career-totals b { color: var(--gpsl-accent, #ff9900); }
+    .sa-career-empty {
+      margin: 0;
+      color: #777;
+      font-size: 12px;
+      font-style: italic;
+    }
+    .sa-career-trophies .medal-detail-list { display: none; }
+    .sa-career-trophies .gpsl-medal-wall {
+      margin: 0;
+      gap: 8px;
+    }
+    .sa-career-trophies .gpsl-medal-pin figcaption {
+      font-size: 10px;
+    }
+    .sa-award-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .sa-award-chip {
+      display: inline-block;
+      background: #332200;
+      border: 1px solid #664400;
+      color: var(--gpsl-accent-hover, #ffcc66);
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+    .sa-career-link {
+      color: var(--gpsl-accent, #ff9900);
+      font-size: 12px;
+      text-decoration: none;
+    }
+    .sa-career-link:hover { text-decoration: underline; }
+    table.gpsl-table { width: 100%; border-collapse: collapse; }
+    table.gpsl-table th, table.gpsl-table td {
+      border: 1px solid #333;
+      padding: 8px;
+      text-align: center;
+      font-size: 13px;
+    }
+    table.gpsl-table th { background: #222; color: var(--gpsl-accent, #ff9900); }
+    tr.winner-row { background: linear-gradient(90deg, #3d3200, #1a1a1a); }
+    tr.winner-row td { color: #ffd700; font-weight: bold; }
+    .winner-banner {
+      white-space: pre-line;
+      line-height: 1.45;
+      background: #2a2200;
+      border: 1px solid var(--gpsl-accent, #ff9900);
+      border-radius: 6px;
+      padding: 12px 14px;
+      margin: 12px 0;
+      color: #ffd700;
+      font-weight: bold;
+    }
+    .waiting-banner {
+      background: #222;
+      border-left: 4px solid #888;
+      padding: 10px 12px;
+      margin: 12px 0;
+      color: #ccc;
+    }
+    .prize-options {
+      background: #1a2228;
+      border: 1px solid #3a6a8a;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin: 14px 0;
+    }
+    .prize-options h3 {
+      margin: 0 0 8px;
+      color: #7ec8ff;
+      font-size: 16px;
+    }
+    .prize-options-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .prize-options-actions .button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    #prizeOptionsStatus { min-height: 1.2em; color: #9c9; }
+    #prizeOptionsStatus.is-error { color: #f88; }
+    .bid-time { display: block; white-space: nowrap; font-size: 12px; }
+    .bid-time-local { display: block; white-space: nowrap; font-size: 11px; color: #aaa; margin-top: 2px; }
+    .bid-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+    }
+    .bid-modal-backdrop.open { display: flex; }
+    .bid-modal {
+      background: #1a1a1a;
+      border: 1px solid #444;
+      border-radius: 8px;
+      padding: 24px;
+      width: 90%;
+      max-width: 480px;
+    }
+    .bid-modal input[type="text"] {
+      flex: 1;
+      min-width: 160px;
+      padding: 10px;
+      font-size: 18px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      background: #222;
+      border: 1px solid #444;
+      color: #eee;
+      box-sizing: border-box;
+    }
+    .bid-amount-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 10px 0;
+    }
+    .bid-amount-prefix {
+      color: var(--gpsl-accent, #ff9900);
+      font-weight: bold;
+      font-size: 18px;
+    }
+    .bid-step-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .bid-step-row .button {
+      padding: 4px 8px;
+      font-size: 11px;
+      margin: 0;
+    }
+    .secret-note { color: #888; font-size: 13px; }
+    .button { padding: 10px 18px; background: var(--gpsl-accent, #ff9900); color: #111; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin: 4px; }
+    .button.secondary { background: #444; color: #ddd; }
+    .button:disabled { opacity: 0.5; cursor: not-allowed; }
+    #bidError { color: #ff6666; min-height: 1.2em; }
+  </style>
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="page-special-auction" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <h1 id="pageTitle">Special Auction</h1>
+
+  <div id="mainPanel" class="panel">
+    <p id="emptyMsg">Loading…</p>
+    <div id="auctionContent" style="display:none;">
+      <div id="auctionTypeBadge" class="sa-type-badge"></div>
+      <h2 id="auctionTitle"></h2>
+      <p class="timer" id="auctionTimer"></p>
+      <span class="timer-sub" id="auctionTimerSub"></span>
+      <p style="margin:8px 0 0;">
+        <button type="button" id="specialAuctionCalBtn" class="button secondary" hidden>Add to calendar</button>
+      </p>
+
+      <div class="sa-meta-grid">
+        <div class="sa-meta-card sa-prize-card" id="prizeCard">
+          <span class="label">Prize</span>
+          <div class="headline" id="prizeHeadline">—</div>
+          <p class="detail" id="prizeDetail"></p>
+        </div>
+        <div class="sa-meta-card sa-participation" id="participationCard">
+          <span class="label">Owner participation</span>
+          <div class="headline" id="participationHeadline">—</div>
+          <p class="detail" id="participationDetail">Bids stay secret until the auction ends.</p>
+          <div class="sa-participation-bar" aria-hidden="true"><span id="participationFill"></span></div>
+        </div>
+      </div>
+
+      <p id="prizeLine" hidden></p>
+      <p id="auctionType" hidden></p>
+      <div id="winnerLine" class="winner-banner" style="display:none;"></div>
+      <div id="waitingReveal" class="waiting-banner" style="display:none;"></div>
+      <div id="prizeOptionsPanel" class="prize-options" style="display:none;">
+        <h3>Your prize options</h3>
+        <p id="prizeOptionsIntro" class="secret-note"></p>
+        <div id="prizeOptionsPlayer"></div>
+        <p id="prizeOptionsSquad" class="secret-note"></p>
+        <div class="prize-options-actions">
+          <button type="button" id="prizeKeepBtn" class="button">Sign player</button>
+          <button type="button" id="prizeReleaseBtn" class="button secondary">Take cash (MV)</button>
+        </div>
+        <div id="prizeKeepPrep" class="prize-keep-prep" style="display:none;margin-top:12px;">
+          <p class="secret-note" style="margin:0 0 8px;">
+            Squad is full (28). To sign the prize, pick a current squad player to release
+            at market value (not a voluntary release). That signs the prize in one step.
+            Or take cash instead — the prize is never force-signed.
+          </p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <select id="prizeKeepPrepSelect" style="min-width:220px;max-width:100%;padding:6px 8px;"></select>
+            <button type="button" id="prizeKeepPrepBtn" class="button secondary">
+              Sign prize &amp; release selected (MV)
+            </button>
+          </div>
+        </div>
+        <div id="prizeStarSwap" class="prize-star-swap" style="display:none;margin-top:12px;">
+          <p class="secret-note" style="margin:0 0 8px;">
+            <b>4. Star swap</b> — release an existing star at market value and sign this
+            prize star in one step. One of Our Own is not listed unless the prize can
+            take OooO immediately (home-grown star for your club).
+          </p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <select id="prizeStarSwapSelect" style="min-width:220px;max-width:100%;padding:6px 8px;"></select>
+            <button type="button" id="prizeStarSwapBtn" class="button secondary">
+              Star swap — release selected (MV) &amp; sign prize
+            </button>
+          </div>
+        </div>
+        <p id="prizeOptionsStatus" class="secret-note"></p>
+      </div>
+      <div id="playerReveal"></div>
+      <div id="rulesLine" class="secret-note"></div>
+      <p id="myBidLine"></p>
+      <div class="sa-actions" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px;">
+        <button id="openBidBtn" class="button" style="display:none;">Place bid</button>
+        <button id="refreshBtn" class="button secondary" type="button">Refresh bids</button>
+        <span id="refreshHint" class="secret-note" style="margin:0;"></span>
+      </div>
+      <div id="resultsBlock" style="display:none; margin-top:20px;">
+        <h3 id="resultsHeading">Results</h3>
+        <table class="gpsl-table">
+          <thead>
+            <tr><th>Club</th><th>Bid</th><th>Bid placed</th><th>Fee</th><th></th></tr>
+          </thead>
+          <tbody id="resultsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="upcomingAuctions" class="panel sa-upcoming" hidden></div>
+
+  <div id="bidModalBackdrop" class="bid-modal-backdrop">
+    <div class="bid-modal">
+      <h3 id="bidModalTitle">Submit bid</h3>
+      <p id="bidModalHint" class="secret-note"></p>
+      <div class="bid-amount-row">
+        <span class="bid-amount-prefix" aria-hidden="true">₿</span>
+        <input type="text" id="bidAmountInput" inputmode="numeric" autocomplete="off" placeholder="1,000">
+      </div>
+      <div class="bid-step-row" id="bidStepRow">
+        <button type="button" class="button secondary dec-btn" data-delta="-5000000">−5m</button>
+        <button type="button" class="button secondary dec-btn" data-delta="-1000000">−1m</button>
+        <button type="button" class="button secondary dec-btn" data-delta="-500000">−500k</button>
+        <button type="button" class="button secondary" id="bidQuickMin">Min ₿1m</button>
+        <button type="button" class="button secondary inc-btn" data-delta="500000">+500k</button>
+        <button type="button" class="button secondary inc-btn" data-delta="1000000">+1m</button>
+        <button type="button" class="button secondary inc-btn" data-delta="5000000">+5m</button>
+      </div>
+      <p id="roundedPreview" class="secret-note"></p>
+      <div id="prizeDiscountWrap" style="margin:10px 0;display:none;">
+        <label for="prizeDiscountSelect" style="font-size:12px;color:#aaa;">Fee discount prize (optional, one at a time)</label>
+        <select id="prizeDiscountSelect" style="width:100%;margin-top:4px;background:#222;color:#eee;border:1px solid #444;padding:6px;"></select>
+      </div>
+      <p id="bidError"></p>
+      <button id="confirmBidBtn" class="button">Submit</button>
+      <button id="cancelBidBtn" class="button secondary">Cancel</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { supabase, initGlobal } from "./global.js";
+    import { loadClubsMap, fullClubName } from "./clubs_lookup.js";
+    import {
+      formatMoney,
+      roundToThousand,
+      fetchActiveSpecialAuction,
+      fetchAuctionById,
+      refreshAuctionRecord,
+      loadOwnerClub,
+      fetchAuctionBids,
+      submitSpecialBid,
+      auctionPhase,
+      timeRemainingLabel,
+      formatAuctionTimerText,
+      prizeDescription,
+      prizePresentation,
+      fetchParticipationStats,
+      formatBidTimeHtml,
+      formatBidTimePlain,
+      fetchVisibleClues,
+      specialAuctionEffectiveEnd,
+      snapIdentityHidden,
+      snapBidUnitFee,
+      snapBidFeeDisplay,
+      snapWinnerSummaryText,
+      formatSnapAuctionTimer,
+      snapTimerMode,
+      fetchPrizePlayerBrief,
+      fetchPlayerCareerBundle,
+      renderPrizeCareerStatsHtml,
+      fetchPrizeActiveListing,
+      winnerCanKeepPrize,
+      winnerKeepPrize,
+      winnerReleasePrize,
+      winnerReleaseSquadForKeep,
+      winnerStarSwap,
+      fetchStarSwapOptions,
+      fetchSquadPlayersForPrizeKeepPrep,
+      fetchPrizeSquadSpace,
+      prizeSquadSpaceText,
+    } from "./special_auction.js?v=20261018-prize-defer";
+    import {
+      playerThumbLinkHtml,
+      playerNameLinkHtml,
+    } from "./player_links.js";
+    import { renderHonoursHtml } from "./player_career_medals.js?v=20261122-plate";
+    import {
+      parseMoneyInput,
+      wireMoneyBidInput,
+    } from "./money_input.js";
+    import { downloadIcs, auctionWindowEvents } from "./calendar_ics.js";
+    import { getSpecialAuctionRulesText, getSnapRulesHtml } from "./special_auction_rules.js?v=20261014-snap-cards";
+    import { mountUpcomingSpecialAuctions } from "./special_auction_upcoming.js?v=20261014-upcoming-cal";
+
+    const SNAP_MIN_BID = 1000000;
+    const LUB_MIN_BID = 1000;
+    const BID_INCREMENT = 500000;
+    const LUB_STEP_HTML = `
+        <button type="button" class="button secondary" data-delta="-100000">−100k</button>
+        <button type="button" class="button secondary" data-delta="-10000">−10k</button>
+        <button type="button" class="button secondary" data-delta="-1000">−1k</button>
+        <button type="button" class="button secondary" id="bidQuickMin">Min ₿1k</button>
+        <button type="button" class="button secondary" data-delta="1000">+1k</button>
+        <button type="button" class="button secondary" data-delta="10000">+10k</button>
+        <button type="button" class="button secondary" data-delta="100000">+100k</button>`;
+    const SNAP_STEP_HTML = `
+        <button type="button" class="button secondary" data-delta="-5000000">−5m</button>
+        <button type="button" class="button secondary" data-delta="-1000000">−1m</button>
+        <button type="button" class="button secondary" data-delta="-500000">−500k</button>
+        <button type="button" class="button secondary" id="bidQuickMin">Min ₿1m</button>
+        <button type="button" class="button secondary" data-delta="500000">+500k</button>
+        <button type="button" class="button secondary" data-delta="1000000">+1m</button>
+        <button type="button" class="button secondary" data-delta="5000000">+5m</button>`;
+
+    let auction = null;
+    let clubShort = null;
+    let timerInterval = null;
+    let bidAmountControl = null;
+    let modalStartAmount = SNAP_MIN_BID;
+    let snapMinBid = SNAP_MIN_BID;
+    let latestBids = [];
+
+    const els = {
+      emptyMsg: document.getElementById("emptyMsg"),
+      content: document.getElementById("auctionContent"),
+      title: document.getElementById("auctionTitle"),
+      type: document.getElementById("auctionType"),
+      typeBadge: document.getElementById("auctionTypeBadge"),
+      timer: document.getElementById("auctionTimer"),
+      timerSub: document.getElementById("auctionTimerSub"),
+      calBtn: document.getElementById("specialAuctionCalBtn"),
+      prize: document.getElementById("prizeLine"),
+      prizeHeadline: document.getElementById("prizeHeadline"),
+      prizeDetail: document.getElementById("prizeDetail"),
+      participationHeadline: document.getElementById("participationHeadline"),
+      participationDetail: document.getElementById("participationDetail"),
+      participationFill: document.getElementById("participationFill"),
+      playerReveal: document.getElementById("playerReveal"),
+      rules: document.getElementById("rulesLine"),
+      myBidLine: document.getElementById("myBidLine"),
+      openBid: document.getElementById("openBidBtn"),
+      refreshBtn: document.getElementById("refreshBtn"),
+      refreshHint: document.getElementById("refreshHint"),
+      resultsBlock: document.getElementById("resultsBlock"),
+      resultsBody: document.getElementById("resultsBody"),
+      resultsHeading: document.getElementById("resultsHeading"),
+      winnerLine: document.getElementById("winnerLine"),
+      waitingReveal: document.getElementById("waitingReveal"),
+      prizeOptions: document.getElementById("prizeOptionsPanel"),
+      prizeOptionsIntro: document.getElementById("prizeOptionsIntro"),
+      prizeOptionsPlayer: document.getElementById("prizeOptionsPlayer"),
+      prizeOptionsSquad: document.getElementById("prizeOptionsSquad"),
+      prizeOptionsStatus: document.getElementById("prizeOptionsStatus"),
+      prizeKeepBtn: document.getElementById("prizeKeepBtn"),
+      prizeReleaseBtn: document.getElementById("prizeReleaseBtn"),
+      prizeKeepPrep: document.getElementById("prizeKeepPrep"),
+      prizeKeepPrepSelect: document.getElementById("prizeKeepPrepSelect"),
+      prizeKeepPrepBtn: document.getElementById("prizeKeepPrepBtn"),
+      prizeStarSwap: document.getElementById("prizeStarSwap"),
+      prizeStarSwapSelect: document.getElementById("prizeStarSwapSelect"),
+      prizeStarSwapBtn: document.getElementById("prizeStarSwapBtn"),
+    };
+
+    const TIMER_MS = 1000;
+    const DATA_POLL_LIVE_MS = 20000;
+    const DATA_POLL_COUNTUP_MS = 5000;
+    const DATA_POLL_IDLE_MS = 60000;
+
+    let dataPollInterval = null;
+    let lastDataRefreshAt = 0;
+    let dataRefreshInFlight = false;
+
+    function updateRoundedPreview(amount) {
+      const preview = document.getElementById("roundedPreview");
+      if (auction?.auction_type === "lowest_unique" && amount > 0) {
+        preview.textContent = `Stored bid: ${formatMoney(roundToThousand(amount))} (nearest ₿1,000)`;
+      } else {
+        preview.textContent = "";
+      }
+    }
+
+    function syncBidStepButtons(isLub) {
+      const row = document.getElementById("bidStepRow");
+      if (!row) return;
+      row.innerHTML = isLub ? LUB_STEP_HTML : SNAP_STEP_HTML;
+    }
+
+    async function refreshParticipation() {
+      if (!auction?.id || !els.participationHeadline) return;
+      const stats = await fetchParticipationStats(supabase, auction.id);
+      if (!stats) {
+        els.participationHeadline.textContent = "Participation unavailable";
+        if (els.participationDetail) {
+          els.participationDetail.textContent =
+            "Run special_auction_lub_thousand_and_participation.sql for live owner %.";
+        }
+        if (els.participationFill) els.participationFill.style.width = "0%";
+        return;
+      }
+      const bid = Number(stats.clubs_bid) || 0;
+      const total = Number(stats.owners_total) || 0;
+      const pct = Number(stats.pct) || 0;
+      els.participationHeadline.textContent =
+        total > 0 ? `${pct}% of owners have bid` : `${bid} club(s) have bid`;
+      if (els.participationDetail) {
+        els.participationDetail.textContent =
+          total > 0
+            ? `${bid} of ${total} owned clubs · amounts stay secret until reveal`
+            : `${bid} club(s) have placed a bid · amounts stay secret until reveal`;
+      }
+      if (els.participationFill) {
+        els.participationFill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      }
+    }
+
+    function snapMinimumBid(bids) {
+      const high = (bids || []).reduce(
+        (max, b) => Math.max(max, Number(b.bid_amount) || 0),
+        0
+      );
+      if (!high) return SNAP_MIN_BID;
+      return high + BID_INCREMENT;
+    }
+
+    function lubMinBid() {
+      return LUB_MIN_BID;
+    }
+
+    async function loadPrizeDiscountsForModal() {
+      const wrap = document.getElementById("prizeDiscountWrap");
+      const sel = document.getElementById("prizeDiscountSelect");
+      if (!wrap || !sel) return;
+      try {
+        const { data } = await supabase.rpc("club_prize_inventory_state");
+        const items = (data?.items || []).filter(
+          (i) => i.prize_type === "fee_discount" && (i.status === "available" || i.status === "locked")
+        );
+        if (!items.length) {
+          wrap.style.display = "none";
+          sel.innerHTML = "";
+          return;
+        }
+        wrap.style.display = "block";
+        sel.innerHTML =
+          '<option value="">No discount</option>' +
+          items
+            .map(
+              (i) =>
+                `<option value="${i.id}">${i.param_int}%${i.status === "locked" ? " (locked)" : ""}</option>`
+            )
+            .join("");
+      } catch {
+        wrap.style.display = "none";
+      }
+    }
+
+    async function openBidModal() {
+      const isLub = auction.auction_type === "lowest_unique";
+      snapMinBid = isLub ? lubMinBid() : snapMinimumBid(latestBids);
+      modalStartAmount = snapMinBid;
+      syncBidStepButtons(isLub);
+      document.getElementById("bidModalTitle").textContent = isLub
+        ? "Secret bid (one only)"
+        : "Snap auction bid";
+      document.getElementById("bidModalHint").textContent = isLub
+        ? "Only you will see your bid until the window ends. Amount is stored to the nearest ₿1,000 (minimum ₿1,000)."
+        : `Each bid costs ₿300,000. Must raise by at least ${formatMoney(BID_INCREMENT)} (min ${formatMoney(snapMinBid)}). Highest bid wins. Winner pays full bid fees + discounted winning bid; non-winners pay 25% of their bid fees. First-bid timing sets your win discount (20% / 10% / 5% / 0%).`;
+      document.getElementById("bidQuickMin").textContent = isLub
+        ? "Min ₿1k"
+        : `Min ${formatMoney(snapMinBid)}`;
+      bidAmountControl?.set(modalStartAmount);
+      updateRoundedPreview(modalStartAmount);
+      document.getElementById("bidError").textContent = "";
+      await loadPrizeDiscountsForModal();
+      document.getElementById("bidModalBackdrop").classList.add("open");
+    }
+
+    function closeBidModal() {
+      document.getElementById("bidModalBackdrop").classList.remove("open");
+    }
+
+    function wireBidModalControls() {
+      const input = document.getElementById("bidAmountInput");
+      bidAmountControl = wireMoneyBidInput(input, {
+        min: () =>
+          auction?.auction_type === "snap" ? snapMinBid : lubMinBid(),
+        onChange: updateRoundedPreview,
+      });
+
+      document.getElementById("bidStepRow")?.addEventListener("click", (e) => {
+        const deltaBtn = e.target.closest("[data-delta]");
+        if (deltaBtn) {
+          bidAmountControl?.adjust(Number(deltaBtn.dataset.delta) || 0);
+          return;
+        }
+        if (e.target.closest("#bidQuickMin")) {
+          const min =
+            auction?.auction_type === "snap" ? snapMinBid : lubMinBid();
+          bidAmountControl?.set(min);
+        }
+      });
+    }
+
+    wireBidModalControls();
+
+    document.getElementById("cancelBidBtn").onclick = closeBidModal;
+    document.getElementById("openBidBtn").onclick = openBidModal;
+
+    document.getElementById("confirmBidBtn").onclick = async () => {
+      const amount = bidAmountControl?.parse() ?? parseMoneyInput(
+        document.getElementById("bidAmountInput").value
+      );
+      const isLub = auction?.auction_type === "lowest_unique";
+      const minRequired = isLub ? lubMinBid() : snapMinimumBid(latestBids);
+      if (!amount || amount < minRequired) {
+        document.getElementById("bidError").textContent =
+          `Enter at least ${formatMoney(minRequired)}.`;
+        return;
+      }
+      const { error } = await submitSpecialBid(supabase, auction.id, amount);
+      if (error) {
+        document.getElementById("bidError").textContent = error.message;
+        return;
+      }
+      const discId = Number(document.getElementById("prizeDiscountSelect")?.value || 0);
+      if (discId) {
+        const { error: lockErr } = await supabase.rpc("prize_lock_fee_discount", {
+          p_inventory_id: discId,
+          p_context_kind: "special_auction",
+          p_context_id: auction.id,
+        });
+        if (lockErr) {
+          document.getElementById("bidError").textContent =
+            "Bid placed, but discount lock failed: " + lockErr.message;
+          await refreshData({ manual: true });
+          return;
+        }
+      }
+      closeBidModal();
+      await refreshData({ manual: true });
+    };
+
+    const SNAP_CLUE_SLOTS = [
+      { n: 1, at_min: 0, discount_pct: 20 },
+      { n: 2, at_min: 20, discount_pct: 10 },
+      { n: 3, at_min: 40, discount_pct: 5 },
+      { n: 4, at_min: 50, discount_pct: 0 },
+    ];
+
+    function snapClueTrackHtml(clues) {
+      const byN = new Map((clues || []).map((c) => [Number(c.n), c]));
+      const slots = SNAP_CLUE_SLOTS.filter((s) => !clues?.length || byN.has(s.n)).map(
+        (s) => ({ ...s, ...(byN.get(s.n) || {}) })
+      );
+      const nextLocked = slots.find((s) => !(s.visible && s.text));
+      const cards = slots
+        .map((c) => {
+          const open = Boolean(c.visible && c.text);
+          const discount = Number(c.discount_pct) > 0
+            ? `<span class="sa-clue-disc">First bid now: ${c.discount_pct}% off</span>`
+            : `<span class="sa-clue-disc none">No discount</span>`;
+          const body = open
+            ? `<div class="sa-clue-text">${String(c.text)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")}</div>`
+            : `<div class="sa-clue-locked">🔒 Unlocks at ${c.at_min} min</div>`;
+          const cls = open ? "open" : c === nextLocked ? "locked next" : "locked";
+          return `
+            <div class="sa-clue-card ${cls}">
+              <div class="sa-clue-head">
+                <span class="sa-clue-num">${c.n}</span>
+                <span class="sa-clue-time">${c.at_min === 0 ? "Start" : `${c.at_min} min`}</span>
+              </div>
+              ${body}
+              ${discount}
+            </div>`;
+        })
+        .join("");
+      return `<div class="sa-clue-track">${cards}</div>`;
+    }
+
+    async function renderPlayerBlock() {
+      els.playerReveal.innerHTML = "";
+      const mode = auction.player_mode || "known";
+      const pid = auction.known_player_id || auction.prize_player_id;
+      const phase = auctionPhase(auction);
+      const identityHidden = snapIdentityHidden(auction);
+
+      if (auction.auction_type === "snap") {
+        const clues = await fetchVisibleClues(supabase, auction.id);
+        let html = snapClueTrackHtml(clues);
+        if (identityHidden) {
+          html += `<p class="sa-identity-note">🎭 Identity revealed at the random finish (minute 50–60).</p>`;
+          els.playerReveal.innerHTML = html;
+          return;
+        }
+        // Past random finish — show clues + reveal name
+        if (html) {
+          els.playerReveal.innerHTML = html;
+        }
+      }
+
+      if (identityHidden) {
+        if (mode === "mystery" && auction.mystery_clue) {
+          els.playerReveal.innerHTML = `<div class="clue-box"><b>Mystery player clue</b><br>${auction.mystery_clue}</div>`;
+        }
+        return;
+      }
+
+      if (mode === "mystery" && auction.mystery_clue && auction.auction_type !== "snap") {
+        els.playerReveal.innerHTML = `<div class="clue-box"><b>Mystery player clue</b><br>${auction.mystery_clue}</div>`;
+        return;
+      }
+      if (pid) {
+        const [{ data: p }, career] = await Promise.all([
+          supabase
+            .from("Players")
+            .select("Name, Position, Rating, Konami_ID")
+            .eq("Konami_ID", pid)
+            .maybeSingle(),
+          fetchPlayerCareerBundle(supabase, pid),
+        ]);
+        if (p) {
+          const revealNote =
+            auction.auction_type === "snap" && phase !== "live"
+              ? `<p class="secret-note">Identity revealed at the snap finish.</p>`
+              : "";
+          const medalsHtml = career?.honours?.length
+            ? renderHonoursHtml(career.honours, {
+                emptyMessage: "No league/cup winner medals yet.",
+              })
+            : "";
+          const careerHtml = renderPrizeCareerStatsHtml(career, {
+            playerId: pid,
+            medalsHtml,
+          });
+          els.playerReveal.innerHTML =
+            (els.playerReveal.innerHTML || "") +
+            `
+            <div class="clue-box sa-player-row">
+              ${playerThumbLinkHtml(p.Konami_ID, {
+                alt: p.Name,
+                className: "sa-player-card",
+                linkClass: "sa-player-card-link",
+              })}
+              <div class="sa-player-meta">
+                <div>${playerNameLinkHtml(p.Konami_ID, p.Name)}</div>
+                <div class="sa-player-sub">${p.Position || "?"} · Rating ${p.Rating || "?"}</div>
+              </div>
+            </div>
+            <div class="clue-box" style="border-left-color:#555;">${careerHtml}</div>
+            ${revealNote}`;
+        }
+      }
+    }
+
+    async function renderResults(bids) {
+      const phase = auctionPhase(auction);
+      const isLub = auction.auction_type === "lowest_unique";
+      const revealed =
+        auction.status === "revealed" || auction.status === "settled";
+      const snapSettled = !isLub && auction.status === "settled";
+      const show =
+        revealed ||
+        (isLub && phase === "ended_pending") ||
+        auction.auction_type === "snap";
+
+      if (!show && isLub) {
+        els.resultsBlock.style.display = "none";
+        return;
+      }
+
+      if (isLub && phase === "ended_pending" && !revealed) {
+        els.resultsBlock.style.display = "block";
+        els.resultsHeading.textContent = "Results";
+        els.resultsBody.innerHTML =
+          `<tr><td colspan="5">Bidding closed — waiting for the league to reveal bids.</td></tr>`;
+        return;
+      }
+
+      // Snap: always show full bid history (live + after close)
+      if (auction.auction_type === "snap") {
+        const sorted = [...bids].sort((a, b) => {
+          const d = Number(b.bid_amount) - Number(a.bid_amount);
+          if (d !== 0) return d;
+          return new Date(a.bid_time) - new Date(b.bid_time);
+        });
+        const high = sorted[0];
+        const unit = snapBidUnitFee(auction);
+        const live = phase === "live" && auction.status === "active";
+        els.resultsBlock.style.display = "block";
+        els.resultsHeading.textContent = live
+          ? `Bid history (each bid fee ${formatMoney(unit)} — settled after close)`
+          : snapSettled
+          ? "Final bids (losers: 25% of bid fees · winner: 100% of bid fees)"
+          : "Bid history — awaiting settlement";
+
+        els.resultsBody.innerHTML =
+          sorted
+            .map((b) => {
+              const isWin =
+                snapSettled &&
+                (b.is_winner ||
+                  (auction.winning_club_id === b.club_id &&
+                    Number(auction.winning_amount) === Number(b.bid_amount)));
+              const isHigh = high && b.id === high.id;
+              const fee = snapBidFeeDisplay(auction, b, { settled: snapSettled });
+              let badge = "";
+              if (snapSettled && isWin) badge = "🏆 Winner";
+              else if (!live && isHigh) badge = "Winning bid";
+              else if (live && isHigh) badge = "Leading";
+              const highlight = Boolean(isWin || (!live && isHigh));
+              return `<tr class="${highlight ? "winner-row" : ""}">
+            <td>${fullClubName(b.club_id) || b.club_id}</td>
+            <td>${formatMoney(b.bid_amount)}</td>
+            <td>${formatBidTimeHtml(b.bid_time)}</td>
+            <td>${fee.label}</td>
+            <td>${badge}</td>
+          </tr>`;
+            })
+            .join("") || `<tr><td colspan="5">No bids yet</td></tr>`;
+        return;
+      }
+
+      els.resultsBlock.style.display = "block";
+      els.resultsHeading.textContent = "All bids (lowest unique wins)";
+
+      const sorted = [...bids].sort((a, b) => a.bid_amount - b.bid_amount);
+
+      const counts = {};
+      bids.forEach((b) => {
+        counts[b.bid_amount] = (counts[b.bid_amount] || 0) + 1;
+      });
+
+      els.resultsBody.innerHTML = sorted
+        .map((b) => {
+          const unique = counts[b.bid_amount] === 1;
+          const isWin =
+            b.is_winner ||
+            (auction.winning_club_id === b.club_id &&
+              auction.winning_amount === b.bid_amount);
+          const badge = isWin
+            ? "🏆 Lowest unique"
+            : !unique
+            ? "Duplicate"
+            : "";
+          return `<tr class="${isWin ? "winner-row" : ""}">
+            <td>${fullClubName(b.club_id) || b.club_id}</td>
+            <td>${formatMoney(b.bid_amount)}</td>
+            <td>${formatBidTimeHtml(b.bid_time)}</td>
+            <td>${b.fee_charged != null ? formatMoney(b.fee_charged) : "—"}</td>
+            <td>${badge}</td>
+          </tr>`;
+        })
+        .join("") || `<tr><td colspan="5">No bids</td></tr>`;
+    }
+
+    function updateTimerOnly() {
+      if (!auction) return;
+      const phase = auctionPhase(auction);
+
+      if (auction.auction_type === "snap") {
+        const t = formatSnapAuctionTimer(auction);
+        if (t) {
+          els.timer.textContent = t.duration;
+          els.timerSub.textContent = t.subline;
+        }
+        els.timer.classList.toggle(
+          "countup",
+          snapTimerMode(auction) === "countup"
+        );
+        return;
+      }
+
+      els.timer.classList.remove("countup");
+      const endIso = specialAuctionEffectiveEnd(auction);
+      if (phase === "live") {
+        const t = formatAuctionTimerText("Time left", endIso);
+        els.timer.textContent = t.duration;
+        els.timerSub.textContent = t.subline;
+      } else if (phase === "before_start") {
+        const t = formatAuctionTimerText("Bidding opens in", auction.start_time);
+        els.timer.textContent = t.duration;
+        els.timerSub.textContent = t.subline;
+      } else {
+        els.timer.textContent = `Ended: ${new Date(endIso).toLocaleString()}`;
+        const t = formatAuctionTimerText("Ended", endIso);
+        els.timerSub.textContent = t.subline;
+      }
+    }
+
+    function setRefreshHint(extra = "") {
+      if (!els.refreshHint) return;
+      const when = lastDataRefreshAt
+        ? `Last updated ${new Date(lastDataRefreshAt).toLocaleTimeString()}`
+        : "";
+      els.refreshHint.textContent = [when, extra].filter(Boolean).join(" · ");
+    }
+
+    function dataPollMsForPhase(phase) {
+      if (phase === "live" && auction?.auction_type === "snap") {
+        const mode = snapTimerMode(auction);
+        if (mode === "countup") return DATA_POLL_COUNTUP_MS;
+      }
+      if (phase === "live") return DATA_POLL_LIVE_MS;
+      if (phase === "before_start" || phase === "ended_pending") return DATA_POLL_IDLE_MS;
+      return 0;
+    }
+
+    function restartDataPoll() {
+      if (dataPollInterval) {
+        clearInterval(dataPollInterval);
+        dataPollInterval = null;
+      }
+      if (!auction) return;
+      const phase = auctionPhase(auction);
+      const ms = dataPollMsForPhase(phase);
+      if (!ms) return;
+      dataPollInterval = setInterval(() => {
+        refreshData({ quiet: true });
+      }, ms);
+    }
+
+    let lastKnownPhase = null;
+    let lastSnapTimerMode = null;
+
+    async function render() {
+      if (!auction) {
+        els.emptyMsg.textContent = "No special auction is active right now.";
+        els.emptyMsg.style.display = "block";
+        els.content.style.display = "none";
+        return;
+      }
+
+      auction = await refreshAuctionRecord(supabase, auction);
+
+      els.emptyMsg.style.display = "none";
+      els.content.style.display = "block";
+
+      const isLub = auction.auction_type === "lowest_unique";
+      const revealed =
+        auction.status === "revealed" || auction.status === "settled";
+      els.title.textContent = auction.title;
+      if (els.type) els.type.textContent = isLub ? "Lowest unique bid" : "Snap auction";
+      if (els.typeBadge) {
+        els.typeBadge.textContent = isLub
+          ? "Lowest unique bid · secret until reveal"
+          : "Snap auction";
+      }
+      const prize = prizePresentation(auction);
+      if (els.prizeHeadline) els.prizeHeadline.textContent = prize.headline;
+      if (els.prizeDetail) els.prizeDetail.textContent = prize.detail;
+      if (els.prize) els.prize.textContent = prizeDescription(auction);
+
+      const phase = auctionPhase(auction);
+      lastKnownPhase = phase;
+      els.waitingReveal.style.display = "none";
+      els.winnerLine.style.display = "none";
+
+      updateTimerOnly();
+
+      if (els.calBtn) {
+        const startAt = auction.start_time;
+        // Public hard end only — never snap_random_end_at
+        const endAt =
+          auction.auction_type === "snap" ? null : auction.end_time || null;
+        const show = Boolean(startAt);
+        els.calBtn.hidden = !show;
+        if (show) {
+          els.calBtn.onclick = () => {
+            const events = auctionWindowEvents({
+              id: String(auction.id),
+              title: auction.title || "GPSL special auction",
+              startAt,
+              endAt,
+              url: new URL(
+                `special_auction.html?id=${encodeURIComponent(auction.id)}`,
+                window.location.href
+              ).href,
+            });
+            downloadIcs(`gpsl-special-auction-${auction.id}.ics`, events);
+          };
+        }
+      }
+
+      if (isLub) {
+        els.rules.textContent = getSpecialAuctionRulesText(true);
+      } else {
+        els.rules.innerHTML = getSnapRulesHtml({
+          bidFee: snapBidUnitFee(auction),
+          increment: BID_INCREMENT,
+        });
+      }
+
+      await renderPlayerBlock();
+      await refreshParticipation();
+
+      const bids = await fetchAuctionBids(supabase, auction.id);
+      latestBids = bids || [];
+      snapMinBid = isLub ? lubMinBid() : snapMinimumBid(latestBids);
+      const mineAll = bids.filter((b) => b.club_id === clubShort);
+      const mine = mineAll.sort((a, b) => b.bid_amount - a.bid_amount)[0];
+
+      if (revealed) {
+        els.winnerLine.style.display = "block";
+        if (!isLub) {
+          els.winnerLine.textContent = snapWinnerSummaryText(
+            auction,
+            bids,
+            fullClubName
+          );
+        } else if (auction.winning_club_id) {
+          els.winnerLine.textContent =
+            `Winner: ${fullClubName(auction.winning_club_id) || auction.winning_club_id} — ${formatMoney(auction.winning_amount)}`;
+        } else {
+          els.winnerLine.textContent =
+            "No lowest unique bid — no winner this auction.";
+        }
+      } else if (isLub && phase === "ended_pending") {
+        els.waitingReveal.style.display = "block";
+        els.waitingReveal.textContent =
+          "Bidding has closed. Results will appear here once the league reveals bids.";
+      } else if (!isLub && phase === "ended_pending") {
+        els.waitingReveal.style.display = "block";
+        els.waitingReveal.textContent =
+          "Snap finished — bid history below. Fees update when the league settles the auction.";
+      }
+
+      if (!clubShort) {
+        els.myBidLine.textContent =
+          "No club is linked to your account — you cannot bid.";
+      } else if (phase === "before_start") {
+        els.myBidLine.textContent =
+          "Waiting for Auction to open before bidding is allowed";
+      } else if (mine && isLub) {
+        const placed = formatBidTimePlain(mine.bid_time);
+        els.myBidLine.textContent = placed
+          ? `Your club's bid: ${formatMoney(mine.bid_amount)} (placed ${placed})`
+          : `Your club's bid: ${formatMoney(mine.bid_amount)}`;
+      } else if (mineAll.length && !isLub) {
+        const placed = formatBidTimePlain(mine.bid_time);
+        const unit = snapBidUnitFee(auction);
+        els.myBidLine.textContent = placed
+          ? `Your club: ${mineAll.length} bid(s), high ${formatMoney(mine.bid_amount)} (latest ${placed}) — each bid fee ${formatMoney(unit)} (pending until settle)`
+          : `Your club: ${mineAll.length} bid(s), high ${formatMoney(mine.bid_amount)}`;
+      } else if (isLub && phase === "live") {
+        els.myBidLine.textContent = "You have not submitted a secret bid yet.";
+      } else if (!isLub && phase === "live") {
+        els.myBidLine.textContent = `No bids yet from your club — each bid costs ${formatMoney(snapBidUnitFee(auction))}.`;
+      } else {
+        els.myBidLine.textContent = "";
+      }
+
+      const canBid = phase === "live" && !!clubShort && (!isLub || !mine);
+      els.openBid.style.display = canBid ? "inline-block" : "none";
+      els.openBid.textContent = "Place bid";
+      modalStartAmount = snapMinBid;
+
+      await renderResults(bids);
+      await renderPrizeOptionsPanel();
+    }
+
+    function setPrizeStatus(msg, isError = false) {
+      if (!els.prizeOptionsStatus) return;
+      els.prizeOptionsStatus.textContent = msg || "";
+      els.prizeOptionsStatus.classList.toggle("is-error", Boolean(isError && msg));
+    }
+
+    async function renderPrizeOptionsPanel() {
+      const panel = els.prizeOptions;
+      if (!panel) return;
+
+      const show =
+        auction &&
+        auction.status === "settled" &&
+        auction.prize_type === "player" &&
+        auction.winner_prize_pending &&
+        clubShort &&
+        String(auction.winning_club_id || "").toUpperCase() ===
+          String(clubShort).toUpperCase();
+
+      if (!show) {
+        panel.style.display = "none";
+        return;
+      }
+
+      panel.style.display = "block";
+      setPrizeStatus("");
+
+      const pid = auction.prize_player_id || auction.known_player_id;
+      const [space, player, listing, squadForPrep, starSwap] = await Promise.all([
+        fetchPrizeSquadSpace(supabase, auction.id, clubShort),
+        fetchPrizePlayerBrief(supabase, pid),
+        fetchPrizeActiveListing(supabase, pid, clubShort),
+        fetchSquadPlayersForPrizeKeepPrep(supabase, clubShort, pid),
+        fetchStarSwapOptions(supabase, auction.id),
+      ]);
+
+      const listed = Boolean(listing);
+      const prizeSigned = Boolean(space.prize_signed);
+      const canKeep = winnerCanKeepPrize(space);
+      const mv = Number(player?.market_value) || 0;
+      const releaseCredit = Math.round(mv);
+      const starSwapAvail =
+        !listed && !prizeSigned && Boolean(starSwap?.available);
+
+      if (listed) {
+        els.prizeOptionsIntro.textContent =
+          "Prize is still listed on the transfer market from the old options. Wait for the sale, or take cash at MV (cancels the listing).";
+      } else if (canKeep) {
+        els.prizeOptionsIntro.textContent = prizeSigned
+          ? "Confirm Keep — the prize is already in your squad and you have room."
+          : "Choose: Sign the player, take cash (MV), or — if this prize is a star — star-swap an existing star at MV. He is not signed until you choose Sign / Sign & release / Star swap.";
+      } else {
+        els.prizeOptionsIntro.textContent =
+          "Squad is full. Sign the prize by releasing a squad player at MV, use star swap if the prize is a star, or take cash — the prize stays unsigned unless you pick a sign path.";
+      }
+
+      if (player) {
+        const career = await fetchPlayerCareerBundle(supabase, player.Konami_ID);
+        const medalsHtml = career?.honours?.length
+          ? renderHonoursHtml(career.honours, {
+              emptyMessage: "No league/cup winner medals yet.",
+            })
+          : "";
+        const careerHtml = renderPrizeCareerStatsHtml(career, {
+          playerId: player.Konami_ID,
+          medalsHtml,
+        });
+        els.prizeOptionsPlayer.innerHTML = `
+          <div class="clue-box sa-player-row">
+            ${playerThumbLinkHtml(player.Konami_ID, {
+              alt: player.Name,
+              className: "sa-player-card",
+              linkClass: "sa-player-card-link",
+            })}
+            <div class="sa-player-meta">
+              <div>${playerNameLinkHtml(player.Konami_ID, player.Name)}</div>
+              <div class="sa-player-sub">
+                ${player.Position || "?"} · Rating ${player.Rating || "?"}
+                · MV ${formatMoney(mv)}
+                · Cash option ${formatMoney(releaseCredit)}
+              </div>
+            </div>
+          </div>
+          <div class="clue-box" style="border-left-color:#555;">${careerHtml}</div>`;
+      } else {
+        els.prizeOptionsPlayer.innerHTML = pid
+          ? `<p class="secret-note">Prize player ID ${pid}</p>`
+          : `<p class="secret-note">Prize player details unavailable.</p>`;
+      }
+
+      const slotsNeeded = Number(space.slots_needed) || (prizeSigned ? 0 : 1);
+      const overBy = Math.max(space.total + slotsNeeded - space.max, 0);
+      els.prizeOptionsSquad.textContent = canKeep
+        ? `${prizeSquadSpaceText(space)} — room to sign.`
+        : `${prizeSquadSpaceText(space)} — need ${overBy} release${overBy === 1 ? "" : "s"} at MV to sign, or take the cash.`;
+
+      if (els.prizeKeepBtn) {
+        els.prizeKeepBtn.style.display = listed || !canKeep ? "none" : "inline-block";
+        els.prizeKeepBtn.disabled = !canKeep;
+        els.prizeKeepBtn.textContent = prizeSigned ? "Keep player" : "Sign player";
+        els.prizeKeepBtn.title = canKeep
+          ? prizeSigned
+            ? "Confirm you are keeping this player in your squad"
+            : "Sign this prize into your squad"
+          : "No room — use Sign & release, or take the cash";
+      }
+      if (els.prizeReleaseBtn) {
+        els.prizeReleaseBtn.style.display = "inline-block";
+        els.prizeReleaseBtn.disabled = false;
+        els.prizeReleaseBtn.textContent = listed
+          ? `Cancel listing & take cash (${formatMoney(releaseCredit)})`
+          : `Take cash (MV ${formatMoney(releaseCredit)})`;
+      }
+
+      const showKeepPrep = !listed && !canKeep && !prizeSigned;
+      if (els.prizeKeepPrep) {
+        els.prizeKeepPrep.style.display = showKeepPrep ? "block" : "none";
+      }
+      if (showKeepPrep && els.prizeKeepPrepSelect) {
+        const opts = (squadForPrep || [])
+          .map((p) => {
+            const mvP = Number(p.market_value) || 0;
+            const label = `${p.Name || p.Konami_ID} · ${p.Position || "?"} · ${formatMoney(mvP)}`;
+            return `<option value="${String(p.Konami_ID)}">${label}</option>`;
+          })
+          .join("");
+        els.prizeKeepPrepSelect.innerHTML = opts
+          ? `<option value="">Select squad player…</option>${opts}`
+          : `<option value="">No other squad players</option>`;
+        if (els.prizeKeepPrepBtn) {
+          els.prizeKeepPrepBtn.disabled = !opts;
+        }
+      }
+
+      if (els.prizeStarSwap) {
+        els.prizeStarSwap.style.display = starSwapAvail ? "block" : "none";
+      }
+      if (starSwapAvail && els.prizeStarSwapSelect) {
+        const cands = starSwap?.candidates || [];
+        const opts = cands
+          .map((p) => {
+            const mvP = Number(p.market_value) || 0;
+            const ooo = p.is_oooo
+              ? p.transfers_oooo
+                ? " · OooO → transfers to prize"
+                : " · OooO"
+              : "";
+            const label = `${p.name || p.player_id} · ${p.position || "?"} · ${p.rating || "?"} · ${formatMoney(mvP)}${ooo}`;
+            return `<option value="${String(p.player_id)}">${label}</option>`;
+          })
+          .join("");
+        els.prizeStarSwapSelect.innerHTML = opts
+          ? `<option value="">Select star to release…</option>${opts}`
+          : `<option value="">No star candidates</option>`;
+        if (els.prizeStarSwapBtn) {
+          els.prizeStarSwapBtn.disabled = !opts;
+        }
+      }
+    }
+
+    async function runPrizeAction(action) {
+      if (!auction?.id) return;
+      setPrizeStatus("Working…");
+      [
+        els.prizeKeepBtn,
+        els.prizeReleaseBtn,
+        els.prizeKeepPrepBtn,
+        els.prizeStarSwapBtn,
+      ].forEach((b) => {
+        if (b) b.disabled = true;
+      });
+
+      let result;
+      if (action === "keep") {
+        if (
+          !confirm(
+            "Sign this prize player into your squad and close prize options?"
+          )
+        ) {
+          setPrizeStatus("");
+          await renderPrizeOptionsPanel();
+          return;
+        }
+        result = await winnerKeepPrize(supabase, auction.id);
+      } else if (action === "release") {
+        const pid = auction.prize_player_id;
+        const player = await fetchPrizePlayerBrief(supabase, pid);
+        const credit = Math.round(Number(player?.market_value) || 0);
+        if (
+          !confirm(
+            `Turn down ${player?.Name || "the prize player"} and take ${formatMoney(credit)} cash (his market value)?\n\nHe is NOT signed to your club. This does not use a voluntary contract release.`
+          )
+        ) {
+          setPrizeStatus("");
+          await renderPrizeOptionsPanel();
+          return;
+        }
+        result = await winnerReleasePrize(supabase, auction.id, pid);
+      } else if (action === "keep_prep") {
+        const pickId = els.prizeKeepPrepSelect?.value;
+        if (!pickId) {
+          setPrizeStatus("Select a squad player to release.", true);
+          await renderPrizeOptionsPanel();
+          return;
+        }
+        const pickLabel =
+          els.prizeKeepPrepSelect?.selectedOptions?.[0]?.textContent ||
+          "this player";
+        if (
+          !confirm(
+            `Release ${pickLabel} at market value AND sign the prize player?\n\nThis completes the prize claim. Does not use voluntary release quota.`
+          )
+        ) {
+          setPrizeStatus("");
+          await renderPrizeOptionsPanel();
+          return;
+        }
+        result = await winnerReleaseSquadForKeep(supabase, auction.id, pickId);
+      } else if (action === "star_swap") {
+        const pickId = els.prizeStarSwapSelect?.value;
+        if (!pickId) {
+          setPrizeStatus("Select a star player to release.", true);
+          await renderPrizeOptionsPanel();
+          return;
+        }
+        const pickLabel =
+          els.prizeStarSwapSelect?.selectedOptions?.[0]?.textContent ||
+          "this star";
+        const oooNote = /OooO/i.test(pickLabel)
+          ? "\n\nOne of Our Own will transfer onto the prize immediately after sign."
+          : "";
+        if (
+          !confirm(
+            `Star swap: release ${pickLabel} at market value AND sign the prize star?${oooNote}\n\nDoes not use voluntary release quota.`
+          )
+        ) {
+          setPrizeStatus("");
+          await renderPrizeOptionsPanel();
+          return;
+        }
+        result = await winnerStarSwap(supabase, auction.id, pickId);
+      }
+
+      const { data, error } = result || {};
+      if (error) {
+        const msg = error.message || "Action failed.";
+        console.error("Prize action failed:", action, error);
+        setPrizeStatus(msg, true);
+        alert(msg);
+        await renderPrizeOptionsPanel();
+        return;
+      }
+      if (!data?.ok && data?.ok !== undefined) {
+        const msg = "Prize action did not complete.";
+        setPrizeStatus(msg, true);
+        alert(msg);
+        await renderPrizeOptionsPanel();
+        return;
+      }
+
+      if (action === "keep_prep" || action === "star_swap") {
+        const oooBit = data?.oooo_transferred
+          ? " OooO transferred to the prize."
+          : "";
+        const doneMsg = data?.resolved
+          ? `${action === "star_swap" ? "Star swap done" : "Signed prize"} — released ${data?.player_name || "player"} for ${formatMoney(data?.market_value)}.${oooBit} Options closed.`
+          : `Released ${data?.player_name || "player"} for ${formatMoney(data?.market_value)}.`;
+        setPrizeStatus(doneMsg);
+        alert(doneMsg);
+        auction = await refreshAuctionRecord(supabase, auction);
+        await refreshData({ quiet: true });
+        return;
+      }
+
+      const doneMsg =
+        action === "keep"
+          ? "Prize signed — options closed."
+          : `Took ${formatMoney(data?.credit)} cash — prize not signed. Options closed.`;
+      setPrizeStatus(doneMsg);
+      alert(doneMsg);
+      auction = await refreshAuctionRecord(supabase, auction);
+      await refreshData({ quiet: true });
+    }
+
+    async function refreshData({ quiet = false, manual = false } = {}) {
+      if (!auction || dataRefreshInFlight) return;
+      dataRefreshInFlight = true;
+      if (manual && els.refreshBtn) {
+        els.refreshBtn.disabled = true;
+        els.refreshBtn.textContent = "Refreshing…";
+      }
+      try {
+        await render();
+        lastDataRefreshAt = Date.now();
+        setRefreshHint(manual ? "Manual refresh" : quiet ? "Auto" : "");
+        restartDataPoll();
+      } finally {
+        dataRefreshInFlight = false;
+        if (els.refreshBtn) {
+          els.refreshBtn.disabled = false;
+          els.refreshBtn.textContent = "Refresh bids";
+        }
+      }
+    }
+
+    async function init() {
+      await initGlobal();
+      await loadClubsMap();
+      const { clubShort: cs } = await loadOwnerClub(supabase);
+      clubShort = cs;
+
+      const requestedId = new URLSearchParams(location.search).get("id");
+      if (requestedId) auction = await fetchAuctionById(supabase, requestedId);
+      if (!auction) auction = await fetchActiveSpecialAuction(supabase);
+
+      if (auction?.auction_type === "blind_gauntlet" && auction?.id) {
+        window.location = `special_auction_gauntlet.html?id=${auction.id}`;
+        return;
+      }
+
+      mountUpcomingSpecialAuctions(
+        supabase,
+        document.getElementById("upcomingAuctions"),
+        auction?.id ?? null
+      );
+
+      await refreshData({ quiet: true });
+
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        updateTimerOnly();
+        if (!auction) return;
+        const phase = auctionPhase(auction);
+        if (lastKnownPhase && phase !== lastKnownPhase) {
+          lastKnownPhase = phase;
+          refreshData({ quiet: true });
+          return;
+        }
+        if (auction.auction_type === "snap") {
+          const mode = snapTimerMode(auction);
+          if (lastSnapTimerMode && mode !== lastSnapTimerMode) {
+            lastSnapTimerMode = mode;
+            restartDataPoll();
+            refreshData({ quiet: true });
+          } else {
+            lastSnapTimerMode = mode;
+          }
+        }
+      }, TIMER_MS);
+
+      els.refreshBtn?.addEventListener("click", () => refreshData({ manual: true }));
+      els.prizeKeepBtn?.addEventListener("click", () => runPrizeAction("keep"));
+      els.prizeReleaseBtn?.addEventListener("click", () => runPrizeAction("release"));
+      els.prizeKeepPrepBtn?.addEventListener("click", () =>
+        runPrizeAction("keep_prep")
+      );
+      els.prizeStarSwapBtn?.addEventListener("click", () =>
+        runPrizeAction("star_swap")
+      );
+    }
+
+    init();
+  </script>
+</body>
+</html>

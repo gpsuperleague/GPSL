@@ -1,0 +1,121 @@
+﻿<script>window.CURRENT_PAGE = "owner_rankings";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Owner Rankings — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <style>
+    body { background:#111; color:#ddd; font-family:Arial,sans-serif; margin:0; }
+    .page-container { width:100%; max-width:none; margin:16px 0 40px; padding:0 20px; box-sizing:border-box; }
+    h1 { color:var(--gpsl-accent, #ff9900); margin-bottom:8px; }
+    .meta { color:#aaa; margin-bottom:16px; line-height:1.45; }
+    .rank-explain {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 0;
+      margin: 0 0 20px;
+      border: 1px solid #333;
+      border-radius: 8px;
+      background: #1a1a1a;
+      overflow: hidden;
+    }
+    .rank-explain-mod {
+      flex: 1 1 200px;
+      min-width: 180px;
+      padding: 12px 14px;
+      color: #bbb;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .rank-explain-mod + .rank-explain-mod {
+      border-left: 1px solid #333;
+    }
+    .rank-explain-mod h2 {
+      margin: 0 0 6px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--gpsl-accent, #ff9900);
+    }
+    .rank-explain-mod p { margin: 0; }
+    .rank-explain-mod .breakdown { margin-top: 6px; }
+    @media (max-width: 720px) {
+      .rank-explain-mod + .rank-explain-mod { border-left: none; border-top: 1px solid #333; }
+    }
+    .tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+    .tabs button {
+      padding:8px 14px; background:#222; border:1px solid #444; color:#ddd;
+      border-radius:6px; cursor:pointer; font-size:13px;
+    }
+    .tabs button.active { background:#333; border-color:var(--gpsl-accent, #ff9900); color:var(--gpsl-accent, #ff9900); }
+    .toolbar { margin-bottom:16px; }
+    .toolbar label { margin-right:8px; }
+    .toolbar select {
+      padding:8px 12px; background:#222; border:1px solid #444;
+      color:#ddd; border-radius:6px;
+    }
+    .panel {
+      background:#1a1a1a; border:1px solid #333; border-radius:8px;
+      padding:16px; overflow-x:auto;
+    }
+    table.lb { width:100%; border-collapse:collapse; font-size:13px; }
+    table.lb th, table.lb td { border:1px solid #333; padding:6px 8px; }
+    table.lb th { background:#222; color:var(--gpsl-accent, #ff9900); text-align:left; }
+    table.lb td.num { text-align:right; }
+    tr.highlight { outline:1px solid var(--gpsl-accent, #ff9900); }
+    tr.me { background:#2a2200; }
+    .empty { color:#888; font-size:13px; }
+    .breakdown { color:#999; font-size:12px; }
+    .nation-cell { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+    .nat-flag-img.nat-flag-sm { height:18px; width:auto; vertical-align:middle; }
+    a.gpsl-link { color:var(--gpsl-accent, #ff9900); text-decoration:none; }
+    a.gpsl-link:hover { text-decoration:underline; }
+  </style>
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div class="page-container">
+    <h1>Owner rankings</h1>
+    <div class="rank-explain" aria-label="How owner rankings work">
+      <div class="rank-explain-mod">
+        <h2>Season points</h2>
+        <p>Points from Super League finishes and cup runs each season.</p>
+      </div>
+      <div class="rank-explain-mod">
+        <h2>World Cup ranking</h2>
+        <p>Sums the last four seasons for nation draft order, and shows your current nation once assigned.</p>
+      </div>
+      <div class="rank-explain-mod">
+        <h2>All-time</h2>
+        <p>Hall of fame — club season points plus World Cup national team points. Records stay even if an owner leaves.</p>
+        <p class="breakdown">Winner 10 · runner-up 8 · SF 5 · QF 3 · last 16 2 · finals groups 1</p>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button type="button" class="active" data-tab="rolling" role="tab">World Cup (last 4 seasons)</button>
+      <button type="button" data-tab="alltime" role="tab">All-time</button>
+      <button type="button" data-tab="season" role="tab">By season</button>
+    </div>
+
+    <div id="seasonToolbar" class="toolbar" hidden>
+      <label for="seasonSelect">Season</label>
+      <select id="seasonSelect"></select>
+    </div>
+
+    <div class="panel">
+      <div id="rankTable">Loading…</div>
+    </div>
+
+    <p class="meta" style="margin-top:16px;">
+      <a href="nation_select.html">Nation selection</a> uses World Cup ranking for draft order.
+    </p>
+  </div>
+  <script type="module" src="../../owner_rankings.js?v=20260802-nation-squad-link"></script>
+</body>
+</html>

@@ -1,53 +1,39 @@
-# GPSL mobile app shell
+# GPSL App (`/app`)
 
-Separate from the website. **Do not** load `*.html` from the main site into a WebView — this folder is the app UI. Same Supabase project / RPCs / login.
+**App mode** = work in this folder. **Browser mode** = the main site at repo root. Say which mode you want.
 
-Website pages, portrait CSS, and `global.js` nav stay untouched.
+## Strategy: copy, then strip
 
-## What’s in v0.1
+`app/pages/` holds **full HTML copies** of the browser site (inbox, chat with all rooms, Wire/calendar, matchday, markets, …). The app shell tabs load those copies — it is **not** linking out to the live site pages.
 
-- Login (same owner account as the site)
-- Bottom tabs: **Wire · Inbox · Chat · Calendar · Matchday**
-- Simplified mobile UI calling existing RPCs / tables
+Shared `*.js` / `*.css` / `images/` still load from the repo root (`../../…`) so we do not maintain two runtimes yet. When a screen is rebuilt native, delete its copy from `app/pages/` and drop the More-menu entry.
 
-Later screens (markets, auctions, finances, nation, experience…) drop in as new `js/screens/*` + optional More tab — Capacitor sync picks them up automatically.
+Re-copy after big site HTML changes:
 
-## Run in a browser (dev)
-
-From repo root, serve so modules resolve (any static server). Examples:
-
-```bash
-# if you have npx/npm
-cd app
-npm run serve
-# → http://127.0.0.1:5173
+```powershell
+powershell -File app/sync-pages.ps1
 ```
 
-Or open via your usual local static host pointed at `app/`.
-
-On a phone: use the machine’s LAN URL, or **Add to Home Screen** once it’s reachable over HTTPS.
-
-## Capacitor (native iOS / Android)
-
-`npm` is required on the machine that builds store apps.
+## Run (must serve repo root)
 
 ```bash
-cd app
-npm install
-npx cap add android   # and/or: npx cap add ios
-npx cap sync
-npx cap open android
+python -m http.server 5173 --directory .
+# → http://127.0.0.1:5173/app/
 ```
 
-`capacitor.config.json` sets `webDir` to this folder (`.`). After changing app screens, run `npx cap sync` again.
+Live (once pushed): `https://gpsuperleague.github.io/GPSL/app/`
 
-Native push (FCM/APNs) is a follow-up — today’s website service-worker push does not carry into the store builds.
+## Shell
 
-## Layout rule
+- Login (same Supabase project / session storage as the site)
+- Tabs: **Wire · Inbox · Chat · Matchday · More**
+- Wire → `pages/owner_calendar.html`
+- Inbox → `pages/inbox.html` (real email-style inbox)
+- Chat → `pages/chat.html` (League / Matchday / Friendlies / Transfers rooms)
+- More → rest of the copied owner surface
 
-| Folder | Purpose |
-|--------|---------|
-| `/` (site) | Full GPSL website + portrait |
-| `/app` | Mobile app only |
+Website root files stay the browser product. Do not edit site HTML for app-only experiments — edit `app/pages/` copies (or re-sync, then patch).
 
-No shared DOM. Shared **data layer** only (Supabase).
+## Capacitor (later)
+
+`capacitor.config.json` `webDir` is this folder. Native packs will need either a root-asset sync into `app/` or a start URL change — GH Pages / local root serve is enough for now.

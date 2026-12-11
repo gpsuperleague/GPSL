@@ -1,0 +1,271 @@
+﻿<script>window.CURRENT_PAGE = "cups";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Cups — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../competition_themes.css">
+  <style>
+    body { background:#111; color:#ddd; font-family:Arial,sans-serif; margin:0; }
+    .page-container { width:100%; max-width:none; margin:16px 0 40px; padding:0 20px; box-sizing:border-box; }
+    h1 { color:var(--gpsl-accent, #ff9900); }
+    .toolbar { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; align-items:center; }
+    .toolbar button, .toolbar select {
+      padding:8px 14px; background:#222; border:1px solid #444; color:#ddd;
+      border-radius:6px; cursor:pointer;
+    }
+    .toolbar label.cup-filter {
+      display:inline-flex; align-items:center; gap:6px; color:#aaa; font-size:13px;
+    }
+    #cupFilterBar { margin-top:0; }
+    .toolbar button.active { background:var(--gpsl-accent, #ff9900); color:#111; border-color:var(--gpsl-accent, #ff9900); font-weight:bold; }
+    .panel {
+      background:#1a1a1a; border:1px solid #333; border-radius:8px;
+      padding:16px; margin-bottom:20px;
+    }
+    .panel h2 { color:var(--gpsl-accent, #ff9900); font-size:17px; margin:0 0 12px; }
+    .qual-list { color:#aaa; font-size:13px; line-height:1.6; }
+    .empty { color:#888; }
+    .meta { color:#aaa; margin-bottom:12px; }
+    a { color:var(--gpsl-accent, #ff9900); }
+
+    .bracket-flow {
+      display:flex; flex-direction:row; align-items:stretch; gap:0;
+      overflow-x:auto; padding:8px 4px 16px; min-height:200px;
+    }
+    .bracket-round {
+      display:flex; flex-direction:column; justify-content:space-around;
+      min-width:220px; flex:0 0 auto; padding:0 12px;
+      border-right:1px solid #333;
+    }
+    .bracket-round-two-leg { min-width:360px; }
+    .bracket-round:last-child { border-right:none; }
+    .round-title {
+      color:var(--gpsl-accent, #ff9900); font-size:13px; font-weight:bold; text-align:center;
+      margin:0 0 12px; text-transform:uppercase; letter-spacing:0.04em;
+    }
+    .bracket-tie {
+      background:#1e1e1e; border:1px solid #444; border-radius:8px;
+      padding:10px; margin:10px 0;
+    }
+    .bracket-tie.my-club { border-color:var(--gpsl-accent, #ff9900); box-shadow:0 0 0 1px var(--gpsl-accent, #ff9900)66; }
+    .tie-head {
+      color:#888; font-size:11px; font-weight:bold; text-transform:uppercase;
+      margin:0 0 8px; letter-spacing:0.04em;
+    }
+    .tie-legs {
+      display:grid; grid-template-columns:1fr 1fr; gap:8px;
+    }
+    .leg-pane {
+      background:#222; border:1px solid #3a3a3a; border-radius:6px;
+      padding:8px; font-size:11px; line-height:1.4;
+    }
+    .leg-pane.my-club { border-color:var(--gpsl-accent, #ff9900); }
+    .leg-pane.played { border-color:#3a5a3a; }
+    .leg-label {
+      color:var(--gpsl-accent, #ff9900); font-size:10px; font-weight:bold; text-transform:uppercase;
+      margin:0 0 6px;
+    }
+    .leg-teams {
+      display:flex; flex-wrap:wrap; align-items:flex-start; gap:4px 0;
+      font-weight:bold; color:#eee; margin-bottom:4px;
+    }
+    .leg-teams .vs { color:#666; font-weight:normal; margin:0 6px; align-self:center; }
+    .leg-teams .fixture-club { font-weight:bold; }
+    .leg-teams .fixture-club .club-owner-tag { font-weight:normal; }
+    .leg-action {
+      display:block; margin-top:6px; font-size:10px; color:#888;
+    }
+    a.leg-enter {
+      color:var(--gpsl-accent, #ff9900); text-decoration:none; font-weight:bold;
+    }
+    a.leg-enter:hover { text-decoration:underline; }
+    .leg-locked { color:#666; font-style:italic; }
+    .played-tag { color:#8d8; }
+    .tie-aggregate {
+      margin-top:8px; padding-top:8px; border-top:1px solid #333;
+      font-size:11px; color:#ccc;
+    }
+    .tie-aggregate .agg-lbl {
+      color:#888; font-weight:bold; text-transform:uppercase;
+      font-size:10px; margin-right:6px;
+    }
+    .tie-aggregate.complete .agg-winner { color:#8d8; margin-left:6px; }
+    .tie-aggregate.partial .agg-hint { color:#888; margin-left:8px; font-style:italic; }
+    .bracket-match {
+      background:#222; border:1px solid #444; border-radius:8px;
+      padding:10px 12px; margin:8px 0; font-size:12px; line-height:1.45;
+      position:relative;
+    }
+    .bracket-match.my-club { border-color:var(--gpsl-accent, #ff9900); box-shadow:0 0 0 1px var(--gpsl-accent, #ff9900)66; }
+    .bracket-match.played { border-color:#3a5a3a; }
+    .match-teams {
+      display:flex; flex-wrap:wrap; align-items:flex-start; gap:4px 0;
+      font-weight:bold; color:#eee; margin-bottom:6px;
+    }
+    .match-teams .vs { color:#666; font-weight:normal; margin:0 6px; align-self:center; }
+    .match-teams .fixture-club { font-weight:bold; }
+    .match-teams .fixture-club .club-owner-tag { font-weight:normal; }
+    .match-status { color:#888; font-size:11px; margin-bottom:4px; }
+    .score-lines { margin:6px 0; padding:6px 8px; background:#1a1a1a; border-radius:4px; }
+    .score-lines div { font-size:11px; color:#ccc; margin:2px 0; }
+    .score-lines span.lbl { color:#888; display:inline-block; min-width:52px; }
+    .match-venue, .leg-pane .match-venue {
+      font-size:10px; color:#9ab; margin:2px 0 4px; line-height:1.3;
+    }
+    .ingame-stadium-line {
+      display:block; margin-top:3px; font-size:11px; line-height:1.35;
+      font-weight:600; color:#8ec8ff;
+    }
+    .match-winner { color:#8d8; font-size:11px; margin-top:4px; }
+    .match-finance { margin-top:8px; border-top:1px solid #333; padding-top:6px; }
+    .match-finance .club-fin { font-size:10px; color:#aaa; margin:3px 0; }
+    .match-finance .club-fin b { color:#ccc; }
+    .fin-gate { color:#9cf; }
+    .fin-tv { color:#c9f; }
+    .fin-prize { color:#fc9; }
+    .bracket-arrow-hint {
+      font-size:11px; color:#666; text-align:center; margin-top:8px;
+    }
+    .cup-process {
+      display:grid;
+      grid-template-columns:repeat(5, minmax(0, 1fr));
+      gap:6px;
+      margin:0 0 12px;
+    }
+    .cup-process .mod {
+      background:#171717;
+      border:1px solid #333;
+      border-radius:6px;
+      padding:6px 8px;
+      min-width:0;
+    }
+    .cup-process .k {
+      color:var(--gpsl-accent, #ff9900);
+      font-size:9px;
+      text-transform:uppercase;
+      letter-spacing:0.03em;
+    }
+    .cup-process .v { color:#eee; font-size:12px; font-weight:700; margin-top:2px; }
+    .cup-process .s { color:#bbb; font-size:10px; line-height:1.3; margin-top:2px; }
+    .cup-preview-banner {
+      margin:0 0 10px; padding:8px 10px; background:#1a1a1a;
+      border:1px dashed #555; border-radius:6px; color:#bbb; font-size:12px; line-height:1.4;
+    }
+    .cup-preview-toggle {
+      margin-left:8px; background:#333; color:#eee; border:1px solid #555;
+      border-radius:4px; padding:4px 8px; cursor:pointer; font-size:11px;
+    }
+    .bracket-flow.is-preview .bracket-match,
+    .bracket-flow.is-preview .bracket-tie { border-style:dashed; }
+    .preview-more { color:#888; font-size:11px; text-align:center; margin:4px 0 8px; }
+    .group-seeds { color:#bbb; font-size:11px; margin:0 0 6px; }
+    .group-tie {
+      display:flex; justify-content:space-between; gap:8px; align-items:baseline;
+      color:#eee; font-size:12px; font-weight:700; padding:4px 0;
+      border-bottom:1px solid #2a2a2a;
+    }
+    .group-tie span { color:#888; font-size:10px; font-weight:400; }
+    @media (max-width: 900px) {
+      .cup-process { grid-template-columns:1fr 1fr; }
+    }
+
+    /* League Cup: six rounds — slightly narrower columns, horizontal scroll only */
+    .bracket-flow--league-cup .bracket-round { min-width: 200px; }
+
+    /* Kick-off / check-in / video ops — compact, keeps bracket card layout */
+    .cup-ops-meta {
+      display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px;
+      margin:6px 0 2px; font-size:10px; line-height:1.35; color:#aaa;
+    }
+    .cup-ops-meta .mv-ticks { margin-left:0; font-size:10px; }
+    .cup-ops-meta--videos { margin-top:4px; }
+    .cup-ko--agreed { color:#8d8; }
+    .cup-ko--pending { color:#fc6; }
+    .cup-ko--open, .cup-ko--manual { color:#888; }
+    .ko-status--grace { color:#9ec8e8; }
+    .ko-status--holiday { color:#9ec8e8; }
+    .ko-status--warn { display:block; color:#e6b34d; margin-top:2px; }
+    .ko-status-detail { display:block; font-size:10px; line-height:1.3; color:#8ab; margin-top:2px; }
+    .cup-ci { color:#9ab; letter-spacing:0.02em; white-space:nowrap; }
+    .cup-ci--both { color:#8d8; }
+    .cup-ops-actions { margin-top:4px; }
+    a.leg-sched { color:#9ab; text-decoration:none; font-weight:normal; }
+    a.leg-sched:hover { text-decoration:underline; color:var(--gpsl-accent, #ff9900); }
+    a.leg-sched.muted { color:#777; }
+    .match-centre-btn {
+      display:inline-flex; align-items:center; justify-content:center;
+      margin-left:6px; width:18px; height:18px; border-radius:50%;
+      border:1px solid #555; background:#1e1e1e; color:var(--gpsl-accent, #ff9900);
+      text-decoration:none; font-size:10px; line-height:1; flex:0 0 auto;
+      align-self:center;
+    }
+    .match-centre-btn:hover { border-color:var(--gpsl-accent, #ff9900); background:#2a2200; }
+    .match-centre-btn.is-played { color:#8d8; border-color:#3a5a3a; }
+  </style>
+  <link rel="stylesheet" href="../../cups_mobile.css?v=20261204-ingame">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="page-cups" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div class="page-container">
+    <div id="cupHero"></div>
+    <p id="pageMeta" class="meta">Loading…</p>
+
+    <div class="toolbar" id="cupToolbar"></div>
+    <div class="toolbar" id="cupFilterBar"></div>
+
+    <div class="panel">
+      <h2>Qualified clubs</h2>
+      <div id="qualifiedList" class="qual-list">—</div>
+      <p id="cupGroupPrizes" class="note" hidden></p>
+    </div>
+
+    <div class="panel">
+      <h2 id="cupSectionTitle">Knockout bracket</h2>
+      <div class="cup-process" id="cupProcess" aria-label="How a cup tie is shown">
+        <div class="mod">
+          <div class="k">Progression</div>
+          <div class="v">Left → right</div>
+          <div class="s">Early rounds on the left, the final on the right.</div>
+        </div>
+        <div class="mod">
+          <div class="k">Scores</div>
+          <div class="v">90, extra time, pens</div>
+          <div class="s">90 minutes, after extra time, and the penalty winner.</div>
+        </div>
+        <div class="mod">
+          <div class="k">Stadium</div>
+          <div class="v">Home venue</div>
+          <div class="s">Cup finals are at Wembley.</div>
+        </div>
+        <div class="mod">
+          <div class="k">Money</div>
+          <div class="v">After the result</div>
+          <div class="s">Gate receipts and prize money once the tie is confirmed.</div>
+        </div>
+        <div class="mod">
+          <div class="k">Each tie</div>
+          <div class="v">Kick-off</div>
+          <div class="s">Check-in, Match Centre, and video ticks (H/A ✓ · report R).</div>
+        </div>
+      </div>
+      <p class="portrait-table-note">On a phone, rounds run down the page. Early rounds are at the top and the final is at the bottom.</p>
+      <div id="bracketRoot"></div>
+    </div>
+
+    <p class="meta">
+      Results via <a href="matchday.html">Match Day</a> (cup ties listed with league).
+      Admin draws in <a href="admin_fixtures-cups.html">GPSL Admin → Cup fixtures</a>.
+      <a href="cup_draw.html?replay=1" id="cupDrawReplayLink">Watch draw ceremony</a>.
+      International: <a href="world_cup.html">World Cup</a> · <a href="nation_select.html">Nation selection</a>.
+      December break: <a href="champions_league.html">Champions League</a>.
+    </p>
+  </div>
+  <script type="module" src="../../cups.js?v=20261204-cl"></script>
+  <script type="module" src="../../matchday_chat_float.js?v=20261211-mention-discard"></script>
+</body>
+</html>

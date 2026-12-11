@@ -1,0 +1,557 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>html,body{background:#111;color:#ddd;margin:0}</style>
+  <title>Qualifying — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <style>
+    main { width: 100%; max-width: none; margin: 0; padding: 20px 20px 64px; box-sizing: border-box; }
+    h1 { color: #ffcc66; font-size: 28px; margin: 0 0 8px; }
+    .lead { color: #aaa; line-height: 1.5; margin: 0 0 16px; }
+    .qual-access-callout {
+      margin: 0 0 18px;
+      padding: 14px 16px;
+      border: 1px solid #3a5a75;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #1a2834 0%, #141c24 100%);
+      color: #cfe6ff;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .qual-access-callout strong { color: #8fd0ff; }
+    .qual-access-callout .qual-access-actions {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
+    }
+    .qual-access-callout a.qual-access-btn {
+      display: inline-block;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 13px;
+      text-decoration: none;
+      background: #ff9900;
+      color: #111;
+    }
+    .qual-access-callout a.qual-access-btn.secondary {
+      background: #243545;
+      color: #cfe6ff;
+      border: 1px solid #3a5a75;
+    }
+    .qual-steps-block { margin: 0 0 28px; }
+    .qual-steps-heading {
+      margin: 0 0 12px;
+      font-size: 20px;
+      line-height: 1.2;
+      color: #ffe099;
+      letter-spacing: 0.01em;
+    }
+    .qual-steps-sub {
+      margin: -6px 0 14px;
+      color: #aaa;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .qual-steps {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      border: 0;
+      background: transparent;
+      overflow: visible;
+    }
+    .step {
+      margin: 0;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 16px 16px 18px;
+      background: #161616;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 100%;
+      box-sizing: border-box;
+      position: relative;
+      transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .step.current {
+      border: 3px solid #ff9900;
+      background:
+        radial-gradient(ellipse at top, rgba(255, 153, 0, 0.16), transparent 55%),
+        linear-gradient(180deg, #2a1c0c 0%, #1a1610 42%, #151515 100%);
+      box-shadow:
+        0 0 0 1px rgba(255, 153, 0, 0.35),
+        0 10px 28px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 204, 102, 0.12);
+      z-index: 1;
+    }
+    .step.done {
+      border-color: #3f4a3a;
+      background: linear-gradient(180deg, #171c17 0%, #141614 100%);
+    }
+    .step.locked { background: #121212; border-color: #2a2a2a; }
+    .step.locked .step-body { opacity: 0.72; }
+    .step-head {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 8px;
+      min-height: 32px;
+      margin: 0 0 12px;
+    }
+    .step-no {
+      width: 28px;
+      height: 28px;
+      border: 1px solid #ff9900;
+      border-radius: 50%;
+      color: #ffcc66;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .step.done .step-no { background: #6d8f5a; border-color: #6d8f5a; color: #111; }
+    .step.current .step-no {
+      background: #ff9900;
+      border-color: #ffcc66;
+      color: #111;
+      box-shadow: 0 0 12px rgba(255, 153, 0, 0.45);
+    }
+    .step.locked .step-no { border-color: #555; color: #888; }
+    .step h2 { margin: 0; font-size: 15px; line-height: 1.25; color: #ffcc66; }
+    .step.current h2 { color: #ffe099; }
+    .step-body { flex: 1 1 auto; }
+    .step-actions { margin-top: auto; padding-top: 14px; }
+    .step p, .step li { color: #ccc; font-size: 13px; line-height: 1.45; margin: 0 0 8px; }
+    .step a { color: #ffcc66; text-decoration: underline; text-underline-offset: 2px; }
+    .step-todo {
+      list-style: disc;
+      margin: 0 0 12px;
+      padding-left: 18px;
+    }
+    .step-todo li { margin: 0 0 7px; }
+    .step-todo li:last-child { margin-bottom: 0; }
+    .step .pill {
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #888;
+      white-space: nowrap;
+      align-self: center;
+    }
+    .step.current .pill { color: #ffcc66; font-weight: 700; }
+    .step.done .pill { color: #8d8; }
+    .wax-stamp {
+      position: relative;
+      width: 54px;
+      height: 54px;
+      margin: -4px -2px 0 0;
+      display: grid;
+      place-items: center;
+      transform: rotate(-14deg);
+      flex-shrink: 0;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+    }
+    .wax-stamp::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 32% 28%, #c45a4a 0%, #8b1e1e 42%, #5c1010 78%, #3a0808 100%);
+      box-shadow:
+        inset 0 0 0 2px rgba(255, 210, 160, 0.22),
+        inset 0 -6px 10px rgba(0, 0, 0, 0.35),
+        inset 0 4px 6px rgba(255, 255, 255, 0.08);
+    }
+    .wax-stamp::after {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(255, 214, 160, 0.45);
+      opacity: 0.9;
+    }
+    .wax-stamp .wax-text {
+      position: relative;
+      z-index: 1;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #f3d9a4;
+      text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+      line-height: 1;
+    }
+    label { display: grid; gap: 4px; font-size: 13px; color: #bbb; margin: 0 0 8px; }
+    #saveTagBtn { margin: 0 0 12px; }
+    .bring-in-block {
+      margin: 0 0 12px;
+      padding: 10px 0 0;
+      border-top: 1px solid #2a2a2a;
+    }
+    .bring-in-block .button.secondary {
+      background: #2a2a2a;
+      border: 1px solid #444;
+      color: #ddd;
+      margin-top: 4px;
+    }
+    #howFoundStatus { min-height: 1.2em; margin: 6px 0 0; }
+    .bring-in-block select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      background: #1a1a1a;
+      border: 1px solid #333;
+      color: #eee;
+      border-radius: 4px;
+    }
+    #friendPickWrap { margin: 8px 0 0; }
+    input[type="text"], input[type="date"], input[type="url"] {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      background: #1a1a1a;
+      border: 1px solid #333;
+      color: #eee;
+      border-radius: 4px;
+    }
+    .video-submit {
+      margin: 10px 0 0;
+      padding: 10px 0 0;
+      border-top: 1px solid #2a2a2a;
+    }
+    #submitQualVideoBtn { margin: 0 0 6px; }
+    #qualVideoStatus { min-height: 1.2em; margin: 4px 0 0; }
+    .step .row { display: flex; flex-direction: column; align-items: stretch; }
+    .step button.button { width: 100%; box-sizing: border-box; margin: 0; }
+    .friendly-tally {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 0 0 8px;
+    }
+    .friendly-tally div {
+      border: 1px solid #3a3a3a;
+      border-radius: 8px;
+      background: #121212;
+      text-align: center;
+      padding: 8px 6px 7px;
+    }
+    .friendly-tally b {
+      display: block;
+      font-size: 28px;
+      line-height: 1;
+      color: #ffcc66;
+    }
+    .friendly-tally span {
+      display: block;
+      margin-top: 4px;
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #888;
+    }
+    .friendly-pips { display: flex; gap: 4px; margin: 0 0 10px; align-items: flex-start; }
+    .friendly-pips .pip { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .friendly-pips i {
+      display: block;
+      height: 8px;
+      border-radius: 99px;
+      background: #2a2a2a;
+    }
+    .friendly-pips i.on {
+      background: linear-gradient(90deg, var(--from, #ff9900), var(--to, #3ecf6e));
+    }
+    .friendly-pips .film i { box-shadow: 0 0 0 1px #ff9900; }
+    .friendly-pips em {
+      font-style: normal;
+      font-size: 9px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #ffcc66;
+      text-align: center;
+    }
+    .record-target {
+      border: 1px solid #3a3a3a;
+      border-left: 3px solid #ff9900;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin: 0 0 8px;
+      background: #121212;
+    }
+    .record-target span {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #888;
+    }
+    .record-target b { display: block; margin-top: 2px; color: #ffcc66; font-size: 13px; }
+    .match-slots { margin-top: 8px; }
+    .match-slot { padding: 8px 0; }
+    .slot-label {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #888;
+      margin-bottom: 2px;
+    }
+    .film-slot .slot-label { color: #ffcc66; }
+    .slot-empty { color: #777; }
+    .record-flag {
+      margin-left: 8px;
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #8d8;
+    }
+    .wl-place {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin: 0 0 8px;
+    }
+    .wl-place b { font-size: 28px; line-height: 1; color: #ffcc66; }
+    .wl-place span { color: #aaa; font-size: 12px; }
+    .wl-queue {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 240px;
+      overflow: auto;
+      border: 1px solid #3a3a3a;
+      border-radius: 8px;
+      background: #121212;
+    }
+    .wl-queue li {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr) auto;
+      gap: 6px;
+      align-items: center;
+      padding: 6px 8px;
+      border-top: 1px solid #2a2a2a;
+      font-size: 12px;
+      color: #ddd;
+    }
+    .wl-queue li:first-child { border-top: 0; }
+    .wl-queue li span { color: #888; }
+    .wl-queue li.you {
+      background: #241c10;
+      box-shadow: inset 3px 0 0 #ff9900;
+      color: #ffcc66;
+    }
+    .wl-queue em {
+      font-style: normal;
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #8d8;
+    }
+    .qual-resources {
+      margin: 8px 0 0;
+    }
+    .qual-resources-heading {
+      margin: 0 0 8px;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #888;
+      font-weight: 700;
+    }
+    .qual-guides {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 1px;
+      margin: 0;
+      border: 1px solid #2e2e2e;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #2e2e2e;
+    }
+    .qual-guides a {
+      display: block;
+      background: #141414;
+      color: #bbb;
+      text-decoration: none;
+      padding: 10px 12px 11px;
+      font-size: 12px;
+      line-height: 1.35;
+      min-width: 0;
+    }
+    .qual-guides a:hover { background: #1a1a1a; color: #ddd; }
+    .qual-guides a.span-2 { grid-column: auto; }
+    .qual-guide-title {
+      display: block;
+      color: #e6b84d;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      margin: 0 0 4px;
+    }
+    a[target="_blank"] .qual-guide-title::after { content: " ↗"; font-weight: 400; }
+    .qual-guide-note { display: block; color: #8f8f8f; font-size: 11px; line-height: 1.35; }
+    .req { list-style: disc; margin: 0 0 8px; padding-left: 16px; }
+    .req li { margin: 0 0 6px; }
+    .avail-summary { list-style: none; padding: 0; margin: 0 0 8px; }
+    .avail-summary li { padding: 4px 0; border-top: 1px solid #2a2a2a; color: #ddd; }
+    .friendly-sub {
+      margin: 8px 0 4px;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #888;
+    }
+    .friendly-list { list-style: none; padding: 0; margin: 0 0 8px; }
+    .friendly-list li { padding: 6px 0; border-top: 1px solid #2a2a2a; }
+    .friendly-list li.empty { color: #777; }
+    .friendly-list .score {
+      display: block;
+      color: #ffcc66;
+      font-family: ui-monospace, monospace;
+      font-size: 13px;
+    }
+    .code { font-family: ui-monospace, monospace; color: #ffcc66; font-size: 15px; }
+    .recording-code {
+      font-family: ui-monospace, monospace;
+      color: #ffcc66;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin: 4px 0 10px;
+    }
+    .qual-reset {
+      margin-top: 12px;
+      border: 1px solid #3a3a3a;
+      border-radius: 10px;
+      padding: 16px;
+      background: #161616;
+      box-sizing: border-box;
+    }
+    .qual-reset h2 { margin: 0 0 4px; font-size: 15px; color: #ffcc66; }
+    .qual-reset p { color: #ccc; font-size: 13px; line-height: 1.45; margin: 0 0 12px; }
+    .qual-reset button.button { width: auto; }
+    .qual-avail {
+      margin-top: 12px;
+      border: 1px solid #3a3a3a;
+      border-radius: 10px;
+      padding: 16px;
+      background: #161616;
+      box-sizing: border-box;
+    }
+    .qual-avail h2 { margin: 0 0 4px; font-size: 15px; color: #ffcc66; }
+    .qual-avail > p { color: #ccc; font-size: 13px; line-height: 1.45; margin: 0 0 8px; }
+    #status { margin-top: 12px; white-space: pre-wrap; }
+    button.button.secondary { background: #444; color: #ddd; }
+    .staff-banner {
+      margin: 0 0 16px;
+      padding: 12px 14px;
+      border: 1px solid #c9a227;
+      border-radius: 8px;
+      background: #2a2418;
+      color: #ffcc66;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .staff-banner a { color: #ffe099; }
+    .staff-banner label { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; color: #ddd; }
+    .staff-banner select {
+      min-width: 220px;
+      padding: 7px 9px;
+      background: #1a1a1a;
+      border: 1px solid #555;
+      color: #eee;
+      border-radius: 4px;
+    }
+    body.staff-preview .step-actions,
+    body.staff-preview #saveTagBtn,
+    body.staff-preview #resetAttemptBtn,
+    body.staff-preview #chooseClubBtn,
+    body.staff-preview #submitQualVideoBtn,
+    body.staff-preview .qual-avail,
+    body.staff-preview .qual-reset { display: none !important; }
+    body.staff-preview #tagInput,
+    body.staff-preview #qualVideoUrl { pointer-events: none; opacity: 0.85; }
+    @media (max-width: 1100px) {
+      .qual-steps { grid-template-columns: 1fr; }
+      .qual-guides { grid-template-columns: 1fr 1fr; }
+      .qual-guides a.span-2 { grid-column: 1 / -1; }
+    }
+    @media (max-width: 720px) {
+      .qual-steps { gap: 12px; }
+      .qual-steps-heading { font-size: 18px; }
+      .step.current {
+        border-width: 3px;
+        box-shadow:
+          0 0 0 1px rgba(255, 153, 0, 0.4),
+          0 8px 20px rgba(0, 0, 0, 0.4);
+      }
+      .wax-stamp { width: 48px; height: 48px; }
+      .wax-stamp .wax-text { font-size: 10px; }
+      .qual-guides { grid-template-columns: 1fr; }
+      .qual-guides a.span-2 { grid-column: auto; }
+      .qual-guides a { padding: 9px 12px; }
+    }
+  </style>
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <main>
+    <h1>Become an owner</h1>
+    <div id="staffBanner" hidden></div>
+    <p class="lead" id="lead">Five steps. Each one unlocks the next. A club stays closed until the video is approved. During the season you then pick an empty club. Between seasons you join the next auction.</p>
+    <aside class="qual-access-callout" aria-label="Chat and browse while you qualify">
+      <strong>While you qualify you already have site access.</strong>
+      Use <b>Chat</b> to talk to the league, and browse tables, cups, fixtures, markets and auctions
+      <b>read only</b> — same spectator view as visitors. Club pages unlock after you take a club.
+      <div class="qual-access-actions">
+        <a class="qual-access-btn" href="chat.html">Open Chat</a>
+        <a class="qual-access-btn secondary" href="progress.html">Browse tables</a>
+        <a class="qual-access-btn secondary" href="learning_gpsl.html">Handbook</a>
+      </div>
+    </aside>
+    <section class="qual-steps-block" aria-labelledby="qualStepsHeading">
+      <h2 class="qual-steps-heading" id="qualStepsHeading">Steps to qualify</h2>
+      <p class="qual-steps-sub">Work left to right. The highlighted step is where you are now. Chat and browse stay available the whole time.</p>
+      <div id="steps"></div>
+    </section>
+    <section class="qual-resources" aria-labelledby="qualResourcesHeading">
+      <h2 class="qual-resources-heading" id="qualResourcesHeading">Useful resources</h2>
+      <nav class="qual-guides" aria-label="Useful resources">
+        <a href="chat.html">
+          <span class="qual-guide-title">League Chat</span>
+          <span class="qual-guide-note">Ask owners and staff on the site — open from day one.</span>
+        </a>
+        <a href="progress.html">
+          <span class="qual-guide-title">Browse the league</span>
+          <span class="qual-guide-note">Tables, cups, fixtures, markets — read only until you have a club.</span>
+        </a>
+        <a href="https://discord.com/channels/1483974134361886802/1572203558500311040" target="_blank" rel="noopener">
+          <span class="qual-guide-title">Qualifying friendlies</span>
+          <span class="qual-guide-note">Post matching @tag 2-1 @tag lines. Five within 7 days.</span>
+        </a>
+        <a href="https://discord.com/channels/1483974134361886802/1572211108230463639" target="_blank" rel="noopener">
+          <span class="qual-guide-title">Qualifying videos</span>
+          <span class="qual-guide-note">Optional Discord route — or paste the film URL in step 3.</span>
+        </a>
+        <a href="getting_started.html">
+          <span class="qual-guide-title">Beginner's guide</span>
+          <span class="qual-guide-note">Short version before you take a club.</span>
+        </a>
+        <a href="learning_gpsl.html">
+          <span class="qual-guide-title">GPSL handbook</span>
+          <span class="qual-guide-note">Full rules when a step is not enough.</span>
+        </a>
+      </nav>
+    </section>
+    <div id="status"></div>
+  </main>
+  <script type="module" src="../../qualifying.js?v=20261211-qual-browse"></script>
+</body>
+</html>

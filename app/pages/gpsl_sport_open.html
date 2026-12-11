@@ -1,0 +1,26 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GPSL Sport</title>
+  <link rel="stylesheet" href="../../style.css" />
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <main style="width:100%;max-width:none;margin:20px 0 40px;padding:0 20px;box-sizing:border-box;">
+    <p class="note">Opening GPSL Sport… Sign in if the paper does not appear.</p>
+  </main>
+  <script type="module">
+    import { supabase, initGlobal } from "./global.js?v=20261128-sport-news";
+    import { openGpslSport } from "./gpsl_sport.js?v=20261201-championship4";
+
+    await initGlobal();
+    const editionId = Number(new URLSearchParams(location.search).get("edition"));
+    await openGpslSport(supabase, {
+      editionId: Number.isFinite(editionId) && editionId > 0 ? editionId : null,
+    });
+  </script>
+</body>
+</html>

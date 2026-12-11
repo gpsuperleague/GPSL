@@ -1,0 +1,146 @@
+﻿<script>window.CURRENT_PAGE = "boardroom";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Boardroom — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../gpsl_info_tips.css?v=20260811-tips-refresh">
+  <link rel="stylesheet" href="../../boardroom.css?v=20261103-punish-align3">
+  <link rel="stylesheet" href="../../boardroom_mobile.css?v=20261203-portrait">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="boardroom-page" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div id="staffClubPickerHost"></div>
+
+  <header class="board-hero">
+    <div class="board-hero-graphic" aria-hidden="true">
+      <svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg" class="board-svg">
+        <defs>
+          <linearGradient id="wood" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#3a2418"/>
+            <stop offset="50%" style="stop-color:#2a1810"/>
+            <stop offset="100%" style="stop-color:#1e120c"/>
+          </linearGradient>
+          <linearGradient id="brass" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" style="stop-color:#f0d080"/>
+            <stop offset="100%" style="stop-color:#a07830"/>
+          </linearGradient>
+        </defs>
+        <!-- Room floor -->
+        <rect x="0" y="170" width="400" height="50" fill="#0e0a08"/>
+        <!-- Back wall panels -->
+        <rect x="20" y="40" width="360" height="130" fill="url(#wood)" stroke="#5a4030" stroke-width="2"/>
+        <line x1="100" y1="40" x2="100" y2="170" stroke="#4a3020" stroke-width="1"/>
+        <line x1="200" y1="40" x2="200" y2="170" stroke="#4a3020" stroke-width="1"/>
+        <line x1="300" y1="40" x2="300" y2="170" stroke="#4a3020" stroke-width="1"/>
+        <!-- Crest plaque — club name filled by boardroom.js -->
+        <rect id="boardCrestPlate" x="110" y="52" width="180" height="56" rx="3" fill="#0a0806" stroke="url(#brass)" stroke-width="1.5"/>
+        <text id="boardCrestName" x="200" y="86" text-anchor="middle" fill="url(#brass)" font-family="Georgia,serif" font-size="14" font-weight="bold">Club</text>
+        <!-- Conference table -->
+        <ellipse cx="200" cy="155" rx="130" ry="22" fill="#1a100c" stroke="#6a4a30" stroke-width="2"/>
+        <ellipse cx="200" cy="150" rx="120" ry="16" fill="#2a1a12" stroke="url(#brass)" stroke-width="1"/>
+        <!-- Chairs hint -->
+        <rect x="70" y="128" width="18" height="14" rx="2" fill="#241810" stroke="#5a4030"/>
+        <rect x="115" y="122" width="18" height="14" rx="2" fill="#241810" stroke="#5a4030"/>
+        <rect x="267" y="122" width="18" height="14" rx="2" fill="#241810" stroke="#5a4030"/>
+        <rect x="312" y="128" width="18" height="14" rx="2" fill="#241810" stroke="#5a4030"/>
+        <!-- Ceiling lamp -->
+        <line x1="200" y1="20" x2="200" y2="40" stroke="#8a7340" stroke-width="2"/>
+        <ellipse cx="200" cy="42" rx="28" ry="6" fill="#3a2a18" stroke="url(#brass)" stroke-width="1"/>
+        <ellipse cx="200" cy="200" rx="100" ry="6" fill="#000" opacity="0.45"/>
+      </svg>
+    </div>
+    <div class="board-hero-text">
+      <p class="board-welcome">Committee in session</p>
+      <h1 id="boardTitle" class="gpsl-has-tip" data-gpsl-tip="Board reviews finances, club performance, manager standing, prestige expectations, government subsidies, and league-position analysis. Missing expectation can hurt gate fill and may force a transfer listing." tabindex="0">The Boardroom</h1>
+      <p class="board-tagline" id="boardTagline">Club expectations · Manager deal · Season delivery</p>
+      <div class="board-hero-stats" id="heroStats"></div>
+    </div>
+  </header>
+
+  <main class="board-main">
+    <div id="boardError" class="board-error" hidden></div>
+
+    <section class="board-panel">
+      <h2>Today’s agenda</h2>
+      <p class="board-intro" id="boardIntro"><!-- Filled by boardroom_rules.js --></p>
+      <div class="board-agenda" id="boardAgenda"></div>
+    </section>
+
+    <section class="board-panel" id="boardFinancePanel">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Snapshot from club books. Advisory transfer budget is soft guidance and does not block bids. Full detail on Finances; loans at Central Bank." tabindex="0">Finances</h2>
+      <p class="board-intro" id="boardFinanceIntro"><!-- Filled by boardroom_rules.js --></p>
+      <div class="board-finance-grid" id="boardFinanceGrid">
+        <p class="board-meta">Loading…</p>
+      </div>
+      <div class="board-ratings" id="boardRatings" hidden></div>
+    </section>
+
+    <div class="board-grid">
+      <section class="board-panel" id="expectationPanel">
+        <h2 class="gpsl-has-tip" data-gpsl-tip="Prestige sets your baseline finish target. A strong manager can raise the bar on medium and low prestige clubs. Underperformance drifts gate fill down." tabindex="0">Club expectations</h2>
+        <p class="board-intro">
+          Prestige sets your club baseline. A strong manager can raise the bar on medium and low clubs.
+        </p>
+        <div id="expectationStatus" class="board-meta">Loading…</div>
+        <div class="board-panel-footer" aria-hidden="true"></div>
+      </section>
+
+      <section class="board-panel" id="managerPanel">
+        <h2 class="gpsl-has-tip" data-gpsl-tip="Managers sign 2-season deals. Hit ≥1 season target to renew; miss both → leave at market value with a 2-season rehire ban. List/sack in June, July, August, and January (Jan needs transfer window). Sack costs half MV once per season." tabindex="0">Manager</h2>
+        <p class="board-intro">
+          Managers sign <b>2-season</b> deals. Targets are reviewed each season; at the end of the deal
+          you can renew if they hit in at least one season, or they leave (market value) with a 2-season rehire ban if they miss both.
+          List for transfer or sack once per season in <b>June, July, August, or January</b> — half market value on sack.
+        </p>
+        <div id="managerStatus" class="board-meta">Loading…</div>
+        <div class="board-panel-footer">
+          <div class="board-actions">
+            <button type="button" id="renewManagerBtn" class="board-btn is-hidden">Renew contract (2 seasons)</button>
+            <button type="button" id="listManagerBtn" class="board-btn secondary is-hidden">List for transfer</button>
+            <button type="button" id="sackManagerBtn" class="board-btn secondary is-hidden">Sack manager</button>
+          </div>
+          <p id="managerHint" class="board-hint" role="status"></p>
+        </div>
+      </section>
+    </div>
+
+    <section class="board-panel" id="govSubsidyPanel">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Status from your current squad. Payouts at season end when all divisions finish 38/38. HG bands: Quota ≤5, Flying 6–8, Pride 9+. Weak squad pays if enough players are at or below the rating cap (see the card)." tabindex="0">Government subsidies</h2>
+      <p class="board-intro" id="boardSubsidyIntro"><!-- Filled by boardroom_rules.js --></p>
+      <div id="subsidyGrid" class="subsidy-grid">
+        <p class="subsidy-meta">Loading…</p>
+      </div>
+    </section>
+
+    <section class="board-panel" id="boardAnalysisPanel">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Last two seasons’ final league positions (1st at top). Full history on Club History." tabindex="0">Analysis</h2>
+      <p class="board-intro" id="boardAnalysisIntro"><!-- Filled by boardroom_rules.js --></p>
+      <h3 class="board-subhead">Final league position by season</h3>
+      <p class="chart-note">Last two seasons (current live finish when available, plus the previous archived season). 1st at the top.</p>
+      <div class="chart-wrap">
+        <canvas id="seasonPositionChart"></canvas>
+      </div>
+      <p class="board-empty" id="seasonPositionEmpty" style="display:none;"></p>
+    </section>
+
+    <section class="board-panel">
+      <h2>Further reading</h2>
+      <p class="board-intro" style="margin:0;">
+        Full rules in <a href="learning_gpsl.html#club-expectations">Learning GPSL</a>
+        · gate fill on <a href="stadium.html">Stadium</a>
+        · club profile on <a href="club_details.html">Club Details</a>
+        · browse managers in <a href="MGDB.html">MGDB</a>
+        · pending payouts in <a href="finances_accounts.html">Season accounts</a>
+        · <a href="nextgen_youth.html">Next Gen Youth</a> (+10% MV while listed).
+      </p>
+    </section>
+  </main>
+
+  <script type="module" src="../../boardroom.js?v=20261124-mgr-preview"></script>
+</body>
+</html>

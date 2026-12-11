@@ -1,0 +1,170 @@
+﻿<script>window.CURRENT_PAGE = "international_matchday";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>International matchday — GPSL</title>
+  <link rel="icon" href="../../images/trophies/world_cup.png" type="image/png">
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../international_matchday_mobile.css?v=20261210-gap-mobile">
+  <link rel="stylesheet" href="../../international.css?v=20260710-md-ko">
+  <link rel="stylesheet" href="../../matchday_squad.css?v=20261127-md-fitness">
+  <link rel="stylesheet" href="../../international_matchday.css?v=20260819-wc">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="intl-matchday page-intl-matchday" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div class="page-container">
+    <div class="page-hero">
+      <img src="../../images/trophies/world_cup.png" alt="" width="48" height="48">
+      <div>
+        <h1>International matchday</h1>
+        <p class="note" style="margin:4px 0 0;">
+          World Cup &amp; internationals — arrange kick-offs, set your national XI, submit results.
+          Same propose / accept / counter rules as league &amp; cup.
+        </p>
+      </div>
+    </div>
+
+    <div id="matchSimBannerHost"></div>
+    <div id="actionNeededBanner" class="action-needed" hidden></div>
+    <div class="toolbar">
+      <a class="button secondary" href="national_team.html" id="nationLink">National team</a>
+      <button type="button" class="button" id="jumpToSquadBtn">Edit national XI</button>
+      <a class="button secondary" href="world_cup.html">World Cup</a>
+      <a class="button secondary" href="season_calendar.html">Season calendar</a>
+    </div>
+
+    <div id="nextIntlBanner" class="next-intl" hidden></div>
+
+    <div class="panel" id="nationSquadPanel">
+      <h2 id="nationSquadHeading">Default national matchday squad</h2>
+      <p class="note" style="margin-top:0;">
+        Call up 26–28 on <a href="national_team.html">National team</a>, then drag them onto the
+        pitch (<b>XI</b>) and bench here. Saved as your nation default for internationals
+        (used when you Simulate).
+      </p>
+      <div id="matchdaySquadRoot"></div>
+      <p id="squadPanelStatus" class="note" style="margin-top:10px;"></p>
+    </div>
+
+    <div class="panel">
+      <h2>Your fixtures</h2>
+      <p id="nationBanner" class="note">Loading…</p>
+      <p class="note" style="margin-top:0;">
+        <b>Arrange</b> = you propose (home). <b>Waiting</b> = home or opponent must act first.
+        <b>Accept</b> / <b>Respond</b> = your turn. Every row stays clickable for details.
+      </p>
+      <div id="fixtureList"></div>
+    </div>
+
+    <div class="panel" id="detailPanel" hidden>
+      <p class="fixture-head" id="detailTitle">Fixture</p>
+      <p class="fixture-sub" id="detailMeta"></p>
+      <div id="checkinBox" class="checkin-box" hidden></div>
+
+      <div class="matchday-tabs" role="tablist">
+        <button type="button" class="active" data-tab="kickoff" role="tab">Kick-off</button>
+        <button type="button" data-tab="result" role="tab">Result</button>
+      </div>
+
+      <div class="tab-panel active" id="tabKickoff" data-panel="kickoff">
+        <div id="scheduleBlock">
+          <h2>Arrange kickoff</h2>
+          <p class="note" style="margin-top:0;">
+            <b>Home proposes first</b> from Owner Details weekly availability
+            in this fixture’s GPSL month. Opponent may <b>Accept</b> or <b>Counter-propose</b>.
+            Only one pending offer at a time.
+          </p>
+          <p id="scheduleMeta" class="note"></p>
+          <div id="pendingSchedulePanel" hidden></div>
+          <div id="proposalHistory" class="note" hidden></div>
+          <div id="slotPickerPanel">
+            <div id="kickoffSlotList" class="slot-list"></div>
+            <div class="row" style="margin-top:10px;">
+              <button type="button" class="button" id="proposeBtn" disabled>Propose kick-off</button>
+              <button type="button" class="button" id="acceptBtn" hidden>Accept pending proposal</button>
+              <button type="button" class="button secondary" id="withdrawBtn" hidden>Withdraw my proposal</button>
+              <a class="button secondary" href="owner_details.html" style="text-decoration:none;">Edit availability</a>
+            </div>
+          </div>
+          <p id="scheduleStatus" class="note"></p>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tabResult" data-panel="result">
+        <div id="resultBlock">
+          <h2>Result</h2>
+          <p id="scorePeriodHint" class="note" hidden>
+            Knockout: enter 90-minute score first. If level, enter <b>total goals after extra time</b>,
+            then pick the penalty winner if still level.
+          </p>
+          <div class="score-entry" id="scoreEntryRow">
+            <div class="score-inputs">
+              <div class="score-field">
+                <label for="homeGoals" id="homeGoalsLabel">Home</label>
+                <input type="number" id="homeGoals" class="score-input" min="0" max="30" value="0">
+              </div>
+              <span class="score-vs" aria-hidden="true">–</span>
+              <div class="score-field">
+                <label for="awayGoals" id="awayGoalsLabel">Away</label>
+                <input type="number" id="awayGoals" class="score-input" min="0" max="30" value="0">
+              </div>
+            </div>
+          </div>
+
+          <div id="koEtRow" hidden>
+            <p class="note" style="margin:0 0 8px;">
+              Level after 90 — enter <b>total score after extra time</b> (90-min goals carry over).
+            </p>
+            <div class="score-entry" style="margin-top:0;">
+              <div class="score-inputs">
+                <div class="score-field">
+                  <label for="etHomeGoals" id="etHomeLabel">Home ET</label>
+                  <input type="number" id="etHomeGoals" class="score-input" min="0" max="30" value="" placeholder="—">
+                </div>
+                <span class="score-vs" aria-hidden="true">–</span>
+                <div class="score-field">
+                  <label for="etAwayGoals" id="etAwayLabel">Away ET</label>
+                  <input type="number" id="etAwayGoals" class="score-input" min="0" max="30" value="" placeholder="—">
+                </div>
+              </div>
+            </div>
+            <p id="etPreview" class="score-hint"></p>
+          </div>
+
+          <div id="koPenRow" hidden>
+            <p class="note" style="margin:0 0 6px;">Still level after ET — who won the penalty shootout?</p>
+            <div class="pen-pick">
+              <label>
+                <input type="radio" name="penWinner" id="penWinnerHome" value="home">
+                <span id="penWinnerHomeLabel">Home</span>
+              </label>
+              <label>
+                <input type="radio" name="penWinner" id="penWinnerAway" value="away">
+                <span id="penWinnerAwayLabel">Away</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="row">
+            <button type="button" class="button" id="submitBtn">Submit result</button>
+            <button type="button" class="button" id="confirmBtn" hidden>Confirm pending</button>
+            <button type="button" class="button secondary" id="rejectBtn" hidden>Reject</button>
+          </div>
+          <div class="row" id="intlSimRow" style="margin-top:8px;"></div>
+          <p class="note" style="margin-top:12px;">
+            Player stats JSON (optional on submit; confirmer should add their XI stats):
+          </p>
+          <textarea id="statsJson" rows="4" style="width:100%;max-width:100%;font-family:monospace;font-size:12px;"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div id="pageStatus" class="status"></div>
+  </div>
+  <script type="module" src="../../international_matchday.js?v=20261127-md-fitness"></script>
+</body>
+</html>

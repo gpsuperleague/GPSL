@@ -1,0 +1,589 @@
+﻿<script>window.CURRENT_PAGE = "matchday";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Match Day — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../matchday_squad.css?v=20261127-md-fitness">
+  <link rel="stylesheet" href="../../gpsl_rules_cards.css?v=20260806-squad-rules2">
+  <link rel="stylesheet" href="../../gpsl_info_tips.css?v=20260811-tips-refresh">
+  <link rel="stylesheet" href="../../matchday_console_rules.css?v=20261103-no-dup">
+  <style>
+    body { background:#111; color:#ddd; font-family:Arial,sans-serif; margin:0; }
+    .page-container {
+      width: 100%;
+      max-width: none;
+      margin: 16px 0 40px;
+      padding: 0 20px;
+      box-sizing: border-box;
+    }
+    h1 { color:var(--gpsl-accent, #ff9900); margin-bottom:8px; }
+    h2 { color:var(--gpsl-accent, #ff9900); font-size:18px; margin:0 0 12px; }
+    .meta { color:#aaa; margin-bottom:20px; }
+    .xp-return-bar {
+      margin: 0 0 12px; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid #665020; background: #2a2208; color: #e8c86a;
+      font-size: 13px; display: flex; flex-wrap: wrap; gap: 10px;
+      align-items: center; justify-content: space-between;
+    }
+    .xp-return-bar a { color: #ffcc66; font-weight: 600; }
+    .panel {
+      background:#1a1a1a; border:1px solid #333; border-radius:8px;
+      padding:20px; margin-bottom:24px;
+    }
+    label { display:block; color:#ccc; margin-bottom:6px; font-size:13px; }
+    select {
+      width:100%; padding:10px; background:#222; border:1px solid #444;
+      color:#ddd; border-radius:6px; box-sizing:border-box; margin-bottom:12px;
+    }
+    .score-entry { margin-bottom:14px; width:fit-content; max-width:100%; }
+    .score-inputs {
+      display:flex; align-items:center; gap:10px;
+    }
+    .score-field { display:flex; flex-direction:column; align-items:center; gap:4px; }
+    .score-field label {
+      font-size:11px; color:#aaa; margin:0; max-width:100px;
+      overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+      text-align:center;
+    }
+    .score-input {
+      width:52px; padding:6px 4px; margin:0;
+      background:#222; border:1px solid #444; color:#ddd;
+      border-radius:6px; font-size:18px; font-weight:bold;
+      text-align:center; box-sizing:border-box;
+    }
+    .score-vs {
+      color:var(--gpsl-accent, #ff9900); font-weight:bold; font-size:20px;
+      line-height:1; flex-shrink:0; user-select:none;
+    }
+    #lineupCounter {
+      font-size:12px; color:#8c8; margin:0 0 8px;
+    }
+    #lineupCounter.lineup-warn { color:#f88; }
+    #lineupCounter.lineup-ok { color:#8d8; }
+    .button {
+      padding:10px 18px; background:var(--gpsl-accent, #ff9900); color:#111; border:none;
+      border-radius:6px; font-weight:bold; cursor:pointer; margin-right:8px;
+    }
+    .button.secondary { background:#444; color:#ddd; }
+    .button.danger { background:#992222; color:#fff; }
+    .button:disabled { opacity:0.5; cursor:not-allowed; }
+    #submitStatus { min-height:1.2em; color:#ffcc00; margin-top:8px; }
+    .fixture-preview {
+      background:#1a1a1a;
+      border:1px solid #333;
+      border-radius:8px;
+      padding:12px 14px;
+      margin:10px 0 14px;
+      font-size:14px;
+      line-height:1.45;
+    }
+    .fixture-unavailable {
+      margin-top:12px;
+      padding-top:10px;
+      border-top:1px solid #333;
+    }
+    .fixture-unavailable-title {
+      color:var(--gpsl-accent-hover, #ffcc66);
+      font-weight:600;
+      font-size:13px;
+      margin-bottom:8px;
+    }
+    .fixture-unavailable-grid {
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:12px;
+    }
+    @media (max-width:700px) {
+      .fixture-unavailable-grid { grid-template-columns:1fr; }
+    }
+    .fixture-unavailable-club {
+      color:#aaa;
+      font-size:12px;
+      margin-bottom:4px;
+      font-weight:600;
+    }
+    .unavailable-list {
+      list-style:none;
+      margin:0;
+      padding:0;
+      font-size:12px;
+    }
+    .unavailable-list li { margin:3px 0; }
+    .unavailable-none, .unavailable-empty { color:#777; font-style:italic; }
+    .unavailable-tag {
+      display:inline-block;
+      font-size:10px;
+      font-weight:700;
+      border-radius:3px;
+      padding:1px 5px;
+      margin-right:4px;
+      vertical-align:middle;
+    }
+    .unavailable-suspended .unavailable-tag {
+      background:#5a2018;
+      color:#ffd0a8;
+      border:1px solid #a04830;
+    }
+    .unavailable-injured .unavailable-tag {
+      background:#1a3a4a;
+      color:#9ed4f0;
+      border:1px solid #3a6a8a;
+    }
+    .unavailable-recovery .unavailable-tag {
+      background:#2a3a1a;
+      color:#c8e89a;
+      border:1px solid #5a7a3a;
+    }
+    .unavailable-pos { color:#777; }
+    .unavailable-detail { color:#999; }
+    .score-preview {
+      background:#222; padding:12px; border-radius:6px; margin-bottom:12px;
+      font-size:14px; color:#ccc;
+    }
+    .stats-panel { margin-top:16px; border-top:1px solid #333; padding-top:14px; }
+    .stats-panel h3 { color:var(--gpsl-accent, #ff9900); font-size:15px; margin:0 0 8px; }
+    .stats-hint { font-size:12px; color:#888; margin-bottom:10px; }
+    .stats-tip-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 12px;
+    }
+    .stats-tip-mod {
+      flex: 1 1 160px;
+      min-width: 160px;
+      max-width: none;
+      margin: 0;
+      padding: 8px 10px;
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-left: 3px solid var(--gpsl-accent, #ff9900);
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      color: #aaa;
+    }
+    .stats-tip-mod strong {
+      display: block;
+      margin-bottom: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gpsl-accent, #ff9900);
+      letter-spacing: 0.02em;
+    }
+    .stats-tip-mod b { color: #ddd; }
+    .stats-wrap {
+      max-height: min(520px, 55vh);
+      min-height: 360px;
+      overflow: auto;
+      border: 1px solid #333;
+      border-radius: 6px;
+    }
+    table.stats-table { width:100%; border-collapse:collapse; font-size:12px; }
+    table.stats-table th, table.stats-table td {
+      border-bottom:1px solid #333; padding:6px 8px; text-align:center;
+    }
+    table.stats-table th { background:#222; color:var(--gpsl-accent, #ff9900); position:sticky; top:0; z-index:1; }
+    table.stats-table th.stat-group-hdr {
+      font-size:11px; text-transform:uppercase; letter-spacing:0.06em;
+      border-bottom:1px solid #444; padding-bottom:4px;
+    }
+    table.stats-table th.stat-sub-hdr {
+      font-size:10px; font-weight:600; color:#aaa; padding-top:2px;
+    }
+    table.stats-table thead tr:first-child th { top:0; }
+    table.stats-table thead tr:nth-child(2) th { top:26px; }
+    table.stats-table td.name { text-align:left; color:#ddd; }
+    table.stats-table input.stat-combo,
+    table.stats-table select.stat-count-select {
+      width:48px; margin:0; padding:4px; text-align:center;
+      background:#222; border:1px solid #444; color:#ddd;
+      border-radius:4px; font-size:11px; box-sizing:border-box;
+    }
+    table.stats-table select.stat-count-select {
+      cursor:pointer;
+      appearance:auto;
+    }
+    table.stats-table input.stat-rating-combo { width:52px; }
+    table.stats-table input[type="checkbox"] { transform:scale(1.1); }
+    table.stats-table tr.squad-bench-stat {
+      background: rgba(70, 130, 200, 0.14);
+    }
+    table.stats-table tr.squad-bench-stat:hover {
+      background: rgba(70, 130, 200, 0.22);
+    }
+    table.stats-table tr.squad-bench-stat td.name {
+      border-left: 3px solid #5a9fd4;
+    }
+    table.stats-table tr.stat-suspended {
+      background: rgba(180, 60, 40, 0.2);
+    }
+    table.stats-table tr.stat-suspended:hover {
+      background: rgba(180, 60, 40, 0.28);
+    }
+    table.stats-table tr.stat-suspended td.name {
+      border-left: 3px solid #c45a40;
+      color: #ffb8a8;
+    }
+    table.stats-table .suspension-tag {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 1px 5px;
+      font-size: 9px;
+      font-weight: bold;
+      color: #ffd0a0;
+      background: rgba(140, 50, 30, 0.45);
+      border: 1px solid rgba(200, 90, 60, 0.55);
+      border-radius: 3px;
+      vertical-align: middle;
+    }
+    table.stats-table .squad-bench-tag {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 1px 5px;
+      font-size: 9px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #9cd4ff;
+      background: rgba(70, 130, 200, 0.35);
+      border: 1px solid rgba(90, 159, 212, 0.5);
+      border-radius: 3px;
+      vertical-align: middle;
+    }
+    table.stats-table .stat-pos {
+      display: inline-block;
+      min-width: 2.4em;
+      margin-right: 6px;
+      padding: 1px 5px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-align: center;
+      border-radius: 3px;
+      vertical-align: middle;
+      border: 1px solid transparent;
+    }
+    table.stats-table .stat-pos-gk {
+      color: #1a1400;
+      background: #ffcc33;
+      border-color: #e6a800;
+    }
+    table.stats-table .stat-pos-def {
+      color: #061018;
+      background: #5eb0ff;
+      border-color: #3a8fd4;
+    }
+    table.stats-table .stat-pos-mid {
+      color: #06140a;
+      background: #6dce7a;
+      border-color: #3a9a4a;
+    }
+    table.stats-table .stat-pos-fwd {
+      color: #1a0a00;
+      background: #ff8a4a;
+      border-color: #d46528;
+    }
+    table.stats-table .stat-pos-other {
+      color: #ddd;
+      background: #444;
+      border-color: #666;
+    }
+    table.stats-table tr.stat-row-started td.name {
+      box-shadow: inset 3px 0 0 #8d8;
+    }
+    table.stats-table tr.stat-row-subbed td.name {
+      box-shadow: inset 3px 0 0 #fc6;
+    }
+    .next-fx-check { margin:0 0 12px; padding:10px 12px; border-radius:6px; font-size:13px; line-height:1.45; }
+    .next-fx-check.ok { background:#142014; border:1px solid #2f5a2f; color:#bfe8bf; }
+    .next-fx-check.bad { background:#2a1414; border:1px solid #7a2a2a; color:#ffc0c0; }
+    .next-fx-check ul { margin:6px 0 0 18px; padding:0; }
+    .squad-target-bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:0 0 12px; }
+    .squad-target-bar label { font-weight:600; }
+    .squad-target-bar select { min-width:min(100%, 560px); flex:1; background:#1a1a1a; color:#eee; border:1px solid #555; border-radius:4px; padding:7px 8px; }
+    #squadTargetHint { flex-basis:100%; margin:0; color:#bbb; font-size:13px; line-height:1.4; }
+    .md-rules-fold {
+      margin: 0 0 12px;
+      border: 1px solid #333;
+      border-radius: 6px;
+      background: #141414;
+    }
+    .md-rules-fold > summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px 12px;
+      padding: 8px 12px 8px 28px;
+      cursor: pointer;
+      list-style: none;
+      position: relative;
+    }
+    .md-rules-fold > summary::-webkit-details-marker { display: none; }
+    .md-rules-fold > summary::before {
+      content: "";
+      position: absolute;
+      left: 12px;
+      top: 13px;
+      border: 5px solid transparent;
+      border-left-color: #ffcc66;
+    }
+    .md-rules-fold[open] > summary::before {
+      top: 16px;
+      left: 10px;
+      border-left-color: transparent;
+      border-top-color: #ffcc66;
+    }
+    .md-rules-fold-title {
+      color: #ffcc66;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .md-rules-fold-hint {
+      color: #999;
+      font-size: 12px;
+      font-weight: 400;
+    }
+    .md-rules-fold-body { padding: 0 10px 10px; }
+    .md-rules-fold-body .rules-card { padding: 8px 10px; }
+    .md-rules-fold-body .rules-card h3 { margin-bottom: 4px; }
+    .md-rules-fold-body .rules-card li { margin-bottom: 3px; font-size: 12px; }
+    html.md-open-submit .squad-panel-wrap { display: none; }
+    html.md-open-submit .submit-panel-wrap { display: block; }
+    html.md-open-submit .matchday-tabs button[data-tab="squad"] {
+      background: #222;
+      border-color: #444;
+      color: #ddd;
+    }
+    html.md-open-submit .matchday-tabs button[data-tab="submit"] {
+      background: #333;
+      border-color: var(--gpsl-accent, #ff9900);
+      color: var(--gpsl-accent, #ff9900);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      var squad = p.get("select_squad") === "1" || p.get("fix_checkin_squad") === "1";
+      var result = !squad && (p.get("fixture") || p.get("confirm"));
+      if (result) document.documentElement.classList.add("md-open-submit");
+    })();
+  </script>
+  <link rel="stylesheet" href="../../matchday_mobile.css?v=20261203-portrait6">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="page-matchday" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div id="staffClubPickerHost"></div>
+  <div class="page-container">
+    <h1 class="gpsl-has-tip" data-gpsl-tip="Save your matchday squad (11 starters + up to 12 subs) — it is checked when you check in. After the match, submit the result with player stats (11 starters, goals and assists required). Opponent confirms via Inbox." tabindex="0">Match Day</h1>
+    <p id="pageMeta" class="meta">Loading…</p>
+    <p id="calendarBanner" class="meta" style="display:none;border:1px solid #444;background:#1a1a22;padding:10px 12px;border-radius:6px;"></p>
+
+    <div class="matchday-tabs" role="tablist">
+      <button type="button" class="active gpsl-has-tip" data-tab="squad" role="tab"
+        data-gpsl-tip="Save a default 23 (11 starters + up to 12 subs). Pick a match in the list to save a different lineup for that fixture. Check-in uses the match lineup when one is saved, otherwise the default.">Match squad</button>
+      <button type="button" class="gpsl-has-tip" data-tab="submit" role="tab"
+        data-gpsl-tip="After the match: pick the fixture, enter the score, tick who played (11 Started, 0–5 Subbed on), G/A, optional rating/POTM and cards. Opponent confirms via Inbox. Cups may need ET / pens.">Submit result</button>
+    </div>
+
+    <div class="panel squad-panel-wrap active" id="squadPanel">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Default squad is used for every match that does not have its own lineup. Pick a fixture to see who is injured or suspended for it, then Save for this match." tabindex="0">Your matchday squad</h2>
+      <div id="nextFixtureSquadCheck" class="next-fx-check" hidden></div>
+      <div class="squad-target-bar">
+        <label for="squadTargetSelect">Squad for</label>
+        <select id="squadTargetSelect" class="gpsl-has-tip" data-gpsl-tip="Default applies to every match without its own lineup. Choosing a match shows who is unavailable for that fixture. Save for this match keeps that lineup separate from the default.">
+          <option value="">Default squad — every match without its own lineup</option>
+        </select>
+        <button type="button" class="button secondary" id="squadUseDefaultBtn" hidden>Use default for this match</button>
+        <p id="squadTargetHint">This lineup is used for every match that does not have its own saved lineup.</p>
+      </div>
+      <details class="md-rules-fold" id="matchdaySquadRules">
+        <summary>
+          <span class="md-rules-fold-title">Squad rules</span>
+          <span class="md-rules-fold-hint">11 starters, 12 subs. One lineup until you change it. Checked at check-in.</span>
+        </summary>
+        <div id="matchdaySquadRulesBody" class="md-rules-fold-body"></div>
+      </details>
+      <div id="matchdaySquadRoot"></div>
+      <div id="squadPanelStatus" class="stats-hint" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="panel submit-panel-wrap hidden" id="submitPanel">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Pick a scheduled or awaiting-confirm fixture. Enter score (cup may need ET / pens). Required: exactly 11 Started, 0–5 Subbed on, goals and assists for those who played (G total ≤ team score; shortfall = opponent OGs). Rating and POTM optional — Started/Subbed defaults to 3.0 (0–10 in 0.5 steps)." tabindex="0">Submit result</h2>
+      <div id="matchdayConsoleMount"></div>
+      <details class="md-rules-fold">
+        <summary>
+          <span class="md-rules-fold-title">Display checks</span>
+          <span class="md-rules-fold-hint">10-minute match, injuries off, 5 subs. Cups change extra time and penalties.</span>
+        </summary>
+        <div id="matchdayConsoleRules" class="md-rules-fold-body" aria-label="Match console rules"></div>
+      </details>
+      <p class="meta" style="margin-top:0;">
+        Pick a fixture: <b>CONFIRM RESULT</b> = opponent already submitted (enter your stats, then confirm).
+        <b>edit stats (one-time)</b> = result already confirmed — amend your stats only, not a confirm step.
+        Also:
+        <a href="inbox.html" style="color:var(--gpsl-accent, #ff9900);">Inbox</a> (confirm),
+        <a href="fixtures.html" style="color:var(--gpsl-accent, #ff9900);">Fixtures</a>,
+        <a href="league_stats.html" style="color:var(--gpsl-accent, #ff9900);">League stats</a>.
+      </p>
+
+      <div id="noFixturesHelp" class="fixture-preview" style="display:none;color:#f99;border:1px solid #633;"></div>
+
+      <label for="fixtureSelect" class="gpsl-has-tip" tabindex="0"
+        data-gpsl-tip="Order: CONFIRM RESULT first (opponent already submitted), then open fixtures to submit your score, then one-time edit stats after confirmation. Catch-up / replay fixtures appear once a kick-off is agreed.">Your fixtures (confirm first, then submit, then one-time stats edit)</label>
+      <select id="fixtureSelect" class="gpsl-has-tip"
+        data-gpsl-tip="Choose your fixture. Confirm-needed games list first. You need an agreed kick-off and check-in before you can submit a new result."></select>
+
+      <div id="fixturePreview" class="fixture-preview">Select a fixture.</div>
+
+      <div id="proposedScoreBanner" class="fixture-preview" style="display:none;border-color:#663;"></div>
+
+      <p id="scorePeriodHint" class="stats-hint" style="display:none;margin-bottom:8px;">
+        Cup match — enter the score after <b>90 minutes</b> first.
+      </p>
+      <div class="score-entry" id="scoreEntryRow">
+        <div class="score-inputs">
+          <div class="score-field">
+            <label id="homeLabel">Home</label>
+            <input type="number" id="homeGoals" class="score-input" min="0" max="99" value="" placeholder="—">
+          </div>
+          <span class="score-vs" aria-hidden="true">–</span>
+          <div class="score-field">
+            <label id="awayLabel">Away</label>
+            <input type="number" id="awayGoals" class="score-input" min="0" max="99" value="" placeholder="—">
+          </div>
+        </div>
+      </div>
+
+      <div id="cupEtRow" class="score-entry" style="display:none;">
+        <p class="stats-hint" style="margin:0 0 8px;">
+          Level after 90 min — enter the <b>total after extra time</b>
+          (90 min goals carry over; e.g. 2–2 then <b>4–4</b> here, not 2–2 again).
+          A two-leg decider is a separate 5-minute match: Penalties on, Extra Time off.
+        </p>
+        <div class="score-inputs">
+          <div class="score-field">
+            <label id="etHomeLabel">Home ET</label>
+            <input type="number" id="etHomeGoals" class="score-input" min="0" max="99" value="" placeholder="—">
+          </div>
+          <span class="score-vs" aria-hidden="true">–</span>
+          <div class="score-field">
+            <label id="etAwayLabel">Away ET</label>
+            <input type="number" id="etAwayGoals" class="score-input" min="0" max="99" value="" placeholder="—">
+          </div>
+        </div>
+        <p id="cupOpenPlayPreview" class="stats-hint" style="margin:8px 0 0;"></p>
+      </div>
+
+      <div id="cupPenRow" class="score-entry" style="display:none;">
+        <p class="stats-hint" style="margin:0 0 10px;">Still level on open play — who won the <b>penalty shootout</b>?</p>
+        <div class="pen-winner-pick" style="display:flex;flex-wrap:wrap;gap:16px;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:#ddd;">
+            <input type="radio" name="penWinner" id="penWinnerHome" value="home">
+            <span id="penWinnerHomeLabel">Home</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:#ddd;">
+            <input type="radio" name="penWinner" id="penWinnerAway" value="away">
+            <span id="penWinnerAwayLabel">Away</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="playerStatsPanel" class="stats-panel" style="display:none;">
+        <h3>Your squad — match stats</h3>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:8px;">
+          <p id="lineupCounter" class="stats-hint gpsl-has-tip" style="margin:0;" data-gpsl-tip="Exactly 11 Started required. Subs optional (0–5 Subbed on). Suspended players cannot be selected." tabindex="0">Starters: 0/11 · Subs: 0/5</p>
+          <button type="button" id="fillTestStatsBtn" class="button secondary" style="margin:0;padding:6px 12px;font-size:12px;">
+            Auto-fill test stats
+          </button>
+        </div>
+        <p id="confirmStatsHint" class="stats-hint" style="display:none;color:#9c9;margin-bottom:8px;"></p>
+        <div class="stats-tip-strip" id="statsPanelHint" role="note" aria-label="Match stats tips">
+          <p class="stats-tip-mod"><strong>Lineup</strong> Tick exactly <b>11 Started</b>. Subs optional: 0–5 <b>Subbed on</b>.</p>
+          <p class="stats-tip-mod"><strong>G / A</strong> Enter goals and assists for everyone who played. Not penalties.</p>
+          <p class="stats-tip-mod"><strong>Rating · POTM</strong> Optional. Started / Subbed on defaults to <b>3.0</b> (0–10 in 0.5 steps). One POTM max.</p>
+          <p class="stats-tip-mod"><strong>Scoreline</strong> <b>G</b> = your players. <b>OG−</b> = your own goals (against you). <b>OG+</b> (below) = opponent OGs for you. Your <b>G + OG+</b> must equal your team score.</p>
+          <p class="stats-tip-mod"><strong>Cards</strong> Tick <b>Y</b> / <b>R</b> only if they played. Red = 2-match ban; every 5 yellows in a season = 2-match ban.</p>
+          <p class="stats-tip-mod"><strong>Suspended · Bench</strong> Suspended players are highlighted and cannot be selected. Default-squad <b>bench</b> rows are blue (+ Sub tag) to help pick who subbed on.</p>
+        </div>
+        <div class="og-for-row" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 12px;">
+          <label for="opponentOwnGoals" class="gpsl-has-tip" tabindex="0"
+            data-gpsl-tip="Opponent own goals credited to your team score. G (your players) + OG+ must equal your team score.">
+            Opponent OGs for us (OG+)
+          </label>
+          <select id="opponentOwnGoals" class="stat-count-select" aria-label="Opponent own goals for us" style="width:64px;padding:4px 6px;background:#111;border:1px solid #444;color:#eee;border-radius:4px;">
+          </select>
+          <span id="ogBalanceHint" class="stats-hint" style="margin:0;color:#aaa;"></span>
+        </div>
+        <div class="stats-wrap">
+          <table class="stats-table">
+            <thead>
+              <tr>
+                <th class="name" rowspan="2">Player</th>
+                <th colspan="2" class="stat-group-hdr gpsl-has-tip" tabindex="0"
+                  data-gpsl-tip="Exactly 11 Started. Optional 0–5 Subbed on. A player cannot be both. Suspended / injured players are locked out.">Played</th>
+                <th rowspan="2" class="gpsl-has-tip" data-gpsl-tip="Goals scored by your player for your team. Do not include opponent own goals here — put those in OG+ above." tabindex="0">G</th>
+                <th rowspan="2" class="gpsl-has-tip" data-gpsl-tip="Own goals against — by your player (counts for the opponent on the scoreboard, not your G total)." tabindex="0">OG−</th>
+                <th rowspan="2" class="gpsl-has-tip" data-gpsl-tip="Assists by your player. Required with goals for players who appeared." tabindex="0">A</th>
+                <th rowspan="2" class="gpsl-has-tip" data-gpsl-tip="Defaults to 3.0 when Started or Subbed on. Change or leave as 3.0. Range 0–10 in 0.5 steps (0, 0.5, 1.0 … 10.0)." tabindex="0">Rating</th>
+                <th rowspan="2" class="gpsl-has-tip" data-gpsl-tip="Optional. At most one Player of the Match; must have started or been subbed on." tabindex="0">POTM</th>
+                <th colspan="2" class="stat-group-hdr gpsl-has-tip" tabindex="0"
+                  data-gpsl-tip="Yellow / red only if the player Started or was Subbed on. Red = 2-match ban. Every 5 yellows in a season = 2-match ban.">Cards</th>
+              </tr>
+              <tr>
+                <th class="stat-sub-hdr gpsl-has-tip" tabindex="0"
+                  data-gpsl-tip="Tick the 11 who started. Mutually exclusive with Subbed on. Auto-ticked from your saved matchday XI when the panel loads.">Started</th>
+                <th class="stat-sub-hdr gpsl-has-tip" tabindex="0"
+                  data-gpsl-tip="Optional — up to 5 players who came on. Mutually exclusive with Started. Bench rows from your default squad are highlighted to help.">Subbed on</th>
+                <th class="stat-sub-hdr gpsl-has-tip" data-gpsl-tip="Yellow card. Player must have played. Every 5 yellows in a season = 2-match ban." tabindex="0">Y</th>
+                <th class="stat-sub-hdr gpsl-has-tip" data-gpsl-tip="Red card = 2-match ban. Player must have played. Appeals via Rewards Centre / Squad Action." tabindex="0">R</th>
+              </tr>
+            </thead>
+            <tbody id="playerStatsBody"></tbody>
+          </table>
+        </div>
+        <datalist id="statRatingList"></datalist>
+      </div>
+
+      <div id="connectionRatingPanel" class="fixture-preview" style="display:none;margin-top:14px;border-color:#3a4a5a;background:#121820;">
+        <h3 class="gpsl-has-tip" tabindex="0" style="margin:0 0 6px;color:#9cf;font-size:15px;"
+          data-gpsl-tip="Rate the online connection only (lag, delay, freezes) — not the opponent as a person. Required when submitting or confirming.">Connection quality</h3>
+        <p class="stats-hint" style="margin:0 0 10px;color:#aaa;">
+          Rate the <b>online connection</b> during this match — lag, delay, freezes, heaviness, catch-up —
+          <b>not</b> your opponent as a person or how they played.
+          Required when submitting or confirming a result. Helps admins spot weak links across the league.
+        </p>
+        <label for="connectionStars" style="display:block;margin-bottom:6px;color:#ccc;font-size:13px;">Your experience</label>
+        <select id="connectionStars" style="width:100%;max-width:520px;padding:8px 10px;background:#111;border:1px solid #444;color:#eee;border-radius:6px;font-size:13px;">
+          <option value="">— Select connection rating —</option>
+          <option value="5">★★★★★ Perfect — no lag, delay, freezes, heaviness, or catch-up</option>
+          <option value="4">★★★★☆ Great — mostly ok; 1–2 minor issues, non-impacting</option>
+          <option value="3">★★★☆☆ Playable — intermittent issues, but playable</option>
+          <option value="2">★★☆☆☆ Hard work — frequent/consistent lag, delay, freezes, heaviness, catch-up</option>
+          <option value="1">★☆☆☆☆ Unplayable</option>
+        </select>
+        <div id="connectionStarsVisual" style="margin-top:8px;font-size:22px;letter-spacing:2px;color:#fc6;" aria-hidden="true"></div>
+      </div>
+
+      <div id="confirmActions" style="display:none;margin-top:12px;">
+        <button type="button" id="rejectResultBtn" class="button danger gpsl-has-tip"
+          data-gpsl-tip="Reject the opponent’s submitted score if it is wrong. They will need to re-submit.">Reject result</button>
+      </div>
+      <button type="button" id="submitResultBtn" class="button gpsl-has-tip"
+        data-gpsl-tip="Sends your score and stats for the opponent to confirm. Needs agreed kick-off, check-in (or one-sided unlock after the window), and a valid lineup (11 Started, G+OG+ = your score).">Submit for confirmation</button>
+      <span id="simulateActions" style="display:none;margin-left:8px;" class="sim-actions">
+        <button type="button" id="instantResultBtn" class="button sim-instant-btn" style="background:#333;">Instant result</button>
+        <button type="button" id="simulateResultBtn" class="button sim-play-btn" style="background:#2a5535;">Simulate match</button>
+      </span>
+      <div id="submitStatus"></div>
+    </div>
+  </div>
+  <script type="module" src="../../matchday.js?v=20261207-xp-return"></script>
+  <script type="module" src="../../matchday_chat_float.js?v=20261211-mention-discard"></script>
+</body>
+</html>

@@ -1,0 +1,314 @@
+﻿<script>
+  const CURRENT_PAGE = "squad";
+</script>
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Squad</title>
+
+  <link rel="stylesheet" href="../../dashboard.css?v=20260806-league-badges2">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../gpsl_info_tips.css?v=20260811-tips-refresh">
+  <link rel="stylesheet" href="../../squad.css?v=20261128-listing-remove">
+
+  <style>
+    body {
+      background: #111;
+      color: #ddd;
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    h1 {
+      text-align: left;
+      color: var(--gpsl-accent, #ff9900);
+      margin: 0;
+      font-size: 26px;
+    }
+
+    a.button, button.button {
+      display: inline-block;
+      padding: 10px 20px;
+      background: var(--gpsl-accent, #ff9900);
+      color: #111;
+      text-decoration: none;
+      font-weight: bold;
+      border-radius: 6px;
+      margin: 5px;
+      transition: 0.2s;
+      cursor: pointer;
+      border: none;
+    }
+
+    a.button:hover, button.button:hover {
+      background: #ffaa22;
+      transform: scale(1.05);
+    }
+
+    #headerContainer.squad-header {
+      justify-content: flex-start !important;
+    }
+
+    .gpsl-table.squad-table th {
+      text-align: center;
+      color: var(--gpsl-accent, #ff9900);
+      font-weight: bold;
+    }
+
+    .squad-section-title {
+      background: #1a1a1a;
+      color: var(--gpsl-accent, #ff9900);
+      font-weight: bold;
+      padding: 10px;
+      font-size: 18px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      border-bottom: 1px solid #333;
+      text-align: center;
+    }
+
+    .star-demotion-table { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
+    .star-demotion-table th, .star-demotion-table td { padding:6px 8px; border-bottom:1px solid #3a2e14; text-align:left; }
+    .star-demotion-table th { color:#ffb84d; font-weight:normal; }
+    #legacyCardsPanel .star-demotion-table th { color:#d7a8ff; }
+    #legacyCardsPanel .star-demotion-table th, #legacyCardsPanel .star-demotion-table td { border-bottom-color:#3a2a48; }
+    .legacy-flag { display:inline-block; margin-left:4px; padding:1px 6px; border-radius:8px; font-size:11px; background:#5a1f2a; color:#ffb3c0; }
+    .squad-fit {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+    .squad-fit-injury {
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      padding: 2px 4px;
+      border-radius: 3px;
+      line-height: 1.15;
+      margin-bottom: 1px;
+      overflow: hidden;
+    }
+    .squad-fit-injury-out {
+      background: #1a3a4a;
+      color: #9ed4f0;
+      border: 1px solid #3a6a8a;
+    }
+    .squad-fit-injury-rec {
+      background: #2a3a1a;
+      color: #c8e89a;
+      border: 1px solid #5a7a3a;
+    }
+    .squad-fit-injury-kicker {
+      font-size: 8px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      opacity: 0.9;
+    }
+    .squad-fit-injury-type {
+      font-size: 9px;
+      font-weight: 700;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .squad-fit-injury-dur {
+      font-size: 8px;
+      font-weight: 600;
+      opacity: 0.95;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .squad-fit-meter {
+      display: flex;
+      gap: 3px;
+      width: 100%;
+    }
+    .squad-fit-streak {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1.1;
+      color: #9aa;
+      font-variant-numeric: tabular-nums;
+    }
+    .squad-fit-l4 .squad-fit-streak { color: #c98a4a; }
+    .squad-fit-l5 .squad-fit-streak { color: #d98880; }
+    .squad-fit-pip {
+      flex: 1;
+      height: 8px;
+      border-radius: 2px;
+      background: #2a2a2a;
+      border: 1px solid #3a3a3a;
+    }
+    .squad-fit-pip.is-on.squad-fit-pip-1 { background: #27ae60; border-color: #2ecc71; }
+    .squad-fit-pip.is-on.squad-fit-pip-2 { background: #52b788; border-color: #74c69d; }
+    .squad-fit-pip.is-on.squad-fit-pip-3 { background: #f1c40f; border-color: #f4d03f; }
+    .squad-fit-pip.is-on.squad-fit-pip-4 { background: #e67e22; border-color: #f39c12; }
+    .squad-fit-pip.is-on.squad-fit-pip-5 { background: #e74c3c; border-color: #ff6b5a; }
+    .squad-fit-name {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .squad-fit-l1 .squad-fit-name { color: #2ecc71; }
+    .squad-fit-l2 .squad-fit-name { color: #74c69d; }
+    .squad-fit-l3 .squad-fit-name { color: #f1c40f; }
+    .squad-fit-l4 .squad-fit-name { color: #e67e22; }
+    .squad-fit-l5 .squad-fit-name { color: #e74c3c; }
+    .squad-fit-name--injured { color: #9ed4f0 !important; }
+    .squad-fit-name--recovery { color: #c8e89a !important; }
+  </style>
+  <link rel="stylesheet" href="../../squad_mobile.css?v=20261203-portrait">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+
+<body class="squad-page" data-gpsl-app-copy="1">
+
+  <!-- NAV -->
+  <div id="nav" style="margin-bottom:20px;"></div>
+
+  <!-- HEADER -->
+  <div id="headerContainer" class="squad-header">
+    <div class="squad-header-identity">
+      <img id="clubBadgeHeader" src="" alt="Club Badge" class="squad-header-badge">
+      <div class="squad-header-titles">
+        <div class="squad-header-title-row">
+          <h1 id="dashboardTitle">Squad</h1>
+          <img id="leagueBadgeHeader" src="" alt="" class="squad-header-league-badge" hidden>
+        </div>
+        <div id="userEmail"></div>
+        <p id="managerBadge" class="foreign-interest-badge manager-badge" aria-live="polite" hidden>
+          <span id="managerBadgeMain" class="foreign-interest-main"></span>
+          <button type="button" id="listManagerBtn" class="squad-sack-btn squad-list-btn" hidden>List</button>
+          <button type="button" id="renewManagerBtn" class="squad-sack-btn squad-renew-btn" hidden>Renew</button>
+          <button type="button" id="sackManagerBtn" class="squad-sack-btn" hidden>Sack</button>
+        </p>
+      </div>
+    </div>
+    <div class="squad-header-badges">
+      <p id="foreignInterestBadge" class="foreign-interest-badge" aria-live="polite"></p>
+      <p id="voluntaryReleaseBadge" class="foreign-interest-badge voluntary-release-badge" aria-live="polite"></p>
+      <p id="newOwnerReleaseBadge" class="foreign-interest-badge new-owner-release-badge" aria-live="polite" hidden></p>
+    </div>
+  </div>
+
+  <div id="staffClubPickerHost"></div>
+  <p id="staffSquadPreviewBanner" class="note" hidden
+     style="margin:10px 20px 0;padding:10px 12px;background:#1a2a1a;border:1px solid #3a5a3a;border-radius:6px;color:#b8e0b8;"></p>
+  <p id="handpickIntakeBanner" class="note" hidden
+     style="margin:10px 20px 0;padding:12px 14px;background:#1a1810;border:1px solid #665522;border-radius:6px;color:#e8c84a;line-height:1.5;"></p>
+
+  <!-- MAIN CONTENT — shared width shell so wage/registration + player tables stay aligned under zoom -->
+  <div class="squad-page-main">
+
+    <!-- ⭐ TRANSFER WINDOW CLOSED MESSAGE -->
+    <div id="windowClosedMessage"
+         style="display:none; background:#330000; color:#ff6666; padding:10px; margin-bottom:15px; border:1px solid #660000; border-radius:6px;">
+      Transfer window is currently CLOSED. Players in the first half of their contract cannot be listed. A first-half signing becomes listable from the January window; a January signing from the next summer.
+    </div>
+
+    <div id="squadWageBillPanel" class="squad-wage-bill-wrap" aria-live="polite">
+      <div class="squad-wage-bill-panel gpsl-has-tip" data-gpsl-tip="Estimated seasonal wage bill for Close Finances — player contract wages plus manager salary (weekly × 52). Posted when finances are closed, not weekly." tabindex="0">
+        <h2 class="squad-wage-bill-title">Seasonal wage bill</h2>
+        <div id="squadWageBillBody" class="wage-bill-body"><p class="note" style="margin:0;color:#888;">Loading…</p></div>
+      </div>
+    </div>
+
+    <div id="starDemotionPanel" class="panel" hidden
+         style="border:1px solid #6a4a10;background:#221a0c;"></div>
+
+    <div id="legacyCardsPanel" class="panel" hidden
+         style="border:1px solid #5a3a6a;background:#1c1424;"></div>
+
+    <div id="squadCompliancePanel" class="squad-compliance-wrap"></div>
+
+    <div class="squad-main-tabs" role="tablist" aria-label="Squad views">
+      <button type="button" class="active" data-squad-tab="squad" role="tab" aria-selected="true">Squad</button>
+      <button type="button" data-squad-tab="youth" role="tab" aria-selected="false">Club Youth</button>
+    </div>
+
+    <div class="panel squad-players-panel" data-squad-pane="squad">
+      <h2 class="section-header">Squad</h2>
+      <p class="note squad-scroll-note gpsl-has-tip" style="margin:0 0 10px;color:#aaa;font-size:13px;" data-gpsl-tip="Each position group has its own horizontal scrollbar. On desktop, player image and name stay pinned on the left; on a phone only the image stays pinned so more columns remain visible." tabindex="0">
+        Each position group has its own scrollbar underneath. On desktop, image and name stay pinned on the left; on a phone only the image stays pinned. Actions are in the <b>Action</b> column on the right.
+      </p>
+      <p class="portrait-table-note">On a phone each player is a card, with the photo, name, stats, fitness, contract, status and the action list together.</p>
+
+      <div id="squadSections" class="squad-sections"></div>
+    </div>
+
+    <div class="panel" data-squad-pane="youth" hidden>
+      <div id="clubYouthPanel"><p class="note" style="color:#888;margin:0;">Loading Club Youth…</p></div>
+    </div>
+
+  </div>
+
+  <!-- LIST PLAYER MODAL -->
+  <div id="list-player-modal-backdrop">
+    <div id="list-player-modal">
+      <h3>List Player</h3>
+
+      <div id="modalPlayerName"></div>
+      <div id="modalPlayerInfo"></div>
+
+      <div class="modal-row">
+        <label>Market Value</label>
+        <div id="modalMarketValue">₿ 0</div>
+      </div>
+
+      <div class="modal-row">
+        <label>Max Allowed Reserve</label>
+        <div id="modalMaxReserve">₿ 0</div>
+      </div>
+
+      <div class="modal-row">
+        <label for="reserveInput">Reserve Price</label>
+        <input type="text" id="reserveInput" inputmode="numeric">
+        <div id="reserveError"></div>
+
+        <div style="margin-top:10px;">
+          <button class="dec-btn" id="dec-500k-list">-500k</button>
+          <button class="dec-btn" id="dec-1m-list">-1m</button>
+          <button class="dec-btn" id="dec-5m-list">-5m</button>
+
+          <button class="inc-btn" id="inc-500k-list">+500k</button>
+          <button class="inc-btn" id="inc-1m-list">+1m</button>
+          <button class="inc-btn" id="inc-5m-list">+5m</button>
+        </div>
+
+        <div style="margin-top:10px;">
+          <button id="useMarketValueBtn" class="button">Use Market Value</button>
+          <button id="useMaxReserveBtn" class="button">Use Max Allowed Reserve</button>
+        </div>
+      </div>
+
+      <div id="modalWarning">
+        Listing a player is irreversible once confirmed.
+      </div>
+
+      <div class="modal-buttons">
+        <button class="button" id="cancelListBtn">Cancel</button>
+        <button class="button" id="confirmListBtn">Confirm Listing</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- LOAD SQUAD LOGIC (nav via initGlobal in squad.js) -->
+  <script type="module" src="../../squad.js?v=20261210-unlimited-release"></script>
+
+</body>
+</html>

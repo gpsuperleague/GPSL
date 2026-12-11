@@ -1,0 +1,8 @@
+﻿/* Injected for app/pages copies — site chrome is replaced by the app tab bar */
+body[data-gpsl-app-copy] #nav,
+html[data-gpsl-app-copy] #nav {
+  display: none !important;
+}
+body[data-gpsl-app-copy] {
+  padding-top: 0 !important;
+}

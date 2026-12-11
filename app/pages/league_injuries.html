@@ -1,0 +1,74 @@
+﻿<script>window.CURRENT_PAGE = "league_injuries";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>League Injuries — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <style>
+    body { background:#111; color:#ddd; margin:0; font-family:Arial,sans-serif; }
+    .page-wrap { width:min(1200px, 95%); margin:20px auto 40px; }
+    h1 { color:var(--gpsl-accent, #ff9900); margin:0 0 8px; }
+    .note { color:#aaa; margin:0 0 18px; line-height:1.45; }
+    .summary {
+      display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:12px;
+      margin:0 0 18px;
+    }
+    a.gpsl-link { color:#9cf; text-decoration:none; }
+    a.gpsl-link:hover { text-decoration:underline; color:#b8d4ff; }
+    .card {
+      background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:14px 16px;
+    }
+    .metric-label { color:#999; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+    .metric-value { color:var(--gpsl-accent, #ff9900); font-size:28px; font-weight:700; margin-top:4px; }
+    .table-wrap {
+      background:#1a1a1a; border:1px solid #333; border-radius:8px; overflow:auto;
+    }
+    table { width:100%; border-collapse:collapse; min-width:860px; }
+    th, td { padding:9px 10px; border-bottom:1px solid #333; text-align:left; }
+    th { background:#222; color:var(--gpsl-accent, #ff9900); font-size:12px; }
+    td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+    tr.highlight td { background:#171717; }
+    .muted { color:#888; }
+    .empty, .error {
+      background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:16px;
+    }
+    .error { color:#f88; }
+    @media (max-width: 1100px) {
+      .summary { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 700px) {
+      .summary { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+  <link rel="stylesheet" href="../../league_injuries_mobile.css?v=20261203-portrait">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="page-injuries" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div class="page-wrap">
+    <h1>League Injuries</h1>
+    <p class="note">
+      Club-by-club injury view for the current season. <b>Season total</b> counts all injuries recorded this season.
+      <b>Current injuries</b> counts active injuries still keeping players out. Low / medium / long term map to minor / moderate / major.
+      Club names open that club’s page. <b>Longest out</b> is the active injury with the most matches still remaining.
+    </p>
+
+    <div class="summary" id="injurySummary">
+      <div class="card"><div class="metric-label">Season</div><div class="metric-value">—</div></div>
+      <div class="card"><div class="metric-label">Season Total</div><div class="metric-value">—</div></div>
+      <div class="card"><div class="metric-label">Current Injuries</div><div class="metric-value">—</div></div>
+      <div class="card"><div class="metric-label">Long Term</div><div class="metric-value">—</div></div>
+      <div class="card"><div class="metric-label">Worst Hit Club</div><div class="metric-value" style="font-size:18px">—</div></div>
+      <div class="card"><div class="metric-label">Longest Out</div><div class="metric-value" style="font-size:18px">—</div></div>
+    </div>
+
+    <div id="leagueInjuriesStatus" class="note">Loading injuries…</div>
+    <div class="table-wrap" id="leagueInjuriesTableWrap"></div>
+  </div>
+
+  <script type="module" src="../../league_injuries.js?v=20261203-portrait"></script>
+</body>
+</html>

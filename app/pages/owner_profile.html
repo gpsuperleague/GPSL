@@ -1,0 +1,148 @@
+﻿<script>window.CURRENT_PAGE = "owner_profile";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Owner profile — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <style>
+    body { background:#111; color:#ddd; font-family:Arial,sans-serif; margin:0; }
+    .page-container { width:100%; max-width:none; margin:16px 0 50px; padding:0 20px; box-sizing:border-box; }
+    h1 { color:var(--gpsl-accent, #ff9900); margin:0 0 4px; }
+    .sub { color:#999; margin:0 0 18px; }
+    .panel { background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:20px; margin-bottom:18px; }
+    .panel h2 { color:var(--gpsl-accent-hover, #ffcc66); margin:0 0 12px; font-size:17px; }
+    .head-row { display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap; }
+    .owner-badge {
+      width:96px; height:96px; border-radius:10px; object-fit:cover;
+      background:#222; border:1px solid #444;
+    }
+    .owner-badge-fallback {
+      width:96px; height:96px; border-radius:10px; display:flex; align-items:center;
+      justify-content:center; background:#222; border:1px solid #444; color:var(--gpsl-accent, #ff9900);
+      font-size:28px; font-weight:700;
+    }
+    .owner-badge[hidden],
+    .owner-badge-fallback[hidden] {
+      display: none !important;
+    }
+    .totals { display:flex; flex-wrap:wrap; gap:12px; margin-top:10px; }
+    .totals span { background:#222; border:1px solid #444; border-radius:6px; padding:8px 12px; font-size:13px; }
+    .totals b { color:var(--gpsl-accent, #ff9900); }
+    .totals .totals-note { color:#888; border-style:dashed; font-size:12px; }
+    .record-highlights {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    @media (max-width: 700px) {
+      .record-highlights { grid-template-columns: 1fr; }
+    }
+    .gpsl-table { width:100%; border-collapse:collapse; font-size:13px; }
+    .gpsl-table th { text-align:left; padding:7px 8px; background:#222; color:var(--gpsl-accent, #ff9900); white-space:nowrap; }
+    .gpsl-table td { padding:7px 8px; border-bottom:1px solid #2a2a2a; }
+    .gpsl-table .num { text-align:right; font-variant-numeric:tabular-nums; }
+    .empty { color:#777; font-style:italic; }
+    .gpsl-link { color:var(--gpsl-accent, #ff9900); text-decoration:none; }
+    .gpsl-link:hover { text-decoration:underline; }
+    #profileError { color:#f88; display:none; margin-bottom:12px; }
+    .highlight { background:#222; border:1px solid #3a3a3a; border-radius:8px; padding:12px 14px; margin-bottom:10px; }
+    .highlight b { color:var(--gpsl-accent-hover, #ffcc66); }
+    .badge-edit { margin-top:12px; font-size:13px; color:#aaa; }
+    .badge-edit input[type="file"] { margin-top:6px; color:#ccc; }
+    .note { font-size:12px; color:#888; margin-top:6px; }
+    .hol-card {
+      background:#222; border:1px solid #3a3a3a; border-radius:8px;
+      padding:12px 14px; margin-bottom:10px;
+    }
+    .hol-card:last-child { margin-bottom:0; }
+    .hol-card-head {
+      display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center;
+      margin-bottom:8px;
+    }
+    .hol-card-meta { font-size:13px; color:#bbb; }
+    .hol-fixtures { margin:6px 0 0; padding-left:18px; color:#ccc; font-size:13px; }
+    .hol-fixtures li { margin:3px 0; }
+    .hol-fixtures a.gpsl-link { font-weight:600; }
+  </style>
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div class="page-container">
+    <p><a href="owner_rankings.html" class="gpsl-link">← Owner rankings</a></p>
+    <div id="profileError"></div>
+    <div class="head-row">
+      <img id="ownerBadge" class="owner-badge" alt="" hidden>
+      <div id="ownerBadgeFallback" class="owner-badge-fallback" hidden>?</div>
+      <div>
+        <h1 id="ownerTitle">Owner</h1>
+        <p class="sub" id="ownerMeta"></p>
+        <div class="totals" id="totalsRow"></div>
+        <div id="badgeEdit" class="badge-edit" hidden>
+          <div>Your in-match / profile badge (image only — no email shown publicly)</div>
+          <div class="note">
+            Tip: use a square image, ideally <b>512×512</b>, and keep the file under
+            <b>1&nbsp;MB</b> (PNG, JPEG, or WebP).
+          </div>
+          <input type="file" id="badgeFile" accept="image/png,image/jpeg,image/webp">
+          <button type="button" class="button" id="badgeSaveBtn" style="margin-top:8px">Upload badge</button>
+          <button type="button" class="button secondary" id="badgeClearBtn" style="margin-top:8px">Remove badge</button>
+          <div id="badgeStatus" class="note"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="recordPanelWrap">
+      <h2>Manager record</h2>
+      <p class="note" style="margin-top:-8px">
+        League, cup and World Cup matches played while this owner was in charge.
+        Results from before they took the club over are not included, and friendlies are not included.
+      </p>
+      <div id="recordPanel"><span class="empty">Loading…</span></div>
+    </div>
+
+    <div class="panel" id="holidaysPanelWrap">
+      <h2>Holidays</h2>
+      <p class="note" style="margin-top:-8px">
+        Current and upcoming holidays for this owner. Overlapping scheduled fixtures can be arranged early while the holiday covers that GPSL month.
+      </p>
+      <div id="holidaysPanel"><span class="empty">Loading…</span></div>
+    </div>
+
+    <div class="panel">
+      <h2>Transfer market</h2>
+      <p class="note" style="margin-top:-8px">
+        Fees spent and received while this owner was in charge (not the club’s full history under previous owners).
+      </p>
+      <div id="transfersPanel"><span class="empty">Loading…</span></div>
+    </div>
+
+    <div class="panel">
+      <h2>Season by season</h2>
+      <div id="seasonsPanel"><span class="empty">Loading…</span></div>
+    </div>
+
+    <div class="panel">
+      <h2>Trophies</h2>
+      <div id="trophiesPanel"><span class="empty">Loading…</span></div>
+    </div>
+
+    <div class="panel">
+      <h2>Personal achievements</h2>
+      <p class="note" style="margin-top:-8px">Owner of the Month / Season awards earned by this owner.</p>
+      <div id="achievementsPanel"><span class="empty">Loading…</span></div>
+    </div>
+
+    <div class="panel">
+      <h2>Awards at their clubs</h2>
+      <p class="note" style="margin-top:-8px">Player / club awards won while this owner was in charge.</p>
+      <div id="awardsPanel"><span class="empty">Loading…</span></div>
+    </div>
+  </div>
+  <script type="module" src="../../owner_profile.js?v=20261127-managed-record"></script>
+</body>
+</html>

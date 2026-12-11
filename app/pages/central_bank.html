@@ -1,0 +1,82 @@
+﻿<script>window.CURRENT_PAGE = "central_bank";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bank balance — GPSL Central Bank</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../central_bank.css">
+  <link rel="stylesheet" href="../../central_bank_mobile.css?v=20261206-portrait">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="bank-page" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+
+  <header class="bank-hero">
+    <div class="bank-hero-graphic" aria-hidden="true">
+      <svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg" class="bank-svg">
+        <defs>
+          <linearGradient id="marble" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#2a2a32"/>
+            <stop offset="50%" style="stop-color:#1a1a22"/>
+            <stop offset="100%" style="stop-color:#252530"/>
+          </linearGradient>
+          <linearGradient id="gold" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" style="stop-color:#f0d080"/>
+            <stop offset="100%" style="stop-color:#b8860b"/>
+          </linearGradient>
+        </defs>
+        <rect x="0" y="180" width="400" height="40" fill="#111"/>
+        <rect x="30" y="70" width="340" height="110" fill="url(#marble)" stroke="#c9a227" stroke-width="2"/>
+        <rect x="50" y="88" width="300" height="28" rx="2" fill="#0d0d12" stroke="url(#gold)" stroke-width="1.5"/>
+        <text x="200" y="108" text-anchor="middle" fill="url(#gold)" font-family="Georgia,serif" font-size="14" font-weight="bold">GPSL CENTRAL BANK</text>
+        <rect x="70" y="125" width="22" height="55" fill="#1e1e28" stroke="#8a7340" stroke-width="1"/>
+        <rect x="110" y="125" width="22" height="55" fill="#1e1e28" stroke="#8a7340" stroke-width="1"/>
+        <rect x="150" y="125" width="22" height="55" fill="#1e1e28" stroke="#8a7340" stroke-width="1"/>
+        <rect x="190" y="125" width="20" height="55" fill="#0a0a0f"/>
+        <rect x="228" y="125" width="22" height="55" fill="#1e1e28" stroke="#8a7340" stroke-width="1"/>
+        <rect x="268" y="125" width="22" height="55" fill="#1e1e28" stroke="#8a7340" stroke-width="1"/>
+        <rect x="308" y="125" width="22" height="55" fill="#1e1e28" stroke="#8a7340" stroke-width="1"/>
+        <polygon points="200,25 370,75 30,75" fill="#1a1a24" stroke="#c9a227" stroke-width="2"/>
+        <circle cx="200" cy="52" r="14" fill="none" stroke="url(#gold)" stroke-width="2"/>
+        <text x="200" y="57" text-anchor="middle" fill="url(#gold)" font-family="Georgia,serif" font-size="16" font-weight="bold">₿</text>
+        <ellipse cx="200" cy="200" rx="120" ry="8" fill="#000" opacity="0.4"/>
+      </svg>
+    </div>
+    <div class="bank-hero-text">
+      <p class="bank-welcome">Welcome to the</p>
+      <h1 id="bankTitle">GPSL Central Bank</h1>
+      <p class="bank-tagline" id="bankTagline">League treasury · Loans · Settlement</p>
+      <div class="bank-hero-stats" id="heroStats"></div>
+    </div>
+  </header>
+
+  <main class="bank-main page-container">
+    <nav class="bank-section-nav" id="bankSubnav" aria-label="Bank sections"></nav>
+
+    <section class="bank-panel">
+      <h2>Bank balance &amp; treasury</h2>
+      <p class="bank-intro">Bank reserves and money flows through the central ledger (loan drawdowns, repayments, and future subsidies).</p>
+      <div class="treasury-grid" id="treasurySummary"></div>
+      <div class="treasury-split">
+        <div class="treasury-box income">
+          <h3>Income</h3>
+          <div id="bankIncomeTotal" class="treasury-total">—</div>
+          <p class="bank-hint">Funds received by the bank (e.g. loan repayments)</p>
+        </div>
+        <div class="treasury-box expenditure">
+          <h3>Expenditure</h3>
+          <div id="bankCostTotal" class="treasury-total">—</div>
+          <p class="bank-hint">Funds paid out (e.g. loan drawdowns to clubs)</p>
+        </div>
+      </div>
+      <h3>Bank ledger</h3>
+      <div id="bankLedgerTable"></div>
+    </section>
+  </main>
+
+  <script type="module" src="../../central_bank.js?v=20261206-portrait"></script>
+</body>
+</html>

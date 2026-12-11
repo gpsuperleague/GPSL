@@ -1,0 +1,966 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+
+  <script>
+    window.CURRENT_PAGE = "club_details";
+  </script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Club Details</title>
+
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../club_dashboard_theme.css?v=20261028-nav-active">
+  <link rel="stylesheet" href="../../gpsl_info_tips.css?v=20260915-myclub-tips">
+
+  <style>
+    body {
+      background: #111;
+      color: #ddd;
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    .page-container {
+      width: 100%;
+      max-width: none;
+      margin: 16px 0 40px;
+      padding: 0 20px;
+      box-sizing: border-box;
+    }
+
+    h1 {
+      color: var(--gpsl-accent, #ff9900);
+      margin-bottom: 16px;
+    }
+
+    #clubDetailsError {
+      color: #f88;
+      background: #2a1515;
+      border: 1px solid #633;
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    #clubDetailsError[hidden] {
+      display: none;
+    }
+
+    .holiday-panel {
+      margin-top: 20px;
+      padding: 16px 18px;
+    }
+
+    .holiday-title {
+      color: var(--gpsl-accent, #ff9900);
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+
+    .holiday-intro {
+      color: #aaa;
+      font-size: 13px;
+      line-height: 1.45;
+      margin: 0 0 12px;
+    }
+
+    .holiday-quota {
+      font-size: 14px;
+      margin: 0 0 8px;
+    }
+
+    .holiday-list {
+      margin: 12px 0 16px;
+    }
+
+    .holiday-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      padding: 8px 10px;
+      background: #222;
+      border: 1px solid #333;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .holiday-item-dates {
+      flex: 1 1 180px;
+    }
+
+    .holiday-item-meta {
+      color: #888;
+      font-size: 12px;
+    }
+
+    .holiday-status {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #333;
+      color: #bbb;
+    }
+
+    .holiday-status--active {
+      background: #3d3200;
+      color: var(--gpsl-accent-hover, #ffcc66);
+    }
+
+    .holiday-book-form {
+      border-top: 1px solid #333;
+      padding-top: 14px;
+    }
+
+    .holiday-date-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .holiday-date-row label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: #aaa;
+    }
+
+    .holiday-date-row input[type="date"] {
+      padding: 8px 10px;
+      background: #222;
+      border: 1px solid #444;
+      color: #ddd;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+
+    .holiday-day-preview {
+      font-size: 12px;
+      color: #888;
+      padding-bottom: 8px;
+    }
+
+    .holiday-empty {
+      color: #666;
+      font-size: 13px;
+      margin: 0;
+    }
+
+    .subsidy-panel {
+      margin-top: 20px;
+      padding: 16px 18px;
+    }
+
+    .subsidy-title {
+      color: var(--gpsl-accent, #ff9900);
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+
+    .subsidy-intro {
+      color: #aaa;
+      font-size: 13px;
+      line-height: 1.45;
+      margin: 0 0 12px;
+    }
+
+    .subsidy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .subsidy-card {
+      background: #222;
+      border: 1px solid #333;
+      border-radius: 6px;
+      padding: 12px 14px;
+    }
+
+    .subsidy-card h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: var(--gpsl-accent-hover, #ffcc66);
+    }
+
+    .subsidy-status {
+      font-size: 15px;
+      font-weight: 600;
+      color: #eee;
+      margin: 0 0 6px;
+    }
+
+    .subsidy-meta {
+      font-size: 12px;
+      color: #888;
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    .subsidy-amount {
+      font-size: 13px;
+      color: #9c9;
+      margin-top: 8px;
+    }
+
+    .account-hint {
+      font-size: 12px;
+      color: #888;
+      margin: 0 0 10px;
+      line-height: 1.4;
+    }
+
+    .account-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 360px;
+    }
+
+    .account-fields input {
+      padding: 8px 10px;
+      background: #222;
+      border: 1px solid #444;
+      color: #ddd;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+
+    .account-status {
+      display: block;
+      font-size: 12px;
+      color: #8c8;
+      margin-top: 8px;
+      min-height: 1.2em;
+    }
+
+    .account-status.is-error {
+      color: #f88;
+    }
+
+    .account-quick-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      margin-top: 6px;
+    }
+
+    .account-quick-link {
+      font-size: 12px;
+      color: var(--gpsl-accent, #ff9900);
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      text-decoration: none;
+      font-family: inherit;
+    }
+
+    .account-quick-link:hover {
+      text-decoration: underline;
+      color: var(--gpsl-accent-hover, #ffcc66);
+    }
+
+    .club-account-expand {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: #1c1c1c;
+      border: 1px solid #333;
+      border-radius: 6px;
+    }
+
+    .club-account-expand[hidden] {
+      display: none !important;
+    }
+
+    .club-account-expand-title {
+      margin: 0 0 6px;
+      font-size: 14px;
+      color: var(--gpsl-accent-hover, #ffcc66);
+    }
+
+    .club-info-panel {
+      margin-bottom: 20px;
+    }
+
+    .club-details-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 800px) {
+      .club-details-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      .club-details-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .club-detail-cell {
+      background: #222;
+      border: 1px solid #333;
+      border-radius: 6px;
+      padding: 12px 14px;
+      min-width: 0;
+    }
+
+    .club-detail-cell--owner .owner-tag-field {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+    }
+
+    .club-detail-cell--owner .owner-tag-field #ownerInput {
+      flex: none;
+      width: 100%;
+      max-width: none;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+
+    .club-detail-cell--owner .owner-tag-field .small-btn {
+      align-self: flex-start;
+    }
+
+    .club-detail-cell--owner .owner-tag-hint {
+      font-size: 11px;
+    }
+
+    .club-detail-cell--owner .owner-badge-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #2a2a2a;
+    }
+
+    .club-detail-cell--owner .owner-badge-preview {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #222;
+      border: 1px solid #444;
+      flex-shrink: 0;
+    }
+
+    .club-detail-cell--owner .owner-badge-fallback {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #222;
+      border: 1px solid #444;
+      color: var(--gpsl-accent, #ff9900);
+      font-size: 14px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .club-detail-cell--owner .owner-badge-preview[hidden],
+    .club-detail-cell--owner .owner-badge-fallback[hidden] {
+      display: none !important;
+    }
+
+    .club-detail-cell--owner .owner-badge-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .club-detail-cell--owner .owner-badge-controls input[type="file"] {
+      font-size: 12px;
+      color: #ccc;
+      max-width: 100%;
+    }
+
+    .club-detail-cell--owner .owner-badge-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .club-detail-cell--owner .owner-profile-link {
+      margin-top: 8px;
+      font-size: 12px;
+    }
+
+    .sport-comment-field textarea {
+      width: 100%;
+      min-height: 96px;
+      max-width: none;
+      box-sizing: border-box;
+      resize: vertical;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.45;
+      padding: 8px 10px;
+      border: 1px solid #444;
+      border-radius: 6px;
+      background: #1a1a1a;
+      color: #eee;
+    }
+
+    .sport-comment-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+      font-size: 11px;
+      color: #999;
+    }
+
+    .sport-comment-meta.is-over {
+      color: #f88;
+    }
+
+    .club-detail-link {
+      font-size: 12px;
+      color: var(--gpsl-accent, #ff9900);
+      text-decoration: none;
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .club-detail-link:hover {
+      text-decoration: underline;
+      color: var(--gpsl-accent-hover, #ffcc66);
+    }
+
+    a.club-detail-link--value {
+      font-size: 14px;
+      color: #ddd;
+      font-weight: normal;
+    }
+
+    a.club-detail-link--value:hover {
+      color: #fff;
+    }
+
+    .club-detail-quick-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      margin-top: 6px;
+    }
+
+    .club-detail-division-label {
+      display: block;
+      color: #ddd;
+      font-size: 14px;
+    }
+
+    .club-detail-summary {
+      margin: 0 0 8px;
+      font-size: 12px;
+      color: #888;
+      line-height: 1.4;
+    }
+
+    .club-detail-cell--compact .club-detail-summary {
+      margin-top: 2px;
+    }
+
+    .subsidy-grid--compact {
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+    }
+
+    .subsidy-grid--compact .subsidy-card {
+      padding: 10px 12px;
+    }
+
+    .subsidy-grid--compact .subsidy-card h3 {
+      font-size: 13px;
+    }
+
+    .club-detail-label {
+      display: block;
+      color: var(--gpsl-accent, #ff9900);
+      font-weight: bold;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .club-detail-value {
+      color: #ddd;
+      font-size: 14px;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .club-detail-value.detail-muted {
+      color: #aaa;
+      font-size: 13px;
+    }
+
+    .ingame-stadium-line {
+      display: block;
+      margin-top: 6px;
+      font-size: 13px;
+      line-height: 1.35;
+      font-weight: 600;
+      color: #8ec8ff;
+    }
+
+    .ingame-stadium-line[hidden] { display: none !important; }
+
+    .club-kits-panel {
+      margin-top: 18px;
+    }
+
+    .club-kits-title {
+      color: var(--gpsl-accent, #ff9900);
+      margin: 0 0 6px;
+      font-size: 18px;
+    }
+
+    .club-kits-intro {
+      color: #aaa;
+      font-size: 13px;
+      line-height: 1.45;
+      margin: 0 0 14px;
+    }
+
+    .club-kits-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 720px) {
+      .club-kits-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .club-kit-card {
+      background: #222;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .club-kit-label {
+      color: var(--gpsl-accent, #ff9900);
+      font-size: 12px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .club-kit-img {
+      display: block;
+      width: 100%;
+      max-width: 200px;
+      height: auto;
+      max-height: 220px;
+      margin: 0 auto;
+      object-fit: contain;
+      background: #1a1a1a;
+      border-radius: 6px;
+    }
+
+    .club-kit-img--missing {
+      min-height: 120px;
+      opacity: 0.35;
+    }
+
+    .club-theme-panel {
+      margin-top: 18px;
+    }
+
+    .theme-toggle-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 0 0 14px;
+      font-size: 14px;
+      color: #ddd;
+    }
+
+    .theme-toggle-row--prominent {
+      padding: 12px 14px;
+      background: #222;
+      border: 1px solid #444;
+      border-radius: 8px;
+    }
+
+    .theme-toggle-row input[type="checkbox"] {
+      margin-top: 3px;
+      flex-shrink: 0;
+    }
+
+    .theme-toggle-hint {
+      display: block;
+      margin-top: 4px;
+      font-size: 12px;
+      color: #888;
+      line-height: 1.4;
+      font-weight: normal;
+    }
+
+    .theme-toggle-row--off .theme-toggle-hint {
+      color: #da8;
+    }
+
+    .theme-scope-fieldset {
+      margin: 0 0 16px;
+      padding: 12px 14px;
+      border: 1px solid #333;
+      border-radius: 8px;
+      background: #1a1a1a;
+    }
+
+    .theme-scope-fieldset:disabled {
+      opacity: 0.55;
+    }
+
+    .theme-scope-fieldset legend {
+      padding: 0 6px;
+      color: var(--gpsl-accent, #ff9900);
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .theme-scope-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: #ddd;
+      cursor: pointer;
+    }
+
+    .theme-scope-option:last-of-type {
+      margin-bottom: 0;
+    }
+
+    .theme-scope-option input {
+      margin-top: 3px;
+      flex-shrink: 0;
+    }
+
+    .theme-scope-hint {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      color: #888;
+      font-weight: normal;
+    }
+
+    .theme-scope-note {
+      margin: 10px 0 0;
+      font-size: 12px;
+      color: #777;
+      line-height: 1.4;
+    }
+
+    .theme-color-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .theme-color-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      .theme-color-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .theme-color-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      color: #aaa;
+    }
+
+    .theme-color-field input[type="color"] {
+      width: 100%;
+      height: 40px;
+      padding: 2px;
+      border: 1px solid #333;
+      border-radius: 6px;
+      background: #222;
+      cursor: pointer;
+    }
+
+    .theme-color-field input[type="text"] {
+      font-family: monospace;
+      font-size: 12px;
+      padding: 6px 8px;
+      border-radius: 4px;
+      border: 1px solid #333;
+      background: #222;
+      color: #ddd;
+    }
+
+    .theme-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .theme-kit-select {
+      padding: 6px 8px;
+      border-radius: 4px;
+      border: 1px solid #333;
+      background: #222;
+      color: #ddd;
+      font-size: 13px;
+    }
+
+    .theme-preview-wrap {
+      margin-top: 4px;
+    }
+
+    .theme-status {
+      font-size: 12px;
+      color: #888;
+    }
+
+    .theme-status--ok {
+      color: #8c8;
+    }
+
+    .theme-status--err {
+      color: #f88;
+    }
+  </style>
+  <link rel="stylesheet" href="../../club_details_mobile.css?v=20261204-ingame">
+
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+
+<body class="page-club-details" data-gpsl-app-copy="1">
+
+  <div id="nav"></div>
+  <div id="staffClubPickerHost"></div>
+
+  <div class="page-container">
+
+    <h1 class="gpsl-has-tip" data-gpsl-tip="Club identity, kits, and dashboard colours. Login, Discord tag, availability, and holidays live on Owner Details." tabindex="0">Club Details</h1>
+
+    <p id="clubDetailsError" hidden role="alert"></p>
+
+    <div class="panel club-info-panel" id="clubDetailsPanel">
+      <div class="club-details-grid">
+        <div class="club-detail-cell">
+          <span class="club-detail-label gpsl-has-tip" data-gpsl-tip="Registered club name, short code, division, stadium, capacity, and home nation (home-grown uses this nation)." tabindex="0">Club name</span>
+          <span class="club-detail-value" id="clubName">—</span>
+        </div>
+
+        <div class="club-detail-cell">
+          <span class="club-detail-label">Short name</span>
+          <span class="club-detail-value" id="shortName">—</span>
+        </div>
+
+        <div class="club-detail-cell">
+          <span class="club-detail-label">Division</span>
+          <span class="club-detail-value" id="compDivision">—</span>
+        </div>
+
+        <div class="club-detail-cell">
+          <span class="club-detail-label gpsl-has-tip" data-gpsl-tip="Home venue name and capacity. The in-game line is the Konami stadium to load. Expand capacity and gate estimates on the Stadium page." tabindex="0">Stadium</span>
+          <span class="club-detail-value" id="stadiumName">—</span>
+          <span id="ingameStadiumLine" class="ingame-stadium-line" hidden></span>
+        </div>
+
+        <div class="club-detail-cell">
+          <span class="club-detail-label">Capacity</span>
+          <span class="club-detail-value" id="stadiumCapacity">—</span>
+        </div>
+
+        <div class="club-detail-cell">
+          <span class="club-detail-label gpsl-has-tip" data-gpsl-tip="Club home nation — home-grown (HG) players must match this nationality (≥8 required on Squad)." tabindex="0">Club nation</span>
+          <span class="club-detail-value" id="clubNation">—</span>
+        </div>
+
+        <div class="club-detail-cell club-detail-cell--compact" id="ownerDetailsCell">
+          <span class="club-detail-label gpsl-has-tip" data-gpsl-tip="Login email, password, Discord tag, profile badge, weekly match availability, and holiday booking." tabindex="0">Owner details</span>
+          <p class="club-detail-summary">
+            Login email, password, Discord tag, profile badge, match availability, and holidays.
+          </p>
+          <a href="owner_details.html" class="club-detail-link">Open Owner Details</a>
+        </div>
+
+        <div class="club-detail-cell club-detail-cell--compact" id="natterCell">
+          <span class="club-detail-label gpsl-has-tip" data-gpsl-tip="One GPSL-month club news post. It appears in next month’s GPSL Sport broadcast." tabindex="0">Natter</span>
+          <p class="club-detail-summary">
+            One GPSL-month post (club news). Appears in next month&apos;s GPSL Sport.
+          </p>
+          <a href="natter.html" class="club-detail-link">Open Natter</a>
+        </div>
+
+        <div class="club-detail-cell club-detail-cell--compact" id="challengeCell">
+          <span class="club-detail-label gpsl-has-tip" data-gpsl-tip="Your club’s progress on season challenge targets. Full league board and big prizes are on Season Challenges." tabindex="0">Season challenges</span>
+          <p id="challengeSummary" class="club-detail-summary">Loading…</p>
+          <div class="club-detail-quick-links">
+            <button
+              type="button"
+              class="club-detail-link"
+              id="toggleChallengesBtn"
+              aria-expanded="false"
+              aria-controls="challengeExpand"
+            >
+              View details
+            </button>
+            <a href="challenges.html" class="club-detail-link">All challenges</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="club-account-expand" id="challengeExpand" hidden>
+        <h3 class="club-account-expand-title">Season challenges</h3>
+        <p class="account-hint">
+          Admin targets for the current season. Prizes post when you hit a target (after the match is confirmed).
+        </p>
+        <div id="challengeGrid" class="subsidy-grid subsidy-grid--compact">
+          <p class="subsidy-meta">Loading…</p>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="panel panel-bg club-kits-panel" id="clubKitsPanel">
+      <h2 class="club-kits-title gpsl-has-tip" data-gpsl-tip="Home, away, and third kits from the club kits folder on GitHub. Used for display and colour suggestions." tabindex="0">Club kits</h2>
+      <p class="club-kits-intro">Home, away, and third-choice kits from <code>images/clubs_kits/</code> on GitHub.</p>
+      <div id="clubKitsContent">Loading kits…</div>
+    </div>
+
+    <div class="panel panel-bg club-theme-panel" id="clubThemePanel">
+      <h2 class="club-kits-title gpsl-has-tip" data-gpsl-tip="Ko-fi Supporter perk: three coverage levels — Dashboard only, Club pages (titles/panels), or Full club colours (tables, fixtures chrome, and accents across your owner pages). Admin pages stay GPSL orange." tabindex="0">Dashboard colours</h2>
+      <p class="club-kits-intro">
+        Ko-fi Supporters can pick club accent colours, then choose how far they spread.
+        Leave <strong>Use club colours</strong> off (or reset to GPSL orange) for the standard league look.
+        Suggest from a kit, tweak if needed, then save.
+      </p>
+
+      <label class="theme-toggle-row theme-toggle-row--prominent">
+        <input type="checkbox" id="themeEnabled">
+        <span>
+          <strong>Use club colours</strong>
+          <span class="theme-toggle-hint">Preview below always shows your picks. The live site stays GPSL orange until this is on and you save.</span>
+        </span>
+      </label>
+
+      <fieldset class="theme-scope-fieldset" id="themeScopeFieldset">
+        <legend>Apply club colours to</legend>
+        <label class="theme-scope-option">
+          <input type="radio" name="themeScope" id="themeScopeFull" value="full">
+          <span>
+            <strong>Full club colours</strong>
+            <span class="theme-scope-hint">Owner pages with deeper accents — tables, fixture toolbars, headings, and related chrome. Menu accents can follow your club colour.</span>
+          </span>
+        </label>
+        <label class="theme-scope-option">
+          <input type="radio" name="themeScope" id="themeScopeClubPages" value="club_pages">
+          <span>
+            <strong>Just club pages</strong>
+            <span class="theme-scope-hint">Dashboard plus Squad, Finances, Fixtures, Match Day, Inbox, Transfer Centre, Stadium, Club/Owner Details, Cups, History, and other owner pages — lighter accent pass (titles, panels, primary buttons). Top menu stays GPSL orange.</span>
+          </span>
+        </label>
+        <label class="theme-scope-option">
+          <input type="radio" name="themeScope" id="themeScopeDashboard" value="dashboard" checked>
+          <span>
+            <strong>Just dashboard</strong>
+            <span class="theme-scope-hint">Tiles and header on your dashboard page only. Top menu stays GPSL orange.</span>
+          </span>
+        </label>
+        <p class="theme-scope-note">Supporters only. Admin pages always stay GPSL orange. Non-supporters keep the standard GPSL look.</p>
+      </fieldset>
+
+      <div class="theme-color-grid">
+        <label class="theme-color-field">
+          Accent (titles)
+          <input type="color" id="themePrimaryPicker" value="#ff9900">
+          <input type="text" id="themePrimaryHex" maxlength="7" spellcheck="false" autocomplete="off">
+        </label>
+        <label class="theme-color-field">
+          Tile text
+          <input type="color" id="themeTextPicker" value="#ffffff">
+          <input type="text" id="themeTextHex" maxlength="7" spellcheck="false" autocomplete="off">
+        </label>
+        <label class="theme-color-field">
+          Panel tint
+          <input type="color" id="themeSecondaryPicker" value="#1a1a1a">
+          <input type="text" id="themeSecondaryHex" maxlength="7" spellcheck="false" autocomplete="off">
+        </label>
+        <label class="theme-color-field">
+          Borders
+          <input type="color" id="themeBorderPicker" value="#333333">
+          <input type="text" id="themeBorderHex" maxlength="7" spellcheck="false" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="theme-actions">
+        <select id="themeKitSource" class="theme-kit-select" aria-label="Kit to sample colours from">
+          <option value="home">Suggest from home kit</option>
+          <option value="away">Suggest from away kit</option>
+          <option value="third">Suggest from 3rd kit</option>
+        </select>
+        <button type="button" id="themeSuggestBtn" class="small-btn">Suggest colours</button>
+        <button type="button" id="themeResetBtn" class="small-btn">Reset to GPSL orange</button>
+        <button type="button" id="themeSaveBtn" class="small-btn">Save dashboard colours</button>
+        <span id="themeStatus" class="theme-status" role="status"></span>
+      </div>
+
+      <div class="theme-preview-wrap" id="themePreview"></div>
+    </div>
+
+    
+    <div class="panel panel-bg" id="boardroomLinkPanel" style="margin-top:20px;">
+      <h2 class="subsidy-title gpsl-has-tip" data-gpsl-tip="Prestige expectations, manager deal, and government subsidies live in the Boardroom." tabindex="0">Boardroom</h2>
+      <p class="subsidy-intro">
+        Club expectations, the manager deal, and government subsidies now live in the
+        <a href="boardroom.html" class="gpsl-content-link">Boardroom</a>
+        — where the committee reviews prestige targets, season delivery, renewals, and subsidy status.
+      </p>
+    </div>
+
+  </div>
+
+  <script type="module" src="../../club_details.js?v=20261204-ingame"></script>
+
+</body>
+</html>

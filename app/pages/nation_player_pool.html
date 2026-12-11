@@ -1,0 +1,304 @@
+﻿<script>window.CURRENT_PAGE = "nation_player_pool";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nation player pool — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../squad.css">
+  <link rel="stylesheet" href="../../international.css">
+  <style>
+    body.squad-page { padding-bottom: 48px; }
+    .pool-wrap { margin: 0 20px 24px; }
+    .pool-intro {
+      color: #aaa;
+      font-size: 14px;
+      line-height: 1.5;
+      margin: 0 0 16px;
+      max-width: 960px;
+    }
+    .pool-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 20px;
+      align-items: flex-end;
+      margin-bottom: 16px;
+    }
+    .pool-toolbar label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: #bbb;
+    }
+    .pool-toolbar select,
+    .pool-toolbar input[type="search"] {
+      padding: 8px 10px;
+      background: #222;
+      border: 1px solid #444;
+      color: #eee;
+      border-radius: 4px;
+      min-width: 180px;
+    }
+    .pool-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .pool-chip {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 13px;
+      color: #ccc;
+    }
+    .pool-chip b { color: var(--gpsl-accent, #ff9900); }
+    .pool-table-wrap {
+      overflow: auto;
+      border: 1px solid #333;
+      border-radius: 8px;
+      background: #141414;
+    }
+    .pool-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 980px;
+    }
+    .pool-table th,
+    .pool-table td {
+      border: 1px solid #333;
+      padding: 6px 8px;
+      text-align: center;
+      vertical-align: middle;
+      color: #ddd;
+      background: #141414;
+    }
+    .pool-table th {
+      background: #222;
+      color: var(--gpsl-accent, #ff9900);
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    .pool-table th.pool-sticky,
+    .pool-table td.pool-sticky {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background: #181818;
+      text-align: left;
+      width: var(--pool-nation-col-width, auto);
+      min-width: var(--pool-nation-col-width, auto);
+      max-width: var(--pool-nation-col-width, none);
+    }
+    .pool-table th.pool-sticky-action,
+    .pool-table td.pool-sticky-action {
+      position: sticky;
+      left: var(--pool-nation-col-width, 10rem);
+      z-index: 1;
+      background: #181818;
+      width: var(--pool-action-col-width, 5.5rem);
+      min-width: var(--pool-action-col-width, 5.5rem);
+      max-width: var(--pool-action-col-width, 5.5rem);
+      text-align: center;
+      padding-left: 6px;
+      padding-right: 6px;
+      box-shadow: 4px 0 8px rgba(0, 0, 0, 0.25);
+    }
+    .pool-table th.pool-sticky,
+    .pool-table th.pool-sticky-action {
+      z-index: 3;
+      background: #222;
+    }
+    .pool-table tr.pool-detail-row td {
+      background: #101010;
+      padding: 0;
+    }
+    .pool-detail-inner {
+      padding: 10px 12px 12px;
+      overflow: auto;
+    }
+    .pool-detail-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 640px;
+    }
+    .pool-detail-table th,
+    .pool-detail-table td {
+      border: 1px solid #333;
+      padding: 5px 8px;
+      text-align: center;
+      color: #ddd;
+      background: #101010;
+    }
+    .pool-detail-table th {
+      background: #1c1c1c;
+      color: var(--gpsl-accent, #ff9900);
+    }
+    .pool-detail-table td:first-child {
+      text-align: left;
+      color: #ddd;
+      font-weight: 600;
+    }
+    .pool-nation-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pool-nation-meta {
+      flex: 1 1 auto;
+      min-width: 0;
+      max-width: var(--pool-nation-name-max, 9rem);
+    }
+    .pool-nation-name {
+      display: block;
+      white-space: normal;
+      line-height: 1.25;
+      max-width: 100%;
+    }
+    .pool-owner {
+      display: block;
+      font-size: 11px;
+      color: #888;
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+    .pool-status-ok { color: #8c8; }
+    .pool-status-warn { color: #fc8; }
+    .pool-status-bad { color: #f88; }
+    .pool-table tr.pool-row-faint td {
+      color: #666;
+      background: #121212;
+    }
+    .pool-table tr.pool-row-faint td.pool-sticky,
+    .pool-table tr.pool-row-faint td.pool-sticky-action {
+      background: #121212;
+    }
+    .pool-table tr.pool-row-faint .nat-flag-img {
+      opacity: 0.5;
+      filter: grayscale(0.35);
+    }
+    .pool-table tr.pool-row-faint .pool-status-ok,
+    .pool-table tr.pool-row-faint .pool-status-warn,
+    .pool-table tr.pool-row-faint .pool-status-bad {
+      color: #666;
+    }
+    .pool-table tr.pool-row-faint .pool-clubs-ok,
+    .pool-table tr.pool-row-faint .pool-clubs-over {
+      color: #666;
+    }
+    .pool-expand-btn {
+      display: inline-block;
+      padding: 4px 8px;
+      font-size: 11px;
+      background: #333;
+      color: #ddd;
+      border: 1px solid #555;
+      border-radius: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pool-expand-btn:hover { background: #444; }
+    .pool-zero { color: #666; }
+    .pool-clubs-ok { color: #8c8; font-weight: 700; }
+    .pool-clubs-over { color: #f88; font-weight: 700; }
+    .pool-clubs-pct { font-variant-numeric: tabular-nums; }
+    .pool-error {
+      color: #f88;
+      padding: 16px;
+      background: #2a1515;
+      border: 1px solid #633;
+      border-radius: 8px;
+    }
+  </style>
+  <link rel="stylesheet" href="../../nation_player_pool_mobile.css?v=20261203-portrait">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="squad-page page-pool" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+
+  <div class="pool-wrap">
+    <h1 style="color:var(--gpsl-accent, #ff9900);margin:16px 0 8px;">Nation player pool</h1>
+    <p class="pool-intro">
+      GPDB counts for each selectable nation — rating bands, U21 (age ≤21), and position breakdown
+      (GK / DEF / MID / FWD). GPDB uses LWF/RWF for wide forwards. Uses the same nation matching as international call-ups.
+      <b>Healthy clubs</b> is how many owned clubs the pool can support (min per club: 1×79+, 1×76–78, 5×73–75,
+      10×70–72, 10×66–69, 5×≤65, 8×U21). If there is <b>no 79+ star</b>, a club is still allowed when the pool has
+      <b>over 100 players</b> and at least one <b>76–78</b> (e.g. a 78), with the other band floors unchanged.
+      <b>GPSL clubs</b> is every club in the database whose nation matches (owned or vacant).
+      <b>Owned clubs</b> counts those with an owner (green when owned ≤ healthy).
+      <b>% of healthy</b> is owned ÷ healthy capacity (how full that nation’s club slots are).
+    </p>
+
+    <div id="poolLoading" class="pool-intro" style="color:#ffcc00;">Loading nation pool report…</div>
+
+    <div id="poolError" class="pool-error" hidden></div>
+
+    <div class="pool-toolbar" style="align-items:center;">
+      <div id="poolCacheMeta" class="pool-intro" style="flex:1 1 100%;margin:0;" hidden></div>
+      <button type="button" id="poolRefreshCacheBtn" class="pool-expand-btn" hidden>
+        Refresh pool cache (admin)
+      </button>
+      <label>
+        Sort
+        <select id="poolSort">
+          <option value="seed">Seed rank</option>
+          <option value="total_desc">Total players (high → low)</option>
+          <option value="total_asc">Total players (low → high)</option>
+          <option value="name">Nation name</option>
+        </select>
+      </label>
+      <label>
+        Filter
+        <select id="poolFilter">
+          <option value="all">All nations</option>
+          <option value="short">Short pool (&lt;26 or &lt;2 GK)</option>
+          <option value="empty">No GPDB match</option>
+          <option value="unassigned">Unassigned owner</option>
+          <option value="assigned">Assigned owner</option>
+        </select>
+      </label>
+      <label>
+        Search
+        <input type="search" id="poolSearch" placeholder="Nation or owner…">
+      </label>
+    </div>
+
+    <div id="poolSummary" class="pool-summary"></div>
+
+    <div class="pool-table-wrap" id="poolTableWrap" hidden>
+      <table class="pool-table" id="poolTable">
+        <thead>
+          <tr>
+            <th class="pool-sticky">Nation</th>
+            <th class="pool-sticky-action">Breakdown</th>
+            <th>Total</th>
+            <th>U21</th>
+            <th>≤65</th>
+            <th>66–69</th>
+            <th>70–72</th>
+            <th>73–75</th>
+            <th>76–78</th>
+            <th>79+</th>
+            <th>GK</th>
+            <th title="Clubs supportable from pool. No 79+ OK if total &gt;100 and a 76–78 exists.">Healthy clubs</th>
+            <th title="All GPSL clubs with this nation (owned or vacant)">GPSL Clubs</th>
+            <th title="Owned clubs with this nation (Clubs.Nation)">Owned clubs</th>
+            <th title="Owned clubs ÷ healthy club capacity">% of healthy</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="poolBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script type="module" src="../../nation_player_pool.js?v=20261203-portrait"></script>
+</body>
+</html>

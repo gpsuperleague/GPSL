@@ -1,0 +1,1139 @@
+﻿<script>
+  // CURRENT PAGE MUST BE GLOBAL FOR NAV
+  window.CURRENT_PAGE = "gpdb";
+</script>
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GPSL Player Database</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../gpsl_info_tips.css?v=20260819-th-border">
+
+  <style>
+    body {
+      background: #111;
+      color: #ddd;
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      margin: 0;
+    }
+
+    /* Modern nav button style */
+    a.button, button.button {
+      display: inline-block;
+      padding: 8px 16px;
+      background: #1a1a1a;
+      color: var(--gpsl-accent, #ff9900);
+      border: 1px solid #666;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: bold;
+      margin: 5px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    a.button:hover, button.button:hover {
+      background: #222;
+      transform: scale(1.05);
+    }
+
+    a.button[hidden], button.button[hidden] {
+      display: none;
+    }
+
+    /* Draft Offer — warmer amber */
+    button.button.free-pick-btn {
+      background: #0f3a1f;
+      color: #9f9;
+      border-color: #3c9;
+    }
+    button.button.draft-offer-btn {
+      background: #3d2a00;
+      color: var(--gpsl-accent-hover, #ffcc66);
+      border-color: var(--gpsl-accent, #ff9900);
+    }
+    button.button.draft-offer-btn:hover {
+      background: #4d3600;
+      color: #ffe0a0;
+    }
+
+    /* Make Offer (contracted / transfer window) — cooler olive */
+    button.button.make-offer-btn {
+      background: #1c2818;
+      color: #b4d48a;
+      border-color: #6a8f4a;
+    }
+    button.button.make-offer-btn:hover {
+      background: #253520;
+      color: #d0e8a8;
+    }
+
+    button.button.secondary {
+      background: #444;
+      color: #ddd;
+    }
+
+    button.button.secondary:hover {
+      background: #555;
+    }
+
+    .gpdb-callup-col {
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .gpdb-scout-col,
+    .gpdb-handpick-col {
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    button.scout-btn,
+    button.handpick-btn {
+      background: transparent;
+      border: none;
+      color: #666;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 0 4px;
+      line-height: 1;
+    }
+
+    button.scout-btn.scout-on {
+      color: var(--gpsl-accent, #ff9900);
+    }
+
+    button.handpick-btn.handpick-on {
+      color: #7dcf7d;
+    }
+
+    .gpdb-reg-badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin-left: 5px;
+      vertical-align: middle;
+    }
+    .gpdb-reg-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 3px;
+      border: 1px solid #444;
+      white-space: nowrap;
+    }
+    .gpdb-reg-badge-star {
+      color: #ffcc00;
+      background: #2a2200;
+      border-color: #886600;
+    }
+    .gpdb-reg-badge-hg {
+      color: var(--gpsl-accent, #ff9900);
+      background: #12202a;
+      border-color: #2a5570;
+    }
+    .gpdb-reg-badge-u21 {
+      color: #8d8;
+      background: #152215;
+      border-color: #3a5a3a;
+    }
+
+    #myScoutedFilterBtn.is-active,
+    #myHandpickFilterBtn.is-active,
+    #finalYearFilterBtn.is-active,
+    #myClubFilterBtn.is-active {
+      background: #3d3200;
+      border-color: var(--gpsl-accent, #ff9900);
+      color: var(--gpsl-accent-hover, #ffcc66);
+    }
+
+    .gpdb-status-final {
+      color: var(--gpsl-accent-hover, #ffcc66);
+      font-weight: bold;
+      font-size: 12px;
+    }
+
+    .gpdb-status-mid {
+      color: #aaa;
+      font-size: 12px;
+    }
+
+    .gpdb-status-fa {
+      color: #8c8;
+      font-size: 12px;
+    }
+
+    button.call-up-btn {
+      padding: 4px 8px;
+      font-size: 11px;
+      margin: 0;
+    }
+
+    .locked-msg {
+      color: var(--gpsl-accent, #ff9900);
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .gpdb-excluded-msg {
+      color: #e88;
+    }
+
+    .gpdb-auction-reserved-msg {
+      color: #fc6;
+    }
+
+    .gpdb-legacy-msg {
+      color: #c9a;
+    }
+
+    .gpdb-excluded-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      font-size: 10px;
+      font-weight: bold;
+      letter-spacing: 0.02em;
+      color: #fcc;
+      background: #3a1a1a;
+      border: 1px solid #844;
+      border-radius: 4px;
+      vertical-align: middle;
+    }
+
+    .gpdb-legacy-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      font-size: 10px;
+      font-weight: bold;
+      letter-spacing: 0.02em;
+      color: #edc;
+      background: #2a1a28;
+      border: 1px solid #864;
+      border-radius: 4px;
+      vertical-align: middle;
+    }
+
+    tr.gpdb-row-excluded {
+      opacity: 0.55;
+      background: #1a1212;
+    }
+
+    tr.gpdb-row-excluded td {
+      color: #999;
+    }
+
+    tr.gpdb-row-excluded .gpdb-excluded-badge,
+    tr.gpdb-row-excluded .gpdb-excluded-msg {
+      opacity: 1;
+      color: #e88;
+    }
+
+    tr.gpdb-row-legacy {
+      opacity: 0.72;
+      background: #18141c;
+    }
+
+    #pageTitle {
+      background:#222;
+      color:var(--gpsl-accent, #ff9900);
+      padding:10px 16px;
+      border-radius:6px;
+      display:inline-block;
+      margin-bottom:20px;
+      font-size:24px;
+      font-weight:bold;
+    }
+
+    .money {
+      white-space: nowrap;
+    }
+
+    .filter-group {
+      background:#1a1a1a;
+      color:var(--gpsl-accent, #ff9900);
+      padding:10px 14px;
+      border-radius:6px;
+      margin-bottom:12px;
+      display:flex;
+      flex-wrap:wrap;
+      gap:12px;
+      align-items:flex-start;
+      border:1px solid #333;
+    }
+
+    .filter-group strong {
+      width:100%;
+      font-size:14px;
+      margin-bottom:4px;
+      color:#ffaa22;
+    }
+
+    .gpdb-player-count {
+      margin-left: auto;
+      align-self: center;
+      font-size: 13px;
+      color: #ccc;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .filter-row {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    input {
+      background:#222;
+      color:#ddd;
+      border:1px solid #444;
+      padding:4px 6px;
+      border-radius:4px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #1a1a1a;
+      color: #ddd;
+      border-radius: 6px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    th {
+      background: #222;
+      color: var(--gpsl-accent, #ff9900);
+      padding: 8px;
+      font-size: 13px;
+      border-bottom: 2px solid #444;
+      border-right: 1px solid #333;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    th:last-child { border-right: none; }
+
+    th.sort-asc::after { content: " ▲"; font-size: 10px; }
+    th.sort-desc::after { content: " ▼"; font-size: 10px; }
+
+    td {
+      padding: 6px 8px;
+      border-bottom: 1px solid #333;
+      border-right: 1px solid #333;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    td:last-child { border-right: none; }
+
+    tbody tr:nth-child(odd) { background: #1f1f1f; }
+    tbody tr:nth-child(even) { background: #262626; }
+    tbody tr:hover { background: #333 !important; }
+    tbody tr.gpdb-row-suspended {
+      background: rgba(160, 55, 35, 0.28) !important;
+    }
+    .suspension-badge {
+      display: inline-block;
+      margin-left: 6px;
+      font-size: 10px;
+      font-weight: 600;
+      color: #ffd0a8;
+      background: #5a2018;
+      border: 1px solid #a04830;
+      border-radius: 4px;
+      padding: 2px 6px;
+      vertical-align: middle;
+      max-width: min(280px, 100%);
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      line-height: 1.3;
+    }
+
+    #pagination {
+      color: var(--gpsl-accent, #ff9900);
+      font-weight: bold;
+      margin-top: 20px;
+    }
+
+    #rowsPerPage {
+      margin-top: 20px;
+      color: var(--gpsl-accent, #ff9900);
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.7);
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+    }
+
+    .modal {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      padding: 20px;
+      border-radius: 8px;
+      width: 480px;
+      color:#ddd;
+    }
+
+    #offerError {
+      color: #ff4444;
+      font-size: 12px;
+      min-height: 14px;
+      margin-top: 6px;
+    }
+
+    .modal-buttons {
+      margin-top: 15px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .player-header {
+      display:flex;
+      gap:15px;
+      margin-bottom:15px;
+    }
+
+    .player-header img {
+      width: auto;
+      height: 130px;
+      object-fit: contain;
+      background: #000;
+      border-radius: 6px;
+      border: 1px solid #444;
+      padding: 2px;
+      display: block;
+      margin: 0;
+    }
+
+    .player-header-info {
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      font-size:14px;
+    }
+
+    .bid-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 4px 0;
+      font-size: 14px;
+    }
+
+    .bid-row label {
+      color:var(--gpsl-accent, #ff9900);
+      margin-right:6px;
+    }
+
+    .inc-btn {
+      padding: 6px 10px;
+      margin-right: 6px;
+      background:#444;
+      color:#fff;
+      border-radius:4px;
+      cursor:pointer;
+      border:1px solid #666;
+      font-size:13px;
+    }
+
+    .inc-btn:hover { background:#666; }
+
+    .dec-btn {
+      padding: 6px 10px;
+      margin-right: 6px;
+      background:#552222;
+      color:#fff;
+      border-radius:4px;
+      cursor:pointer;
+      border:1px solid #884444;
+      font-size:13px;
+    }
+
+    .dec-btn:hover { background:#773333; }
+
+    /* Custom multi-select dropdowns */
+
+    .multi-filter {
+      position: relative;
+      min-width: 180px;
+    }
+
+    .multi-filter-label {
+      font-size: 12px;
+      color: #ffaa22;
+      margin-bottom: 2px;
+    }
+
+    .gpdb-draft-filter-tag {
+      color: var(--gpsl-accent, #ff9900);
+      font-weight: bold;
+    }
+
+    .multi-filter-draft-hint {
+      font-size: 11px;
+      color: #aaa;
+      line-height: 1.35;
+      margin: 4px 0 0 0;
+      max-width: 220px;
+    }
+
+    .multi-filter-draft-hint b {
+      color: var(--gpsl-accent-hover, #ffcc66);
+    }
+
+    .multi-filter-control {
+      background:#222;
+      color:#ddd;
+      border:1px solid #444;
+      padding:4px 8px;
+      border-radius:4px;
+      font-size:12px;
+      cursor:pointer;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      min-height:24px;
+    }
+
+    .multi-filter-control::after {
+      content:"▾";
+      font-size:10px;
+      color:#888;
+      margin-left:6px;
+    }
+
+    .multi-filter-panel {
+      position:absolute;
+      top:100%;
+      left:0;
+      background:#111;
+      border:1px solid #444;
+      border-radius:4px;
+      margin-top:2px;
+      max-height:260px;
+      overflow:hidden;
+      min-width:100%;
+      z-index:50;
+      display:none;
+      flex-direction:column;
+    }
+
+    .multi-filter.open .multi-filter-panel {
+      display:flex;
+    }
+
+    .multi-filter-search {
+      width:100%;
+      box-sizing:border-box;
+      padding:6px 8px;
+      font-size:12px;
+      border:none;
+      border-bottom:1px solid #444;
+      background:#1a1a1a;
+      color:#eee;
+      flex-shrink:0;
+    }
+
+    .multi-filter-search:focus {
+      outline:1px solid var(--gpsl-accent, #ff9900);
+    }
+
+    .multi-filter-options {
+      overflow:auto;
+      max-height:200px;
+    }
+
+    .multi-filter-empty {
+      padding:8px;
+      font-size:12px;
+      color:#888;
+    }
+
+    .multi-filter-option {
+      display:flex;
+      align-items:center;
+      padding:4px 6px;
+      font-size:12px;
+      cursor:pointer;
+    }
+
+    .multi-filter-option:hover {
+      background:#222;
+    }
+
+    .multi-filter-option input {
+      margin-right:6px;
+    }
+
+    .text-filter {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* Twin panels under Player Database header */
+    .gpdb-twin-panels {
+      display: grid;
+      grid-template-columns: minmax(220px, 0.9fr) minmax(280px, 1.1fr);
+      gap: 12px;
+      align-items: stretch;
+      margin: 0 0 14px;
+    }
+    .gpdb-twin-panel {
+      min-width: 0;
+      padding: 12px 14px;
+      background: linear-gradient(135deg, #1a1e24 0%, #141820 100%);
+      border: 1px solid #2a3340;
+      border-radius: 6px;
+      box-sizing: border-box;
+    }
+    .gpdb-twin-panel--budget {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      justify-content: center;
+    }
+    .gpdb-twin-panel--budget .club-bank-balance {
+      width: 100%;
+      box-sizing: border-box;
+      justify-content: space-between;
+    }
+    .gpdb-twin-panel--budget .draft-timer {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      font-size: 12px;
+      color: #ffaa22;
+      margin-top: auto;
+    }
+
+    /* Request missing player (Konami ID) */
+    .gpdb-add-player-panel {
+      margin: 0;
+      max-width: none;
+      padding: 12px 14px;
+      background: linear-gradient(135deg, #1a1e24 0%, #141820 100%);
+      border: 1px solid #2a3340;
+      border-radius: 6px;
+    }
+    .gpdb-add-player-panel h2 {
+      margin: 0 0 4px;
+      font-size: 14px;
+      color: #c9a227;
+      font-weight: 600;
+    }
+    .gpdb-add-player-panel .gpdb-add-player-intro {
+      margin: 0 0 8px;
+      max-width: none;
+      font-size: 12px;
+      color: #9aa;
+      line-height: 1.3;
+    }
+    .gpdb-add-player-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .gpdb-add-player-row input {
+      width: 140px;
+      padding: 6px 10px;
+      border-radius: 4px;
+      border: 1px solid #444;
+      background: #111;
+      color: #eee;
+      font-size: 13px;
+    }
+    .gpdb-add-player-result {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #2a3340;
+    }
+    .gpdb-add-player-card {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin: 8px 0;
+    }
+    .gpdb-add-player-card img {
+      border-radius: 4px;
+      background: #111;
+    }
+    .gpdb-add-player-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: #fc6;
+    }
+    .gpdb-add-player-meta {
+      font-size: 12px;
+      color: #bbb;
+      margin-top: 2px;
+    }
+    .gpdb-add-player-links a,
+    .gpdb-add-player-actions a {
+      margin-right: 8px;
+      font-size: 13px;
+    }
+    .gpdb-add-player-banner {
+      margin: 0 0 6px;
+      font-size: 13px;
+      color: #fc6;
+    }
+    .gpdb-add-player-banner.ok { color: #8d8; }
+    .gpdb-add-player-hint {
+      margin: 6px 0 0;
+      font-size: 12px;
+      color: #888;
+    }
+    .gpdb-add-player-actions { margin: 10px 0 0; }
+    #gpdbAddPlayerStatus {
+      margin: 6px 0 0;
+      font-size: 12px;
+      min-height: 0;
+    }
+    #gpdbAddPlayerStatus:empty { display: none; }
+    .gpdb-add-player-my-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .gpdb-add-player-my-title {
+      margin: 0;
+      font-size: 11px;
+      color: #888;
+      letter-spacing: 0.02em;
+      text-transform: lowercase;
+    }
+    .gpdb-add-player-my-more {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border-radius: 5px;
+      border: 1px solid #445;
+      background: #1a1a1a;
+      color: var(--gpsl-accent, #ff9900);
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .gpdb-add-player-my-more:hover {
+      border-color: var(--gpsl-accent, #ff9900);
+      background: #222;
+    }
+    .gpdb-add-player-my-more[hidden] {
+      display: none !important;
+    }
+    .gpdb-add-player-my-row {
+      font-size: 12px;
+      color: #aaa;
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .gpdb-add-player-my-row .st {
+      display: inline-block;
+      min-width: 64px;
+      text-transform: uppercase;
+      font-size: 10px;
+      letter-spacing: 0.03em;
+    }
+    .gpdb-add-player-my-row .st.pending { color: #fc6; }
+    .gpdb-add-player-my-row .st.approved { color: #8d8; }
+    .gpdb-add-player-my-row .st.rejected { color: #f88; }
+
+    @media (max-width: 820px) {
+      .gpdb-twin-panels {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .text-filter input {
+      margin-top:2px;
+      font-size:12px;
+    }
+
+    .range-filter {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      /* Match Market Value track length — Age/Rating were too narrow in crowded filter rows */
+      flex: 0 0 280px;
+      width: 280px;
+      min-width: 280px;
+      max-width: 280px;
+      font-size: 12px;
+      color: #ffaa22;
+    }
+
+    .range-filter-label {
+      font-weight: bold;
+      line-height: 1.3;
+    }
+
+    .range-filter-range {
+      font-weight: normal;
+      color: #ddd;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .range-filter-wage-hint {
+      font-size: 10px;
+      color: #888;
+      line-height: 1.3;
+      margin-top: 2px;
+      max-width: 280px;
+    }
+
+    .range-filter-sliders {
+      position: relative;
+      height: 26px;
+      margin-top: 2px;
+    }
+
+    .range-filter-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 6px;
+      transform: translateY(-50%);
+      border-radius: 999px;
+      background:
+        linear-gradient(
+          to right,
+          #444 0%,
+          #444 var(--range-min, 0%),
+          var(--gpsl-accent, #ff9900) var(--range-min, 0%),
+          var(--gpsl-accent, #ff9900) var(--range-max, 100%),
+          #444 var(--range-max, 100%),
+          #444 100%
+        );
+      pointer-events: none;
+    }
+
+    .range-filter-sliders input[type="range"] {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 26px;
+      margin: 0;
+      background: transparent;
+      appearance: none;
+      -webkit-appearance: none;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .range-filter-sliders input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      background: transparent;
+    }
+
+    .range-filter-sliders input[type="range"]::-moz-range-track {
+      height: 6px;
+      background: transparent;
+    }
+
+    .range-filter-sliders input[type="range"].range-filter-min {
+      z-index: 3;
+    }
+
+    .range-filter-sliders input[type="range"].range-filter-max {
+      z-index: 4;
+    }
+
+    .range-filter-sliders input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--gpsl-accent, #ff9900);
+      border: 2px solid #111;
+      box-shadow: 0 0 0 1px #aa6a00;
+      margin-top: -4px;
+      cursor: pointer;
+      pointer-events: auto;
+      position: relative;
+      z-index: 2;
+    }
+
+    .range-filter-sliders input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--gpsl-accent, #ff9900);
+      border: 2px solid #111;
+      box-shadow: 0 0 0 1px #aa6a00;
+      cursor: pointer;
+      pointer-events: auto;
+      position: relative;
+      z-index: 2;
+    }
+
+    .range-filter-sliders input[type="range"]:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .range-filter-sliders input[type="range"]:disabled::-webkit-slider-thumb,
+    .range-filter-sliders input[type="range"]:disabled::-moz-range-thumb {
+      cursor: not-allowed;
+    }
+
+    /* Local start time line (same ids as dashboard) */
+    #draftLocalStart {
+      font-size: 12px;
+      color: #ccc;
+      margin-left: 2px;
+    }
+
+    .draft-timer {
+      background:#1a1a1a;
+      border:1px solid #666;
+      padding:6px 10px;
+      border-radius:6px;
+      display:flex;
+      align-items:center;
+    }
+
+    #draftCountdown {
+      color:var(--gpsl-accent, #ff9900);
+      font-weight:bold;
+      font-family:monospace;
+      font-size:16px;
+    }
+
+    /* Match Dashboard Logout button */
+    #logoutBtn {
+      background: #cc0000 !important;
+      color: #fff !important;
+      border: none !important;
+    }
+
+    #logoutBtn:hover {
+      background: #e60000 !important;
+      transform: scale(1.05);
+    }
+
+    /* Thumbnails */
+    .player-thumb {
+      height: 130px;
+      width: auto;
+      object-fit: contain;
+      background: #000;
+      border-radius: 6px;
+      border: 1px solid #333;
+      padding: 2px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    #make-offer-modal table tr,
+    #make-offer-modal table td {
+      height: auto !important;
+      overflow: visible !important;
+    }
+
+    .gpdb-thumb {
+      height: 70px;
+      width: auto;
+      object-fit: contain;
+      background: #000;
+      border-radius: 3px;
+      border: 1px solid #333;
+      padding: 1px;
+      display: block;
+      margin: 0 auto;
+    }
+  </style>
+  <link rel="stylesheet" href="../../gpdb_mobile.css?v=20261209-twin">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+
+<body class="page-gpdb" data-gpsl-app-copy="1">
+
+  <div id="nav" style="margin-bottom:20px;"></div>
+
+  <div class="gpdb-top">
+
+  <h1 id="pageTitle" class="gpsl-has-tip" data-gpsl-tip="Full player database. Filter, scout (☆), and bid: draft free agents when the window is open, or make a direct offer to contracted clubs. Watch half-season signing locks, final-half rules, and squad overflow (max 28)." tabindex="0">GPSL – Player Database</h1>
+
+  <div class="gpdb-twin-panels">
+    <section class="gpdb-twin-panel gpdb-twin-panel--budget" aria-label="Advisory transfer budget">
+      <div id="clubBankBalance" class="club-bank-balance gpsl-has-tip" hidden data-gpsl-tip="Advisory transfer budget / club cash snapshot. Soft guidance — does not block bids. Full detail on Finances." tabindex="0"></div>
+      <p id="draftCreditsPanel" class="status-note gpsl-has-tip" style="margin:0;" data-gpsl-tip="Draft auction join credits for this season. Listing a free agent on the draft spends a credit when the auction is created." tabindex="0"></p>
+      <div id="draftCountdownContainer" class="draft-timer gpsl-has-tip" data-gpsl-tip="Draft auction window timer. Bidding / listing free agents is only available while the draft phase is open." tabindex="0">
+        <span id="draftCountdown"></span>
+        <div id="draftLocalStart" style="font-size:12px; color:#ccc; margin-top:2px;"></div>
+      </div>
+    </section>
+
+    <section id="gpdbAddPlayerPanel" class="gpdb-add-player-panel gpdb-twin-panel" aria-label="Request a missing player">
+      <h2>Request a missing player</h2>
+      <p class="gpdb-add-player-intro">
+        Search by Konami ID — link if already in GPDB, or request an admin add from PESDB.
+      </p>
+      <div class="gpdb-add-player-row">
+        <input type="text" id="gpdbAddPlayerKonamiId" inputmode="numeric" autocomplete="off"
+          placeholder="Konami ID" aria-label="Konami ID">
+        <button type="button" class="button" id="gpdbAddPlayerSearchBtn">Search</button>
+        <button type="button" class="button" id="gpdbAddPlayerConfirmBtn" style="background:#446633;" hidden>
+          Yes — request admin add
+        </button>
+      </div>
+      <div id="gpdbAddPlayerStatus" aria-live="polite"></div>
+      <div id="gpdbAddPlayerResult" class="gpdb-add-player-result" hidden></div>
+      <div id="gpdbAddPlayerMyList"></div>
+    </section>
+  </div>
+
+  <div id="emergencyLoanGpdbSlot"></div>
+
+  </div><!-- /.gpdb-top -->
+
+  <div id="controls">
+    <div class="filter-group">
+      <button id="clearFiltersBtn" class="button gpsl-has-tip" data-gpsl-tip="Reset all filters, quick toggles, and range sliders to defaults." tabindex="0">Clear Filters</button>
+      <a href="scouting.html" class="button secondary gpsl-has-tip" style="text-decoration:none;display:inline-block;" data-gpsl-tip="Open your scouting target lists and tactic board." tabindex="0">Scouting target lists &amp; tactic board</a>
+      <button id="myClubFilterBtn" class="button secondary gpsl-has-tip" type="button" hidden data-gpsl-tip="Show only players currently contracted to your club." tabindex="0">My Club</button>
+      <button id="finalYearFilterBtn" class="button secondary gpsl-has-tip" type="button" data-gpsl-tip="Show only players in their final contract year (1 season left). Contested ones appear on Expiring Contracts; young HG / non-HG renew on Squad." tabindex="0">Final year only</button>
+      <button id="myScoutedFilterBtn" class="button secondary gpsl-has-tip" type="button" hidden data-gpsl-tip="Show only players on your scouting shortlist (☆ in the Scout column)." tabindex="0">★ My scouting targets</button>
+      <button id="myHandpickFilterBtn" class="button secondary gpsl-has-tip" type="button" hidden data-gpsl-tip="Show only free agents you temp-tagged for mid-season handpick (Handpick column). Not a contract until admin approves. Check eFootball first — GPSL can still list someone who has been removed." tabindex="0">☑ My handpick tags</button>
+      <a id="handpickSquadLink" href="handpick_squad.html" class="button secondary gpsl-has-tip" style="text-decoration:none;display:none;" data-gpsl-tip="Open handpick checklist (squad limits, max 3 stars tagged, ≤₿50m overdraft) and submit for approval." tabindex="0">Handpick wishlist →</a>
+      <button id="myNationFilterBtn" class="button secondary gpsl-has-tip" type="button" hidden data-gpsl-tip="Filter to your national team’s nation (call-ups / international planning)." tabindex="0">My National Team</button>
+      <button id="myClubNationFilterBtn" class="button secondary gpsl-has-tip" type="button" hidden data-gpsl-tip="Filter to your club’s home nation — useful for home-grown planning (≥8 HG required)." tabindex="0">My Club Nation</button>
+      <span id="gpdbPlayerCount" class="gpdb-player-count" aria-live="polite"></span>
+    </div>
+
+    <p id="nationalSquadPanel" class="status-note" style="margin:0 0 12px;display:none;"></p>
+
+    <div class="filter-group" id="filters" style="margin-bottom:20px;">
+      <strong class="gpsl-has-tip" data-gpsl-tip="Narrow by nation, position, age, rating, market value, wage, and more. Age/rating ±1 and market value ±₿500k via the stepper buttons when shown." tabindex="0">Filters</strong>
+      <div class="filter-row" id="filters-row-1"></div>
+      <div class="filter-row" id="filters-row-2"></div>
+      <div class="filter-row" id="filters-row-3"></div>
+    </div>
+
+    <table id="playersTable">
+      <thead id="tableHead"></thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+
+    <div id="pagination"></div>
+
+    <div id="rowsPerPage">
+      <label>Rows per page:
+        <select id="pageSizeSelect">
+          <option value="100">100</option>
+          <option value="250">250</option>
+          <option value="500">500</option>
+          <option value="1000" selected>1000</option>
+        </select>
+      </label>
+    </div>
+
+    <!-- MAKE OFFER MODAL -->
+    <div id="make-offer-modal-backdrop" class="modal-backdrop">
+      <div id="make-offer-modal" class="modal">
+
+        <div class="player-header">
+          <img id="offerPlayerImg" class="player-thumb" alt="Player">
+          <div class="player-header-info">
+            <div id="offerPlayerName" style="font-size:18px; color:var(--gpsl-accent, #ff9900); font-weight:bold;"></div>
+            <div id="offerPlayerPosition"></div>
+            <div id="offerPlayerPlaystyle"></div>
+            <div id="offerPlayerRating"></div>
+            <div id="offerPlayerMV"></div>
+          </div>
+        </div>
+
+        <div id="offerMinNote" class="status-note" style="margin:8px 0; font-size:12px; color:#ccc;"></div>
+
+        <div class="bid-row">
+          <label>Your Offer (₿):</label>
+          <input type="text" id="offerAmount" inputmode="numeric" style="width:140px; padding:6px; border-radius:4px; border:1px solid #444; background:#111; color:#ddd; font-size:15px;">
+        </div>
+
+        <div style="margin-top:10px; text-align:center;">
+          <button class="dec-btn" data-inc="-500000">-500k</button>
+          <button class="dec-btn" data-inc="-1000000">-1m</button>
+          <button class="dec-btn" data-inc="-5000000">-5m</button>
+
+          <button class="inc-btn" data-inc="500000">+500k</button>
+          <button class="inc-btn" data-inc="1000000">+1m</button>
+          <button class="inc-btn" data-inc="5000000">+5m</button>
+
+          <button class="button gpsl-has-tip" id="quickBidBtn" data-gpsl-tip="Raises your offer by one standard increment toward / above the minimum. Use ± buttons for fine control." tabindex="0">Quick Bid</button>
+        </div>
+
+        <div id="draftMaxBidBlock" class="gpsl-has-tip" style="display:none;margin-top:14px;padding-top:12px;border-top:1px solid #333;" data-gpsl-tip="Optional auto max-bid on draft threads: when outbid, the system raises by ₿500k up to your ceiling (needs join credits). Do not probe rivals’ max-bids — against fair play." tabindex="0">
+          <div class="status-note" style="margin:0 0 6px;font-size:12px;color:#ccc;">
+            Max bid (auto): <span id="gpdbMaxBidStatus" style="color:#9f9;">Off</span>
+          </div>
+          <div class="status-note" style="margin:0 0 8px;font-size:11px;color:#999;">
+            Auto-bids +₿500k when outbid, up to your max. Needs draft credits to join an existing thread.
+            Do not open auctions just to force rivals’ auto-bids upward — against fair play.
+          </div>
+          <div class="bid-row">
+            <label>Max bid (₿):</label>
+            <input type="text" id="gpdbMaxBidAmount" inputmode="numeric" style="width:140px; padding:6px; border-radius:4px; border:1px solid #444; background:#111; color:#ddd; font-size:15px;">
+            <button type="button" class="button" id="gpdbMaxBidSetBtn">Set max</button>
+            <button type="button" class="button" id="gpdbMaxBidClearBtn" style="background:#333;">Clear</button>
+          </div>
+        </div>
+
+        <div id="offerError"></div>
+
+        <div class="modal-buttons">
+          <button class="button" id="cancelOfferBtn">Cancel</button>
+          <button class="button" id="confirmOfferBtn">Submit Offer for Review</button>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MODULES: global first, then page logic -->
+  <script type="module" src="../../global.js?v=20261207-chat-unread-badge"></script>
+  <script type="module" src="../../gpdb_v2.js?v=20261204-window-shut"></script>
+  <script type="module">
+    import { initGpdbAddPlayerRequest } from "./gpdb_add_player_request.js?v=20261209-twin";
+    initGpdbAddPlayerRequest();
+  </script>
+
+  <script type="module" src="../../transfers_chat_float.js?v=20261211-mention-discard"></script>
+</body>
+</html>

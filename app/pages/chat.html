@@ -1,0 +1,206 @@
+﻿<script>window.CURRENT_PAGE = "chat";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1419">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GPSL">
+  <link rel="manifest" href="../../site.webmanifest">
+  <link rel="apple-touch-icon" href="../../images/League/Logos/GPSL_icon.png">
+  <title>Chat — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../chat.css?v=20261211-mention-discard">
+  <link rel="stylesheet" href="../../chat_system_cards.css?v=20261211-card-fold">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="chat-page" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div class="chat-shell">
+    <div class="chat-layout">
+    <div class="chat-main">
+    <header class="chat-top">
+      <div class="chat-brand-block">
+        <div class="chat-mark" aria-hidden="true">💬</div>
+        <div class="chat-brand-text">
+          <h1 class="chat-title" id="chatTitle">Chat</h1>
+          <p class="chat-tagline" id="chatTagline">League room — owners, members &amp; visitors</p>
+        </div>
+      </div>
+      <div class="chat-top-right">
+        <div class="chat-top-actions">
+          <button type="button" id="chatPushBtn" class="chat-push-btn" hidden aria-pressed="false" title="Browser alerts for chat tags">
+            Enable alerts
+          </button>
+          <button type="button" id="chatMentionsBtn" class="chat-mentions-btn" hidden aria-expanded="false" aria-controls="chatMentionsPanel">
+            Mentions <span id="chatMentionsCount" class="chat-mentions-count">0</span>
+          </button>
+          <button type="button" id="chatEditTagBtn" class="chat-push-btn" hidden title="Change the @tag people use to mention you">
+            Edit tag
+          </button>
+        </div>
+        <div id="chatContext" class="chat-context">Loading…</div>
+      </div>
+    </header>
+
+    <div class="chat-workspace">
+    <nav id="chatRoomTabs" class="chat-room-tabs" aria-label="Chat rooms">
+      <button type="button" class="chat-room-tab is-active" data-room="league" aria-pressed="true">Chat</button>
+      <button type="button" class="chat-room-tab" data-room="matchday" aria-pressed="false">Matchday</button>
+      <button type="button" class="chat-room-tab" data-room="friendlies" aria-pressed="false">Friendlies</button>
+      <button
+        type="button"
+        class="chat-room-tab chat-room-tab-transfers"
+        data-room="transfers"
+        aria-pressed="false"
+        disabled
+        title="Opens in Jun–Aug / Jan when the transfer window is on"
+      >Transfers</button>
+      <button
+        type="button"
+        id="chatCopyRoomLink"
+        class="chat-copy-room-btn"
+        title="Copy link to this chat room"
+        aria-label="Copy link to this chat room"
+      >Copy room link</button>
+    </nav>
+
+    <div class="chat-workspace-main">
+    <aside id="chatPreview" class="chat-preview" hidden aria-label="Room preview">
+      <div class="chat-preview-head">
+        <div class="chat-preview-head-text">
+          <strong id="chatPreviewTitle">Preview</strong>
+          <p id="chatPreviewBlurb" class="chat-preview-blurb"></p>
+        </div>
+        <div class="chat-preview-links">
+          <a id="chatPreviewOpen" class="chat-preview-open" href="#" hidden>Open full page</a>
+          <a id="chatPreviewSecondary" class="chat-preview-secondary" href="#" hidden></a>
+        </div>
+      </div>
+      <div id="chatPreviewBody" class="chat-preview-body"></div>
+    </aside>
+
+    <section id="chatMentionsPanel" class="chat-mentions-panel" hidden>
+      <div class="chat-mentions-head">
+        <div>
+          <strong>Tagged you</strong>
+          <p class="chat-mentions-sub">Open a row to jump, or Discard to clear without opening</p>
+        </div>
+        <div class="chat-mentions-head-actions">
+          <button type="button" id="chatMentionsDismissAll" class="chat-mentions-clear" hidden>
+            Discard all
+          </button>
+          <button type="button" id="chatMentionsClose" class="chat-icon-btn" aria-label="Close mentions">×</button>
+        </div>
+      </div>
+      <div id="chatMentionsList" class="chat-mentions-list"></div>
+    </section>
+
+    <div id="chatError" class="chat-error" hidden></div>
+
+    <div class="chat-feed-wrap">
+      <main id="chatFeed" class="chat-feed" aria-live="polite">
+        <p class="chat-empty">Loading chat…</p>
+      </main>
+      <button type="button" id="chatJumpLatest" class="chat-jump-latest" hidden>
+        Latest ↓
+      </button>
+    </div>
+
+    <nav id="chatPager" class="chat-pager" hidden aria-label="Chat pages"></nav>
+
+    <section id="chatCompose" class="chat-compose" hidden>
+      <div id="chatGifPanel" class="chat-gif-panel" hidden>
+        <div class="chat-gif-head">
+          <span>GIFs</span>
+          <button type="button" id="chatGifClose" class="chat-icon-btn" aria-label="Close GIFs">×</button>
+        </div>
+        <div class="chat-gif-search-row">
+          <input type="text" id="chatGifSearch" class="chat-gif-url" name="gpsl-gif-search" placeholder="Search Giphy…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" inputmode="search" role="searchbox">
+          <button type="button" id="chatGifSearchBtn" class="chat-tool-btn">Search</button>
+        </div>
+        <div id="chatGifTenorStatus" class="chat-gif-help" hidden></div>
+        <div id="chatGifStaffKey" class="chat-gif-staff-key" hidden>
+          <input type="text" id="chatTenorKey" class="chat-gif-url" name="gpsl-giphy-key" placeholder="Paste Giphy API key" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true">
+          <button type="button" id="chatTenorKeySave" class="chat-tool-btn">Save key</button>
+        </div>
+        <div id="chatGifGrid" class="chat-gif-grid"></div>
+        <button type="button" id="chatGifMore" class="chat-tool-btn chat-gif-more" hidden>More</button>
+        <details class="chat-gif-advanced">
+          <summary>Pack / paste link</summary>
+          <input type="url" id="chatGifUrl" class="chat-gif-url" placeholder="Or paste media.tenor.com / .gif link" autocomplete="off">
+          <input type="text" id="chatGifLabel" class="chat-gif-url" placeholder="Pack label (staff)" maxlength="60" autocomplete="off" hidden>
+          <div class="chat-gif-actions">
+            <button type="button" id="chatGifSend" class="chat-send-btn">Attach / send link</button>
+            <button type="button" id="chatGifSavePack" class="chat-tool-btn chat-gif-save" hidden>Save to pack</button>
+          </div>
+          <div id="chatGifPack" class="chat-gif-pack"></div>
+        </details>
+      </div>
+      <div id="chatPendingGif" class="chat-pending-gif" hidden>
+        <img id="chatPendingGifImg" alt="Attached image" />
+        <span id="chatPendingGifLabel">Image attached — Send to post with your message</span>
+        <button type="button" id="chatPendingGifClear" class="chat-icon-btn" aria-label="Remove attachment">×</button>
+      </div>
+      <div id="chatPendingReply" class="chat-pending-reply" hidden>
+        <div class="chat-pending-reply-main">
+          <span class="chat-pending-reply-label">Replying to <b id="chatPendingReplyTag">@user</b></span>
+          <span id="chatPendingReplySnip" class="chat-pending-reply-snip"></span>
+        </div>
+        <button type="button" id="chatPendingReplyClear" class="chat-icon-btn" aria-label="Cancel reply">×</button>
+      </div>
+      <div id="chatReactFloating" class="chat-react-floating" hidden role="dialog" aria-label="Add reaction"></div>
+
+      <div id="chatComposeHint" class="chat-hint" role="status"></div>
+      <div class="chat-compose-stack">
+        <div id="chatMentionPanel" class="chat-mention-panel" hidden role="listbox" aria-label="Mention someone"></div>
+        <div class="chat-compose-row">
+          <div class="chat-compose-field">
+            <textarea
+              id="chatBody"
+              class="chat-textarea"
+              maxlength="500"
+              rows="1"
+              placeholder="type here"
+              enterkeyhint="send"
+              data-placeholder-league="type here"
+              data-placeholder-matchday="type here"
+              data-placeholder-friendlies="type here"
+              data-placeholder-transfers="type here"
+            ></textarea>
+            <div class="chat-compose-tools">
+              <button type="button" id="chatGifBtn" class="chat-tool-btn" title="GIF" aria-label="Add GIF">GIF</button>
+              <button type="button" id="chatImgBtn" class="chat-tool-btn" title="Image or screenshot" aria-label="Add image">Img</button>
+            </div>
+          </div>
+          <input type="file" id="chatImgFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+          <button type="button" id="chatSendBtn" class="chat-send-btn">Send</button>
+        </div>
+      </div>
+      <div class="chat-compose-meta">
+        <span id="chatWho" class="chat-who"></span>
+        <span id="chatCharCount" class="chat-chars">0 / 500</span>
+      </div>
+    </section>
+    </div><!-- /.chat-workspace-main -->
+    </div><!-- /.chat-workspace -->
+    </div><!-- /.chat-main -->
+
+    <aside id="chatPresence" class="chat-presence" aria-label="Online now">
+      <div class="chat-presence-head">
+        <strong>Online now</strong>
+        <span id="chatPresenceCount" class="chat-presence-count">0</span>
+      </div>
+      <p class="chat-presence-note">Active now, recently online, and offline. Owners can <b>DM</b> owners/members (not visitors). Admins can <b>Rename</b> tags.</p>
+      <div id="chatPresenceList" class="chat-presence-list">
+        <p class="chat-empty">Looking for who’s around…</p>
+      </div>
+    </aside>
+    </div><!-- /.chat-layout -->
+  </div>
+  <script type="module" src="../../chat.js?v=20261211-mention-discard"></script>
+</body>
+</html>

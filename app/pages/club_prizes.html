@@ -1,0 +1,170 @@
+﻿<script>window.CURRENT_PAGE = "club_prizes";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rewards Centre — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../gpsl_info_tips.css?v=20260811-tips-refresh">
+  <style>
+    body { background:#111; color:#ddd; font-family:Arial,sans-serif; margin:0; }
+    .page-container { width:100%; max-width:none; margin:16px 0 40px; padding:0 20px; box-sizing:border-box; }
+    h1 { color:var(--gpsl-accent, #ff9900); margin:0 0 8px; }
+    .meta { color:#aaa; font-size:13px; margin-bottom:16px; line-height:1.45; }
+    .panel {
+      background:#1a1a1a; border:1px solid #333; border-radius:8px;
+      padding:18px 20px; margin-bottom:20px;
+    }
+    .panel h2 { color:var(--gpsl-accent-hover, #ffcc66); font-size:16px; margin:0 0 12px; }
+    .prize-row {
+      display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+      justify-content:space-between; padding:10px 0; border-bottom:1px solid #2a2a2a;
+    }
+    .prize-row:last-child { border-bottom:none; }
+    .prize-label { font-size:14px; }
+    .prize-meta { font-size:12px; color:#888; }
+    .button { cursor:pointer; }
+    input, select, textarea {
+      background:#222; color:#eee; border:1px solid #444; border-radius:4px; padding:6px 8px;
+    }
+    .status { margin-top:10px; font-size:13px; color:#aaa; }
+    .status.ok { color:#8d8; }
+    .status.err { color:#f88; }
+  </style>
+  <link rel="stylesheet" href="../../club_prizes_mobile.css?v=20261203-portrait">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="page-prizes" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div class="page-container">
+    <h1 class="gpsl-has-tip" data-gpsl-tip="Tokens and cards from challenge period bonuses (first club to complete the required Start or Mid targets). Spend here, in Medical Room, Squad Action, or Special Auction." tabindex="0">Rewards Centre</h1>
+    <p class="meta">
+      Tokens and cards won from challenge period bonuses (first to complete all Start / Mid targets)
+      and the monthly Supporters' lottery.
+      <a href="challenges.html">Season challenges</a> ·
+      <a href="medical_room.html">Medical room</a> ·
+      <a href="special_auction.html">Special auction</a>
+    </p>
+
+    <div class="panel">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Your prize items and status (available, locked, or pending appeal). Empty until you win a period bonus." tabindex="0">Inventory</h2>
+      <div id="prizeInventory"></div>
+    </div>
+
+    <div class="panel">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Lock one fee discount to a transfer listing, draft listing, or special auction. Seller still gets the full fee; Central Bank tops up the gap. Only one discount locked at a time." tabindex="0">Lock fee discount (one at a time)</h2>
+      <p class="meta">Select a discount token, then lock it to a listing or special auction. Seller still receives the full fee; the central bank tops up the difference. Only one discount can be locked at once.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;">
+        <div>
+          <label>Token</label><br>
+          <select id="discountTokenSelect"></select>
+        </div>
+        <div>
+          <label>Context</label><br>
+          <select id="discountContextKind">
+            <option value="listing">Transfer listing</option>
+            <option value="draft_listing">Draft listing</option>
+            <option value="special_auction">Special auction</option>
+          </select>
+        </div>
+        <div>
+          <label>ID</label><br>
+          <input type="number" id="discountContextId" min="1" style="width:100px;">
+        </div>
+        <button type="button" class="button" id="lockDiscountBtn">Lock</button>
+        <button type="button" class="button" id="unlockDiscountBtn">Unlock</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Doctor must be hired. One consult per injury (−2 / −4 / −6 / −8 / −10 matches), capped at half of remaining length. Same flow on Medical Room and Squad Action." tabindex="0">Specialist consultant (injury reduction)</h2>
+      <p class="meta">
+        Your club doctor assesses the injury, then refers the player to a specialist consultant.
+        That spends one consult (−2 / −4 / −6 / −8 / −10 matches), capped at
+        <b>half</b> of the matches still left (e.g. 18 left + −10 → remove 9 → 9 left).
+        Requires a hired doctor, except injury treatments won in the Supporters' lottery.
+        One consult per injury. Same action is available in
+        <a href="medical_room.html">Medical Room</a> and the squad Action menu.
+      </p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;">
+        <div>
+          <label>Consult</label><br>
+          <select id="medicalTokenSelect"></select>
+        </div>
+        <div>
+          <label>Injury</label><br>
+          <select id="medicalInjurySelect"></select>
+        </div>
+        <button type="button" class="button" id="applyMedicalTokenBtn">Refer to specialist</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Spend an appeal card on an active red-card ban. Admin reviews — DOGSO / clear goal-scoring chances are usually rejected." tabindex="0">Red card appeal</h2>
+      <p class="meta">Spend an appeal card on an active red-card ban. Admin reviews (DOGSO / clear goal-scoring opportunities are usually rejected).</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;">
+        <div>
+          <label>Appeal card</label><br>
+          <select id="appealCardSelect"></select>
+        </div>
+        <div>
+          <label>Suspension</label><br>
+          <select id="appealSuspensionSelect"></select>
+        </div>
+        <div style="flex:1;min-width:180px;">
+          <label>Note (optional)</label><br>
+          <input type="text" id="appealNote" style="width:100%;">
+        </div>
+        <button type="button" class="button" id="submitAppealBtn">Submit appeal</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Cuts any active ban by 1 match straight away (a 2-match ban becomes 1). No admin review. Won in the Supporters' lottery." tabindex="0">Ban reduction (−1 match)</h2>
+      <p class="meta">Cut an active ban by one match straight away — a 2-match ban becomes 1, a 1-match ban is wiped. No admin review needed. The player still misses the nearest fixture(s).</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;">
+        <div>
+          <label>Ban reduction</label><br>
+          <select id="banReductionSelect"></select>
+        </div>
+        <div>
+          <label>Ban</label><br>
+          <select id="banReductionSuspensionSelect"></select>
+        </div>
+        <button type="button" class="button" id="useBanReductionBtn">Reduce ban</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Sign any uncontracted player at market value (paid to Central Bank). If squad is full (28), release someone first for MV credit." tabindex="0">Use draft token</h2>
+      <p class="meta">
+        Sign any <b>uncontracted</b> player at market value (paid to the central bank). If your squad is full (28),
+        release a current player first — they leave for market value credit. Find player IDs on
+        <a href="GPDB.html">GPDB</a> / draft pages.
+      </p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;">
+        <div>
+          <label>Draft token</label><br>
+          <select id="draftTokenSelect"></select>
+        </div>
+        <div>
+          <label>Sign player ID (Konami)</label><br>
+          <input type="text" id="draftSignPlayerId" placeholder="e.g. 123456" style="width:140px;">
+        </div>
+        <div style="flex:1;min-width:220px;">
+          <label>Release player (if squad full)</label><br>
+          <select id="draftReleasePlayerSelect"><option value="">— none —</option></select>
+        </div>
+        <button type="button" class="button" id="draftPreviewBtn">Preview</button>
+        <button type="button" class="button" id="draftUseBtn">Sign with token</button>
+      </div>
+      <div id="draftPreview" class="meta" style="margin-top:10px;"></div>
+    </div>
+
+    <div id="prizeStatus" class="status"></div>
+  </div>
+  <script type="module" src="../../club_prizes.js?v=20261024-half-cap"></script>
+</body>
+</html>

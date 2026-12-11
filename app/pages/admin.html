@@ -1,0 +1,136 @@
+﻿<!DOCTYPE html>
+<html lang="en" class="admin-root">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>html,body{background:#111;color:#ddd;margin:0}</style>
+  <title>GPSL Admin</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../admin.css">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="admin-page" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <h1 class="admin-title">GPSL Admin</h1>
+  <div id="adminLayout">
+    <div class="admin-main" id="adminMain">
+      <p class="note">Use the <b>Admin</b> menu in the top bar (same as Transfers / League) to open each area.</p>
+      <div class="hub-grid">
+        <div class="hub-card">
+          <h3>Season management</h3>
+          <ul>
+            <li><a href="admin_season.html">Season management</a></li>
+            <li><a href="admin_club_checklist.html">Club season checklist</a></li>
+            <li><a href="admin_gpsl_sport.html">Republish GPSL Sport</a></li>
+            <li><a href="admin_club_kits.html">Download latest kits</a></li>
+            <li><a href="admin_club_stadiums.html">Download club stadiums</a></li>
+            <li><a href="admin_season_break.html">Season Break</a></li>
+            <li><a href="admin_season_break.html">Pre-Season setup</a> (same hub)</li>
+            <li><a href="admin_formations.html">Formations catalogue</a></li>
+            <li><a href="admin_weather.html">Weather &amp; pitch conditions</a></li>
+            <li><a href="admin_manager_targets.html">Manager contract targets</a></li>
+            <li><a href="admin_gpdb_sync.html">GPDB PESDB sync</a></li>
+            <li><a href="admin_gpdb_dedup.html">GPDB player deduplication</a></li>
+            <li><a href="admin_gpdb_exclusions.html">GPDB season exclusions</a></li>
+            <li><a href="admin_nextgen_youth.html">Next Gen Youth</a></li>
+          </ul>
+        </div>
+        <div class="hub-card">
+          <h3>Fixture management</h3>
+          <ul>
+            <li><a href="admin_fixtures-league.html">League fixtures</a></li>
+            <li><a href="admin_fixtures-cups.html">Cup fixtures</a></li>
+            <li><a href="admin_fixtures-playoffs.html">Playoff fixtures</a></li>
+          </ul>
+        </div>
+        <div class="hub-card">
+          <h3>Money management</h3>
+          <ul>
+            <li><a href="admin_season_break.html">Season Break — bills &amp; income</a></li>
+            <li><a href="admin_cup_prizes.html">Cup prize money</a></li>
+            <li><a href="admin_club_attendance.html">Club attendance &amp; prestige</a></li>
+            <li><a href="admin_challenges.html">Season challenges</a></li>
+            <li><a href="admin_fines.html">Fines &amp; compensation</a></li>
+          </ul>
+        </div>
+        <div class="hub-card">
+          <h3>Transfer management</h3>
+          <ul>
+            <li><a href="admin_transfers.html">Transfer window &amp; engine</a></li>
+            <li><a href="admin_transfers.html">Transfer window &amp; engine</a> (draft schedule, cancel open listings)</li>
+            <li><a href="admin_special-auctions.html">Special auction</a></li>
+          </ul>
+        </div>
+        <div class="hub-card">
+          <h3>Testing</h3>
+          <ul>
+            <li><a href="admin_site_map.html">Site map</a></li>
+          </ul>
+          <p class="note" style="margin:10px 0 4px;color:#ff9900;">Critical</p>
+          <ul>
+            <li><a href="admin_security_hardening.html">Security hardening</a></li>
+            <li><a href="admin_test_reset.html">Reset League (vanilla)</a></li>
+            <li><a href="admin_test_stadium_reset.html">Reset stadium capacity</a></li>
+            <li><a href="admin_test_inbox.html">Inbox test (all clubs)</a></li>
+            <li><a href="admin_test_end_month.html">End GPSL month early</a></li>
+          </ul>
+          <p class="note" style="margin:10px 0 4px;color:#ff9900;">Squad</p>
+          <ul>
+            <li><a href="admin_test_populate_squad.html">Populate squad (24)</a></li>
+            <li><a href="admin_sign_players.html">Sign free agents at MV</a></li>
+            <li id="adminHubHandpickLi"><a href="handpick_squad.html?admin=1">Handpick approvals (mid-season intake)</a></li>
+            <li><a href="admin_test_set_default_squad.html">Set default squad</a></li>
+            <li><a href="admin_test_draft_seed.html">Draft Auction (Auto) Bids</a></li>
+            <li><a href="admin_injuries.html">Injuries &amp; suspensions (test seed)</a></li>
+          </ul>
+          <p class="note" style="margin:10px 0 4px;color:#ff9900;">Fixtures</p>
+          <ul>
+            <li><a href="admin_match_sim.html">Match simulation settings</a></li>
+            <li><a href="admin_test_deploy_month.html">Deploy month results</a></li>
+            <li><a href="admin_test_deploy_fixture.html">Deploy single fixture</a></li>
+          </ul>
+          <p class="note" style="margin:10px 0 4px;color:#ff9900;">Owners</p>
+          <ul>
+            <li><a href="admin_test_club_availability.html">Club availability &amp; timezone</a></li>
+          </ul>
+        </div>
+        <div class="hub-card">
+          <h3>Owner administration</h3>
+          <ul>
+            <li><a href="admin_owners.html">Owners &amp; accounts</a></li>
+            <li><a href="admin_owner_referrals.html">Bring in an owner</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module">
+    import { initAdminPage, primeAdminPageChrome } from "./admin_common.js?v=20261204-ingame-stadium";
+    import { supabase } from "./global.js?v=20261204-ingame-stadium";
+    primeAdminPageChrome();
+    document.addEventListener("DOMContentLoaded", async () => {
+      await initAdminPage();
+      const li = document.getElementById("adminHubHandpickLi");
+      if (!li) return;
+      try {
+        const { data: intake } = await supabase
+          .from("Clubs")
+          .select("ShortName")
+          .eq("handpick_intake", true)
+          .limit(1);
+        if (intake?.length) return;
+        const { data: pending } = await supabase
+          .from("club_handpick_submissions")
+          .select("id")
+          .eq("status", "pending")
+          .limit(1);
+        if (pending?.length) return;
+        li.hidden = true;
+      } catch {
+        /* keep link visible if check fails */
+      }
+    });
+  </script>
+</body>
+</html>

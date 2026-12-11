@@ -1,0 +1,177 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Waiting list — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../waiting_list_mobile.css?v=20261210-gap-mobile">
+  <style>
+    body { background: #111; color: #ddd; }
+    .wl-wrap { max-width: 1400px; margin: 24px auto; padding: 0 16px; }
+    .wl-card {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+    .wl-card h1 { margin: 0 0 8px; color: var(--gpsl-accent, #ff9900); font-size: 22px; }
+    .wl-card h2 { margin: 0 0 8px; color: var(--gpsl-accent, #ff9900); font-size: 18px; }
+    .wl-card p { color: #999; line-height: 1.5; margin: 0 0 12px; }
+    .wl-pos { font-size: 28px; font-weight: bold; color: #9d9; }
+    .wl-panels {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+      margin-bottom: 16px;
+    }
+    .wl-panel { margin-bottom: 0; min-width: 0; }
+    .wl-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .wl-table th, .wl-table td { padding: 8px 10px; border-bottom: 1px solid #2a2a2a; text-align: left; }
+    .wl-table th { color: #888; font-weight: 600; font-size: 12px; text-transform: uppercase; }
+    .wl-you { background: #1a2218; }
+    .wl-status-absence { color: #c96; font-size: 12px; }
+    .wl-status-owner { color: #8a8; font-size: 12px; }
+    .wl-status-rejected { color: #c66; font-size: 12px; }
+    .wl-status-mass { color: #c9a227; font-size: 12px; }
+    .wl-section td {
+      padding: 10px 10px 6px;
+      color: #aaa;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      border-bottom: 1px solid #333;
+      background: #161616;
+    }
+    .wl-count { color: #888; font-weight: normal; font-size: 14px; }
+    .wl-wrap a,
+    .wl-wrap a:link,
+    .wl-wrap a:visited {
+      color: var(--gpsl-accent, #ff9900);
+      text-decoration: none;
+    }
+    .wl-wrap a:hover { color: #ffbb33; text-decoration: underline; }
+    .wl-table a.owner-tag-chip,
+    .wl-table a.gpsl-link,
+    .wl-table .owner-tag-label {
+      color: var(--gpsl-accent, #ff9900);
+    }
+    .wl-links a { color: var(--gpsl-accent, #ff9900); margin-right: 14px; }
+    .wl-claim-row {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      padding: 10px 12px; background: #111; border: 1px solid #333; border-radius: 6px;
+    }
+    .wl-claim-row b { color: #eee; }
+    .wl-claim-row .meta { color: #888; font-size: 12px; }
+    .wl-claim-row button {
+      margin-left: auto; padding: 8px 14px; border: none; border-radius: 6px;
+      background: var(--gpsl-accent, #ff9900); color: #111; font-weight: 700; cursor: pointer;
+    }
+    .wl-claim-row button:disabled { opacity: 0.55; cursor: not-allowed; }
+    #draftCountdownContainer {
+      margin-top: 4px;
+      padding: 10px 12px;
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 6px;
+    }
+    #draftCountdown { font-size: 15px; color: var(--gpsl-accent, #ff9900); font-weight: bold; }
+    #draftLocalStart { font-size: 11px; color: #aaa; margin-top: 4px; white-space: pre-line; line-height: 1.4; }
+    @media (max-width: 1100px) {
+      .wl-panels { grid-template-columns: 1fr; }
+    }
+  </style>
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="page-waiting-list" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div class="wl-wrap">
+    <div class="wl-card" id="wlAuctionCountdownCard" hidden>
+      <h1>Club auction</h1>
+      <p>Countdown to the club draft auction window (UK schedule). Only shown when club auction is switched on in Admin → Transfers.</p>
+      <div id="draftCountdownContainer">
+        <div id="draftCountdown"></div>
+        <div id="draftLocalStart"></div>
+      </div>
+    </div>
+    <div class="wl-card" id="wlNextAuctionCard" hidden>
+      <h1>Next club auction</h1>
+      <p id="wlNextAuctionTitle" style="margin-bottom:6px;"></p>
+      <div style="margin-top:4px;padding:10px 12px;background:#111;border:1px solid #333;border-radius:6px;">
+        <div id="wlNextAuctionCountdown" style="font-size:15px;color:var(--gpsl-accent, #ff9900);font-weight:bold;"></div>
+        <div id="wlNextAuctionWhen" style="font-size:11px;color:#aaa;margin-top:4px;"></div>
+      </div>
+    </div>
+    <div class="wl-card" id="wlMyCard" hidden>
+      <h1>Your place</h1>
+      <p id="wlMySummary"></p>
+      <div class="wl-pos" id="wlMyPos"></div>
+    </div>
+    <div class="wl-card" id="wlClaimCard" hidden>
+      <h1>Pick a free club</h1>
+      <p id="wlClaimIntro">
+        Mid-season intake — choose a vacant club, then handpick your squad from scratch and submit for approval.
+      </p>
+      <div id="wlClaimStatus" style="color:#fc6;margin:8px 0;min-height:1.2em;"></div>
+      <div id="wlClaimList" style="display:grid;gap:8px;"></div>
+    </div>
+    <div class="wl-card" id="wlPreSeasonCard" hidden>
+      <h1>Pre-season / draft path</h1>
+      <p>
+        The season isn’t in mid-season intake right now. Stay on the waiting list, complete
+        <a href="awaiting_club.html">owner details</a>, and join the
+        <a href="club_auction.html">club draft auction</a> when invited.
+      </p>
+    </div>
+    <div class="wl-panels">
+      <div class="wl-card wl-panel">
+        <h2>Confirmed for current season <span class="wl-count" id="wlSeason1ConfirmedCount"></span></h2>
+        <p id="wlSeason1ConfirmedIntro">Club owners in the current season (archived accounts are excluded).</p>
+        <table class="wl-table">
+          <thead>
+            <tr><th>#</th><th>Tag</th><th>Country</th><th>UK +/-</th></tr>
+          </thead>
+          <tbody id="wlSeason1ConfirmedBody"></tbody>
+        </table>
+      </div>
+      <div class="wl-card wl-panel">
+        <h2>Invited <span class="wl-count" id="wlOnBoardCount"></span></h2>
+        <p id="wlOnBoardIntro">Members invited to the current season and waiting to accept or decline. Priority (S1#) first; mass invites after.</p>
+        <table class="wl-table">
+          <thead>
+            <tr><th>#</th><th>Tag</th><th>Country</th><th>UK +/-</th></tr>
+          </thead>
+          <tbody id="wlOnBoardBody"></tbody>
+        </table>
+      </div>
+      <div class="wl-card wl-panel">
+        <h2>Waiting list <span class="wl-count" id="wlWaitingCount"></span></h2>
+        <p>Members without a club who are not archived and not holding a live invite. Declined invites sink to the bottom.</p>
+        <table class="wl-table">
+          <thead>
+            <tr><th>#</th><th>Tag</th><th>Country</th><th>UK +/-</th></tr>
+          </thead>
+          <tbody id="wlBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <p class="wl-links">
+      <a href="awaiting_club.html">Owner details</a>
+      <a href="club_database.html">Club Database</a>
+      <a href="GPDB.html">Player Database</a>
+      <a href="MGDB.html">Manager Database</a>
+      <a href="scouting.html">Scouting</a>
+      <a href="club_auction.html">Club draft auction</a>
+      <a href="learning_gpsl.html">Learning GPSL</a>
+    </p>
+  </div>
+  <script type="module">
+    import { initWaitingListPage } from "./waiting_list.js?v=20261204-cl-member";
+    initWaitingListPage();
+  </script>
+</body>
+</html>

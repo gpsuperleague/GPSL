@@ -1,0 +1,90 @@
+﻿<script>window.CURRENT_PAGE = "history";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Club History — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../history_trophy_cabinet.css?v=20261206-cc-size3">
+  <link rel="stylesheet" href="../../competition_themes.css">
+  <link rel="stylesheet" href="../../gpsl_info_tips.css?v=20260915-myclub-tips">
+  <style>
+    body { background:#111; color:#ddd; font-family:Arial,sans-serif; margin:0; }
+    .page-container { width:100%; max-width:none; margin:16px 0 50px; padding:0 20px; box-sizing:border-box; }
+    h1 { color:var(--gpsl-accent, #ff9900); margin-bottom:8px; }
+    .sub { color:#999; margin:0 0 20px; font-size:14px; }
+    .panel { background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:20px; margin-bottom:18px; }
+    .panel h2 { color:var(--gpsl-accent-hover, #ffcc66); margin:0 0 12px; font-size:18px; }
+    .record-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; }
+    .record-card { background:#222; border-left:3px solid var(--gpsl-accent, #ff9900); padding:12px 14px; border-radius:4px; }
+    .record-card .label { color:#aaa; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+    .record-card .value { font-size:18px; color:#fff; margin-top:4px; }
+    .record-card .meta { color:#888; font-size:13px; margin-top:4px; }
+    .gpsl-table { width:100%; border-collapse:collapse; font-size:14px; }
+    .gpsl-table th { text-align:left; padding:8px; background:#222; color:var(--gpsl-accent, #ff9900); border-bottom:1px solid #444; }
+    .gpsl-table td { padding:8px; border-bottom:1px solid #2a2a2a; }
+    .gpsl-table tr:hover td { background:#1f1f1f; }
+    .num { text-align:right; font-variant-numeric:tabular-nums; }
+    .empty { color:#777; font-style:italic; }
+    .gpsl-link { color:var(--gpsl-accent, #ff9900); text-decoration:none; }
+    .gpsl-link:hover { text-decoration:underline; }
+    #historyError { color:#f88; background:#2a1515; border:1px solid #633; padding:10px; border-radius:6px; margin-bottom:14px; display:none; }
+    .chart-wrap {
+      position:relative; width:100%; height:280px; margin-top:4px;
+    }
+    .chart-note { color:#888; font-size:12px; margin:0 0 10px; line-height:1.4; }
+  </style>
+  <link rel="stylesheet" href="../../history_mobile.css?v=20261203-portrait">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="page-history" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div class="page-container">
+    <h1 id="historyTitle" class="gpsl-has-tip" data-gpsl-tip="Club archives: past owners, trophy cabinet, league positions, club records, and Ballon d’Or winners. The owner line includes this season’s league games while they have held the club. The rest updates when a season is archived." tabindex="0">Club History</h1>
+    <p class="sub" id="historySubtitle">Honours, league positions, records (incl. signings &amp; sales) &amp; Ballon d'Or winners.</p>
+    <div id="historyError"></div>
+
+    <div class="panel">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Managers who ran this club — seasons in charge, league record, and trophies while they were owner. Click a name for their owner profile." tabindex="0">Owners</h2>
+      <p class="sub" style="margin:-4px 0 14px;">Managers who ran this club — seasons in charge, league record, and trophies won while they were owner. Click a name for their owner profile.</p>
+      <div id="ownersPanel"><span class="empty">Loading…</span></div>
+    </div>
+
+    <div class="panel panel-bg panel-history">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Thirty-three places on three shelves. Every other trophy sits behind the ones in front. Drag trophies if you own this club. Click a trophy for that season’s final table or cup bracket." tabindex="0">Trophy cabinet</h2>
+      <p class="sub" style="margin:-4px 0 14px;">Three shelves, eleven trophies on each. The front row stands on the ledge. The trophies between them sit further back, partly behind the ones on either side. A new trophy takes the first empty place. Anything else waits in the store room. <b>Click a trophy</b> to open that season’s final table or cup bracket. <a class="gpsl-link" href="history_trophy_preview.html">Preview the cabinet</a>.</p>
+      <p class="portrait-table-note">On a phone, swipe the cabinet sideways. The shelves stay in one piece.</p>
+      <div id="honoursPanel"><span class="empty">Loading…</span></div>
+    </div>
+
+    <div class="panel">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Table position at the end of each GPSL month this season (1st at the top), with average home attendance on the right axis." tabindex="0">League position this season</h2>
+      <p class="chart-note">Table position at the end of each GPSL month (1st at the top), with average home attendance as a shadow on the right axis.</p>
+      <div class="chart-wrap">
+        <canvas id="monthlyPositionChart"></canvas>
+      </div>
+      <p class="empty" id="monthlyPositionEmpty" style="display:none;"></p>
+    </div>
+
+    <div class="panel">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Final league finishing positions by archived season." tabindex="0">League positions by season</h2>
+      <div id="seasonsPanel"><span class="empty">Loading…</span></div>
+    </div>
+
+    <div class="panel">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Club highs and lows (including notable signings and sales) from archived seasons." tabindex="0">Club records</h2>
+      <div id="recordsPanel" class="record-grid"><span class="empty">Loading…</span></div>
+    </div>
+
+    <div class="panel">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Ballon d’Or winners who were at this club when they won." tabindex="0">Ballon d'Or winners at this club</h2>
+      <div id="ballonPanel"><span class="empty">Loading…</span></div>
+    </div>
+
+    <p class="sub">Run <code>competition_history.sql</code> once, then <b>Admin → Season management → Archive season stats</b> at end of each year.</p>
+  </div>
+  <script type="module" src="../../history.js?v=20261206-wc-holder"></script>
+</body>
+</html>

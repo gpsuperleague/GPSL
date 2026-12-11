@@ -1,0 +1,360 @@
+﻿<script>window.CURRENT_PAGE = "finances";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Club Finances — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../gpsl_info_tips.css?v=20260811-tips-refresh">
+  <style>
+    body { background:#111; color:#ddd; font-family:Arial,sans-serif; margin:0; }
+    .page-container { width:100%; max-width:none; margin:16px 0 40px; padding:0 20px; box-sizing:border-box; }
+    h1 { color:var(--gpsl-accent, #ff9900); margin:0; }
+    h2 { color:var(--gpsl-accent, #ff9900); font-size:18px; margin:0 0 12px; }
+    .meta { color:#aaa; margin-bottom:12px; }
+    .header-row {
+      display:flex; align-items:center; gap:20px; margin-bottom:24px; flex-wrap:wrap;
+    }
+    .header-title-block { min-width:0; flex:1 1 220px; }
+    #clubBadgeHeader { width:80px; height:80px; object-fit:contain; }
+    .gp-saved-widget {
+      display:inline-flex; align-items:center; gap:6px;
+      margin-left:auto; align-self:flex-start;
+      padding:0; background:transparent; border:none;
+      opacity:0.85;
+    }
+    .gp-saved-widget:hover,
+    .gp-saved-widget:focus-within { opacity:1; }
+    .gp-saved-badge {
+      width:22px; height:22px; object-fit:contain; flex-shrink:0;
+      border-radius:50%;
+    }
+    .gp-saved-label {
+      font-size:11px; font-weight:normal; color:#777;
+      white-space:nowrap;
+    }
+    .gp-saved-input {
+      width:7em; padding:3px 6px;
+      background:transparent; border:1px solid #3a3a3a; color:#bbb; border-radius:3px;
+      font-size:12px; font-variant-numeric:tabular-nums; line-height:1.3;
+    }
+    .gp-saved-input:focus { outline:none; border-color:#555; color:#ddd; }
+    .gp-saved-input:disabled { opacity:0.65; cursor:default; }
+    .gp-saved-save {
+      padding:3px 8px; font-size:11px; font-weight:normal;
+      background:transparent; color:#888; border:1px solid #3a3a3a; border-radius:3px;
+      cursor:pointer; line-height:1.3;
+    }
+    .gp-saved-save:hover:not(:disabled) { color:#bbb; border-color:#555; }
+    .gp-saved-save:disabled { opacity:0.45; cursor:default; }
+    .gp-saved-status { font-size:10px; color:#666; min-width:0; }
+    .gp-saved-status.ok { color:#5a8; }
+    .gp-saved-status.err { color:#c77; }
+    .panel {
+      background:#1a1a1a; border:1px solid #333; border-radius:8px;
+      padding:20px; margin-bottom:24px;
+    }
+    .balance-grid {
+      display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap:16px; margin-bottom:12px;
+    }
+    .stat-box {
+      background:#222; border-radius:6px; padding:14px; text-align:center;
+    }
+    .stat-box .label { color:#aaa; font-size:12px; margin-bottom:6px; line-height:1.3; }
+    .stat-box .value { font-size:20px; font-weight:bold; }
+    .stat-box .value.positive { color:#6f6; }
+    .stat-box .value.negative { color:#f88; }
+    .stat-box .value.neutral { color:var(--gpsl-accent, #ff9900); }
+    .stat-box .value.muted { color:#888; font-size:16px; }
+
+    /* Label / value / hint stacked; rows grow so long ratings don't overlap */
+    .balance-grid--totals > .stat-box {
+      display:grid;
+      grid-template-rows: auto auto auto;
+      align-items:center;
+      justify-items:center;
+      gap:6px;
+      box-sizing:border-box;
+      min-height:0;
+    }
+    .balance-grid--totals .stat-box .label {
+      margin:0;
+      display:flex;
+      align-items:flex-end;
+      justify-content:center;
+      min-height:2.4em;
+    }
+    .balance-grid--totals .stat-box .value,
+    .balance-grid--totals .stat-box .value.muted {
+      font-size:20px;
+      line-height:1.25;
+      margin:0;
+      max-width:100%;
+      overflow-wrap:anywhere;
+      text-wrap:balance;
+    }
+    .balance-grid--totals .stat-box .link-hint {
+      margin-top:0;
+      align-self:start;
+      line-height:1.35;
+      max-width:100%;
+      overflow-wrap:anywhere;
+    }
+    .balance-grid--totals .stat-box .value.credit-rating-value {
+      font-size:15px;
+      line-height:1.3;
+    }
+    .footer-note { color:#888; font-size:12px; line-height:1.5; margin:8px 0 0; }
+    .fin-help-blocks {
+      display:grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap:12px;
+      margin-top:14px;
+      align-items:stretch;
+    }
+    .fin-help-block {
+      background:#151515;
+      border:1px solid #2e2e2e;
+      border-radius:6px;
+      padding:12px 14px;
+      min-width:0;
+      height:100%;
+      box-sizing:border-box;
+    }
+    .fin-help-block h3 {
+      margin:0 0 8px;
+      font-size:13px;
+      color:var(--gpsl-accent-hover, #ffcc66);
+      font-weight:bold;
+      letter-spacing:0.02em;
+    }
+    .fin-help-block ul {
+      margin:0;
+      padding-left:1.1em;
+      color:#bbb;
+      font-size:12px;
+      line-height:1.45;
+    }
+    .fin-help-block li + li { margin-top:4px; }
+    .fin-help-block .fin-help-foot {
+      margin:8px 0 0;
+      color:#888;
+      font-size:11px;
+      line-height:1.4;
+    }
+    @media (max-width:900px) {
+      .fin-help-blocks {
+        grid-template-columns:1fr;
+      }
+    }
+    a { color:var(--gpsl-accent, #ff9900); }
+    .toolbar { margin-bottom:12px; }
+    .toolbar a.button { font-size:13px; margin-right:8px; }
+    .finance-subnav {
+      display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;
+    }
+    .fin-subnav-link {
+      display:inline-block; padding:5px 12px; font-size:12px; text-decoration:none;
+      color:#ccc; background:#222; border:1px solid #444; border-radius:999px;
+    }
+    .fin-subnav-link:hover { border-color:var(--gpsl-accent, #ff9900); color:var(--gpsl-accent, #ff9900); }
+    .fin-subnav-link.active {
+      background:#332a00; border-color:var(--gpsl-accent, #ff9900); color:var(--gpsl-accent, #ff9900); font-weight:bold;
+    }
+    .fin-season-nav {
+      display:flex; flex-wrap:wrap; align-items:stretch; gap:0;
+    }
+    .fin-season-group {
+      display:flex; flex-direction:column; gap:6px;
+      min-width:0;
+    }
+    .fin-season-group-label {
+      font-size:10px; font-weight:bold; letter-spacing:0.06em;
+      text-transform:uppercase; color:#888;
+    }
+    .fin-season-group-current .fin-season-group-label { color:#c9a227; }
+    .fin-season-group-past .fin-season-group-label { color:#7a7a7a; }
+    .fin-season-group-links {
+      display:flex; flex-wrap:wrap; gap:8px;
+    }
+    .fin-season-divider {
+      width:1px; align-self:stretch; min-height:48px;
+      margin:0 14px; background:#444;
+      flex-shrink:0;
+    }
+    .fin-season-link {
+      display:inline-flex; align-items:center;
+      padding:8px 12px; font-size:12px; text-decoration:none;
+      color:#ccc; background:#222; border:1px solid #444; border-radius:8px;
+    }
+    .fin-season-link.fin-season-current {
+      border-color:#665522; background:#1f1c12;
+    }
+    .fin-season-link.fin-season-past {
+      border-color:#3a3a3a; background:#1a1a1a; color:#bbb;
+    }
+    .fin-season-link:hover { border-color:var(--gpsl-accent, #ff9900); color:var(--gpsl-accent, #ff9900); }
+    .fin-season-link.active {
+      background:#332a00; border-color:var(--gpsl-accent, #ff9900); color:var(--gpsl-accent, #ff9900); font-weight:bold;
+    }
+    .fin-season-net { font-size:11px; color:#aaa; }
+    .fin-season-net.positive { color:#6f6; }
+    .fin-season-net.negative { color:#f88; }
+    @media (max-width:640px) {
+      .fin-season-nav { flex-direction:column; gap:12px; }
+      .fin-season-divider {
+        width:auto; height:1px; min-height:0; margin:0; align-self:stretch;
+      }
+    }
+    .stat-box.stat-link {
+      display:block; text-decoration:none; color:inherit;
+      border:1px solid transparent; transition:border-color 0.15s, background 0.15s;
+    }
+    .balance-grid--totals > .stat-box.stat-link {
+      display:grid;
+    }
+    .stat-box.stat-link:hover {
+      border-color:var(--gpsl-accent, #ff9900); background:#2a2a2a;
+    }
+    .stat-box.stat-link .link-hint {
+      display:block; font-size:10px; color:#888; margin-top:4px; font-weight:normal;
+    }
+    .balance-grid--totals .stat-box.stat-link .link-hint {
+      margin-top:0;
+    }
+    .stat-box.stat-link:hover .link-hint { color:var(--gpsl-accent, #ff9900); }
+    button.stat-box.stat-link {
+      font:inherit; text-align:left; cursor:pointer; width:100%;
+    }
+    button.stat-box.stat-link[aria-expanded="true"] { border-color:var(--gpsl-accent, #ff9900); }
+    .predicted-workings {
+      margin:14px 0 4px; padding:14px 16px; background:#1a1a1a;
+      border:1px solid #333; border-radius:6px; font-size:13px; color:#ccc;
+    }
+    .predicted-workings h3 { margin:0 0 10px; font-size:15px; color:var(--gpsl-accent, #ff9900); }
+    .predicted-workings h4 { margin:16px 0 6px; font-size:13px; color:var(--gpsl-accent-hover, #ffcc66); }
+    .pw-table { width:100%; border-collapse:collapse; }
+    .pw-table td { padding:6px 8px; border-bottom:1px solid #2a2a2a; vertical-align:top; }
+    .pw-table .pw-amt { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .pw-table .pw-group td { color:#888; font-size:11px; text-transform:uppercase; letter-spacing:0.04em; padding-top:12px; }
+    .pw-table .pw-sub td { color:#aaa; }
+    .pw-table .pw-maybe td { font-size:12px; color:#9a9a9a; font-style:italic; line-height:1.45; }
+    .pw-table .pw-maybe b { color:#ccc; font-style:normal; }
+    .pw-table .pw-total .pw-note { font-weight:normal; }
+    .pw-table .pw-total td { font-weight:bold; color:#fff; border-top:1px solid #444; }
+    .pw-section { margin-left:8px; font-size:11px; color:#777; }
+    .pw-note { font-size:11px; color:#888; margin-top:2px; }
+    .pw-pos { color:#6f6; }
+    .pw-neg { color:#f88; }
+    .pw-list { margin:0; padding-left:18px; }
+    .pw-list li { margin:4px 0; line-height:1.4; }
+
+  </style>
+  <link rel="stylesheet" href="../../finances_mobile.css?v=20261203-portrait">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="page-finances" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div class="page-container">
+    <div class="header-row">
+      <img id="clubBadgeHeader" src="" alt="">
+      <div class="header-title-block">
+        <h1 id="pageTitle">Club Finances</h1>
+        <div id="userEmail" class="meta"></div>
+        <p id="pageMeta" class="meta" style="margin:0;"></p>
+        <div id="adminFinancePickerHost"></div>
+        <nav id="financeSubnav" class="finance-subnav" aria-label="Finances sections"></nav>
+      </div>
+      <div id="gpSavedWidget" class="gp-saved-widget" hidden
+           title="In-game eFootball GP — awareness only, not league money">
+        <img class="gp-saved-badge" src="../../images/gp_badge.png" alt="" width="22" height="22">
+        <span class="gp-saved-label">GP Saved</span>
+        <input id="gpSavedInput" class="gp-saved-input" type="text" inputmode="numeric"
+          placeholder="0" autocomplete="off" aria-label="GP Saved amount">
+        <button type="button" id="gpSavedSaveBtn" class="gp-saved-save">Save</button>
+        <span id="gpSavedStatus" class="gp-saved-status" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Seasonal wage bill</h2>
+      <div class="balance-grid" id="wageBillGrid">
+        <div class="stat-box gpsl-has-tip" data-gpsl-tip="Sum of contracted player wages for the season. Posted when finances are closed (Close Finances / post season wage bills) — not weekly." tabindex="0">
+          <div class="label">Player wages (season)</div>
+          <div class="value neutral" id="wageBillPlayers">—</div>
+        </div>
+        <div class="stat-box gpsl-has-tip" data-gpsl-tip="Manager weekly wage × 52. Included in the seasonal wage bill charged at Close Finances." tabindex="0">
+          <div class="label">Manager salary (season)</div>
+          <div class="value neutral" id="wageBillManager">—</div>
+        </div>
+        <div class="stat-box gpsl-has-tip" data-gpsl-tip="Player wages + manager salary. Plan signings against this figure — it hits the books when finances are closed." tabindex="0">
+          <div class="label">Total wage bill</div>
+          <div class="value" id="wageBillTotal" style="color:var(--gpsl-accent-hover, #ffcc66);">—</div>
+        </div>
+      </div>
+      <p class="footer-note" id="finWageBillNote"><!-- Filled by finances_rules.js --></p>
+    </div>
+
+    <div class="panel">
+      <h2>Balance</h2>
+      <div class="balance-grid balance-grid--totals">
+        <div class="stat-box gpsl-has-tip" data-gpsl-tip="GPSL starting budget for the season (before auctions), or last season’s archived closing balance carried forward." tabindex="0">
+          <div class="label">Season opening balance</div>
+          <div class="value muted" id="openingBalance">—</div>
+        </div>
+        <a class="stat-box stat-link gpsl-has-tip" id="linkLedger" href="finances_ledger.html" data-gpsl-tip="Spendable cash: opening balance plus all income and costs posted to the ledger so far. Click for the full activity ledger." tabindex="0">
+          <div class="label">Current balance</div>
+          <div class="value neutral" id="balanceAmount">—</div>
+          <span class="link-hint">View activity ledger →</span>
+        </a>
+        <button type="button" class="stat-box stat-link gpsl-has-tip" id="linkPredicted" aria-expanded="false" aria-controls="predictedWorkings" data-gpsl-tip="Current balance plus pending forecasts from Season accounts (upcoming gates, wages, maintenance, unsettled winning bids, etc.). Click to see the workings.">
+          <div class="label">Predicted end-of-season balance</div>
+          <div class="value muted" id="predictedBalance">—</div>
+          <span class="link-hint" id="predictedHint">Show the workings ↓</span>
+        </button>
+        <a class="stat-box stat-link gpsl-has-tip" id="linkAdvisoryBudget" href="transfer_center.html" data-gpsl-tip="Soft spend guidance: current balance + predicted ops income − predicted ops costs (excluding transfer sales/purchases), minus live winning bids. Shown as ₿0 minimum; does not block bids." tabindex="0">
+          <div class="label">Advisory transfer budget</div>
+          <div class="value muted" id="advisoryTransferBudget">—</div>
+          <span class="link-hint" id="advisoryTransferBudgetHint">Ops forecast excl. transfers →</span>
+        </a>
+        <a class="stat-box stat-link gpsl-has-tip" id="linkIncoming" href="finances_incoming.html" data-gpsl-tip="Income lines already posted to this season’s ledger (gates, prizes, sales, subsidies, etc.)." tabindex="0">
+          <div class="label">Posted income (season ledger)</div>
+          <div class="value positive" id="incomeSeasonTotal">—</div>
+          <span class="link-hint">View incoming →</span>
+        </a>
+        <a class="stat-box stat-link gpsl-has-tip" id="linkOutgoing" href="finances_outgoing.html" data-gpsl-tip="Cost lines already posted to this season’s ledger (purchases, wages, maintenance, fines, etc.)." tabindex="0">
+          <div class="label">Posted costs (season ledger)</div>
+          <div class="value negative" id="costSeasonTotal">—</div>
+          <span class="link-hint">View outgoings →</span>
+        </a>
+        <a class="stat-box stat-link gpsl-has-tip" id="linkAccounts" href="finances_accounts.html" data-gpsl-tip="Posted income minus posted costs this season. Open Season accounts for the workbook view with pending forecasts." tabindex="0">
+          <div class="label">Posted net (ledger)</div>
+          <div class="value" id="netSeasonTotal">—</div>
+          <span class="link-hint">View season accounts →</span>
+        </a>
+        <a class="stat-box stat-link gpsl-has-tip" id="linkCreditRating" href="central_bank_counter.html" data-gpsl-tip="Your club’s bank credit rating (visible to you only). Financial risk blocks new loans until month-end balances / FFP rules clear. Open the Service Counter for loan terms." tabindex="0">
+          <div class="label">Bank credit rating</div>
+          <div class="value muted" id="creditRatingLabel">—</div>
+          <span class="link-hint" id="creditRatingHint">Service Counter →</span>
+        </a>
+      </div>
+      <div class="predicted-workings" id="predictedWorkings" hidden></div>
+      <div class="fin-help-blocks" aria-label="How to read balance figures">
+        <div class="fin-help-block" id="finBalanceNote"><!-- Filled by finances_rules.js --></div>
+        <div class="fin-help-block" id="finPredictedNote"><!-- Filled by finances_rules.js --></div>
+        <div class="fin-help-block" id="advisoryTransferBudgetNote"><!-- Filled by finances_rules.js --></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Season history</h2>
+      <p class="footer-note" id="finSeasonHistoryNote" style="margin-top:0;"><!-- Filled by finances_rules.js --></p>
+      <div id="financeSeasonHistory"></div>
+    </div>
+  </div>
+  <script type="module" src="../../finances.js?v=20261120-handpick-nav"></script>
+</body>
+</html>

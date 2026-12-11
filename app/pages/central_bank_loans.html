@@ -1,0 +1,38 @@
+﻿<script>window.CURRENT_PAGE = "central_bank_loans";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>League loans — GPSL Central Bank</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../central_bank.css?v=20260720-loan-20mo">
+  <link rel="stylesheet" href="../../central_bank_loans_mobile.css?v=20261206-portrait">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="bank-page" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+
+  <header class="bank-hero bank-hero-compact">
+    <div class="bank-hero-text">
+      <p class="bank-welcome">GPSL Central Bank</p>
+      <h1>League loan book</h1>
+      <p class="bank-tagline" id="bankTagline">All club loans with the central bank</p>
+      <div class="bank-hero-stats" id="heroStats"></div>
+    </div>
+  </header>
+
+  <main class="bank-main page-container">
+    <nav class="bank-section-nav" id="bankSubnav" aria-label="Bank sections"></nav>
+
+    <section class="bank-panel">
+      <h2>League loans</h2>
+      <p class="bank-intro" id="bankLoansIntro"><!-- Filled by central_bank_loans_rules.js --></p>
+      <div id="leagueLoansTable"></div>
+    </section>
+  </main>
+
+  <script type="module" src="../../central_bank_loans.js?v=20261206-portrait"></script>
+</body>
+</html>

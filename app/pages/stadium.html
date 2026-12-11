@@ -1,0 +1,221 @@
+﻿<script>window.CURRENT_PAGE = "stadium";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stadium — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../gpsl_info_tips.css?v=20260811-tips-refresh">
+  <style>
+    body { background:#111; color:#ddd; font-family:Arial,sans-serif; margin:0; }
+    .page-container { width:100%; max-width:none; margin:16px 0 40px; padding:0 20px; box-sizing:border-box; }
+    h1 { color:var(--gpsl-accent, #ff9900); }
+    h2 { color:var(--gpsl-accent, #ff9900); font-size:18px; margin:0 0 12px; }
+    .meta { color:#aaa; }
+    .panel {
+      background:#1a1a1a; border:1px solid #333; border-radius:8px;
+      padding:20px; margin-bottom:24px;
+    }
+    .panel-venue {
+      position:relative; overflow:hidden;
+    }
+    .panel-venue .venue-content { position:relative; z-index:1; }
+    .stadium-photo-wrap {
+      position:relative; min-height:200px; margin-bottom:16px;
+      border-radius:8px; overflow:hidden; background:#0d0d10;
+    }
+    .stadium-photo {
+      width:100%; max-height:320px; object-fit:cover;
+      display:block; opacity:0.35;
+      filter: grayscale(20%) contrast(1.05);
+    }
+    .stadium-photo-wrap::after {
+      content:"";
+      position:absolute; inset:0;
+      background: linear-gradient(180deg, transparent 0%, #1a1a1a 85%);
+      pointer-events:none;
+    }
+    .stadium-photo-credit {
+      position:absolute; bottom:8px; right:10px; z-index:2;
+      font-size:10px; color:#666;
+    }
+    .stadium-photo-missing {
+      color:#666; font-size:13px; padding:24px; text-align:center;
+      border:1px dashed #333; border-radius:8px; margin-bottom:16px;
+    }
+    dl.breakdown { display:grid; grid-template-columns: 180px 1fr; gap:8px 12px; margin:0; }
+    dl.breakdown dt { color:#aaa; }
+    dl.breakdown dd { margin:0; }
+    dl.breakdown dd.highlight { color:var(--gpsl-accent, #ff9900); font-weight:bold; font-size:18px; }
+    .note { color:#888; font-size:13px; margin-top:12px; }
+    .ingame-stadium-line {
+      display:block; margin:6px 0 0; font-size:14px; line-height:1.35;
+      font-weight:600; color:#8ec8ff;
+    }
+    .ingame-stadium-line[hidden] { display:none !important; }
+    .fixture-ul { margin:0; padding-left:20px; color:#ccc; }
+    .empty { color:#888; }
+    a { color:var(--gpsl-accent, #ff9900); }
+    .expansion-form { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-bottom:12px; }
+    .expansion-form label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:#aaa; }
+    .expansion-form input, .expansion-form select {
+      padding:8px 10px; background:#222; border:1px solid #444; color:#ddd; border-radius:6px; min-width:140px;
+    }
+    .expansion-hint { font-size:12px; color:#888; margin:8px 0 0; line-height:1.45; }
+    .expansion-hint--error { color:#e88; }
+    .build-status { color:var(--gpsl-accent-hover, #ffcc66); margin:0 0 8px; font-size:14px; }
+    .build-note { color:#888; font-size:12px; margin:0 0 10px; line-height:1.45; }
+    .expansion-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+    .btn-secondary {
+      padding:6px 12px; background:#444; color:#eee; border:none; border-radius:4px; cursor:pointer; font-size:13px;
+    }
+    .btn-secondary:hover { background:#555; }
+    .btn-danger { background:#633; }
+    .btn-danger:hover { background:#744; }
+    .btn-result {
+      padding:8px 14px; font-size:13px; background:var(--gpsl-accent, #ff9900); color:#111;
+      border:none; border-radius:4px; font-weight:bold; cursor:pointer;
+    }
+    .btn-result:disabled { opacity:0.5; cursor:not-allowed; }
+    .comm-h3 { color:#ffb84d; font-size:15px; margin:18px 0 8px; }
+    .comm-kicker { font-size:11px; letter-spacing:0.06em; text-transform:uppercase; color:#999; }
+    .comm-sector { color:#aaa; font-size:13px; margin-top:2px; }
+    .comm-terms { color:#ddd; font-size:13px; line-height:1.5; margin:8px 0 10px; }
+    .comm-sponsor {
+      border:1px solid #5a4313; background:linear-gradient(135deg, #2a2110, #1a1a1a);
+      border-radius:8px; padding:14px 16px;
+      display:flex; gap:16px; align-items:flex-start;
+    }
+    .comm-sponsor-body { flex:1; min-width:0; }
+    .comm-offer-head { display:flex; align-items:center; gap:10px; margin-top:4px; }
+    .brand-logo { display:block; flex-shrink:0; border-radius:8px; object-fit:cover; background:#15181d; }
+    .brand-logo--lg { width:110px; height:110px; }
+    .brand-logo--md { width:56px; height:56px; }
+    .brand-logo--board { width:64px; height:64px; border-radius:4px; }
+    .brand-logo--kofi { object-fit:contain; background:#fff; padding:6px; box-sizing:border-box; }
+    .brand-logo--text {
+      display:flex; align-items:center; justify-content:center; font-weight:800;
+      color:#fff; letter-spacing:0.04em;
+      background:linear-gradient(135deg, hsl(var(--brand-hue) 55% 38%), hsl(calc(var(--brand-hue) + 40) 55% 22%));
+    }
+    .brand-logo--lg.brand-logo--text { font-size:36px; }
+    .brand-logo--md.brand-logo--text { font-size:20px; }
+    .brand-logo--board.brand-logo--text { font-size:22px; }
+    @media (max-width: 640px) { .brand-logo--lg { width:72px; height:72px; } }
+    .comm-sponsor-name { font-size:24px; font-weight:bold; color:var(--gpsl-accent, #ff9900); margin-top:2px; }
+    .comm-dilemma { color:#ccc; font-size:13px; line-height:1.5; margin:0 0 10px; }
+    .comm-offers { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; }
+    .comm-offer {
+      border:1px solid #3a3a3a; background:#202020; border-radius:8px; padding:12px 14px;
+      display:flex; flex-direction:column;
+    }
+    .comm-offer .comm-terms { flex:1; }
+    .comm-offer-brand { font-size:18px; font-weight:bold; color:#eee; margin-top:2px; }
+    .comm-boards {
+      display:grid; grid-template-columns:repeat(5, 1fr); gap:4px;
+      background:#07090c; border:2px solid #1c222b; border-radius:6px; padding:6px;
+      box-shadow:inset 0 0 18px rgba(0,0,0,0.8);
+    }
+    .comm-board {
+      background:#11151b; border:1px solid #232a34; border-radius:3px; padding:8px 6px;
+      display:flex; flex-direction:column; align-items:center; text-align:center; gap:3px;
+      text-decoration:none;
+    }
+    .comm-board--kofi { border-color:#ff5e5b; background:#2a1414; }
+    .comm-board--kofi:hover { background:#3a1a1a; }
+    .comm-board-name { font-weight:bold; color:#fff; font-size:13px; }
+    .comm-board-sector { color:#9c9; font-size:11px; }
+    .comm-board-amt { color:var(--gpsl-accent-hover, #ffcc66); font-size:12px; margin-top:2px; }
+    @media (max-width: 640px) { .comm-boards { grid-template-columns:repeat(2, 1fr); } }
+  </style>
+  <link rel="stylesheet" href="../../stadium_mobile.css?v=20261204-ingame">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="page-stadium" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div id="staffClubPickerHost"></div>
+  <div class="page-container">
+    <h1 id="pageTitle" class="gpsl-has-tip" data-gpsl-tip="Venue capacity, expansion orders, estimated home gate, and the stadium to load in eFootball. Gate receipts post to Club Finances after results are confirmed." tabindex="0">Stadium</h1>
+    <p id="pageMeta" class="meta"></p>
+
+    <div class="panel panel-venue">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Current capacity vs club max / original base. Expansion is only available if you are at or below the new-build cap (typically ~55k)." tabindex="0">Venue</h2>
+      <div id="stadiumPhotoSlot"></div>
+      <div class="venue-content">
+        <p><b>Name:</b> <span id="stadiumName">—</span></p>
+        <p id="ingameStadiumLine" class="ingame-stadium-line" hidden></p>
+        <p><b>Capacity:</b> <span id="stadiumCapacity">—</span>
+          <span id="stadiumCapMeta" class="note" style="display:inline;margin-left:8px;"></span></p>
+        <p><b>League position:</b> <span id="leaguePos">—</span></p>
+        <p id="historyNote" class="note"></p>
+        <p class="note">Photo via <a href="https://stadiumdb.com/" target="_blank" rel="noopener">StadiumDB</a>. Also on <a href="club_details.html">Club Details</a>.</p>
+      </div>
+    </div>
+
+    <div class="panel" id="commercialPanel">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Main sponsor, pitchside advertising and merchandising — all paid by the Central Bank. Big clubs earn more than medium clubs, who earn more than small clubs; results against league &amp; cup targets move you within your band." tabindex="0">Commercial</h2>
+      <div id="commercialContent"></div>
+      <p class="note">Every payment appears on <a href="finances.html">Club Finances</a> under Commercial.</p>
+    </div>
+
+    <div class="panel" id="efootballStadiumRules">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Which Konami stadium to load before kick-off. The name above stays this club’s real ground. Full handbook: Learning GPSL → Match day." tabindex="0">eFootball home stadium</h2>
+      <p id="efootballDesignatedStadium" class="ingame-stadium-line" hidden></p>
+      <ul class="fixture-ul">
+        <li id="efootballInGameRule"><b>In game:</b> load your designated Konami stadium (shown above) — not the real ground name.</li>
+        <li><b>Colours / accessories (Konami custom stadium only):</b> if your assigned ground is a <b>custom</b> stadium, decorate it in your <b>home kit</b> colours and use <b>standard borders only</b> — no statues, seasonal props, Halloween, or other extras. Licensed / preset Konami stadiums: leave as provided.</li>
+        <li>The <b>Name</b> and <b>Capacity</b> in Venue are this club’s real ground. They set gate money and expansion.</li>
+      </ul>
+      <p class="note">Also on <a href="matchday.html">Match Day</a> console rules and <a href="learning_gpsl.html#matchday">Learning GPSL</a>.</p>
+    </div>
+
+    <div class="panel" id="trainingGroundPanel" hidden>
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Season 2 training grounds lower match injury risk. One purchase per season; jump to the highest tier your club size allows. Yearly maintenance posts at Close Finances." tabindex="0">Training ground</h2>
+      <div id="trainingGroundContent"></div>
+      <p class="note">Injury impact also shown on <a href="medical_room.html">Medical Room</a>. Ledger: Training ground purchase / Training ground maintenance.</p>
+    </div>
+
+    <div class="panel" id="expansionPanel">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="One expansion order per season. Cost per seat rises with current size. Payment posts immediately to Club Finances. Pre-build runs 7 days before building (+25% seats each GPSL month)." tabindex="0">Stadium expansion</h2>
+      <div id="expansionBlocked"></div>
+      <div id="expansionBuildStatus"></div>
+      <div id="expansionActiveForm">
+        <p id="expansionQuota" class="meta"></p>
+        <div class="expansion-form">
+          <label>
+            Seats to add
+            <input type="number" id="expansionSeats" min="1" step="1" placeholder="e.g. 2000">
+          </label>
+          <button type="button" id="expansionQuoteBtn" class="btn-result gpsl-has-tip" data-gpsl-tip="Get a quote for seats to add, then place the order to pay now. During pre-build you can cancel for a full refund before day 7." tabindex="0">Get quote</button>
+        </div>
+        <p id="expansionHint" class="expansion-hint" role="status"></p>
+        <div class="expansion-form" id="expansionOrderRow" style="display:none;">
+          <label style="flex:1;min-width:220px;">
+            Choose quote
+            <select id="expansionQuoteSelect"></select>
+          </label>
+          <button type="button" id="expansionOrderBtn" class="btn-result">Place order</button>
+        </div>
+      </div>
+      <div id="expansionOrderActions" class="expansion-actions"></div>
+      <p class="note">One expansion order per season. Cost tier rises with current capacity. Payment posts immediately to <a href="finances.html">Club Finances</a>.</p>
+    </div>
+
+    <div class="panel">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Prestige sets base fill; on-target runs raise toward a full house; underperformance drifts fill down. League home: 100% to home; cup: 50/50 split." tabindex="0">Estimated gate (next home league match)</h2>
+      <div id="gateBreakdown"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Upcoming home fixtures</h2>
+      <div id="homeFixturesList"></div>
+      <p class="note" style="margin-top:12px;">
+        Actual receipts appear on <a href="finances.html">Club Finances</a> after results are confirmed.
+      </p>
+    </div>
+  </div>
+  <script type="module" src="../../stadium.js?v=20261208-ingame-name"></script>
+</body>
+</html>

@@ -1,0 +1,872 @@
+﻿<script>window.CURRENT_PAGE = "scouting";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scouting — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../gpsl_info_tips.css?v=20260811-tips-refresh">
+  <link rel="stylesheet" href="../../matchday_squad.css?v=20261119-fluid">
+  <style>
+    body { background:#111; color:#ddd; font-family:Arial,sans-serif; margin:0; }
+    .page-container { width:100%; max-width:none; margin:16px 0 48px; padding:0 20px; box-sizing:border-box; }
+    h1 { color:var(--gpsl-accent, #ff9900); margin:0 0 8px; font-size:26px; }
+    .meta { color:#aaa; font-size:14px; margin-bottom:20px; line-height:1.5; }
+    .panel {
+      background:#1a1a1a; border:1px solid #333; border-radius:8px;
+      padding:18px 20px; margin-bottom:22px;
+    }
+    .panel h2 { color:var(--gpsl-accent, #ff9900); font-size:18px; margin:0 0 12px; }
+    .panel-transfer::after {
+      background-image: url("images/panel_bg/Transfer.png");
+    }
+    .tier-block { margin-bottom:28px; }
+    .tier-block h3 {
+      color:var(--gpsl-accent-hover, #ffcc66); font-size:15px; margin:0 0 4px;
+      border-bottom:1px solid #333; padding-bottom:6px;
+    }
+    .scout-tier-balance {
+      color:#999; font-size:12px; margin:0 0 12px; letter-spacing:0.02em;
+    }
+    .scout-tier-hint {
+      color:#888; font-size:12px; margin:0 0 12px; line-height:1.45; max-width:52rem;
+    }
+    .scout-nested-row td {
+      padding-top: 2px !important;
+      padding-bottom: 2px !important;
+      font-size: 10px;
+      line-height: 1.25;
+      color: #bbb;
+    }
+    .scout-nested-row td.name {
+      padding-left: 4px;
+      font-size: 10px;
+    }
+    .scout-nested-row td.name a {
+      font-size: 10px;
+      font-weight: normal;
+    }
+    .scout-nested-row .scout-badges { transform: scale(0.85); transform-origin: left center; }
+    .scout-nested-row .scout-photo {
+      width: 10px;
+      padding: 0 !important;
+    }
+    .scout-nest-label {
+      display: inline-block;
+      min-width: 3.6rem;
+      margin-right: 6px;
+      color: #c9a24a;
+      font-size: 9px;
+      font-weight: bold;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+    .scout-nest-tree-col,
+    td.scout-nest-tree {
+      width: 18px;
+      min-width: 18px;
+      max-width: 18px;
+      padding: 0 !important;
+      position: relative;
+      vertical-align: middle;
+    }
+    /* Top target with backups: stem starts mid-row and continues down */
+    tr.scout-has-nests > td.scout-nest-tree::before {
+      content: "";
+      position: absolute;
+      left: 9px;
+      top: 50%;
+      bottom: -1px;
+      border-left: 2px solid #c9842a;
+    }
+    /* Nested backups: continuous vertical + elbow to the name */
+    tr.scout-nested-row > td.scout-nest-tree::before {
+      content: "";
+      position: absolute;
+      left: 9px;
+      top: -1px;
+      bottom: -1px;
+      border-left: 2px solid #c9842a;
+    }
+    tr.scout-nested-row.scout-nest-last > td.scout-nest-tree::before {
+      bottom: 50%;
+    }
+    tr.scout-nested-row > td.scout-nest-tree::after {
+      content: "";
+      position: absolute;
+      left: 9px;
+      top: 50%;
+      width: 11px;
+      border-top: 2px solid #c9842a;
+    }
+    .scout-add-nest, .scout-unlink-nest {
+      background:#333; color:var(--gpsl-accent, #ff9900); border:1px solid #555;
+      border-radius:4px; padding:3px 8px; font-size:12px; cursor:pointer;
+      font-weight:bold;
+    }
+    .scout-nested-row .scout-unlink-nest {
+      padding: 1px 5px;
+      font-size: 9px;
+      font-weight: normal;
+      color: #bbb;
+    }
+    .scout-nested-row .scout-remove {
+      padding: 1px 4px;
+      font-size: 9px;
+    }
+    .scout-nested-row .scout-active-check {
+      transform: scale(0.85);
+    }
+    .scout-add-nest[disabled] { opacity:0.4; cursor:default; }
+    .scout-unlink-nest { color:#ddd; font-weight:normal; font-size:11px; }
+    .scout-nest-count { color:#777; font-size:11px; margin-left:6px; }
+    .scout-nest-actions { white-space:nowrap; }
+    .scout-nest-picker-overlay {
+      position: fixed; inset: 0; z-index: 1200;
+      background: rgba(0,0,0,0.65);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    .scout-nest-picker {
+      width: min(720px, 100%);
+      max-height: min(80vh, 640px);
+      background: #1a1a1a;
+      border: 1px solid #444;
+      border-radius: 8px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.55);
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+    .scout-nest-picker-head {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid #333;
+      flex: 0 0 auto;
+    }
+    .scout-nest-picker-head h3 {
+      margin: 0 0 4px; color: var(--gpsl-accent, #ff9900); font-size: 16px;
+    }
+    .scout-nest-picker-head p {
+      margin: 0; color: #999; font-size: 12px; line-height: 1.4;
+    }
+    .scout-nest-picker-list {
+      overflow: auto; flex: 1 1 auto; padding: 6px 0;
+    }
+    .scout-nest-picker-group {
+      padding: 8px 14px 4px;
+      color: var(--gpsl-accent-hover, #ffcc66); font-size: 11px; font-weight: bold;
+      letter-spacing: 0.03em; text-transform: uppercase;
+      position: sticky; top: 0; background: #1a1a1a;
+      border-bottom: 1px solid #2a2a2a;
+    }
+    .scout-nest-picker-item {
+      display: grid;
+      grid-template-columns: minmax(9rem, 1.4fr) 3.2rem 3.2rem 4.5rem 2.5rem minmax(5rem, 1fr);
+      gap: 8px;
+      align-items: center;
+      width: 100%;
+      text-align: left;
+      padding: 8px 14px;
+      border: 0;
+      border-bottom: 1px solid #2a2a2a;
+      background: transparent;
+      color: #ddd;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .scout-nest-picker-item:hover,
+    .scout-nest-picker-item:focus {
+      background: #2a2418;
+      outline: none;
+    }
+    .scout-nest-picker-item .np-name {
+      font-weight: bold; color: #fff;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .scout-nest-picker-item .np-note {
+      display: block; color: #888; font-size: 10px; font-weight: normal;
+      margin-top: 2px;
+    }
+    .scout-nest-picker-item .np-pos { color: var(--gpsl-accent, #ff9900); font-weight: bold; }
+    .scout-nest-picker-item .np-rating { color: var(--gpsl-accent-hover, #ffcc66); }
+    .scout-nest-picker-item .np-muted { color: #aaa; }
+    .scout-nest-picker-cols {
+      cursor: default !important;
+      color: #888 !important;
+      font-size: 11px !important;
+      pointer-events: none;
+      position: sticky;
+      top: 0;
+      background: #1a1a1a;
+      z-index: 1;
+      border-bottom: 1px solid #444;
+    }
+    .scout-nest-picker-foot {
+      padding: 10px 14px;
+      border-top: 1px solid #333;
+      display: flex; justify-content: flex-end; gap: 8px;
+      flex: 0 0 auto;
+    }
+    .scout-nest-picker-cancel {
+      background: #2a2a2a; color: #ddd; border: 1px solid #555;
+      border-radius: 6px; padding: 7px 14px; cursor: pointer; font-size: 12px;
+    }
+    .scout-nest-picker-cancel:hover { background: #333; }
+    @media (max-width: 640px) {
+      .scout-nest-picker-item {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto auto;
+      }
+      .scout-nest-picker-item .np-name { grid-column: 1 / -1; }
+    }
+    .scout-pos-group { margin:0 0 14px; }
+    .scout-pos-heading {
+      color:#ddd; font-size:13px; margin:0 0 6px; font-weight:bold;
+      padding:4px 0 4px 8px; border-left:3px solid var(--gpsl-accent, #ff9900);
+    }
+    .scout-pos-empty { padding:4px 0 4px 12px; font-size:12px; }
+    table.scout-table {
+      width:100%; border-collapse:collapse; font-size:12px;
+    }
+    table.scout-table th {
+      background:#222; color:var(--gpsl-accent, #ff9900); padding:8px 6px;
+      border-bottom:2px solid #444; text-align:center; position:sticky; top:0;
+    }
+    table.scout-table td {
+      padding:6px; border-bottom:1px solid #333; text-align:center; vertical-align:middle;
+    }
+    table.scout-table td.name { text-align:left; }
+    table.scout-table tr:hover { background:#262626; }
+    .scout-empty { color:#888; font-style:italic; padding:8px 0; }
+    .scout-remove, .scout-tier-select {
+      background:#333; color:#ddd; border:1px solid #555;
+      border-radius:4px; padding:4px 6px; font-size:11px; cursor:pointer;
+    }
+    .scout-remove { color:#f88; }
+    .scout-move-btn {
+      background:#2a2a2a; color:#ddd; border:1px solid #555;
+      border-radius:4px; padding:3px 6px; font-size:11px; cursor:pointer;
+      min-width: 28px;
+    }
+    .scout-move-btn[disabled] {
+      opacity: 0.45;
+      cursor: default;
+    }
+    a.button, .button-link, button.button {
+      display: inline-block;
+      padding: 8px 14px;
+      background: #1a1a1a;
+      color: var(--gpsl-accent, #ff9900);
+      border: 1px solid #666;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.15s background;
+    }
+    a.button:hover, .button-link:hover, button.button:hover {
+      background: #222;
+      color: var(--gpsl-accent-hover, #ffcc66);
+    }
+    button.button.secondary {
+      background: #222;
+      color: #ddd;
+      border-color: #555;
+    }
+    button.button.secondary:hover {
+      background: #2a2a2a;
+      color: #fff;
+    }
+    button.button.danger {
+      background: #2a1515;
+      color: #f88;
+      border-color: #633;
+    }
+    button.button.danger:hover {
+      background: #3a1a1a;
+      color: #fcc;
+    }
+    #plannerStatus { color:#8c8; font-size:13px; margin-top:8px; min-height:1.2em; }
+    #plannerStatus.err { color:#f88; }
+    .scout-list-ooo { display:inline-flex; align-items:center; gap:6px; margin-left:6px; font-size:12px; color:#bbb; }
+    .scout-list-ooo select { max-width:220px; }
+    .scout-board-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 10px;
+      margin: 0 0 12px;
+      padding: 10px 12px;
+      background: #161616;
+      border: 1px solid #333;
+      border-radius: 6px;
+    }
+    .scout-board-bar label {
+      color: #888;
+      font-size: 12px;
+      margin: 0;
+    }
+    .scout-board-bar-sep {
+      width: 1px;
+      align-self: stretch;
+      min-height: 28px;
+      background: #333;
+      margin: 0 4px;
+    }
+    .scout-autofill-panel {
+      margin: 0 0 14px;
+      padding: 12px 14px;
+      background: #161616;
+      border: 1px solid #3d3200;
+      border-left: 3px solid var(--gpsl-accent, #ff9900);
+      border-radius: 6px;
+    }
+    .scout-autofill-head {
+      margin: 0 0 10px;
+    }
+    .scout-autofill-head strong {
+      display: block;
+      color: var(--gpsl-accent, #ff9900);
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+    .scout-autofill-sub {
+      display: block;
+      color: #999;
+      font-size: 12px;
+      line-height: 1.45;
+      max-width: 720px;
+    }
+    .scout-autofill-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+    }
+    .scout-autofill-controls label {
+      color: #aaa;
+      font-size: 12px;
+      margin: 0;
+    }
+    .scout-autofill-budget,
+    .scout-autofill-num,
+    .scout-board-select {
+      background: #111;
+      color: #eee;
+      border: 1px solid #444;
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-size: 13px;
+    }
+    .scout-autofill-budget { width: 140px; }
+    .scout-autofill-num { width: 52px; }
+    .scout-board-select {
+      min-width: 160px;
+      max-width: 280px;
+    }
+    .scout-autofill-rules {
+      margin: 10px 0 0;
+      color: #777;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+    .scout-autofill-rules b { color: #aaa; font-weight: normal; }
+    /* Hide duplicate autofill in the pitch toolbar — use panel button above */
+    #scoutingPlannerRoot #squadAutoFillBtn { display: none !important; }
+    #scoutingPlannerRoot .button,
+    #scoutingPlannerRoot button.button {
+      background: #1a1a1a;
+      color: var(--gpsl-accent, #ff9900);
+      border: 1px solid #666;
+    }
+    #scoutingPlannerRoot .button:hover,
+    #scoutingPlannerRoot button.button:hover {
+      background: #222;
+      color: var(--gpsl-accent-hover, #ffcc66);
+    }
+    #scoutingPlannerRoot .button.secondary,
+    #scoutingPlannerRoot button.button.secondary {
+      background: #222;
+      color: #ddd;
+      border-color: #555;
+    }
+    #scoutingPlannerRoot .button.secondary:hover,
+    #scoutingPlannerRoot button.button.secondary:hover {
+      background: #2a2a2a;
+      color: #fff;
+    }
+    #scoutingPlannerRoot .formation-select,
+    #scoutingPlannerRoot .formation-name-input {
+      background: #111;
+      border-color: #444;
+      color: #eee;
+    }
+    #scoutingPlannerRoot .squad-formations-bar,
+    #scoutingPlannerRoot .squad-toolbar {
+      background: #161616;
+      border: 1px solid #333;
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+    #scoutingPlannerRoot .squad-toolbar {
+      margin-top: 8px;
+    }
+    .scout-list-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 10px;
+      margin: 0 0 14px;
+    }
+    .scout-list-filter-bar label {
+      color: #888;
+      font-size: 12px;
+      margin: 0;
+    }
+    .scout-tabs { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+    .scout-tabs button {
+      padding:8px 14px; background:#333; color:#ddd; border:1px solid #555;
+      border-radius:6px; cursor:pointer; font-weight:bold;
+    }
+    .scout-tabs button.active { background:var(--gpsl-accent, #ff9900); color:#111; border-color:var(--gpsl-accent, #ff9900); }
+    .scout-tab-panel { display:none; }
+    .scout-tab-panel.active { display:block; }
+    .scout-draft-status { font-size:11px; color:#bbb; max-width:120px; }
+    .scout-leading-bid { color:#8d8; font-weight:bold; }
+    .scout-draft-manage { display:flex; flex-direction:column; align-items:center; gap:6px; min-width:140px; }
+    .scout-draft-manage a {
+      color: #fff;
+      text-decoration: none;
+      font-size: 12px;
+    }
+    .scout-draft-manage a:hover {
+      color: var(--gpsl-accent-hover, #ffcc66);
+      text-decoration: none;
+    }
+    .scout-bid-row { display:flex; gap:4px; align-items:center; flex-wrap:wrap; justify-content:center; }
+    .scout-bid-input {
+      width:88px; padding:4px 6px; font-size:11px;
+      background:#222; border:1px solid #555; color:#ddd; border-radius:4px;
+    }
+    .scout-table { font-size:11px; }
+    .scout-table th, .scout-table td { padding:5px 4px; }
+    .scout-table .scout-thumb {
+      height: 70px;
+      width: auto;
+      max-width: 56px;
+      object-fit: contain;
+      background: #000;
+      border-radius: 3px;
+      border: 1px solid #333;
+      display: block;
+      margin: 0 auto;
+    }
+    #scoutingPlannerRoot .squad-hint b { color:var(--gpsl-accent-hover, #ffcc66); }
+    .scout-board-top {
+      margin: 0 0 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #333;
+    }
+    .scout-board-top > h2 {
+      margin: 0 0 8px;
+      padding: 0;
+      border: none;
+      text-decoration: none;
+      font-size: 18px;
+      line-height: 1.2;
+      color: var(--gpsl-accent, #ff9900);
+    }
+    .scout-budget-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px 10px;
+      margin: 0 0 8px;
+      font-size: 13px;
+      color: #ccc;
+      line-height: 1.4;
+    }
+    .scout-budget-line .sep {
+      color: #555;
+      user-select: none;
+    }
+    .scout-budget-item {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .scout-budget-item .lbl,
+    .scout-budget-item .cbb-label {
+      color: #888;
+      font-size: 12px;
+    }
+    .scout-budget-item .val,
+    .scout-budget-item .cbb-amount {
+      color: var(--gpsl-accent, #ff9900);
+      font-weight: bold;
+      font-variant-numeric: tabular-nums;
+    }
+    .scout-budget-item .meta {
+      color: #666;
+      font-size: 11px;
+    }
+    /* Flatten advisory badge into the inline budget line */
+    #scoutAdvisoryBudget.club-bank-balance,
+    #scoutAdvisoryBudget.club-bank-balance.is-advisory {
+      display: inline-flex;
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      font-size: inherit;
+      line-height: inherit;
+    }
+    #scoutAdvisoryBudget a {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+      text-decoration: none;
+      color: inherit;
+    }
+    #scoutAdvisoryBudget .cbb-stack {
+      display: contents;
+    }
+    #scoutAdvisoryBudget .cbb-row {
+      display: contents;
+    }
+    #scoutAdvisoryBudget .cbb-subline,
+    #scoutAdvisoryBudget .cbb-warn {
+      font-size: 11px;
+      color: #666;
+    }
+    #scoutAdvisoryBudget .cbb-warn { color: #f88; }
+    #scoutAdvisoryBudget .cbb-refresh-btn {
+      width: 24px;
+      height: 24px;
+      font-size: 13px;
+      vertical-align: middle;
+      margin-left: 2px;
+    }
+    .scout-reg-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 10px;
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #bbb;
+    }
+    .scout-reg-label {
+      color: #888;
+      font-weight: bold;
+    }
+    .scout-reg-chip {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      color: #bbb;
+      white-space: nowrap;
+    }
+    .scout-reg-chip + .scout-reg-chip::before {
+      content: "·";
+      color: #555;
+      margin-right: 6px;
+    }
+    .scout-reg-chip b { color: #eee; font-weight: bold; }
+    .scout-reg-chip i { font-style: normal; color: #777; font-size: 11px; }
+    .scout-reg-chip.ok b { color: #8d8; }
+    .scout-reg-chip.short b { color: #e8c547; }
+    .scout-reg-chip.bad b { color: #f88; }
+    .scout-reg-muted { color: #666; font-style: italic; }
+    .scout-planner-comp {
+      margin: 0 0 12px;
+      padding: 10px 12px;
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 6px;
+      gap: 8px 12px;
+    }
+    .scout-planner-ooo {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 8px;
+      width: 100%;
+      margin-top: 4px;
+      padding-top: 8px;
+      border-top: 1px solid #2a2a2a;
+    }
+    .scout-planner-ooo label {
+      color: #888;
+      font-size: 12px;
+      margin: 0;
+    }
+    .scout-planner-ooo select {
+      min-width: 180px;
+      max-width: 320px;
+      background: #111;
+      color: #eee;
+      border: 1px solid #444;
+      border-radius: 4px;
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+    .scout-planner-ooo .scout-ooo-hint {
+      color: #777;
+      font-size: 11px;
+    }
+    .scout-planner-mv b {
+      color: var(--gpsl-accent-hover, #ffcc66);
+      font-weight: bold;
+    }
+    .scout-planner-wage b {
+      color: #8ec8ff;
+      font-weight: bold;
+    }
+    .scout-planner-wage-total b {
+      color: #9fd4ff;
+    }
+    .scout-wage-val {
+      color: #8ec8ff !important;
+    }
+    table.scout-table tr.scout-active-row td {
+      background: rgba(var(--gpsl-accent-rgb), 0.14);
+    }
+    table.scout-table tr.scout-active-row:hover td {
+      background: rgba(var(--gpsl-accent-rgb), 0.22);
+    }
+    table.scout-table tr.scout-bid-owned-row td {
+      background: rgba(126, 134, 146, 0.14);
+    }
+    table.scout-table tr.scout-bid-owned-row:hover td {
+      background: rgba(126, 134, 146, 0.24);
+    }
+    table.scout-table tr.scout-active-row.scout-bid-owned-row td {
+      background:
+        linear-gradient(0deg, rgba(var(--gpsl-accent-rgb), 0.14), rgba(var(--gpsl-accent-rgb), 0.14)),
+        linear-gradient(0deg, rgba(126, 134, 146, 0.10), rgba(126, 134, 146, 0.10));
+    }
+    table.scout-table tr.scout-active-row.scout-bid-owned-row:hover td {
+      background:
+        linear-gradient(0deg, rgba(var(--gpsl-accent-rgb), 0.22), rgba(var(--gpsl-accent-rgb), 0.22)),
+        linear-gradient(0deg, rgba(126, 134, 146, 0.16), rgba(126, 134, 146, 0.16));
+    }
+    table.scout-table tr.scout-owned-row td {
+      color: #aeb4bd;
+      opacity: 0.9;
+    }
+    table.scout-table tr.scout-owned-row td.name a {
+      color: #d7dbe1;
+    }
+    table.scout-table tr.scout-owned-row .scout-active-check {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+    table.scout-table tr.scout-unavailable-row td {
+      color: #7d838c;
+      opacity: 0.55;
+    }
+    table.scout-table tr.scout-unavailable-row td.name a {
+      color: #9aa0a8;
+      text-decoration: line-through;
+    }
+    table.scout-table tr.scout-unavailable-row td.scout-draft-status {
+      color: #c98a5a;
+      opacity: 1;
+      cursor: help;
+    }
+    .scout-active-check {
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+      accent-color: var(--gpsl-accent, #ff9900);
+    }
+    .scout-badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin-left: 5px;
+      vertical-align: middle;
+    }
+    .scout-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 3px;
+      border: 1px solid #444;
+      white-space: nowrap;
+    }
+    .scout-badge-hg {
+      color: var(--gpsl-accent, #ff9900);
+      background: #12202a;
+      border-color: #2a5570;
+    }
+    .scout-badge-star {
+      color: #ffcc00;
+      background: #2a2200;
+      border-color: #886600;
+    }
+    .scout-badge-u21 {
+      color: #8d8;
+      background: #152215;
+      border-color: #3a5a3a;
+    }
+    .scout-badge-club {
+      color: #9ab;
+      background: #1a222a;
+      border-color: #3a4a5a;
+    }
+    .scout-club-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #bbb;
+      font-size: 12px;
+      margin: 0;
+      cursor: pointer;
+      user-select: none;
+    }
+    .scout-club-toggle input {
+      margin: 0;
+    }
+  </style>
+  <link rel="stylesheet" href="../../scouting_mobile.css?v=20261203-portrait3">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="dashboard-page page-scouting" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div class="page-container">
+    <div id="headerContainer" style="display:flex;align-items:center;gap:14px;margin-bottom:12px;">
+      <img id="clubBadgeHeader" src="" alt="" style="width:48px;height:48px;">
+      <div>
+        <h1 id="pageTitle" class="gpsl-has-tip" data-gpsl-tip="Shortlist from GPDB (☆). Tick Active Targets to highlight players and sum draft spend. Reg strip projects squad rules if those targets join. Bid opens draft auctions for free agents when the window is open. Check eFootball before you commit." tabindex="0">Scouting</h1>
+        <p class="hint" style="margin-top:0;">Check eFootball before you commit to a target. GPSL can still list a player who is no longer in the game.</p>
+        <div id="userEmail" class="meta" style="margin:0;"></div>
+      </div>
+    </div>
+    <p class="meta" id="scoutingPageMeta">
+      Star players in <a href="GPDB.html" style="color:var(--gpsl-accent, #ff9900);">GPDB</a> (☆ column) to add them here.
+      Targets and the tactic board are saved to <b>you (the owner)</b> — they stay with you across season reset, archive, and club moves.
+      Tick <b>Active Targets</b> to highlight players and sum a draft budget (market value, your leading bid, or the next increment if outbid).
+      When the draft window opens, use <b>Bid</b> on free agents (first bid opens the auction thread at market value). You can also use the full bid page.
+      Plan lineups on the <b>Tactic board</b> tab — up to <b>4 named boards</b> sharing one shortlist.
+      <a href="transfer_center.html#scouting-targets" class="button-link" style="margin-left:8px;">Transfer Centre</a>
+    </p>
+
+    <div class="scout-tabs" role="tablist">
+      <button type="button" class="active" data-tab="lists" title="Your shortlist from GPDB, grouped by position and tier. Tick Active Targets, see the registration impact, bid when the draft is open, and set up an auto-bid plan.">Target lists</button>
+      <button type="button" data-tab="planner" title="Drag targets onto a pitch to plan a full 28-player squad. Up to 4 named boards, each with its own plan nation, league and club size.">Tactic board</button>
+    </div>
+
+    <div id="tab-lists" class="scout-tab-panel active panel panel-bg panel-transfer">
+      <div class="scout-board-top">
+        <h2 class="gpsl-has-tip" data-gpsl-tip="Tiered shortlist from GPDB stars. Tick Active Targets for players you are still chasing — anyone already at your club is never an Active Target. Optionally include your club squad in registration / value stats, or add them to the shortlist for planning." tabindex="0">Scouting targets</h2>
+        <div class="scout-budget-line">
+          <span class="scout-budget-item gpsl-has-tip" data-gpsl-tip="Sum of Active Targets you are still chasing (not players already at your club): market value if no bids; your bid if leading; next increment above the high bid if outbid." tabindex="0">
+            <span class="lbl">Active targets</span>
+            <span class="val" id="scoutActiveTotal">₿0</span>
+            <span class="meta" id="scoutActiveMeta"></span>
+          </span>
+          <span class="sep">·</span>
+          <span class="scout-budget-item gpsl-has-tip" data-gpsl-tip="Sum of season wages for Active Targets you are still chasing. Uses contract wage when set; otherwise championship % of market value (same forecast as GPDB)." tabindex="0">
+            <span class="lbl">Wages</span>
+            <span class="val scout-wage-val" id="scoutActiveWages">₿0</span>
+            <span class="meta" id="scoutActiveWagesMeta"></span>
+          </span>
+          <span id="scoutClubSquadBudget" hidden>
+            <span class="sep">·</span>
+            <span class="scout-budget-item gpsl-has-tip" data-gpsl-tip="Current club squad market value (players already contracted to you). Shown when Include club squad in stats is on." tabindex="0">
+              <span class="lbl">Club squad</span>
+              <span class="val" id="scoutClubSquadTotal">₿0</span>
+              <span class="meta" id="scoutClubSquadMeta"></span>
+            </span>
+            <span class="sep">·</span>
+            <span class="scout-budget-item gpsl-has-tip" data-gpsl-tip="Current club squad season wages. Shown when Include club squad in stats is on." tabindex="0">
+              <span class="lbl">Club wages</span>
+              <span class="val scout-wage-val" id="scoutClubSquadWages">₿0</span>
+              <span class="meta" id="scoutClubSquadWagesMeta"></span>
+            </span>
+          </span>
+          <span class="sep">—</span>
+          <span class="scout-budget-item" id="scoutAdvisoryCard" hidden>
+            <span id="scoutAdvisoryBudget"></span>
+          </span>
+        </div>
+        <div id="scoutRegStrip" class="scout-reg-strip" hidden></div>
+      </div>
+      <div class="scout-list-filter-bar">
+        <label for="scoutListBoardFilter" title="Show all: your general Active Targets. Pick a board: load that tactic board's own Active Targets, nation, league and club size — the same player can be active on several boards.">Board view</label>
+        <select id="scoutListBoardFilter" class="scout-board-select" title="Active Targets and nation per tactic board">
+          <option value="all">Show all</option>
+        </select>
+        <label for="scoutListNationSelect" id="scoutListNationLabel" hidden>Nation</label>
+        <select id="scoutListNationSelect" class="scout-board-select" title="Saved nation for this board view (sticks when you switch boards)" hidden>
+          <option value="">— Select nation —</option>
+        </select>
+        <select id="scoutListDivisionSelect" class="scout-board-select" title="League you are planning this board for (sets the ★ cap). Saved with the board." hidden></select>
+        <select id="scoutListSizeSelect" class="scout-board-select" title="Big clubs (top 10 prestige) get +1 star. Saved with the board." hidden></select>
+        <button type="button" class="button secondary" id="scoutListRefreshFromBoardBtn" title="Match this view to the tactic board: Active Targets = players on this board only; backup options hidden in this view (shortlist unchanged)" hidden>Refresh from tactic board</button>
+        <button type="button" class="button secondary" id="scoutListShowBackupsBtn" title="Show backup / 3rd / 4th options again in this board view" hidden>Show backups</button>
+        <label class="scout-club-toggle gpsl-has-tip" data-gpsl-tip="When on, registration chips and club value/wages use your current squad as the baseline, then add Active Targets you are still chasing. Club players are never Active Targets." tabindex="0">
+          <input type="checkbox" id="scoutIncludeClubSquad">
+          Include club squad in stats
+        </label>
+        <button type="button" class="button secondary" id="scoutAddClubSquadBtn" title="Add every player currently at your club to this shortlist (not as Active Targets)">Add club squad to list</button>
+        <button type="button" class="button secondary" id="scoutAutoBidBtn" title="Away during a player draft? Pre-load max bids on this board view's Active Targets and let the system open / join and bid for you">🤖 Auto-bid plan</button>
+      </div>
+      <div id="scoutingListsWrap"><i>Loading…</i></div>
+    </div>
+
+    <div id="tab-planner" class="scout-tab-panel panel panel-bg panel-transfer">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Drag scouting targets onto the pitch (11), subs (1–12), and squad fillers (13–17) — or press ▾ on any slot to pick a player from a list. Autofill board uses your formation quotas (2×role+1), budget, HG/U21/GK/squad mins, and position fallbacks. Copy from overwrites this board from another. Up to 4 named boards; saved separately from Match Day." tabindex="0">Tactic board</h2>
+      <p class="meta" style="margin-top:0;">
+        Drag scouting targets onto the pitch (11), <b>subs (1–12)</b>, and <b>squad fillers (13–17)</b> — 28 players per board. Set <b>Plan nation</b> per board for HG / OooO (e.g. one board per club). Live counts, MV, and wages (XI / bench / fillers) update as you place players.
+      </p>
+      <div id="scoutBoardBar" class="scout-board-bar">
+        <label for="scoutBoardSelect" title="You have up to 4 tactic boards — e.g. one per club you might own, or different formations.">Board</label>
+        <select id="scoutBoardSelect" class="scout-board-select" title="Switch tactic board"></select>
+        <button type="button" class="button secondary" id="scoutBoardRenameBtn" title="Give this board a name (shown in the Board view picker on Target lists and in the auto-bid plan).">Rename</button>
+        <span class="scout-board-bar-sep" aria-hidden="true"></span>
+        <label for="scoutBoardCopyFrom" title="Copy another board's lineup and formation onto the board you're on. This overwrites the current board.">Copy from</label>
+        <select id="scoutBoardCopyFrom" class="scout-board-select" title="Copy another board onto this one"></select>
+        <button type="button" class="button secondary" id="scoutBoardCopyBtn" title="Overwrite this board with the selected board’s lineup and formation">Copy onto this board</button>
+        <button type="button" class="button secondary" id="scoutRescoutClubBtn" title="Add every player currently at your club to the shortlist. Players you have already scouted stay.">Rescout club squad</button>
+      </div>
+      <div id="scoutAutofillBar" class="scout-autofill-panel">
+        <div class="scout-autofill-head">
+          <strong>Auto-select squad</strong>
+          <span class="scout-autofill-sub">
+            Builds a full board (XI + subs + squad fillers) from your shortlist for the
+            <b>selected formation</b>. Optional spend limit and min stars steer the pick;
+            registration rules still apply.
+          </span>
+        </div>
+        <div class="scout-autofill-controls">
+          <label for="scoutAutofillBudget">Spend limit ₿</label>
+          <input type="number" id="scoutAutofillBudget" class="scout-autofill-budget" min="0" step="1000000" placeholder="Blank = no limit" title="Maximum total market value for the auto-selected squad. Leave blank for unlimited.">
+          <label for="scoutAutofillMinStars">Min stars ★</label>
+          <input type="number" id="scoutAutofillMinStars" class="scout-autofill-num" min="0" max="5" value="0" title="Try to include at least this many star-rated players (league rating threshold).">
+          <button type="button" class="button" id="scoutAutofillRunBtn" title="Replace the current board lineup with an auto-selected squad">Auto-select squad</button>
+        </div>
+        <p class="scout-autofill-rules gpsl-has-tip" tabindex="0" data-gpsl-tip="Uses formation role depth (2× pitch count + 1; GK gets 2). Aims for ≥1 GK, ≥8 HG (vs Plan nation), ≥5 U21, ≥24 players, and respects the star cap. Prefers the stated position, then fallbacks (e.g. LB→CB, AMF→CMF/SS).">
+          Built-in targets: <b>≥1 GK · ≥8 HG · ≥5 U21 · ≥24 squad · ★ cap</b> · formation depth (2×role+1)
+        </p>
+      </div>
+      <div id="scoutPlannerComp" class="scout-reg-strip scout-planner-comp" hidden></div>
+      <div id="scoutingPlannerRoot"></div>
+      <div id="plannerStatus"></div>
+    </div>
+  </div>
+
+  <script type="module" src="../../scouting.js?v=20261203-portrait"></script>
+  <script type="module" src="../../transfers_chat_float.js?v=20261211-mention-discard"></script>
+</body>
+</html>

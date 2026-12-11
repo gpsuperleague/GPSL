@@ -1,0 +1,382 @@
+﻿<script>window.CURRENT_PAGE = "special_auction";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blind Gauntlet — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../player_career_medals.css?v=20260617-ribbons">
+  <style>
+    body { background:#111; color:#ddd; font-family:Arial,sans-serif; margin:0; }
+    .page { width:100%; max-width:none; margin:16px 0 40px; padding:0 20px; box-sizing:border-box; }
+    h1 { color:var(--gpsl-accent, #ff9900); margin:0 0 8px; }
+    .meta { color:#aaa; font-size:13px; line-height:1.45; margin-bottom:14px; }
+    .rules-panel {
+      background: linear-gradient(165deg, #1c1c1c 0%, #151515 100%);
+      border: 1px solid #333;
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+    .rules-lead {
+      margin: 0 0 14px;
+      color: #ccc;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .rules-steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin: 0 0 14px;
+      padding: 0;
+      list-style: none;
+      counter-reset: gauntlet-step;
+    }
+    .rules-steps li {
+      counter-increment: gauntlet-step;
+      background: #222;
+      border: 1px solid #3a3a3a;
+      border-radius: 8px;
+      padding: 10px 12px;
+      min-width: 0;
+    }
+    .rules-steps li::before {
+      content: "Step " counter(gauntlet-step);
+      display: block;
+      color: var(--gpsl-accent, #ff9900);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .rules-steps strong {
+      display: block;
+      color: #eee;
+      font-size: 14px;
+      margin-bottom: 2px;
+    }
+    .rules-steps span {
+      display: block;
+      color: #999;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .rules-fees {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin: 0 0 10px;
+    }
+    .rules-fee {
+      border-radius: 8px;
+      padding: 10px 12px;
+      border: 1px solid #333;
+      min-width: 0;
+    }
+    .rules-fee.top { background: #152015; border-color: #2a4a2a; }
+    .rules-fee.middle { background: #221c10; border-color: #4a3a18; }
+    .rules-fee.bottom { background: #221515; border-color: #4a2a2a; }
+    .rules-fee .label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+    .rules-fee.top .label { color: #8d8; }
+    .rules-fee.middle .label { color: #fc6; }
+    .rules-fee.bottom .label { color: #f88; }
+    .rules-fee .outcome {
+      color: #ddd;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .rules-fee .outcome b { color: #fff; font-weight: 700; }
+    .rules-note {
+      margin: 0;
+      color: #888;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    @media (max-width: 640px) {
+      .rules-steps,
+      .rules-fees {
+        grid-template-columns: 1fr;
+      }
+    }
+    .panel {
+      background:#1a1a1a; border:1px solid #333; border-radius:8px;
+      padding:18px 20px; margin-bottom:16px;
+    }
+    .panel h2 { color:var(--gpsl-accent-hover, #ffcc66); font-size:16px; margin:0 0 10px; }
+    .timer { font-family:monospace; font-size:20px; color:var(--gpsl-accent, #ff9900); }
+    .tier {
+      display:inline-block; padding:4px 10px; border-radius:4px;
+      font-weight:700; margin:6px 0;
+    }
+    .tier.top { background:#1e3a1e; color:#8d8; }
+    .tier.middle { background:#3a3210; color:#fc6; }
+    .tier.bottom { background:#3a1e1e; color:#f88; }
+    .tier-note {
+      margin: 8px 0 0;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .tier-note.eliminated {
+      color: #f88;
+      font-weight: 700;
+    }
+    .tier-note.advance {
+      color: #8d8;
+      font-weight: 700;
+    }
+    .tier-note.fee {
+      color: #aaa;
+      font-size: 12px;
+      font-weight: 400;
+    }
+    .my-bids { color:#aaa; font-size:13px; margin-top:6px; }
+    .status-notes {
+      margin: 12px 0 0;
+      padding: 10px 12px;
+      background: #181818;
+      border: 1px solid #333;
+      border-radius: 8px;
+      list-style: none;
+    }
+    .status-notes li {
+      position: relative;
+      padding: 3px 0 3px 14px;
+      color: #aaa;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .status-notes li::before {
+      content: "·";
+      position: absolute;
+      left: 2px;
+      color: var(--gpsl-accent, #ff9900);
+      font-weight: 700;
+    }
+    .button { cursor:pointer; }
+    .sa-player-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+    .sa-player-row .sa-player-card-link { flex: 0 0 auto; line-height: 0; }
+    .sa-player-row .sa-player-card {
+      height: 140px;
+      width: auto;
+      max-width: 110px;
+      object-fit: contain;
+      display: block;
+      margin: 0;
+      background: #000;
+      border-radius: 6px;
+      border: 1px solid #333;
+      padding: 2px;
+    }
+    .sa-player-meta {
+      flex: 1 1 180px;
+      min-width: 0;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #eee;
+    }
+    .sa-player-meta .gpsl-player-link {
+      color: var(--gpsl-accent, #ff9900);
+      font-weight: bold;
+      text-decoration: none;
+    }
+    .sa-player-meta .gpsl-player-link:hover { text-decoration: underline; }
+    .sa-player-meta .sa-player-sub {
+      color: #aaa;
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .sa-career-block {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #333;
+      display: grid;
+      gap: 12px;
+    }
+    .sa-career-heading {
+      color: var(--gpsl-accent-hover, #ffcc66);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+    .sa-career-totals {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .sa-career-totals span {
+      background: #222;
+      border: 1px solid #3a3a3a;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: #ddd;
+    }
+    .sa-career-totals b { color: var(--gpsl-accent, #ff9900); }
+    .sa-career-empty {
+      margin: 0;
+      color: #777;
+      font-size: 12px;
+      font-style: italic;
+    }
+    .sa-career-trophies .medal-detail-list { display: none; }
+    .sa-career-trophies .gpsl-medal-wall {
+      margin: 0;
+      gap: 8px;
+    }
+    .sa-career-trophies .gpsl-medal-pin figcaption {
+      font-size: 10px;
+    }
+    .sa-award-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .sa-award-chip {
+      display: inline-block;
+      background: #332200;
+      border: 1px solid #664400;
+      color: var(--gpsl-accent-hover, #ffcc66);
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+    .sa-career-link {
+      color: var(--gpsl-accent, #ff9900);
+      font-size: 12px;
+      text-decoration: none;
+    }
+    .sa-career-link:hover { text-decoration: underline; }
+    input {
+      background:#222; color:#eee; border:1px solid #444; border-radius:4px; padding:8px 10px;
+    }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { border-bottom:1px solid #333; padding:8px; text-align:left; }
+    th { color:var(--gpsl-accent, #ff9900); }
+    .status { margin-top:10px; font-size:13px; color:#aaa; }
+    .status.ok { color:#8d8; }
+    .status.err { color:#f88; }
+    .winner { color:#ffd700; font-weight:700; }
+    .prize-options-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    #prizeOptionsStatus { min-height: 1.2em; margin-top: 8px; }
+    #prizeOptionsStatus.is-error { color: #f88; }
+  </style>
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div class="page">
+    <h1 id="pageTitle">Blind Gauntlet</h1>
+    <div class="rules-panel" id="pageMeta" aria-label="Blind Gauntlet rules">
+      <!-- Filled by special_auction_gauntlet_rules.js -->
+    </div>
+
+    <div class="panel">
+      <h2>Prize</h2>
+      <div id="prizeBlock" class="meta">Loading prize…</div>
+    </div>
+
+    <div class="panel">
+      <h2>Status</h2>
+      <div id="phaseLabel" class="meta">Loading…</div>
+      <div class="timer" id="timer">—</div>
+      <div id="myTier"></div>
+      <div id="myBids" class="my-bids"></div>
+      <ul class="status-notes">
+        <li>Bids are rounded up to the nearest million (₿1,000,000).</li>
+        <li>If two bids match, the earlier bid time wins.</li>
+      </ul>
+    </div>
+
+    <p id="prizeClaimNotice" class="meta" hidden style="color:#f88;margin:0 0 14px;"></p>
+
+    <div class="panel" id="prizeOptionsPanel" hidden>
+      <h2>Your prize options</h2>
+      <p class="meta" id="prizeOptionsIntro">
+        Choose what to do with your prize player. He is not signed until you pick Sign
+        (or Sign &amp; release). Take cash never signs him.
+      </p>
+      <div id="prizeOptionsPlayer"></div>
+      <p class="meta" id="prizeOptionsSquad"></p>
+      <div class="prize-options-actions">
+        <button type="button" class="button" id="prizeKeepBtn">Sign player</button>
+        <button type="button" class="button secondary" id="prizeReleaseBtn">Take cash (MV)</button>
+      </div>
+      <div id="prizeKeepPrep" class="prize-keep-prep" hidden style="margin-top:12px;">
+        <p class="meta" style="margin:0 0 8px;">
+          Squad is full (28). Pick a squad player to release at market value, then the
+          prize is signed in one step. Or take cash — the prize stays unsigned.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <select id="prizeKeepPrepSelect" style="min-width:220px;max-width:100%;padding:6px 8px;"></select>
+          <button type="button" class="button secondary" id="prizeKeepPrepBtn">
+            Sign prize &amp; release selected (MV)
+          </button>
+        </div>
+      </div>
+      <div id="prizeStarSwap" class="prize-star-swap" hidden style="margin-top:12px;">
+        <p class="meta" style="margin:0 0 8px;">
+          <b>4. Star swap</b> — release an existing star at market value and sign this
+          prize star. One of Our Own is only listed if the prize can take OooO
+          immediately (home-grown star for your club).
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <select id="prizeStarSwapSelect" style="min-width:220px;max-width:100%;padding:6px 8px;"></select>
+          <button type="button" class="button secondary" id="prizeStarSwapBtn">
+            Star swap — release selected (MV) &amp; sign prize
+          </button>
+        </div>
+      </div>
+      <div id="prizeOptionsStatus" class="status"></div>
+    </div>
+
+    <div class="panel" id="bidPanel">
+      <h2>Place bid</h2>
+      <p class="meta" id="bidHelp">One secret bid per phase. Amount is rounded to the nearest million. Check eFootball before you bid. GPSL can still list a player who is no longer in the game.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;">
+        <div>
+          <label>Bid amount (₿)</label><br>
+          <input id="bidAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="12,500,000" style="width:220px;padding:8px 10px;font-size:16px;font-variant-numeric:tabular-nums;">
+        </div>
+        <button type="button" class="button" id="bidBtn">Submit bid</button>
+      </div>
+      <div id="bidStatus" class="status"></div>
+    </div>
+
+    <div class="panel" id="revealPanel" hidden>
+      <h2 id="revealTitle">Reveal break — Phase 1 bids</h2>
+      <div id="winnerBanner" class="meta"></div>
+      <div id="phase2RevealWrap" hidden>
+        <h3 style="color:#ccc;font-size:14px;">Phase 2 bids</h3>
+        <div id="phase2Table"></div>
+      </div>
+      <h3 style="color:#ccc;font-size:14px;margin-top:14px;">Phase 1 bids</h3>
+      <div id="phase1Table"></div>
+    </div>
+
+    <div class="panel sa-upcoming" id="upcomingAuctions" hidden></div>
+  </div>
+  <script type="module" src="../../special_auction_gauntlet.js?v=20261017-prize-done"></script>
+</body>
+</html>

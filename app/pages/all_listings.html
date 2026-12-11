@@ -1,0 +1,1197 @@
+﻿<script>
+  const CURRENT_PAGE = "listings";
+</script>
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GPSL Transfer Market</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../gpsl_rules_cards.css?v=20260805-rules">
+  <link rel="stylesheet" href="../../transfer_market_theme.css?v=20261127-bid-modal">
+
+  <style>
+    body.tm-market {
+      color: #f0f0f0;
+    }
+
+   /* Modern nav button style */
+a.button, button.button {
+  display: inline-block;
+  padding: 8px 16px;
+  background: #1a1a1a;          /* dark grey background */
+  color: var(--gpsl-accent, #ff9900);               /* orange text */
+  border: 1px solid #666;       /* thin grey border */
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: bold;
+  margin: 5px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+a.button:hover, button.button:hover {
+  background: #222;
+  transform: scale(1.05);
+}
+
+    #nav {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .filters-bar {
+      width: 100%;
+      max-width: none;
+      margin: 0 0 10px 0;
+      padding: 0 20px;
+      box-sizing: border-box;
+      display: flex;
+      justify-content: flex-start;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+    }
+
+    .filters-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .listing-filters {
+      width: 100%;
+      max-width: none;
+      margin: 0 0 10px 0;
+      padding: 0 20px;
+      box-sizing: border-box;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      align-items: flex-end;
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 13px;
+    }
+
+    .listing-filters-advanced {
+      width: 100%;
+      max-width: none;
+      margin: 0 0 10px 0;
+      padding: 0 20px;
+      box-sizing: border-box;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 16px;
+      align-items: flex-end;
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 13px;
+    }
+
+    .listing-filters label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: #ccc;
+      min-width: 140px;
+    }
+
+    .listing-filters input[type="text"],
+    .listing-filters input[type="number"] {
+      padding: 7px 9px;
+      background: #111;
+      border: 1px solid #444;
+      border-radius: 4px;
+      color: #eee;
+      min-width: 160px;
+    }
+
+    .listing-filters input[type="number"]#listingsRefreshInterval {
+      min-width: 90px;
+      max-width: 100px;
+    }
+
+    .listing-filters .filter-check {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      min-width: auto;
+      padding-bottom: 6px;
+      cursor: pointer;
+    }
+
+    .listing-filters .filter-check input {
+      margin: 0;
+    }
+
+    .listing-filters .filter-action {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .listing-filters .filter-action-label {
+      color: #888;
+      font-size: 12px;
+    }
+
+    .listing-filters .filter-action-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .listing-filters .filter-hint {
+      color: #777;
+      font-size: 11px;
+    }
+
+    .button-filter-on {
+      background: var(--gpsl-accent, #ff9900) !important;
+      color: #111 !important;
+      border-color: var(--gpsl-accent, #ff9900) !important;
+    }
+
+    .multi-filter {
+      position: relative;
+      min-width: 160px;
+    }
+
+    .multi-filter-label {
+      font-size: 12px;
+      color: #ffaa22;
+      margin-bottom: 2px;
+    }
+
+    .multi-filter-control {
+      background: #222;
+      color: #ddd;
+      border: 1px solid #444;
+      padding: 6px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 28px;
+    }
+
+    .multi-filter-control::after {
+      content: "▾";
+      font-size: 10px;
+      color: #888;
+      margin-left: 6px;
+    }
+
+    .multi-filter-panel {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      background: #111;
+      border: 1px solid #444;
+      border-radius: 4px;
+      margin-top: 2px;
+      max-height: 260px;
+      overflow: hidden;
+      min-width: 100%;
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+    }
+
+    .multi-filter.open .multi-filter-panel {
+      display: flex;
+    }
+
+    .multi-filter-search {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px 8px;
+      font-size: 12px;
+      border: none;
+      border-bottom: 1px solid #444;
+      background: #1a1a1a;
+      color: #eee;
+      flex-shrink: 0;
+    }
+
+    .multi-filter-search:focus {
+      outline: 1px solid var(--gpsl-accent, #ff9900);
+    }
+
+    .multi-filter-options {
+      overflow: auto;
+      max-height: 200px;
+    }
+
+    .multi-filter-empty {
+      padding: 8px;
+      font-size: 12px;
+      color: #888;
+    }
+
+    .multi-filter-option {
+      display: flex;
+      align-items: center;
+      padding: 4px 6px;
+      font-size: 12px;
+      cursor: pointer;
+      color: #ddd;
+    }
+
+    .multi-filter-option:hover {
+      background: #222;
+    }
+
+    .multi-filter-option input {
+      margin-right: 6px;
+    }
+
+    .range-filter {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 168px;
+      max-width: 280px;
+      font-size: 12px;
+      color: #ffaa22;
+    }
+
+    .range-filter-label {
+      font-weight: bold;
+      line-height: 1.3;
+    }
+
+    .range-filter-range {
+      font-weight: normal;
+      color: #ddd;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .range-filter-sliders {
+      position: relative;
+      height: 26px;
+      margin-top: 2px;
+    }
+
+    .range-filter-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 6px;
+      transform: translateY(-50%);
+      border-radius: 999px;
+      background:
+        linear-gradient(
+          to right,
+          #444 0%,
+          #444 var(--range-min, 0%),
+          var(--gpsl-accent, #ff9900) var(--range-min, 0%),
+          var(--gpsl-accent, #ff9900) var(--range-max, 100%),
+          #444 var(--range-max, 100%),
+          #444 100%
+        );
+      pointer-events: none;
+    }
+
+    .range-filter-sliders input[type="range"] {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 26px;
+      margin: 0;
+      background: transparent;
+      appearance: none;
+      -webkit-appearance: none;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .range-filter-sliders input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      background: transparent;
+    }
+
+    .range-filter-sliders input[type="range"]::-moz-range-track {
+      height: 6px;
+      background: transparent;
+    }
+
+    .range-filter-sliders input[type="range"].range-filter-min {
+      z-index: 3;
+    }
+
+    .range-filter-sliders input[type="range"].range-filter-max {
+      z-index: 4;
+    }
+
+    .range-filter-sliders input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--gpsl-accent, #ff9900);
+      border: 2px solid #111;
+      box-shadow: 0 0 0 1px #aa6a00;
+      margin-top: -4px;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    .range-filter-sliders input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--gpsl-accent, #ff9900);
+      border: 2px solid #111;
+      box-shadow: 0 0 0 1px #aa6a00;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    .range-filter-sliders input[type="range"]:disabled {
+      opacity: 0.45;
+    }
+
+    .listing-refresh-note,
+    .listing-filter-summary {
+      width: 100%;
+      max-width: none;
+      margin: 0 0 8px 0;
+      padding: 0 20px;
+      box-sizing: border-box;
+      font-size: 12px;
+      color: #999;
+    }
+
+    .button-secondary {
+      background: #444;
+      color: #ddd;
+    }
+    .button-secondary:hover {
+      background: #555;
+    }
+
+    table.gpsl-table {
+      width: calc(100% - 40px);
+      max-width: none;
+      margin: 10px 20px 20px;
+      border-collapse: collapse;
+      font-size: 14px;
+      background:#1a1a1a;
+      box-sizing: border-box;
+    }
+
+    table.gpsl-table th {
+      background: #222;
+      color: var(--gpsl-accent, #ff9900);
+      padding: 8px;
+      text-align: left;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    table.gpsl-table th.countdown-col,
+    table.gpsl-table td.countdown-cell {
+      min-width: 240px;
+      width: 240px;
+    }
+
+    .countdown-cell .countdown-duration {
+      display: block;
+      font-weight: bold;
+      color: var(--gpsl-accent, #ff9900);
+    }
+
+    .countdown-cell .countdown-times,
+    #bid-time-remaining .countdown-times {
+      display: block;
+      font-size: 11px;
+      color: #aaa;
+      margin-top: 3px;
+      line-height: 1.35;
+      font-weight: normal;
+    }
+
+    .countdown-cell .countdown-uk,
+    .countdown-cell .countdown-local,
+    #bid-time-remaining .countdown-uk,
+    #bid-time-remaining .countdown-local {
+      display: block;
+    }
+
+    table.gpsl-table td {
+      padding: 8px;
+      border-bottom: 1px solid #333;
+    }
+
+    table.gpsl-table td.money-cell {
+      white-space: nowrap;
+    }
+
+    table.gpsl-table td.wage-cell {
+      white-space: normal;
+      line-height: 1.3;
+      font-size: 12px;
+    }
+
+    .wage-note,
+    .wage-default-line {
+      display: block;
+      color: #f90;
+      font-size: 11px;
+      font-weight: normal;
+    }
+
+    .fav-cell {
+      width: 36px;
+      text-align: center;
+    }
+
+    .listing-fav-btn {
+      background: transparent;
+      border: none;
+      color: #888;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 2px 4px;
+      line-height: 1;
+    }
+
+    .listing-fav-btn:hover {
+      color: var(--gpsl-accent, #ff9900);
+    }
+
+    .listing-fav-btn.fav-on {
+      color: #ffd700;
+    }
+
+    table.gpsl-table tr:nth-child(even) {
+      background: #181818;
+    }
+
+    table.gpsl-table tr:hover {
+      background:#262626;
+    }
+
+    a.gpsl-link {
+      color: var(--gpsl-accent, #ff9900);
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    a.gpsl-link:hover {
+      color: #ffaa22;
+      text-decoration: underline;
+    }
+
+    .listing-thumb-link {
+      display: inline-block;
+      line-height: 0;
+    }
+
+    button.make-offer-btn {
+      display: inline-block;
+      padding: 8px 16px;
+      background: var(--gpsl-accent, #ff9900);
+      color: #111;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 13px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button.make-offer-btn:hover {
+      background: #ffaa22;
+      transform: scale(1.05);
+    }
+
+    button.high-bid-link {
+      background: none;
+      border: 0;
+      padding: 0;
+      color: var(--tm-gold, var(--gpsl-accent, #ff9900));
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    button.history-btn {
+      display: inline-block;
+      padding: 6px 12px;
+      background: #1a1814;
+      color: #f0d9a8;
+      border: 1px solid #4a4030;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    #bid-history-section h3 {
+      margin: 14px 0 6px;
+      font-size: 14px;
+      color: var(--gpsl-accent, #ff9900);
+    }
+
+    table.bid-history {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0 0 8px;
+      font-size: 13px;
+    }
+
+    table.bid-history th,
+    table.bid-history td {
+      border-bottom: 1px solid #333;
+      padding: 6px 4px;
+      text-align: left;
+    }
+
+    table.bid-history th {
+      color: var(--gpsl-accent, #ff9900);
+      font-size: 12px;
+    }
+
+    #bid-input-section[hidden] {
+      display: none;
+    }
+
+    button.listing-cal-btn {
+      display: block;
+      margin-top: 6px;
+      padding: 4px 8px;
+      background: #2a2a2a;
+      color: #ddd;
+      border: 1px solid #555;
+      border-radius: 4px;
+      font-size: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    button.listing-cal-btn:hover {
+      background: #3a3a3a;
+      color: #fff;
+      border-color: #777;
+    }
+
+    .leading-row {
+      background: rgba(var(--gpsl-accent-rgb), 0.10) !important;
+      color: #ffb84d !important;
+      font-weight: bold;
+    }
+
+    .listing-injury {
+      display: block;
+      margin-top: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      border-radius: 4px;
+      padding: 2px 6px;
+      width: fit-content;
+      max-width: 100%;
+      line-height: 1.3;
+      white-space: normal;
+    }
+    .listing-injury-out {
+      color: #9ed4f0;
+      background: #1a3a4a;
+      border: 1px solid #3a6a8a;
+    }
+    .listing-injury-rec {
+      color: #c8e89a;
+      background: #2a3a1a;
+      border: 1px solid #5a7a3a;
+    }
+    tr.listing-row-injured td {
+      background: rgba(40, 90, 120, 0.16);
+    }
+    tr.listing-row-recovery td {
+      background: rgba(60, 100, 40, 0.12);
+    }
+    tr.listing-row-linked td {
+      box-shadow: inset 0 0 0 1px #e6b34d;
+    }
+    #bid-player-name .listing-injury {
+      margin-top: 6px;
+      font-weight: 600;
+    }
+
+    .listing-fit {
+      margin-top: 4px;
+      max-width: 140px;
+    }
+    .listing-fit-meter {
+      display: flex;
+      gap: 2px;
+      width: 100%;
+    }
+    .listing-fit-pip {
+      flex: 1;
+      height: 6px;
+      border-radius: 2px;
+      background: #2a2a2a;
+      border: 1px solid #3a3a3a;
+    }
+    .listing-fit-pip.is-on.listing-fit-pip-1 { background: #27ae60; border-color: #2ecc71; }
+    .listing-fit-pip.is-on.listing-fit-pip-2 { background: #52b788; border-color: #74c69d; }
+    .listing-fit-pip.is-on.listing-fit-pip-3 { background: #f1c40f; border-color: #f4d03f; }
+    .listing-fit-pip.is-on.listing-fit-pip-4 { background: #e67e22; border-color: #f39c12; }
+    .listing-fit-pip.is-on.listing-fit-pip-5 { background: #e74c3c; border-color: #ff6b5a; }
+    .listing-fit-name {
+      margin-top: 2px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .listing-fit-l1 .listing-fit-name { color: #2ecc71; }
+    .listing-fit-l2 .listing-fit-name { color: #74c69d; }
+    .listing-fit-l3 .listing-fit-name { color: #f1c40f; }
+    .listing-fit-l4 .listing-fit-name { color: #e67e22; }
+    .listing-fit-l5 .listing-fit-name { color: #e74c3c; }
+    .listing-fit-name--injured { color: #9ed4f0 !important; }
+    .listing-fit-name--recovery { color: #c8e89a !important; }
+    #bid-player-name .listing-fit {
+      margin-top: 6px;
+      max-width: 180px;
+    }
+
+    /* MODAL */
+    body.tm-market > #bid-modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      background-color: rgba(0,0,0,0.7);
+    }
+
+    #bid-modal-content {
+      background-color: #1a1a1a;
+      margin: 60px auto;
+      padding: 20px;
+      border: 1px solid #333;
+      width: 90%;
+      max-width: 600px;
+      border-radius: 8px;
+      color:#ddd;
+    }
+
+    #bid-modal-header {
+      display:flex;
+      justify-content:flex-end;
+      align-items:center;
+      margin-bottom:10px;
+    }
+
+    .player-header {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 15px;
+      align-items: flex-start;
+    }
+
+    .player-header img {
+      width: auto;
+      height: 130px;
+      object-fit: contain;
+      background: #000;
+      border-radius: 6px;
+      border: 1px solid #444;
+      padding: 2px;
+      display: block;
+    }
+
+    .player-header-info h2 {
+      margin: 0 0 6px 0;
+      color: var(--gpsl-accent, #ff9900);
+      font-size: 18px;
+    }
+
+    .player-header-info .meta-line {
+      font-size: 14px;
+      margin: 2px 0;
+    }
+
+    .bid-input-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 10px 0;
+    }
+
+    .bid-input-row label {
+      color: var(--gpsl-accent, #ff9900);
+      font-weight: bold;
+      white-space: nowrap;
+      margin: 0;
+    }
+
+    #bid-modal-close {
+      color:#ddd;
+      font-size:24px;
+      cursor:pointer;
+    }
+
+    #bid-modal-close:hover {
+      color:var(--gpsl-accent, #ff9900);
+    }
+
+    .bid-row {
+      display:flex;
+      justify-content:space-between;
+      gap: 10px;
+      margin:4px 0;
+      font-size:14px;
+    }
+
+    .bid-row label {
+      color:var(--gpsl-accent, #ff9900);
+      margin-right:6px;
+      flex-shrink: 0;
+    }
+
+    #bid-input-section {
+      margin-top:15px;
+      padding-top:10px;
+      border-top:1px solid #333;
+    }
+
+    #bid-amount {
+      width: 180px;
+      min-width: 180px;
+      max-width: 220px;
+      padding: 8px 10px;
+      border-radius: 4px;
+      border: 1px solid #444;
+      background: #111;
+      color: #ddd;
+      font-size: 15px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #place-bid-btn {
+      background: var(--gpsl-accent, #ff9900) !important;
+      color: #111 !important;
+      border: none !important;
+    }
+
+    #place-bid-btn:hover:not(:disabled) {
+      background: #ffaa22 !important;
+    }
+
+    #place-bid-btn:disabled {
+      background: #444 !important;
+      color: #888 !important;
+      cursor: not-allowed;
+    }
+
+    #bid-error {
+      color:#ff5555;
+      margin-top:8px;
+      min-height:18px;
+      font-size:13px;
+    }
+
+    .inc-btn {
+      padding: 6px 10px;
+      margin-right: 6px;
+      background:#444;
+      color:#fff;
+      border-radius:4px;
+      cursor:pointer;
+      border:1px solid #666;
+      font-size:13px;
+    }
+
+    .inc-btn:hover {
+      background:#666;
+    }
+
+    .dec-btn {
+      padding: 6px 10px;
+      margin-right: 6px;
+      background:#552222;
+      color:#fff;
+      border-radius:4px;
+      cursor:pointer;
+      border:1px solid #884444;
+      font-size:13px;
+    }
+
+    .dec-btn:hover {
+      background:#773333;
+    }
+
+    #bid-warning {
+      color:var(--gpsl-accent, #ff9900);
+      font-size:13px;
+      margin-bottom:10px;
+      text-align:center;
+    }
+
+    /* NEW: listing thumbnails */
+    .listing-thumb {
+      height: 70px;
+      width: auto;
+      object-fit: contain;
+      background:#000;
+      border-radius:4px;
+      border:1px solid #333;
+      padding:2px;
+      display:block;
+    }
+
+    /* Red logout button */
+#logoutBtn {
+  background: #cc0000 !important;
+  color: #fff !important;
+  border: 1px solid #990000 !important;
+}
+
+#logoutBtn:hover {
+  background: #e60000 !important;
+}
+
+  </style>
+  <link rel="stylesheet" href="../../all_listings_mobile.css?v=20261203-portrait">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+
+<body class="tm-market tm-market--players" data-gpsl-app-copy="1">
+
+  <div id="nav"></div>
+
+  <header class="tm-hero">
+    <div class="tm-hero-top">
+      <div class="tm-brand" aria-hidden="true">
+        <span class="tm-brand-transfer">Transfer</span>
+        <span class="tm-brand-chevron">&gt;&gt;</span>
+        <span class="tm-brand-desk">Players</span>
+      </div>
+      <span class="tm-live"><span class="tm-live-dot" aria-hidden="true"></span> Live desk</span>
+    </div>
+    <h1 class="tm-hero-title">Global Transfer Market</h1>
+    <p class="tm-hero-sub">
+      Club listings and free agents — same gold desk as Transfer News. Bid, watch clocks, close deals.
+    </p>
+    <nav class="tm-desk-switch" aria-label="Transfer desks">
+      <a href="all_listings.html" class="is-active">Players</a>
+      <a href="manager_listings.html">Managers</a>
+      <a href="club_auction.html">Clubs</a>
+      <a href="transfer_center.html">Transfer Centre</a>
+    </nav>
+  </header>
+
+  <div class="filters-bar">
+    <div class="filters-right" style="width:100%; justify-content:space-between;">
+      <div id="clubBankBalance" class="club-bank-balance" hidden></div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <a href="season_transfers.html" class="button">Season transfers</a>
+        <a href="season_club_purchases.html" class="button">Season club purchases</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="windowClosedMessage"
+       style="display:none; background:#330000; color:#ff6666; padding:10px; margin:0 0 15px; border:1px solid #660000; border-radius:6px; text-align:center;">
+    Transfer window is currently CLOSED. Pre-listed players show as Awaiting window — their auction clock and bidding start when the window opens (June–August and January).
+  </div>
+
+  <div class="info-box info-box--wide" id="transferMarketRules" aria-label="Transfer market rules">
+    <!-- Filled by all_listings_rules.js -->
+  </div>
+
+  <div class="listing-filters" role="search" aria-label="Filter transfer listings">
+    <label class="filter-check">
+      <input type="checkbox" id="filter-active" checked>
+      <span>Active</span>
+    </label>
+    <label class="filter-check">
+      <input type="checkbox" id="filter-closed">
+      <span>Seller review</span>
+    </label>
+    <label>
+      Player name
+      <input type="text" id="listingsPlayerSearch" placeholder="Search name (ignores accents)…" autocomplete="off">
+    </label>
+    <label class="filter-check">
+      <input type="checkbox" id="listingsMyBidsOnly">
+      <span>My club&apos;s bids only</span>
+    </label>
+    <div class="filter-action">
+      <span class="filter-action-label">Club</span>
+      <div class="filter-action-btns">
+        <button type="button" id="listingsMyClubBtn" class="button button-secondary" hidden title="Show only listings of your club&apos;s players">
+          My Club
+        </button>
+      </div>
+    </div>
+    <div class="filter-action">
+      <span class="filter-action-label">Scouting</span>
+      <div class="filter-action-btns">
+        <button type="button" id="listingsScoutingTargetsBtn" class="button button-secondary" title="Show only players on your scouting list that are currently listed">
+          ★ My scouting targets
+        </button>
+      </div>
+    </div>
+    <div class="filter-action">
+      <span class="filter-action-label">Nation</span>
+      <div class="filter-action-btns">
+        <button type="button" id="listingsMyNationBtn" class="button button-secondary" hidden title="Filter to your national team nation">
+          My National Team
+        </button>
+        <button type="button" id="listingsMyClubNationBtn" class="button button-secondary" hidden title="Filter to your club home nation (HG)">
+          My Club Nation
+        </button>
+      </div>
+    </div>
+    <label>
+      Auto-refresh (sec)
+      <input type="number" id="listingsRefreshInterval" min="1" max="300" step="1" value="30" aria-describedby="listingsRefreshHint">
+      <span id="listingsRefreshHint" class="filter-hint">1–300 seconds (5 min max)</span>
+    </label>
+    <div class="filter-action">
+      <span class="filter-action-label">Actions</span>
+      <div class="filter-action-btns">
+        <button type="button" id="listingsClearFilters" class="button button-secondary">Clear filters</button>
+        <button type="button" id="listingsRefreshBtn" class="button button-secondary">Refresh now</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="listing-filters-advanced" id="listingsAdvancedFilters" aria-label="Player attribute filters">
+    <div class="multi-filter" data-col="Nation" id="listingsFilterNation">
+      <div class="multi-filter-label">Nation</div>
+      <div class="multi-filter-control" tabindex="0">All</div>
+      <div class="multi-filter-panel">
+        <input type="search" class="multi-filter-search" placeholder="Search…" autocomplete="off">
+        <div class="multi-filter-options"></div>
+      </div>
+    </div>
+    <div class="multi-filter" data-col="Position" id="listingsFilterPosition">
+      <div class="multi-filter-label">Position</div>
+      <div class="multi-filter-control" tabindex="0">All</div>
+      <div class="multi-filter-panel">
+        <input type="search" class="multi-filter-search" placeholder="Search…" autocomplete="off">
+        <div class="multi-filter-options"></div>
+      </div>
+    </div>
+    <div class="multi-filter" data-col="Playstyle" id="listingsFilterPlaystyle">
+      <div class="multi-filter-label">Playstyle</div>
+      <div class="multi-filter-control" tabindex="0">All</div>
+      <div class="multi-filter-panel">
+        <input type="search" class="multi-filter-search" placeholder="Search…" autocomplete="off">
+        <div class="multi-filter-options"></div>
+      </div>
+    </div>
+    <div class="multi-filter" data-col="Stronger_Foot" id="listingsFilterStrongerFoot">
+      <div class="multi-filter-label">Stronger foot</div>
+      <div class="multi-filter-control" tabindex="0">All</div>
+      <div class="multi-filter-panel">
+        <input type="search" class="multi-filter-search" placeholder="Search…" autocomplete="off">
+        <div class="multi-filter-options"></div>
+      </div>
+    </div>
+    <div class="multi-filter" data-col="Weak_Foot_Usage" id="listingsFilterWeakFootUsage">
+      <div class="multi-filter-label">Weak foot use</div>
+      <div class="multi-filter-control" tabindex="0">All</div>
+      <div class="multi-filter-panel">
+        <input type="search" class="multi-filter-search" placeholder="Search…" autocomplete="off">
+        <div class="multi-filter-options"></div>
+      </div>
+    </div>
+    <div class="multi-filter" data-col="Weak_Foot_Accuracy" id="listingsFilterWeakFootAccuracy">
+      <div class="multi-filter-label">Weak foot acc</div>
+      <div class="multi-filter-control" tabindex="0">All</div>
+      <div class="multi-filter-panel">
+        <input type="search" class="multi-filter-search" placeholder="Search…" autocomplete="off">
+        <div class="multi-filter-options"></div>
+      </div>
+    </div>
+    <div class="range-filter" data-col="Age">
+      <div class="range-filter-label">Age <span class="range-filter-range" id="listingsRange-Age">(—)</span></div>
+      <div class="range-filter-sliders" id="listingsSliders-Age">
+        <div class="range-filter-track"></div>
+        <input type="range" class="range-filter-min" id="listingsRange-Age-min" min="0" max="1" value="0" step="1" aria-label="Age minimum" disabled>
+        <input type="range" class="range-filter-max" id="listingsRange-Age-max" min="0" max="1" value="1" step="1" aria-label="Age maximum" disabled>
+      </div>
+    </div>
+    <div class="range-filter" data-col="Rating">
+      <div class="range-filter-label">Rating <span class="range-filter-range" id="listingsRange-Rating">(—)</span></div>
+      <div class="range-filter-sliders" id="listingsSliders-Rating">
+        <div class="range-filter-track"></div>
+        <input type="range" class="range-filter-min" id="listingsRange-Rating-min" min="0" max="1" value="0" step="1" aria-label="Rating minimum" disabled>
+        <input type="range" class="range-filter-max" id="listingsRange-Rating-max" min="0" max="1" value="1" step="1" aria-label="Rating maximum" disabled>
+      </div>
+    </div>
+    <div class="range-filter" data-col="Height">
+      <div class="range-filter-label">Height <span class="range-filter-range" id="listingsRange-Height">(—)</span></div>
+      <div class="range-filter-sliders" id="listingsSliders-Height">
+        <div class="range-filter-track"></div>
+        <input type="range" class="range-filter-min" id="listingsRange-Height-min" min="0" max="1" value="0" step="1" aria-label="Height minimum" disabled>
+        <input type="range" class="range-filter-max" id="listingsRange-Height-max" min="0" max="1" value="1" step="1" aria-label="Height maximum" disabled>
+      </div>
+    </div>
+    <div class="range-filter" data-col="listed_price">
+      <div class="range-filter-label">Listed price <span class="range-filter-range" id="listingsRange-listed_price">(—)</span></div>
+      <div class="range-filter-sliders" id="listingsSliders-listed_price">
+        <div class="range-filter-track"></div>
+        <input type="range" class="range-filter-min" id="listingsRange-listed_price-min" min="0" max="1" value="0" step="1" aria-label="Listed price minimum" disabled>
+        <input type="range" class="range-filter-max" id="listingsRange-listed_price-max" min="0" max="1" value="1" step="1" aria-label="Listed price maximum" disabled>
+      </div>
+    </div>
+    <div class="range-filter" data-col="contract_wage">
+      <div class="range-filter-label" title="Filter by the current contract wage. A wage negotiated above the standard stays that amount in Super League and the Championship. The standard wage is a percent of market value and depends on the division.">Current wage <span class="range-filter-range" id="listingsRange-contract_wage">(—)</span></div>
+      <div class="range-filter-sliders" id="listingsSliders-contract_wage">
+        <div class="range-filter-track"></div>
+        <input type="range" class="range-filter-min" id="listingsRange-contract_wage-min" min="0" max="1" value="0" step="1" aria-label="Wage minimum" disabled>
+        <input type="range" class="range-filter-max" id="listingsRange-contract_wage-max" min="0" max="1" value="1" step="1" aria-label="Wage maximum" disabled>
+      </div>
+    </div>
+  </div>
+  <p id="listingsRefreshNote" class="listing-refresh-note">Auto-refresh every 30s</p>
+  <p id="listingsFilterSummary" class="listing-filter-summary" hidden></p>
+
+  <table class="gpsl-table">
+    <thead>
+      <tr>
+        <th title="Favourite — pinned to top">★</th>
+        <th>Selling Club</th>
+        <th></th>
+        <th>Player</th>
+        <th>Pos</th>
+        <th>Style</th>
+        <th>Rating</th>
+        <th>Value</th>
+        <th title="Wage on the contract now, including renewals. It clears if the player has been a free agent since. A wage negotiated above the standard is what you pay, and it is the same in Super League and the Championship.">Current wage</th>
+        <th title="Standard wage: a percent of market value. Super League and Championship use different percents. You pay your division's figure when the player is on the standard wage.">Default wage</th>
+        <th>Reserve</th>
+        <th>Status</th>
+        <th class="countdown-col">Time Remaining</th>
+        <th>Highest Bid</th>
+        <th>Highest Club</th>
+      </tr>
+    </thead>
+    <tbody id="listings-body"></tbody>
+  </table>
+
+  <!-- BID MODAL -->
+  <div id="bid-modal">
+    <div id="bid-modal-content">
+
+      <div id="bid-modal-header">
+        <span id="bid-modal-close">&times;</span>
+      </div>
+
+      <div class="player-header">
+        <a id="bid-player-pesdb-link" href="#" target="_blank" rel="noopener" class="gpsl-link listing-thumb-link">
+          <img id="bid-modal-player-img" src="" alt="Player">
+        </a>
+        <div class="player-header-info">
+          <h2 id="bid-player-name">Player</h2>
+          <div class="meta-line"><label>Position:</label> <span id="bid-player-position"></span></div>
+          <div class="meta-line"><label>Playstyle:</label> <span id="bid-player-playstyle"></span></div>
+          <div class="meta-line"><label>Rating:</label> <span id="bid-player-rating"></span></div>
+        </div>
+      </div>
+
+      <div class="bid-row"><label>Selling Club:</label><a id="bid-selling-club-link" href="#" class="gpsl-link"><span id="bid-selling-club"></span></a></div>
+      <div class="bid-row"><label>Market Value:</label><span id="bid-market-value"></span></div>
+      <div class="bid-row"><label title="Wage on the contract now, including renewals. A wage negotiated above the standard is what you pay in either division.">Current wage:</label><span id="bid-current-wage"></span></div>
+      <div class="bid-row"><label title="Standard wage as a percent of market value. You pay your division's figure when the player is on the standard wage.">Default wage:</label><span id="bid-default-wage"></span></div>
+      <div class="bid-row"><label>Reserve Price:</label><span id="bid-reserve-price"></span></div>
+      <div class="bid-row"><label>Status:</label><span id="bid-status"></span></div>
+      <div class="bid-row"><label>Time Remaining:</label><span id="bid-time-remaining"></span></div>
+      <div class="bid-row"><label>Highest Bid:</label><span id="bid-highest-bid"></span></div>
+      <div class="bid-row"><label>Highest Club:</label><span id="bid-highest-club"></span></div>
+
+      <div id="bid-history-section">
+        <h3>Bid history</h3>
+        <table class="bid-history">
+          <thead>
+            <tr>
+              <th>Club</th>
+              <th>Bid</th>
+              <th>Time (UK)</th>
+            </tr>
+          </thead>
+          <tbody id="bid-history-body">
+            <tr><td colspan="3">No bids yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="bid-input-section">
+
+        <div id="bid-warning"></div>
+        <p class="hint" style="margin:8px 0 0;">Check eFootball before you bid. GPSL can still list a player who is no longer in the game.</p>
+
+        <div class="bid-input-row">
+          <label for="bid-amount">Your Bid (₿):</label>
+          <input type="text" id="bid-amount" inputmode="numeric" autocomplete="off">
+        </div>
+
+        <div style="margin-top:10px; text-align:center;">
+          <button class="dec-btn" id="dec-500k-bid">-500k</button>
+          <button class="dec-btn" id="dec-1m-bid">-1m</button>
+          <button class="dec-btn" id="dec-5m-bid">-5m</button>
+          
+          <button class="inc-btn" id="inc-500k-bid">+500k</button>
+          <button class="inc-btn" id="inc-1m-bid">+1m</button>
+          <button class="inc-btn" id="inc-5m-bid">+5m</button>
+
+          <button type="button" class="button" id="quick-bid-btn">Quick Bid</button>
+        </div>
+
+        <div style="margin-top:10px; text-align:center;">
+          <button type="button" id="place-bid-btn" class="button">Place Bid</button>
+        </div>
+
+        <div id="bid-error"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <script type="module">
+    import { initGlobal } from "./global.js";
+    await initGlobal();
+  </script>
+
+  <!-- LOOKUP MODULE -->
+  <script type="module" src="../../clubs_lookup.js"></script>
+
+  <!-- ALL LISTINGS LOGIC -->
+  <script type="module" src="../../all_listings.js?v=20261204-window-shut"></script>
+
+  <script type="module" src="../../transfers_chat_float.js?v=20261211-mention-discard"></script>
+</body>
+</html>

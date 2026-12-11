@@ -1,0 +1,189 @@
+﻿<script>window.CURRENT_PAGE = "challenges";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Season challenges — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../gpsl_info_tips.css?v=20260811-tips-refresh">
+  <style>
+    body { background:#111; color:#ddd; font-family:Arial,sans-serif; margin:0; }
+    .page-container { width:100%; max-width:none; margin:16px 0 40px; padding:0 20px; box-sizing:border-box; }
+    h1 { color:var(--gpsl-accent, #ff9900); margin:0 0 8px; }
+    .meta { color:#aaa; font-size:13px; margin-bottom:16px; line-height:1.45; }
+    .panel {
+      background:#1a1a1a; border:1px solid #333; border-radius:8px;
+      padding:18px 20px; margin-bottom:20px;
+    }
+    .panel h2 { color:var(--gpsl-accent, #ff9900); font-size:16px; margin:0 0 12px; }
+    .panel h3 {
+      color:#ccc; font-size:14px; margin:18px 0 10px;
+      padding-bottom:6px; border-bottom:1px solid #333;
+    }
+    .panel h3:first-of-type { margin-top:0; }
+    .challenge-grid {
+      display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:12px;
+    }
+    .challenge-card {
+      background:#222; border:1px solid #333; border-radius:6px; padding:14px;
+    }
+    .challenge-card.won { border-color:#3d5a38; }
+    .challenge-card h3 { margin:0 0 8px; font-size:15px; color:var(--gpsl-accent-hover, #ffcc66); border:none; padding:0; }
+    .win-story {
+      margin-top:12px; padding-top:10px; border-top:1px solid #333;
+    }
+    .win-story + .win-story { margin-top:14px; }
+    .win-who { font-size:13px; color:#ddd; line-height:1.4; }
+    .win-who a { color:var(--gpsl-accent-hover, #ffcc66); text-decoration:none; }
+    .win-who a:hover { text-decoration:underline; }
+    .win-detail { margin:6px 0 0; font-size:13px; color:#ccc; line-height:1.4; }
+    .win-events { list-style:none; margin:10px 0 0; padding:0; display:flex; flex-direction:column; gap:8px; }
+    .win-scoreline {
+      display:flex; align-items:center; gap:6px;
+      background:#1a1a1a; border:1px solid #2e2e2e; border-radius:6px;
+      padding:7px 10px; color:#ddd; font-size:13px;
+    }
+    .win-score-meta { color:#888; font-size:11px; flex:0 0 4.6rem; line-height:1.2; }
+    .win-score-side {
+      display:flex; align-items:center; gap:4px;
+      flex:1 1 0; min-width:0;
+    }
+    .win-score-side--home { justify-content:flex-start; }
+    .win-score-side--away { justify-content:flex-end; }
+    .win-score-name {
+      min-width:0;
+      overflow-wrap:anywhere;
+      line-height:1.15;
+    }
+    .win-score-side--away .win-score-name { text-align:right; }
+    .win-score-num {
+      flex:0 0 auto;
+      font-weight:bold; color:#fff; letter-spacing:0.03em; white-space:nowrap;
+    }
+    .win-crest { width:22px; height:22px; flex:0 0 22px; }
+    .win-scoreline .league-badge,
+    .win-comp-mark { width:26px; height:26px; flex:0 0 26px; margin:0; object-fit:contain; }
+    .win-comp-fallback { font-size:10px; color:#bbb; text-transform:uppercase; }
+    .win-more { margin:6px 0 0; color:#888; font-size:12px; }
+    .win-players { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+    .win-player {
+      display:flex; gap:10px; align-items:center;
+      background:#1a1a1a; border:1px solid #333; border-radius:6px; padding:8px;
+    }
+    .win-player-img { width:52px; height:auto; border-radius:4px; display:block; }
+    .win-player-name { font-size:13px; }
+    .win-player-name a { color:#eee; text-decoration:none; }
+    .win-player-name a:hover { text-decoration:underline; }
+    .pack-finish { margin:8px 0 0; padding-left:18px; color:#ccc; font-size:12px; line-height:1.5; }
+    .challenge-meta { font-size:12px; color:#888; line-height:1.4; }
+    .window-tag {
+      display:inline-block; font-size:10px; text-transform:uppercase;
+      letter-spacing:0.05em; padding:2px 6px; border-radius:4px;
+      background:#333; color:#bbb; margin-right:6px;
+    }
+    .window-tag.start { background:#2a3d2a; color:#9fdf9f; }
+    .window-tag.mid { background:#2a353d; color:#9fd4ff; }
+    .big-prize-card {
+      background:#222; border:1px solid #333; border-radius:6px;
+      padding:14px; margin-bottom:12px;
+    }
+    .big-prize-card:last-child { margin-bottom:0; }
+    .big-prize-card .prize-status-won { color:#8d8; margin-top:8px; font-size:13px; }
+    .big-prize-card .prize-status-open { color:#fc6; margin-top:8px; font-size:13px; }
+    .big-prize-card .prize-status-closed { color:#a88; margin-top:8px; font-size:13px; }
+    .phase-empty { color:#888; font-size:13px; margin:0; }
+    .standings-tabs {
+      display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;
+    }
+    .standings-tab {
+      background:#222; border:1px solid #444; color:#ccc;
+      padding:6px 12px; border-radius:4px; cursor:pointer; font-size:13px;
+    }
+    .standings-tab:hover { border-color:#666; color:#fff; }
+    .standings-tab.active {
+      background:#333; border-color:var(--gpsl-accent, #ff9900); color:var(--gpsl-accent-hover, #ffcc66);
+    }
+    .standings-wrap { overflow-x:auto; }
+    table.league-table {
+      width:100%; border-collapse:collapse; font-size:13px;
+    }
+    table.league-table th {
+      text-align:left; color:#888; font-weight:normal;
+      padding:8px 10px; border-bottom:1px solid #333;
+      white-space:nowrap;
+    }
+    table.league-table th.num,
+    table.league-table td.num { text-align:right; }
+    table.league-table td {
+      padding:9px 10px; border-bottom:1px solid #2a2a2a; color:#ddd;
+    }
+    table.league-table tr:hover td { background:#222; }
+    table.league-table tr.me td {
+      background:#1e2a1a; color:#dff0d8;
+    }
+    table.league-table tr.me:hover td { background:#243320; }
+    table.league-table .pos { color:#888; width:2.5em; }
+    table.league-table .club a { color:var(--gpsl-accent-hover, #ffcc66); text-decoration:none; }
+    table.league-table .club a:hover { text-decoration:underline; }
+    table.league-table .bar-cell { min-width:120px; }
+    .progress-bar {
+      height:8px; background:#333; border-radius:4px; overflow:hidden;
+      display:inline-block; width:72px; vertical-align:middle; margin-right:8px;
+    }
+    .progress-bar > span {
+      display:block; height:100%; background:#5a8f4a; border-radius:4px;
+    }
+    .progress-bar.complete > span { background:#7ec86a; }
+    .pct-label { color:#aaa; font-size:12px; }
+    .standings-note { color:#888; font-size:12px; margin:0 0 12px; line-height:1.4; }
+  </style>
+  <link rel="stylesheet" href="../../challenges_mobile.css?v=20261203-portrait">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="page-challenges" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div class="page-container">
+    <h1 class="gpsl-has-tip" data-gpsl-tip="Hit each target for cash when the result is confirmed. First club to finish every challenge in a window wins the big prize pack (auto to Rewards Centre + inbox)." tabindex="0">Season challenges</h1>
+    <p class="meta" id="challengesIntro"><!-- Filled by challenges_rules.js --></p>
+
+    <div class="panel">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="First club to complete the required number of Start or Mid challenges (e.g. 6 of those available) wins that pack. Once it is claimed, the remaining challenges in that window still pay their cash prizes. Start-of-season challenges pay ₿1,000,000 each." tabindex="0">Big prize (first to complete the target)</h2>
+      <div id="challengeBigPrize" class="meta">Loading…</div>
+    </div>
+
+    <div class="panel">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="The pack winner’s challenges are at the top, with how they were won. Under that, each challenge shows only the first club to finish it." tabindex="0">Season targets</h2>
+      <div class="standings-tabs" id="catalogTabs">
+        <button type="button" class="standings-tab active" data-phase="start">Start of season</button>
+        <button type="button" class="standings-tab" data-phase="mid">Mid-season</button>
+      </div>
+      <div id="catalogStart">
+        <p class="phase-empty">Loading…</p>
+      </div>
+      <div id="catalogMid" hidden>
+        <p class="phase-empty">Loading…</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 class="gpsl-has-tip" data-gpsl-tip="Progress % is toward the big-prize target for that window (e.g. 6), not every challenge on the list. Ranked by challenges completed. Your club is highlighted." tabindex="0">Challenge league table</h2>
+      <p class="standings-note">
+        Progress is toward the big prize (first to <b>6</b> in that half-season; up to 10 challenges exist).
+        After someone hits 6, others can still finish more for individual cash — only one big prize per window.
+        Your club is highlighted.
+      </p>
+      <div class="standings-tabs" id="standingsTabs">
+        <button type="button" class="standings-tab active" data-tab="overall">Overall</button>
+        <button type="button" class="standings-tab" data-tab="start">Start of season</button>
+        <button type="button" class="standings-tab" data-tab="mid">Mid-season</button>
+      </div>
+      <div id="challengeStandings" class="standings-wrap">
+        <p class="phase-empty">Loading…</p>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="../../challenges.js?v=20261203-portrait"></script>
+</body>
+</html>

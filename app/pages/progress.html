@@ -1,0 +1,453 @@
+﻿<script>
+  window.CURRENT_PAGE = "progress";
+</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Competition Progress — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css?v=20261020-absent-away">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../competition_themes.css">
+  <style>
+    body { background: #111; color: #ddd; font-family: Arial, sans-serif; margin: 0; }
+    .page-container { width: 100%; max-width: none; margin: 16px 0 40px; padding: 0 20px; box-sizing: border-box; }
+    h1 { color: var(--gpsl-accent, #ff9900); margin-bottom: 8px; }
+    .season-meta { color: #aaa; margin-bottom: 16px; }
+    .division-filter {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
+      margin-bottom: 16px; padding: 12px 14px;
+      background: #1a1a1a; border: 1px solid #333; border-radius: 8px;
+      font-size: 14px;
+    }
+    .division-filter .filter-label {
+      color: #888; font-size: 12px; text-transform: uppercase;
+      letter-spacing: 0.04em; margin-right: 4px;
+    }
+    .division-filter label {
+      display: inline-flex; align-items: center; gap: 8px;
+      cursor: pointer; color: #ddd; user-select: none;
+    }
+    .division-filter label.filter-all {
+      color: var(--gpsl-accent, #ff9900); font-weight: bold;
+      padding-right: 12px; border-right: 1px solid #444;
+    }
+    .division-filter input[type="checkbox"],
+    .division-filter input[type="radio"] {
+      width: 16px; height: 16px; accent-color: var(--gpsl-accent, #ff9900); cursor: pointer;
+    }
+    .home-away-section {
+      margin-top: 8px;
+    }
+    .home-away-section h2 {
+      color: var(--gpsl-accent, #ff9900);
+      margin: 0 0 8px;
+      font-size: 22px;
+    }
+    .home-away-note {
+      color: #888;
+      font-size: 12px;
+      margin: 0 0 16px;
+      line-height: 1.5;
+    }
+    .muted-col { color: #666; }
+    .legend {
+      display: flex; flex-direction: column; gap: 10px;
+      margin-bottom: 24px; font-size: 12px; color: #aaa;
+    }
+    .legend-group { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+    .legend-group b { color: #888; font-weight: normal; text-transform: uppercase; font-size: 10px; letter-spacing: 0.04em; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend i {
+      display: inline-block; width: 12px; height: 12px; border-radius: 2px;
+    }
+    .legend-line {
+      width: 20px; height: 0; border-radius: 0;
+      border-top: 2px solid var(--line-color, #c98652);
+      background: transparent;
+    }
+    .legend-line-dashed {
+      border-top-style: dashed;
+    }
+    #tablesRoot {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .division-panel {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 16px;
+      /* overflow on the panel breaks sticky pos/club — scroll the wrapper only */
+      overflow: visible;
+    }
+    .division-panel h2 {
+      color: var(--gpsl-accent, #ff9900);
+      margin: 0 0 12px;
+      font-size: 20px;
+    }
+
+    .standings-table-scroll {
+      overflow-x: auto;
+      overflow-y: visible;
+      -webkit-overflow-scrolling: touch;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      scrollbar-gutter: stable;
+      padding-bottom: 4px;
+    }
+
+    table.standings-table {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      table-layout: auto;
+    }
+    table.standings-table col.col-pos { width: 40px; }
+    table.standings-table col.col-club { width: 9.5rem; }
+    table.standings-table col.col-status { width: 8rem; }
+    table.standings-table col.col-stat { width: 44px; }
+    table.standings-table col.col-prize { width: 76px; }
+    table.standings-table col.col-form { width: 96px; }
+
+    table.standings-table th,
+    table.standings-table td {
+      border: 1px solid #333;
+      padding: 7px 8px;
+      font-size: 13px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background: #1a1a1a;
+    }
+    table.standings-table th {
+      background: #222;
+      color: var(--gpsl-accent, #ff9900);
+      text-align: center;
+      white-space: nowrap;
+    }
+    table.standings-table th.pos-col,
+    table.standings-table td.pos-col {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      width: 40px;
+      min-width: 40px;
+      max-width: 40px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    table.standings-table th.club-col,
+    table.standings-table td.club-col {
+      position: sticky;
+      left: var(--standings-sticky-pos-w, 40px);
+      z-index: 3;
+      text-align: left;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: unset;
+      min-width: 8.5rem;
+      max-width: 11rem;
+      box-shadow: 3px 0 6px rgba(0, 0, 0, 0.45);
+      line-height: 1.25;
+      vertical-align: middle;
+    }
+    table.standings-table th.pos-col,
+    table.standings-table th.club-col {
+      z-index: 5;
+      background: #222;
+    }
+
+    /* Badge left; owner tag stacked under club name */
+    table.standings-table .standings-club {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+      line-height: 1.25;
+    }
+    table.standings-table .standings-club-text {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+      min-width: 0;
+    }
+    table.standings-table .standings-club-name {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 2px;
+      max-width: 100%;
+    }
+    table.standings-table .standings-club .club-badge-thumb {
+      width: 22px;
+      height: 22px;
+    }
+    table.standings-table .standings-club .club-owner-tag {
+      margin-left: 0;
+      display: block;
+      font-size: 10px;
+      color: #888;
+    }
+    table.standings-table .standings-club a.club-owner-tag:hover,
+    table.standings-table .standings-club a.club-owner-tag:focus {
+      color: #bbb;
+    }
+    .pts-deduction-mark {
+      display: inline;
+      color: var(--gpsl-accent, #ff9900);
+      font-weight: 700;
+      line-height: 1;
+      cursor: help;
+    }
+    .pts-deduction-note {
+      margin: 8px 0 0;
+      font-size: 12px;
+      color: #aaa;
+    }
+    table.standings-table th.status-col,
+    table.standings-table td.status-col {
+      text-align: left;
+      font-size: 11px;
+      color: #bbb;
+      white-space: normal;
+      line-height: 1.35;
+    }
+    table.standings-table td.num { text-align: center; white-space: nowrap; }
+
+    /* GPSL cup nav pastels (Spoon gold · Plate/Shield green · Super8 navy) */
+    :root {
+      --cup-super8: #5a7db5;
+      --cup-plate: #c98652;
+      --cup-shield: #6d9f7a;
+      --cup-bowl: #c9a84c;
+      --line-playoff: #c98652;
+      --tint-champion: #2a2418;
+      --tint-runner-up: #1e1e26;
+      --tint-promotion-odd: #1a231c;
+      --tint-promotion-even: #222a24;
+      --tint-playoffs-odd: #211e28;
+      --tint-playoffs-even: #2b2832;
+      --tint-playoff-odd: #262118;
+      --tint-playoff-even: #302a20;
+      --tint-relegation-odd: #261c1c;
+      --tint-relegation-even: #302626;
+    }
+
+    /* Zebra base + league outcome row tints */
+    table.standings-table tbody tr.league-safe:nth-child(odd) td { background: #1a1a1a; }
+    table.standings-table tbody tr.league-safe:nth-child(even) td { background: #232323; }
+    table.standings-table tbody tr.league-champion td { background: var(--tint-champion); }
+    table.standings-table tbody tr.league-runner_up td { background: var(--tint-runner-up); }
+    table.standings-table tbody tr.league-promotion:nth-child(odd) td { background: var(--tint-promotion-odd); }
+    table.standings-table tbody tr.league-promotion:nth-child(even) td { background: var(--tint-promotion-even); }
+    table.standings-table tbody tr.league-playoffs:nth-child(odd) td { background: var(--tint-playoffs-odd); }
+    table.standings-table tbody tr.league-playoffs:nth-child(even) td { background: var(--tint-playoffs-even); }
+    table.standings-table tbody tr.league-playoff:nth-child(odd) td { background: var(--tint-playoff-odd); }
+    table.standings-table tbody tr.league-playoff:nth-child(even) td { background: var(--tint-playoff-even); }
+    table.standings-table tbody tr.league-relegation:nth-child(odd) td { background: var(--tint-relegation-odd); }
+    table.standings-table tbody tr.league-relegation:nth-child(even) td { background: var(--tint-relegation-even); }
+    table.standings-table tbody tr.league-bowl:nth-child(odd) td { background: var(--tint-relegation-odd); }
+    table.standings-table tbody tr.league-bowl:nth-child(even) td { background: var(--tint-relegation-even); }
+
+    a.standings-club-link {
+      color: inherit;
+      text-decoration: none;
+      font-weight: inherit;
+    }
+    a.standings-club-link:hover,
+    a.standings-club-link:focus {
+      color: #fff;
+      text-decoration: none;
+    }
+
+    /* Zone boundary separators */
+    table.standings-table tbody tr.zone-boundary td {
+      border-top-width: 2px;
+      border-top-style: solid;
+      border-top-color: #555;
+    }
+    table.standings-table tbody tr.zone-boundary.prestige-super8 td { border-top-color: var(--cup-super8); }
+    table.standings-table tbody tr.zone-boundary.prestige-plate td { border-top-color: var(--cup-plate); }
+    table.standings-table tbody tr.zone-boundary.prestige-shield td { border-top-color: var(--cup-shield); }
+    table.standings-table tbody tr.zone-boundary.prestige-bowl td {
+      border-top-color: var(--cup-bowl);
+    }
+    table.standings-table tbody tr.zone-boundary-playoff td {
+      border-top-width: 2px;
+      border-top-style: dashed;
+      border-top-color: var(--line-playoff);
+    }
+    table.standings-table tbody tr.zone-boundary.zone-boundary-relegation td {
+      border-top-color: #b86a6a;
+    }
+
+    /* Left bar = prestige cup (position column only) */
+    table.standings-table tbody tr td.pos-col {
+      box-shadow: inset 5px 0 0 transparent;
+    }
+    table.standings-table tbody tr.prestige-super8 td.pos-col { box-shadow: inset 5px 0 0 var(--cup-super8); }
+    table.standings-table tbody tr.prestige-plate td.pos-col { box-shadow: inset 5px 0 0 var(--cup-plate); }
+    table.standings-table tbody tr.prestige-shield td.pos-col { box-shadow: inset 5px 0 0 var(--cup-shield); }
+    table.standings-table tbody tr.prestige-bowl td.pos-col { box-shadow: inset 5px 0 0 var(--cup-bowl); }
+
+    table.standings-table tbody tr.season-absent td {
+      background: rgba(120, 80, 170, 0.12) !important;
+    }
+    table.standings-table tbody tr.season-absent td.pos-col {
+      box-shadow: inset 5px 0 0 rgba(160, 110, 220, 0.75);
+    }
+    table.standings-table tbody tr.season-absent td.club-col {
+      color: #c4b0e8;
+    }
+    table.standings-table tbody tr.my-club td {
+      background: #2a2418 !important;
+      box-shadow: inset 0 0 0 1px var(--gpsl-accent, #ff9900)66;
+    }
+    table.standings-table tbody tr.my-club.prestige-super8 td.pos-col {
+      box-shadow: inset 5px 0 0 var(--cup-super8), inset 0 0 0 1px var(--gpsl-accent, #ff9900)66 !important;
+    }
+    table.standings-table tbody tr.my-club.prestige-plate td.pos-col {
+      box-shadow: inset 5px 0 0 var(--cup-plate), inset 0 0 0 1px var(--gpsl-accent, #ff9900)66 !important;
+    }
+    table.standings-table tbody tr.my-club.prestige-shield td.pos-col {
+      box-shadow: inset 5px 0 0 var(--cup-shield), inset 0 0 0 1px var(--gpsl-accent, #ff9900)66 !important;
+    }
+    table.standings-table tbody tr.my-club.prestige-bowl td.pos-col {
+      box-shadow: inset 5px 0 0 var(--cup-bowl), inset 0 0 0 1px var(--gpsl-accent, #ff9900)66 !important;
+    }
+    table.standings-table tbody tr.my-club.prestige-none td.pos-col {
+      box-shadow: inset 0 0 0 1px var(--gpsl-accent, #ff9900)66;
+    }
+    /* Keep freeze shadow on club when my-club outline is applied */
+    table.standings-table tbody tr.my-club td.club-col {
+      box-shadow: inset 0 0 0 1px var(--gpsl-accent, #ff9900)66, 3px 0 6px rgba(0, 0, 0, 0.45);
+    }
+    /* Table leader — bold rank; prestige bar + champion tint unchanged */
+    table.standings-table tbody tr.row-leader td {
+      box-shadow: inset 0 0 0 1px var(--gpsl-accent, #ff9900)44;
+    }
+    table.standings-table tbody tr.row-leader td.pos-col {
+      color: var(--gpsl-accent-hover, #ffcc66) !important;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    table.standings-table tbody tr.row-leader td.club-col {
+      font-weight: bold;
+      color: #f0f0f0;
+      box-shadow: inset 0 0 0 1px var(--gpsl-accent, #ff9900)44, 3px 0 6px rgba(0, 0, 0, 0.45);
+    }
+    table.standings-table tbody tr.row-leader a.standings-club-link {
+      color: #f0f0f0;
+      font-weight: bold;
+    }
+    table.standings-table tbody tr.row-leader td.num {
+      color: #e8c070;
+      font-weight: 600;
+    }
+    table.standings-table tbody tr.row-leader td.num b {
+      color: var(--gpsl-accent-hover, #ffcc66);
+    }
+    table.standings-table tbody tr.row-leader td.prize-col {
+      color: #eee;
+    }
+
+    table.standings-table tbody tr.my-club.row-leader td.pos-col {
+      color: var(--gpsl-accent-hover, #ffcc66) !important;
+    }
+
+    table.standings-table tbody tr.my-club.row-leader td.club-col {
+      box-shadow: inset 0 0 0 1px var(--gpsl-accent, #ff9900)66, 3px 0 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .form-cell { letter-spacing: 2px; font-weight: bold; text-align: center; white-space: nowrap; }
+    .form-w { color: #6f6; }
+    .form-d { color: #aaa; }
+    .form-l { color: #f66; }
+    .form-v { color: #666; }
+    table.form-standings-table col.col-form-slot { width: 34px; }
+    table.form-standings-table th.form-slot,
+    table.form-standings-table td.form-slot {
+      text-align: center;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 6px 4px;
+      min-width: 28px;
+    }
+    table.form-standings-table td.form-slot .form-empty { color: #555; font-weight: 600; }
+    .footer-note { color: #888; font-size: 12px; margin-top: 8px; }
+    .empty-msg { color: #888; padding: 20px; }
+  </style>
+  <link rel="stylesheet" href="../../progress_mobile.css?v=20261207-form-table">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="theme-superleague page-progress" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div class="page-container">
+    <header class="comp-hero comp-hero--league">
+      <img class="comp-hero-trophy" src="../../images/trophies/superleague.png?v=20261129-superleague" alt="SuperLeague trophy" width="88" height="110">
+      <div class="comp-hero-text">
+        <p class="comp-hero-kicker">GPSL Pyramid · Tier 1</p>
+        <h1 class="comp-hero-title">Competition Progress</h1>
+        <p class="comp-hero-tagline">SuperLeague, Championship A &amp; B — tables, zones &amp; form</p>
+      </div>
+    </header>
+    <p id="seasonMeta" class="season-meta">Loading…</p>
+    <div class="division-filter" id="divisionFilter">
+      <span class="filter-label">Show tables</span>
+      <label class="filter-all">
+        <input type="checkbox" id="filterAll" checked> All
+      </label>
+      <label>
+        <input type="checkbox" class="filter-div" data-division="superleague" checked> SuperLeague
+      </label>
+      <label>
+        <input type="checkbox" class="filter-div" data-division="championship_a" checked> Championship A
+      </label>
+      <label>
+        <input type="checkbox" class="filter-div" data-division="championship_b" checked> Championship B
+      </label>
+    </div>
+    <div class="division-filter" id="venueFilter">
+      <span class="filter-label">Table view</span>
+      <label>
+        <input type="radio" name="venueView" value="" checked> League table
+      </label>
+      <label>
+        <input type="radio" name="venueView" value="home"> Home records
+      </label>
+      <label>
+        <input type="radio" name="venueView" value="away"> Away records
+      </label>
+      <label>
+        <input type="radio" name="venueView" value="form"> Form (last 10)
+      </label>
+    </div>
+    <div id="overallSection">
+      <div id="zoneLegend" class="legend"></div>
+      <p class="portrait-table-note">Phone view shows position, club, played, goal difference and points. The row colour still marks the zone. Wider screens keep status, results, goals, prize and form.</p>
+      <div id="tablesRoot"></div>
+    </div>
+    <section id="homeAwaySection" class="home-away-section" hidden>
+      <h2 id="homeAwayTitle">Home records</h2>
+      <p class="home-away-note" id="homeAwayNote">
+        Ranked by home or away points only (best → worst). Form shows last 10
+        <b>home</b> or <b>away</b> results (same fixtures as the main table —
+        early results wait for their GPSL month). Status column still reflects the overall league table.
+      </p>
+      <div id="homeAwayRoot"></div>
+    </section>
+    <p class="footer-note">
+      Form shows last 10 results in <b>matchday order</b> (oldest → newest, left → right).
+      A league result goes on the table as soon as one club enters it. If the other club rejects it, it comes off until they agree. The result deadline and the confirm deadline stay in place.
+      <a href="fixtures.html" style="color:var(--gpsl-accent, #ff9900);">Fixtures</a>
+      · <a href="league_stats.html" style="color:var(--gpsl-accent, #ff9900);">League stats</a>
+    </p>
+  </div>
+  <script type="module" src="../../progress.js?v=20261207-form-mini"></script>
+  <script type="module" src="../../matchday_chat_float.js?v=20261211-mention-discard"></script>
+</body>
+</html>

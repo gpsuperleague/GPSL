@@ -1,0 +1,39 @@
+﻿<script>window.CURRENT_PAGE = "finances_outgoing";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Outgoings — GPSL Finances</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../finances_subpage.css?v=20260720-season-sep2">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div class="page-container">
+    <div class="header-row">
+      <img id="clubBadgeHeader" src="" alt="">
+      <div>
+        <h1 id="pageTitle">Outgoings</h1>
+        <div id="userEmail" class="meta"></div>
+        <p id="pageMeta" class="meta" style="margin:0;"></p>
+        <div id="adminFinancePickerHost"></div>
+        <nav id="financeSubnav" class="finance-subnav" aria-label="Finances sections"></nav>
+        <div id="financeSeasonHistory" class="finance-season-history"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <p class="toolbar">
+        <a id="backToFinances" href="finances.html" class="button">← Finances overview</a>
+      </p>
+      <p class="footer-note" id="finOutgoingIntro" style="margin-top:0;"><!-- Filled by finances_rules.js --></p>
+      <p id="ledgerSummary" class="ledger-summary negative">Loading…</p>
+      <div id="ledgerTable"></div>
+    </div>
+  </div>
+  <script type="module" src="../../finances_outgoing.js?v=20261106-owner-view"></script>
+</body>
+</html>

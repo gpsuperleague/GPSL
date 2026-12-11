@@ -1,0 +1,820 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+
+  <!-- CURRENT PAGE MUST BE DEFINED BEFORE ANY MODULE SCRIPTS -->
+  <script>
+    window.CURRENT_PAGE = "dashboard";
+  </script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GPSL Dashboard</title>
+
+  <style>
+    body {
+      background: #111;
+      color: #ddd;
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    #nav {
+      padding: 15px;
+      background: #1a1a1a;
+      border-bottom: 1px solid #333;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      color: var(--club-accent, var(--gpsl-accent, #ff9900));
+    }
+
+    .page-container {
+      width: 100%;
+      max-width: none;
+      margin: 16px 0 40px;
+      padding: 0 20px;
+      box-sizing: border-box;
+    }
+
+    /* HEADER */
+    #headerContainer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 30px;
+      flex-wrap: wrap;
+    }
+
+    #headerLeft {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex: 0 1 auto;
+      min-width: 0;
+    }
+
+    #clubBadgeHeader {
+      width: 120px;
+      height: 120px;
+      object-fit: contain;
+    }
+
+    #headerCenter {
+      flex: 1 1 280px;
+      display: flex;
+      justify-content: center;
+      min-width: 0;
+    }
+
+    #headerRight {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex: 0 0 auto;
+    }
+
+    /* COUNTDOWN BOX */
+    #draftCountdownContainer {
+      background: var(--club-panel, #1a1a1a);
+      border: 1px solid var(--club-border, #333);
+      border-radius: 8px;
+      padding: 10px 16px;
+      min-width: 170px;
+      text-align: center;
+      color: var(--club-accent, var(--gpsl-accent, #ff9900));
+      font-weight: bold;
+      font-size: 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #draftLocalStart {
+      font-size: 12px;
+      color: #ccc;
+      margin-top: 4px;
+      white-space: pre-line;
+      line-height: 1.4;
+    }
+
+    /* Matchday synopsis (between club + draft timer) */
+    #dashboardMatchdayPanel {
+      width: 100%;
+      max-width: 420px;
+      background: var(--club-panel, #1a1a1a);
+      border: 1px solid var(--club-border, #444);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    #dashboardMatchdayPanel[hidden] {
+      display: none !important;
+    }
+
+    .dash-md-title {
+      margin: 0 0 8px;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #888;
+      font-weight: bold;
+    }
+
+    .hp-dash-banner {
+      margin: 0 0 18px;
+      padding: 16px 18px;
+      border: 2px solid #c9a227;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2a2410 0%, #1a1810 55%, #141810 100%);
+      box-shadow: 0 0 0 1px rgba(232, 200, 74, 0.15);
+    }
+    .hp-dash-banner[hidden] { display: none !important; }
+    .hp-dash-banner h2 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      color: #e8c84a;
+    }
+    .hp-dash-banner p {
+      margin: 0 0 12px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #ddd;
+      max-width: 720px;
+    }
+    .hp-dash-banner .hp-dash-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .hp-dash-banner a.button {
+      display: inline-block;
+      text-decoration: none;
+      font-weight: 800;
+      padding: 10px 16px;
+      border-radius: 6px;
+      border: 1px solid #c9a227;
+      background: #e8c84a;
+      color: #111;
+    }
+    .hp-dash-banner a.button.secondary {
+      background: #1a2a3a;
+      border-color: #3a5a7a;
+      color: #cde;
+      font-weight: 700;
+    }
+
+    .dash-md-card + .dash-md-card {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #333;
+    }
+
+    .dash-md-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .dash-md-comp {
+      color: var(--club-accent, var(--gpsl-accent, #ff9900));
+      font-size: 11px;
+      font-weight: bold;
+    }
+
+    .dash-md-checks {
+      display: flex;
+      gap: 6px;
+      font-size: 11px;
+      color: #666;
+    }
+
+    .dash-md-check.is-in {
+      color: #6f6;
+      font-weight: bold;
+    }
+
+    .dash-md-vs {
+      font-size: 14px;
+      font-weight: bold;
+      color: #eee;
+      line-height: 1.3;
+    }
+
+    .dash-md-time {
+      font-size: 12px;
+      color: var(--club-accent, var(--gpsl-accent, #ff9900));
+      margin-top: 2px;
+    }
+
+    .dash-md-status {
+      font-size: 11px;
+      color: #aaa;
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+
+    .dash-md-unavail {
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffd0a8;
+      margin-top: 6px;
+      line-height: 1.35;
+      padding: 6px 8px;
+      border-radius: 4px;
+      background: rgba(160, 72, 48, 0.22);
+      border: 1px solid rgba(160, 72, 48, 0.5);
+    }
+
+    .dash-md-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .dash-md-btn {
+      display: inline-block;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: bold;
+      border-radius: 4px;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid #666;
+      background: #222;
+      color: var(--gpsl-accent, #ff9900);
+    }
+
+    .dash-md-btn:hover {
+      border-color: var(--gpsl-accent, #ff9900);
+      color: var(--gpsl-accent-hover, #ffcc66);
+    }
+
+    .dash-md-checkin {
+      background: #332a00;
+      border-color: var(--gpsl-accent, #ff9900);
+      color: var(--gpsl-accent-hover, #ffcc66);
+    }
+
+    .dash-md-result {
+      background: #1a3320;
+      border-color: #3a6;
+      color: #8d8;
+    }
+
+    /* Matchday checklist */
+    .mc-panel {
+      background: var(--club-panel, #1a1a1a);
+      border: 1px solid var(--club-border, #333);
+      border-left: 4px solid #555;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin: 0 0 18px;
+    }
+    .mc-panel[hidden] { display: none !important; }
+    .mc-panel.mc-needs { border-left-color: var(--club-accent, var(--gpsl-accent, #ff9900)); }
+    .mc-panel.mc-all-done { border-left-color: #3a6; padding: 8px 14px; }
+    .mc-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 14px;
+    }
+    .mc-head h2 {
+      margin: 0;
+      font-size: 15px;
+      color: var(--club-accent, var(--gpsl-accent, #ff9900));
+    }
+    .mc-all-done .mc-head h2 { color: #8d8; }
+    .mc-count { font-size: 13px; color: #aaa; }
+    .mc-count-todo { color: var(--gpsl-accent-hover, #ffcc66); font-weight: bold; }
+    .mc-count-done { color: #8d8; }
+    .mc-lock { font-size: 12px; color: #888; }
+    .mc-toggle {
+      margin-left: auto;
+      background: none;
+      border: 1px solid #444;
+      color: #aaa;
+      border-radius: 4px;
+      font-size: 11px;
+      padding: 3px 8px;
+      cursor: pointer;
+    }
+    .mc-collapsed .mc-body { display: none; }
+    .mc-rec {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #2a1414;
+      border: 1px solid #6a2a2a;
+    }
+    .mc-rec-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 13px; color: #f99; margin-bottom: 4px; }
+    .mc-rec-head span { font-size: 11px; color: #c99; }
+    .mc-rec-head a { margin-left: auto; font-size: 11px; color: var(--gpsl-accent, #ff9900); }
+    .mc-rec-all { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; color: #eee; cursor: pointer; }
+    .mc-rec-all input { accent-color: var(--gpsl-accent, #ff9900); }
+    .mc-rec-groups {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px 12px;
+      margin-top: 6px;
+    }
+    .mc-rec-group-h {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #f0a080;
+      margin: 0 0 2px;
+    }
+    .mc-rec-note {
+      margin: 0 0 4px;
+      font-size: 10px;
+      line-height: 1.35;
+      color: #b88;
+      font-style: italic;
+    }
+    .mc-rec-item { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: #ddd; padding: 2px 0; cursor: pointer; }
+    .mc-rec-item input { margin-top: 2px; accent-color: var(--gpsl-accent, #ff9900); }
+    .mc-rec-item.done span { color: #8d8; }
+    .mc-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .mc-fixture {
+      background: #141414;
+      border: 1px solid #2a2a2a;
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+    .mc-fixture.mc-has-todo { border-color: #5a4a20; }
+    .mc-fx-head {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .mc-fx-comp {
+      font-size: 11px;
+      font-weight: bold;
+      color: var(--club-accent, var(--gpsl-accent, #ff9900));
+    }
+    .mc-fx-vs {
+      font-size: 14px;
+      font-weight: bold;
+      color: #eee;
+      text-decoration: none;
+    }
+    .mc-fx-vs:hover { text-decoration: underline; }
+    .mc-fx-ko { font-size: 11px; color: #999; margin-left: auto; }
+    .mc-fx-home { color: var(--gpsl-accent-hover, #ffcc66); font-weight: 600; }
+    .mc-fx-sep { color: #888; font-weight: normal; }
+    .mc-fx-meta {
+      display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center;
+      margin-top: 4px; font-size: 11px; color: #aaa; line-height: 1.35;
+    }
+    .mc-fx-meta-home b { color: #ddd; }
+    .mc-fx-meta-owner { color: #d7c4a3; }
+    .mc-fx-meta-sep { color: #666; }
+    .mc-fx-meta-wx .cond-chip {
+      display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;
+    }
+    .mc-fx-meta-wx .cond-icon { width: 14px; height: 14px; display: block; }
+    .mc-fx-meta-wx .cond-sep { margin: 0 2px; color: #666; }
+    .mc-fx-meta-wx .cond-kit { color: #cde; }
+    .mc-fx-meta-month { color: #cde; font-weight: 600; }
+    .mc-rec-facts { margin: 6px 0 8px; font-size: 12px; color: #ddd; }
+    .mc-steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .mc-step {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 10px;
+      border: 1px solid #333;
+      color: #777;
+      background: #1c1c1c;
+      cursor: default;
+    }
+    .mc-step-icon { font-weight: bold; }
+    .mc-step.mc-done { color: #8d8; border-color: #2f5a2f; background: #142014; }
+    .mc-step.mc-todo { color: var(--gpsl-accent-hover, #ffcc66); border-color: #7a5a10; background: #2a2000; }
+    .mc-step.mc-overdue,
+    .mc-step.mc-missed { color: #f88; border-color: #7a2a2a; background: #2a1414; }
+    .mc-step.mc-warn { color: #fb5; border-color: #7a5a10; background: #2a1e08; }
+    .mc-step.mc-waiting { color: #9cf; border-color: #2a4a6a; background: #101c28; }
+    .mc-step.mc-na { color: #555; }
+    .mc-next { font-size: 12px; color: #ddd; margin-top: 6px; line-height: 1.35; }
+    .mc-next-overdue b { color: #f88; }
+    .mc-next-todo b,
+    .mc-next-warn b { color: var(--gpsl-accent-hover, #ffcc66); }
+    .mc-next-quiet { color: #888; }
+    .mc-next-detail { color: #999; }
+    .mc-filename { font-size: 11px; color: #999; margin-top: 4px; word-break: break-all; }
+    .mc-video-note { display: block; margin-bottom: 4px; word-break: normal; overflow-wrap: break-word; }
+    .mc-filename code { color: #ddd; background: #222; padding: 1px 4px; border-radius: 3px; }
+    .mc-video-url { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
+    .mc-video-url input { flex: 1; min-width: 0; background: #1a1a1a; color: #eee; border: 1px solid #444; border-radius: 3px; padding: 4px 6px; font-size: 12px; }
+    .mc-flags { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; }
+    .mc-club-flags { margin-top: 8px; }
+    .mc-flag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: #1c1c1c;
+      border: 1px solid #333;
+      color: #aaa;
+    }
+    .mc-flag a { color: inherit; }
+    .mc-flag-warn { color: #fb5; border-color: #7a5a10; }
+    .mc-flag-info { color: #9cf; border-color: #2a4a6a; }
+    .mc-tip { cursor: help; border-bottom: 1px dotted #6a8aaa; }
+    .mc-tip-box {
+      display: none; position: fixed; z-index: 80; width: 260px; padding: 8px 10px;
+      background: #141414; border: 1px solid #3a3a3a; border-radius: 6px; color: #ddd;
+      font-size: 11px; font-weight: 400; line-height: 1.4; text-align: left;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+    }
+    .mc-actions { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .mc-btn {
+      display: inline-block;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: bold;
+      border-radius: 4px;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid #666;
+      background: #222;
+      color: var(--gpsl-accent, #ff9900);
+    }
+    .mc-btn-primary { background: #332a00; border-color: var(--gpsl-accent, #ff9900); color: var(--gpsl-accent-hover, #ffcc66); }
+    .mc-btn:hover { border-color: var(--gpsl-accent-hover, #ffcc66); }
+    .mc-btn:disabled { opacity: 0.6; cursor: wait; }
+    .mc-done-line { font-size: 12px; color: #8d8; margin-top: 8px; }
+    .mc-legend { font-size: 11px; color: #666; margin-top: 8px; }
+    .mc-arrange { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #333; }
+    .mc-arrange-head { font-size: 12px; color: #ccc; margin-bottom: 8px; line-height: 1.45; }
+    .mc-arrange-head > b { color: var(--gpsl-accent, #ff9900); display: block; font-size: 13px; margin-bottom: 6px; }
+    .mc-arrange-notes { list-style: none; margin: 0; padding: 0; color: #999; }
+    .mc-arrange-notes li { margin: 0 0 5px; }
+    .mc-arrange-notes li:last-child { margin-bottom: 0; }
+    .mc-arrange-notes b { color: #ddd; font-weight: 600; }
+
+    /* Club Wire (left) + this-month checklist (right) */
+    .dash-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+      margin: 0 0 18px;
+    }
+    .dash-pair:not(:has(> :not([hidden]))) { display: none; }
+    .dash-pair > #clubWire,
+    .dash-pair > #matchdayChecklist {
+      min-width: 0;
+      margin: 0;
+    }
+    #clubWire[hidden] { display: none !important; }
+    .dash-pair:not(:has(#clubWire:not([hidden]))) > #matchdayChecklist:not([hidden]),
+    .dash-pair:not(:has(#matchdayChecklist:not([hidden]))) > #clubWire:not([hidden]) {
+      grid-column: 1 / -1;
+    }
+    .dash-pair .mc-panel,
+    .dash-pair .cw-card {
+      margin: 0;
+      border-radius: 10px;
+      box-sizing: border-box;
+    }
+    .dash-pair .mc-panel,
+    .dash-pair .mc-panel.mc-all-done {
+      padding: 0;
+      overflow: hidden;
+    }
+    .dash-pair .mc-head,
+    .dash-pair .cw-head {
+      min-height: 42px;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 8px 10px;
+      padding: 7px 12px;
+    }
+    .dash-pair .mc-head h2,
+    .dash-pair .mc-count,
+    .dash-pair .mc-lock {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .dash-pair .mc-head h2 { flex: 0 1 auto; font-size: 14px; }
+    .dash-pair .mc-count { flex: 0 1 auto; }
+    .dash-pair .mc-lock { flex: 1 1 auto; }
+    .dash-pair .mc-toggle { flex: 0 0 auto; }
+    .dash-pair .mc-body { padding: 0 12px 10px; }
+    .dash-pair .cw-card:has(.cw-body[hidden]) .cw-head { border-bottom: 0; }
+    .dash-pair .mc-body,
+    .dash-pair .cw-body {
+      max-height: 520px;
+      overflow: auto;
+    }
+    .dash-pair .mc-list { grid-template-columns: 1fr; }
+    @media (max-width: 900px) {
+      .dash-pair { grid-template-columns: 1fr; }
+    }
+
+    #ownerSeasonStatusSection {
+      background: var(--club-panel, #1a1a1a);
+      border: 1px solid var(--club-border, #333);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin: 0 0 18px;
+    }
+    #ownerSeasonStatusSection h2 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      color: var(--club-accent, var(--gpsl-accent, #ff9900));
+    }
+    #ownerSeasonStatusSection .note {
+      margin: 0 0 12px;
+      font-size: 13px;
+      color: #999;
+      line-height: 1.45;
+    }
+    .owner-season-status-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+    }
+    .owner-season-status-list li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex: 1 1 180px;
+      padding: 6px 10px;
+      background: #141414;
+      border: 1px solid #2a2a2a;
+      border-radius: 6px;
+    }
+    .owner-season-label { font-size: 13px; color: #ccc; line-height: 1.3; }
+    .owner-season-pill {
+      flex: 0 0 auto;
+      min-width: 2.6em;
+      text-align: center;
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 4px;
+      border: 1px solid #444;
+    }
+    .owner-season-pill.is-in {
+      color: #1a1a1a;
+      background: #8d8;
+      border-color: #6a6;
+    }
+    .owner-season-pill.is-out {
+      color: #bbb;
+      background: #2a2a2a;
+      border-color: #444;
+    }
+    .owner-season-pill.is-done {
+      color: #1a1a1a;
+      background: #8ab;
+      border-color: #689;
+    }
+
+    @media (max-width: 900px) {
+      #headerContainer {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 8px;
+        margin-bottom: 12px;
+        padding: 6px 8px;
+      }
+
+      #headerLeft {
+        display: flex;
+        flex: 1 1 0;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      #clubBadgeHeader {
+        width: 36px;
+        height: 36px;
+        flex-shrink: 0;
+      }
+
+      h1,
+      #dashboardTitle {
+        font-size: 14px;
+        line-height: 1.15;
+      }
+
+      #userEmailRow,
+      .dashboard-user-email-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 1px;
+        min-width: 0;
+      }
+
+      .hide-email-toggle {
+        font-size: 10px;
+        padding: 1px 6px;
+        background: transparent;
+        color: #888;
+        border: 1px solid #444;
+        border-radius: 3px;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      .hide-email-toggle:hover { color: var(--gpsl-accent, #ff9900); border-color: var(--gpsl-accent, #ff9900); }
+
+      #userEmail {
+        font-size: 10px;
+        color: #999;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: min(42vw, 180px);
+      }
+
+      #dashboardSupporterPill {
+        flex-shrink: 0;
+      }
+
+      #headerCenter {
+        order: 3;
+        flex: 1 1 100%;
+        max-width: none;
+        justify-content: stretch;
+      }
+
+      #headerRight {
+        flex: 0 1 auto;
+        max-width: 46%;
+        gap: 6px;
+        justify-content: flex-end;
+        min-width: 0;
+      }
+
+      #draftCountdownContainer {
+        min-width: 0;
+        max-width: 100%;
+        padding: 4px 6px;
+        font-size: 10px;
+        border-radius: 5px;
+        text-align: right;
+        line-height: 1.2;
+      }
+
+      #draftCountdown {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 100%;
+      }
+
+      #draftLocalStart {
+        display: none !important;
+      }
+
+      #dashboardMatchdayPanel {
+        max-width: none;
+        padding: 8px 10px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      #userEmail {
+        max-width: 38vw;
+      }
+
+      #headerRight {
+        max-width: 48%;
+      }
+    }
+  </style>
+
+  <link rel="stylesheet" href="../../dashboard.css?v=20261108-admin-pins">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260802-nav-overlap-fix">
+  <link rel="stylesheet" href="../../club_dashboard_theme.css?v=20261028-nav-active">
+  <link rel="stylesheet" href="../../dashboard_mobile.css?v=20261203-portrait2">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+
+<body class="page-dashboard" data-gpsl-app-copy="1">
+
+  <div id="nav"></div>
+
+  <div class="page-container">
+
+    <!-- HEADER -->
+    <div id="headerContainer">
+
+      <div id="headerLeft">
+        <img id="clubBadgeHeader" src="" alt="Club Badge">
+        <img id="leagueBadgeHeader" src="" alt="" class="header-league-badge" hidden>
+        <div>
+          <h1 id="dashboardTitle">GPSL Dashboard</h1>
+          <div id="staffClubPickerHost"></div>
+          <div id="userEmailRow" class="dashboard-user-email-row">
+            <span id="userEmail"></span>
+            <span id="dashboardSupporterPill" class="owner-supporter-pill owner-supporter-pill--inline" hidden title="Ko-fi Supporter">Supporter</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="headerCenter">
+        <div id="dashboardMatchdayPanel" hidden aria-live="polite" aria-hidden="true">
+          <h2 class="dash-md-title">Matchday</h2>
+          <div id="dashboardMatchdayBody"></div>
+        </div>
+      </div>
+
+      <!-- COUNTDOWN -->
+      <div id="headerRight">
+        <div id="draftCountdownContainer">
+          <span id="draftCountdown"></span>
+          <div id="draftLocalStart"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <section id="handpickDashBanner" class="hp-dash-banner" aria-label="Handpick squad" hidden></section>
+
+    <section id="seasonReadyPanel" class="rc-panel" aria-label="Ready for August checklist" hidden></section>
+
+    <div class="dash-pair" id="dashSidePanels">
+      <div id="clubWire" hidden></div>
+      <section id="matchdayChecklist" class="mc-panel" aria-label="Matchday checklist" hidden></section>
+    </div>
+
+    <section id="ownerSeasonStatusSection" aria-label="Season status" hidden>
+      <div id="ownerSeasonStatus"></div>
+    </section>
+    <div id="supportBanner" hidden></div>
+
+    <p id="dashboardLayoutWarn" class="dashboard-layout-warn" hidden></p>
+
+    <div class="dashboard-toolbar">
+      <button type="button" id="dashboardEditBtn" class="dashboard-toolbar-btn" aria-pressed="false">
+        Arrange tiles
+      </button>
+      <button type="button" id="dashboardAddSectionBtn" class="dashboard-toolbar-btn dashboard-toolbar-btn-secondary" hidden>
+        + New group
+      </button>
+      <span id="dashboardEditHint" class="dashboard-edit-hint" hidden>
+        Drag <b>⋮⋮</b> onto another tile to create a group. Drop on a group header to move a tile in.
+        Click a tile name to rename it (only you see custom names). Drag header <b>⋮⋮</b> to reorder groups.
+      </span>
+    </div>
+
+    <div id="dashboardGrid" class="dashboard-sections"></div>
+
+    <div id="dashboardEmpty" class="dashboard-empty" hidden>
+      <p>Your dashboard is empty.</p>
+      <p class="dashboard-empty-hint">
+        Open any GPSL page and use <strong>Add to Dashboard</strong> to pin shortcuts here.
+      </p>
+    </div>
+
+  </div>
+
+  <!-- MODULES (global via dashboard.js only — avoids double init) -->
+  <script type="module" src="../../dashboard.js?v=20261209-no-arrange-chat"></script>
+
+</body>
+</html>

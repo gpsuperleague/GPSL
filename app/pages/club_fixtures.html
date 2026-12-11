@@ -1,0 +1,289 @@
+﻿<script>window.CURRENT_PAGE = "club_fixtures";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My Club Fixtures — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css?v=20261201-kickoff-label">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="../../gpsl_info_tips.css?v=20260915-myclub-tips">
+  <link rel="stylesheet" href="../../match_report.css?v=20260918-match-centre">
+  <style>
+    body { background:#111; color:#ddd; font-family:Arial,sans-serif; margin:0; }
+    .page-container { width:100%; max-width:none; margin:16px 0 40px; padding:0 20px; box-sizing:border-box; }
+    h1 { color:var(--gpsl-accent, #ff9900); margin-bottom:8px; }
+    .meta { color:#aaa; margin-bottom:16px; font-size:14px; line-height:1.45; }
+    #clubFixturesError {
+      margin-bottom:14px; display:none;
+    }
+    #clubFixturesError.is-plain {
+      color:#f88; background:#2a1515; border:1px solid #633;
+      border-radius:6px; padding:10px 14px; font-size:13px;
+    }
+    .toolbar { display:flex; flex-wrap:wrap; gap:10px; margin:0 0 16px; align-items:center; }
+    .toolbar select {
+      padding:8px 12px; background:#222; border:1px solid #444; color:#ddd; border-radius:6px;
+    }
+    .toolbar label.fixture-filter {
+      display:inline-flex; align-items:center; gap:6px; color:#aaa; font-size:13px;
+    }
+    .month-block {
+      background:#1a1a1a; border:1px solid #333; border-radius:8px;
+      margin-bottom:18px; overflow:hidden;
+      scroll-margin-top: 72px;
+    }
+    .month-head {
+      position:relative;
+      isolation:isolate;
+      overflow:hidden;
+      min-height:40px;
+      display:flex;
+      align-items:center;
+      background:#222; padding:12px 16px; color:var(--gpsl-accent, #ff9900); font-weight:bold;
+      font-size:16px; border-bottom:1px solid #333;
+    }
+    .month-head-label {
+      position:relative;
+      z-index:1;
+      text-shadow:0 0 8px rgba(0,0,0,.85);
+    }
+    .month-head .matchday-season-decor {
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      z-index:0;
+      overflow:hidden;
+    }
+    .month-head .matchday-season-banner {
+      position:absolute;
+      inset:0;
+      width:100%;
+      height:100%;
+      max-width:none;
+      object-fit:cover;
+      /* Art sits lower-right; keep left clearer for the month label */
+      object-position:78% 72%;
+      opacity:0.26;
+      mix-blend-mode:screen;
+      filter:saturate(0.9) brightness(1.12) contrast(1.05);
+    }
+    .fixture-card {
+      padding:14px 16px; border-top:1px solid #2a2a2a;
+    }
+    .fixture-card:first-of-type { border-top:none; }
+    /* Owner vs vacant — soft amber wash (simulation match) */
+    .fixture-card--sim {
+      background: linear-gradient(90deg, rgba(255, 170, 80, 0.10), rgba(var(--gpsl-accent-rgb), 0.04) 55%, transparent);
+      box-shadow: inset 3px 0 0 rgba(255, 170, 90, 0.55);
+    }
+    .fixture-card--vacant-pair {
+      background: linear-gradient(90deg, rgba(140, 150, 170, 0.12), rgba(90, 100, 120, 0.04) 55%, transparent);
+      box-shadow: inset 3px 0 0 rgba(150, 160, 180, 0.45);
+    }
+    .fixture-card--absent {
+      background: linear-gradient(90deg, rgba(120, 80, 170, 0.14), rgba(90, 50, 140, 0.05) 55%, transparent);
+      box-shadow: inset 3px 0 0 rgba(160, 110, 220, 0.55);
+    }
+    .fixture-badge.absent {
+      background: #3a2a55; color: #d8c4ff; border: 1px solid #6a4a8a;
+    }
+    .fixture-top {
+      display:flex; flex-wrap:wrap; align-items:flex-start; gap:10px 16px;
+      margin-bottom:8px;
+    }
+    .fixture-match {
+      font-size:15px; color:#fff; font-weight:bold;
+      display:inline-flex; flex-wrap:wrap; align-items:center; gap:4px 0;
+    }
+    .fixture-match .fixture-side {
+      display:inline-flex; align-items:center; gap:6px;
+    }
+    .fixture-match .fixture-kit {
+      width:28px; height:28px; object-fit:contain; flex-shrink:0;
+      border-radius:3px; background:#1a1a1a; border:1px solid #333;
+      vertical-align:middle;
+    }
+    .fixture-match .fixture-kit--missing { display:none; }
+    .fixture-match .mine { color:var(--gpsl-accent-hover, #ffcc66); }
+    .fixture-match .mine .fixture-club-name { color:var(--gpsl-accent-hover, #ffcc66); }
+    .fixture-score {
+      font-size:16px; font-weight:bold; color:#fff;
+      background:#2a2a2a; padding:2px 10px; border-radius:4px;
+    }
+    .fixture-score .fixture-challenge-host {
+      display: block;
+      margin-top: 4px;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+    .fixture-challenge-hint {
+      display: inline-block;
+      cursor: help;
+      color: #e6c36a;
+      font-size: 11px;
+      white-space: nowrap;
+      border-bottom: 1px dotted rgba(230, 195, 106, 0.45);
+    }
+    .fixture-badge {
+      font-size:11px; text-transform:uppercase; letter-spacing:.04em;
+      padding:3px 8px; border-radius:4px; background:#333; color:#bbb;
+    }
+    .fixture-badge.league { background:#1e3a2f; color:#9fd4b0; }
+    .fixture-badge.cup { background:#2a2540; color:#c4b5fd; }
+    .fixture-badge.intl {
+      background: #1e2a3a;
+      color: #9ec5ff;
+      border: 1px solid rgba(120, 160, 220, 0.35);
+    }
+    .fixture-card--intl {
+      background: linear-gradient(90deg, rgba(80, 130, 200, 0.10), rgba(40, 70, 110, 0.04) 55%, transparent);
+      box-shadow: inset 3px 0 0 rgba(120, 160, 220, 0.45);
+    }
+    .fixture-badge.sim {
+      background: rgba(255, 186, 120, 0.18);
+      color: #e6c49a;
+      border: 1px solid rgba(255, 170, 90, 0.35);
+    }
+    .catch-up-badge {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 2px 7px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #111;
+      background: #e6a020;
+      border-radius: 4px;
+      vertical-align: middle;
+    }
+    .delay-badge {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 2px 7px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #111;
+      background: #6af;
+      border-radius: 4px;
+      vertical-align: middle;
+    }
+    .roll-origin-note {
+      display: inline-block;
+      margin-left: 4px;
+      font-size: 11px;
+      color: #9aa;
+      vertical-align: middle;
+    }
+    .fixture-badge.sim-vacant {
+      background: rgba(150, 160, 180, 0.16);
+      color: #b0b8c8;
+      border: 1px solid rgba(140, 150, 170, 0.35);
+    }
+    .fixture-meta {
+      display:flex; flex-wrap:wrap; gap:8px 18px; font-size:13px; color:#aaa;
+      margin-bottom:6px;
+    }
+    .fixture-meta b { color:#ccc; font-weight:600; }
+    .fixture-meta .fixture-continent { font-size:11px; line-height:1.1; }
+    .fixture-meta .continent-line { display:block; }
+    .fixture-meta .fixture-stadium { line-height:1.2; }
+    .fixture-meta .stadium-line { display:block; }
+    .ingame-stadium-line {
+      display:block; margin-top:4px; font-size:11px; line-height:1.35;
+      font-weight:600; color:#8ec8ff;
+    }
+    .conditions-row .cond-chip {
+      display:inline-flex; align-items:center; gap:4px; vertical-align:middle;
+    }
+    .conditions-row .cond-icon { width:16px; height:16px; display:block; }
+    .conditions-row {
+      font-size:13px; color:#bbb; margin-bottom:6px;
+    }
+    .conditions-row .kit { color:#f90; }
+    .conditions-row .weather { color:#8cf; }
+    .conditions-row .pitch { color:#cf8; }
+    .played-details {
+      margin-top:10px; padding-top:10px; border-top:1px dashed #333;
+      display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px 16px;
+      font-size:13px;
+    }
+    .played-details .label {
+      color:#888; font-size:11px; text-transform:uppercase; letter-spacing:.04em;
+      margin-bottom:2px;
+    }
+    .played-details .value { color:#eee; line-height:1.4; }
+    .potm { color:var(--gpsl-accent-hover, #ffcc66); }
+    .card-yellow { color:#e6c84a; }
+    .card-red { color:#f88; }
+    .injury { color:#9ec8e8; }
+    .empty { color:#888; padding:24px; }
+    .fixture-walkover-note { margin-top:6px; }
+    .ko-status {
+      display:block; font-size:12px; line-height:1.35; color:#aaa;
+    }
+    .fixture-kickoff { margin:2px 0 6px; }
+    .ko-status--agreed { color:#8c8; }
+    .ko-status--vacant { color:#9ec8e8; }
+    .ko-status--grace { color:#9ec8e8; }
+    .ko-status--holiday { color:#9ec8e8; }
+    .ko-status--warn { color:#e6b34d; }
+    .ko-status-detail {
+      display:block; margin-top:2px; font-size:11px; color:#7a8a9a; line-height:1.35;
+    }
+    .fixture-actions { margin-top:8px; }
+    .btn-link {
+      display:inline-block; padding:4px 10px; font-size:12px;
+      background:var(--gpsl-accent, #ff9900); color:#111; border-radius:4px; font-weight:bold;
+      text-decoration:none;
+    }
+    a.btn-link:link,
+    a.btn-link:visited,
+    a.btn-link:hover,
+    a.btn-link:active { color:#111; text-decoration:none; }
+    .btn-link.secondary { background:#444; color:#eee; }
+    a.btn-link.secondary:link,
+    a.btn-link.secondary:visited,
+    a.btn-link.secondary:hover,
+    a.btn-link.secondary:active { color:#eee; }
+    .cal-toolbar { margin:0 0 14px; }
+    .fixture-actions .cal-ics-btn,
+    .fixture-actions .btn-link { margin:2px 4px 2px 0; }
+    .cal-added-label {
+      display:inline-flex; align-items:center; gap:6px;
+      margin:2px 8px 2px 0; font-size:12px; color:#bbb; cursor:pointer;
+      user-select:none; vertical-align:middle;
+    }
+    .cal-added-label input {
+      width:14px; height:14px; accent-color:var(--gpsl-accent, #ff9900); cursor:pointer;
+    }
+    .cal-added-label.is-on { color:#9fd4b0; }
+    .btn-link.sim-result-btn { background:#2a5535; color:#cfc; border:1px solid #3a6; cursor:pointer; }
+    .btn-link.sim-result-btn:disabled { opacity:.6; cursor:wait; }
+    .match-sim-banner { font-size:13px; color:#bbb; margin:0 0 12px; padding:8px 12px; background:#1a221a; border:1px solid #345; border-radius:6px; }
+    .match-sim-banner--err { background:#2a1515; border-color:#633; color:#f88; }
+    .match-sim-on { color:#9fd4b0; font-weight:bold; }
+    .match-sim-off { color:#f88; font-weight:bold; }
+    .match-sim-toggle { margin-left:8px; background:#444; color:#eee; border:0; display:inline-block; padding:4px 10px; font-size:12px; font-weight:bold; border-radius:4px; cursor:pointer; }
+  </style>
+  <link rel="stylesheet" href="../../club_fixtures_mobile.css?v=20261204-ingame">
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body class="page-club-fixtures" data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div id="staffClubPickerHost"></div>
+  <div class="page-container">
+    <h1 id="clubFixturesTitle" class="gpsl-has-tip" data-gpsl-tip="Your club’s matches this season, grouped by GPSL month — including national-team World Cup fixtures when scheduled. Propose times need availability on Owner Details; Enter result opens Match Day." tabindex="0">My Club Fixtures</h1>
+    <p class="meta gpsl-has-tip" style="margin-top:-4px;margin-bottom:10px;" data-gpsl-tip="Month-end and unplayed rules: deadlines, catch-up windows, and scheduling fines." tabindex="0">
+      <a href="docs/gpsl-month-end-unplayed.html" style="color:var(--gpsl-accent, #ff9900);">Month end &amp; unplayed fixtures</a>
+      — deadlines, catch-up, and scheduling fines
+    </p>
+    <p class="meta gpsl-has-tip" id="clubFixturesMeta" data-gpsl-tip="Owner tags sit under each club. Matches vs a vacant club are simulations. Agreed kick-offs can be added to your calendar. Played games show attendance, contributors, weather, and pitch." tabindex="0">Your season matches — grouped by month. Owner tags show under each club. Matches vs a vacant club are highlighted as simulations. Agreed kick-offs can be added to your calendar.</p>
+    <div id="matchSimBannerHost"></div>
+    <div id="clubFixturesError"></div>
+    <div class="toolbar" id="clubFixtureFilters"></div>
+    <div id="clubFixturesRoot"><p class="empty">Loading…</p></div>
+  </div>
+  <script type="module" src="../../club_fixtures.js?v=20261209-delay-roll"></script>
+  <script type="module" src="../../matchday_chat_float.js?v=20261211-mention-discard"></script>
+</body>
+</html>

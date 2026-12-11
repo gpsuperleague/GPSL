@@ -1,0 +1,456 @@
+﻿<script>window.CURRENT_PAGE = "season_calendar";</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Season Calendar — GPSL</title>
+  <link rel="stylesheet" href="../../dashboard.css">
+  <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <style>
+    body { background:#111; color:#ddd; font-family:Arial,sans-serif; margin:0; }
+    .page-container { width:100%; max-width:none; margin:16px 0 48px; padding:0 20px; box-sizing:border-box; }
+    h1 { color:var(--gpsl-accent, #ff9900); margin:0 0 8px; }
+    .meta { color:#aaa; margin-bottom:12px; font-size:14px; line-height:1.45; }
+    #seasonCalendarError {
+      color:#f88; background:#2a1515; border:1px solid #633;
+      border-radius:6px; padding:10px 14px; margin-bottom:14px; font-size:13px;
+      display:none;
+    }
+    .sc-intro {
+      color:#bbb; font-size:14px; line-height:1.5; margin:0 0 16px; max-width:52rem;
+    }
+    .sc-loading, .sc-footnote { color:#888; font-size:13px; }
+    .sc-footnote { margin-top:18px; line-height:1.45; }
+
+    /* 4×3 calendar grid */
+    .sc-grid {
+      display:grid;
+      grid-template-columns:repeat(4, minmax(0, 1fr));
+      gap:14px;
+    }
+    @media (max-width: 980px) {
+      .sc-grid { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      .sc-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 480px) {
+      .sc-grid { grid-template-columns:1fr; }
+    }
+
+    .sc-month {
+      display:flex;
+      flex-direction:column;
+      min-height:220px;
+      background:#f7f4ef;
+      border:2px solid #1a1a1a;
+      border-radius:2px;
+      overflow:hidden;
+      color:#1a1a1a;
+      box-shadow:0 2px 0 rgba(0,0,0,.35);
+    }
+    .sc-month--current {
+      border-color:var(--gpsl-accent, #ff9900);
+      box-shadow:0 0 0 2px rgba(var(--gpsl-accent-rgb), .45), 0 2px 0 rgba(0,0,0,.35);
+    }
+    .sc-month--pre .sc-month-banner {
+      letter-spacing:.04em;
+    }
+
+    .sc-month-banner {
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      padding:10px 8px;
+      text-align:center;
+      border-bottom:2px solid #1a1a1a;
+      position:relative;
+    }
+    .sc-month-banner h2 {
+      margin:0;
+      font-size:16px;
+      font-weight:bold;
+      color:#111;
+      letter-spacing:.02em;
+    }
+    .sc-now-badge, .sc-pre-badge, .sc-done-badge {
+      position:absolute;
+      right:6px;
+      top:50%;
+      transform:translateY(-50%);
+      font-size:9px;
+      text-transform:uppercase;
+      letter-spacing:.05em;
+      padding:2px 6px;
+      border-radius:3px;
+      font-weight:bold;
+      background:rgba(0,0,0,.18);
+      color:#111;
+    }
+    .sc-month--current .sc-now-badge {
+      background:#111;
+      color:var(--gpsl-accent, #ff9900);
+    }
+    .sc-month--passed .sc-done-badge {
+      background:#1a5c32;
+      color:#c8f0d4;
+    }
+    .sc-month-tick {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      width:1.15em;
+      height:1.15em;
+      margin-right:2px;
+      border-radius:50%;
+      background:#1f7a3a;
+      color:#fff;
+      font-size:12px;
+      font-weight:800;
+      line-height:1;
+      box-shadow:0 0 0 1px rgba(0,0,0,.2);
+    }
+    .sc-month--passed {
+      opacity:0.92;
+    }
+    .sc-month--passed .sc-month-body {
+      background:#f3f7f3;
+    }
+    .sc-month--break .sc-month-banner {
+      background:#1b3a4b;
+      color:#f4e7b0;
+    }
+    .sc-month--break .sc-month-banner h2,
+    .sc-month--break .sc-now-badge {
+      color:#f4e7b0;
+    }
+    .sc-month--break .sc-now-badge {
+      background:rgba(0,0,0,.28);
+    }
+    .sc-month--break.sc-month--current .sc-now-badge {
+      background:#f4e7b0;
+      color:#1b3a4b;
+    }
+
+    /* GPSL-themed month header colours */
+    .sc-month[data-month="pre_season"] .sc-month-banner { background:#d4c4a8; }
+    .sc-month[data-month="june"] .sc-month-banner { background:#c9a84c; }
+    .sc-month[data-month="july"] .sc-month-banner { background:#e0b85a; }
+    .sc-month[data-month="august"] .sc-month-banner { background:var(--gpsl-accent, #ff9900); }
+    .sc-month[data-month="september"] .sc-month-banner { background:#6d9f7a; }
+    .sc-month[data-month="october"] .sc-month-banner { background:#c98652; }
+    .sc-month[data-month="november"] .sc-month-banner { background:#5a7db5; color:#fff; }
+    .sc-month[data-month="november"] .sc-month-banner h2,
+    .sc-month[data-month="november"] .sc-pre-badge,
+    .sc-month[data-month="november"] .sc-now-badge,
+    .sc-month[data-month="november"] .sc-done-badge { color:#fff; }
+    .sc-month[data-month="november"].sc-month--passed .sc-done-badge {
+      background:#0d3d24;
+      color:#c8f0d4;
+    }
+    .sc-month[data-month="december"] .sc-month-banner { background:#9b87b8; }
+    .sc-month[data-month="january"] .sc-month-banner { background:#7ec8e3; }
+    .sc-month[data-month="february"] .sc-month-banner { background:#6ecf8a; }
+    .sc-month[data-month="march"] .sc-month-banner { background:#ff8f45; }
+    .sc-month[data-month="april"] .sc-month-banner { background:#4fc3f7; }
+    .sc-month[data-month="may"] .sc-month-banner { background:#c9a84c; }
+
+    .sc-month-body {
+      flex:1;
+      padding:10px 12px 12px;
+      background:#faf8f4;
+    }
+    .sc-bullets {
+      list-style:none;
+      margin:0;
+      padding:0;
+      display:flex;
+      flex-direction:column;
+      gap:5px;
+    }
+    .sc-bullet {
+      display:flex;
+      align-items:flex-start;
+      gap:7px;
+      font-size:12.5px;
+      line-height:1.35;
+      color:#222;
+    }
+    .sc-tick {
+      flex:0 0 auto;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      width:1.05em;
+      height:1.05em;
+      margin-top:1px;
+      border-radius:50%;
+      background:#1f7a3a;
+      color:#fff;
+      font-size:11px;
+      font-weight:800;
+      line-height:1;
+      box-shadow:0 0 0 1px rgba(31,122,58,.35);
+    }
+    .sc-tick--pending {
+      background:transparent;
+      box-shadow:inset 0 0 0 1.5px #c5bba8;
+      color:transparent;
+    }
+    .sc-bullet--done .sc-bullet-btn {
+      color:#3a5a42;
+      text-decoration-color:rgba(31,122,58,.35);
+    }
+    .sc-bullet-main {
+      flex:1 1 auto;
+      min-width:0;
+    }
+    .sc-bullet-btn {
+      display:inline;
+      margin:0;
+      padding:0;
+      border:0;
+      background:none;
+      font:inherit;
+      color:#1a1a1a;
+      cursor:pointer;
+      text-align:left;
+      text-decoration:underline;
+      text-decoration-color:rgba(0,0,0,.25);
+      text-underline-offset:2px;
+    }
+    .sc-bullet-btn:hover,
+    .sc-bullet.is-open .sc-bullet-btn {
+      color:#b36b00;
+      text-decoration-color:var(--gpsl-accent, #ff9900);
+    }
+    .sc-bullet--live .sc-bullet-btn {
+      color:#1a5c32;
+      font-weight:bold;
+    }
+    .sc-bullet--mine .sc-bullet-btn {
+      color:#8a4b00;
+      font-weight:bold;
+    }
+    .sc-bullet--international .sc-bullet-btn {
+      color:#0d4f6b;
+      font-weight:bold;
+    }
+    .sc-bullet--international.sc-bullet--mine .sc-bullet-btn {
+      color:#8a4b00;
+    }
+    .sc-bullet--world-cup .sc-bullet-btn {
+      color:#5a3d00;
+    }
+    .sc-bullet-detail {
+      display:none;
+      margin:6px 0 4px 0;
+      padding:8px 10px 10px;
+      background:#fff;
+      border:1px solid #d8d0c4;
+      border-left:3px solid var(--gpsl-accent, #ff9900);
+      border-radius:4px;
+      font-size:12px;
+      line-height:1.45;
+      color:#333;
+    }
+    .sc-bullet.is-open .sc-bullet-detail { display:block; }
+    .sc-bullet-detail > p { margin:0 0 8px; }
+    .sc-detail-lead {
+      margin:0 0 8px !important;
+      color:#666;
+      font-size:11px;
+    }
+    .sc-fix-list {
+      list-style:none !important;
+      margin:0 0 10px !important;
+      padding:0 !important;
+      display:flex;
+      flex-direction:column;
+      gap:0;
+      border:1px solid #e6e0d6;
+      border-radius:4px;
+      overflow:hidden;
+      background:#faf8f4;
+    }
+    .sc-fix-list > li {
+      list-style:none !important;
+      margin:0 !important;
+      padding:0 !important;
+    }
+    .sc-fix-list > li + li { border-top:1px solid #eee8de; }
+    .sc-fix-list a {
+      display:grid;
+      grid-template-columns:56px 1fr;
+      align-items:start;
+      gap:8px;
+      padding:8px 9px;
+      text-decoration:none;
+      color:#222;
+      background:transparent;
+    }
+    .sc-fix-list a:hover { background:#fff4e0; color:#111; }
+    .sc-fix-comp {
+      font-size:10px;
+      font-weight:bold;
+      text-transform:uppercase;
+      letter-spacing:.03em;
+      color:#888;
+      white-space:nowrap;
+      padding-top:2px;
+    }
+    .sc-fix-match {
+      display:flex;
+      flex-wrap:wrap;
+      align-items:baseline;
+      gap:5px 6px;
+      min-width:0;
+      font-size:12px;
+      font-weight:bold;
+      line-height:1.35;
+    }
+    .sc-fix-club { color:#1a1a1a; }
+    .sc-fix-vs {
+      color:#999;
+      font-weight:normal;
+      font-size:11px;
+    }
+    .sc-fix-score {
+      font-size:11px;
+      color:#666;
+      font-weight:bold;
+      white-space:nowrap;
+      margin-left:2px;
+    }
+    .sc-fix-when {
+      font-size:11px;
+      color:#2a7a3a;
+      font-weight:bold;
+      white-space:nowrap;
+      margin-left:2px;
+    }
+    .sc-bullet-links {
+      display:flex;
+      flex-wrap:wrap;
+      gap:6px;
+    }
+    .sc-bullet-links a {
+      display:inline-block;
+      padding:4px 9px;
+      font-size:11px;
+      font-weight:bold;
+      background:var(--gpsl-accent, #ff9900);
+      color:#111;
+      border-radius:3px;
+      text-decoration:none;
+    }
+    .sc-bullet-links a.secondary {
+      background:#333;
+      color:#eee;
+    }
+    .sc-bullet-links a:hover { filter:brightness(1.08); }
+
+    .sc-empty-bullets {
+      margin:0;
+      color:#777;
+      font-size:12px;
+      font-style:italic;
+    }
+
+    .sc-hint {
+      margin:0 0 14px;
+      font-size:12px;
+      color:#888;
+    }
+    .sc-cal-toolbar {
+      margin:0 0 14px;
+    }
+    .sc-cal-toolbar .sc-bullet-btn {
+      display:inline-block;
+      padding:8px 12px;
+      font-size:13px;
+      cursor:pointer;
+    }
+    .sc-bullet--challenge .sc-bullet-btn { color:#1a5c32; }
+    .sc-bullet--planned .sc-bullet-btn,
+    .sc-bullet--planned-deadline .sc-bullet-btn { color:#5a2d82; font-weight:bold; }
+    .sc-bullet--club-auction .sc-bullet-btn,
+    .sc-bullet--draft .sc-bullet-btn,
+    .sc-bullet--manager-auction .sc-bullet-btn { color:#8a4b00; }
+
+    .sc-upcoming {
+      background:#1a1a1a;
+      border:1px solid #333;
+      border-left:4px solid var(--gpsl-accent, #ff9900);
+      border-radius:8px;
+      padding:10px 14px;
+      margin:0 0 16px;
+    }
+    .sc-upcoming h2 {
+      margin:0 0 8px;
+      font-size:13px;
+      text-transform:uppercase;
+      letter-spacing:.06em;
+      color:var(--gpsl-accent, #ff9900);
+    }
+    .sc-upcoming ul {
+      list-style:none;
+      margin:0;
+      padding:0;
+      display:grid;
+      grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));
+      gap:8px;
+    }
+    .sc-up-item a,
+    .sc-up-item > span {
+      display:flex;
+      flex-direction:column;
+      gap:2px;
+      padding:7px 10px;
+      background:#141414;
+      border:1px solid #2a2a2a;
+      border-radius:6px;
+      text-decoration:none;
+      color:#ddd;
+    }
+    .sc-up-item a:hover { border-color:var(--gpsl-accent, #ff9900); }
+    .sc-up-when { font-size:11px; color:#aaa; }
+    .sc-up-title { font-size:13px; font-weight:bold; color:#eee; }
+    .sc-up-item.is-live .sc-up-when { color:#8d8; font-weight:bold; }
+    .sc-up--challenge .sc-up-title { color:#8d8; }
+    .sc-up--planned .sc-up-title,
+    .sc-up--planned-deadline .sc-up-title { color:#c9a0ff; }
+
+    .sc-build {
+      color:#555;
+      font-size:11px;
+    }
+  </style>
+  <link rel="stylesheet" href="_app_overlay.css">
+</head>
+<body data-gpsl-app-copy="1">
+  <div id="nav"></div>
+  <div class="page-container">
+    <h1>Season Calendar</h1>
+    <p id="seasonCalendarMeta" class="meta">Loading…</p>
+    <p class="sc-cal-toolbar">
+      <button type="button" id="seasonCalendarIcsBtn" class="sc-bullet-btn" hidden>
+        Sync GPSL months to calendar
+      </button>
+    </p>
+    <div id="seasonCalendarError"></div>
+    <p class="sc-intro">
+      Starts with <b>Pre-Season</b> (squad building, drafts, World Cup finals slot), then June–July,
+      August–May league/cup programme, then <b>Playoffs</b> (Week 11).
+      Click a bullet in any month for details and links.
+      Day-to-day matches and deadlines:
+      <a href="owner_calendar.html" style="color:var(--gpsl-accent,#ff9900);">My Calendar</a>.
+    </p>
+    <p class="sc-hint">Tip: your club fixtures appear as highlighted bullets when you own a club.</p>
+    <div id="seasonCalendarRoot"></div>
+  </div>
+  <script type="module" src="../../season_calendar.js?v=20261130-seasonal-break"></script>
+</body>
+</html>
