@@ -1687,22 +1687,22 @@ function renderMessage(m) {
           ? "GIF"
           : "Message"
     : "";
-  const replyBtn = m.reply_to
+  const replyQuote = m.reply_to
     ? `<button type="button" class="chat-msg-reply" data-jump-msg="${Number(m.reply_to.id || m.reply_to_id)}" title="Jump to original">` +
       `<span class="chat-msg-reply-tag">@${escapeHtml(m.reply_to.display_tag || "user")}</span>` +
       `<span class="chat-msg-reply-snip">${escapeHtml(replyRaw)}</span>` +
       `</button>`
     : "";
   const reply =
-    replyBtn && chatTextNeedsFold(replyRaw) && !m.reply_to?.deleted
+    replyQuote && chatTextNeedsFold(replyRaw) && !m.reply_to?.deleted
       ? wrapChatFold({
           kind: "reply",
           id: mid,
           wrapClass: "chat-msg-reply-wrap",
-          innerHtml: replyBtn,
+          innerHtml: replyQuote,
         })
-      : replyBtn
-        ? `<div class="chat-msg-reply-wrap chat-msg-reply-wrap--short">${replyBtn}</div>`
+      : replyQuote
+        ? `<div class="chat-msg-reply-wrap chat-msg-reply-wrap--short">${replyQuote}</div>`
         : "";
 
   const editing = Number(editingMessageId) === Number(m.id);
