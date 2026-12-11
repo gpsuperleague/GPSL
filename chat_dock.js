@@ -1049,7 +1049,8 @@ export function mountChatDock(
       .map((h, i) => {
         const isGroup =
           h.kind === "group" || CHAT_GROUP_TAGS.has(String(h.tag || "").toLowerCase());
-        const sub = isGroup ? h.label || h.blurb || "Group" : h.club_short_name || "";
+        const clubSub = [h.club_name, h.club_short_name].filter(Boolean).join(" · ");
+        const sub = isGroup ? h.label || h.blurb || "Group" : clubSub;
         return (
           `<button type="button" class="cd-mention-item${i === mentionIndex ? " active" : ""}${
             isGroup ? " cd-mention-item-group" : ""
@@ -1084,7 +1085,8 @@ export function mountChatDock(
     if (!ta) return;
     const pos = ta.selectionStart;
     const before = ta.value.slice(0, pos);
-    const m = before.match(/(^|[\s([{])@([^\s@]{0,32})$/);
+    // Allow spaces/dots so club full names (e.g. Jubilo Iwata) can resolve while typing
+    const m = before.match(/(^|[\s([{])@([^\n@]{0,40})$/);
     if (!m) {
       hideMentionSuggest();
       return;

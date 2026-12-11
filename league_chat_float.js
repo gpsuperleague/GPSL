@@ -3,10 +3,10 @@
  * Translucent overlay for room_key = league. Always on when signed in.
  */
 import { getAuthUserFast } from "./global.js";
-import { mountChatDock } from "./chat_dock.js?v=20261211-jump-latest";
+import { mountChatDock } from "./chat_dock.js?v=20261211-club-at";
 
 const CSS_HREF = "league_chat_float.css?v=20261210-sheet";
-const DOCK_CSS_HREF = "chat_dock.css?v=20261211-jump-latest";
+const DOCK_CSS_HREF = "chat_dock.css?v=20261211-club-at";
 const DOCK_OPTS = {
   sheet: true,
   room: "league",

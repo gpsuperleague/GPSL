@@ -390,9 +390,10 @@ function renderMentionPanel() {
       const isGroup = h.kind === "group" || CHAT_GROUP_TAGS.has(String(h.tag || "").toLowerCase());
       const badge = !isGroup ? clubBadgeUrl(h.club_short_name) : null;
       const active = i === mentionIndex ? " active" : "";
+      const clubSub = [h.club_name, h.club_short_name].filter(Boolean).join(" · ");
       const sub = isGroup
         ? h.label || h.blurb || "Group notify"
-        : h.club_short_name || "";
+        : clubSub;
       return (
         `<button type="button" class="chat-mention-item${active}${
           isGroup ? " chat-mention-item-group" : ""

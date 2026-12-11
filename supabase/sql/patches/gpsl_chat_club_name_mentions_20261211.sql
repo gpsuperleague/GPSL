@@ -1,9 +1,9 @@
 -- =============================================================================
 -- Chat @mentions: resolve club full name / short name (partial match)
 --
--- Typing @Dort / @Dortmund / @DOR suggests the club owner tag (e.g. @Johnny Rainbow)
--- with club subtitle. Sending @Dortmund or @DOR without picking a suggestion still
--- notifies that club's owner.
+-- Typing @jubilo / @Jubilo Iwata / @JUB suggests the club owner tag (e.g. @Rotavator66)
+-- with club subtitle. Partial / full club name and short name all reverse-lookup to owner.
+-- Sending @jubilo / @Jubilo Iwata / @JUB without picking a suggestion still notifies.
 --
 -- Safe to re-run. Run in the Supabase SQL editor (does not apply from a commit alone).
 -- Open fresh from disk / do not reuse an old paste buffer.
@@ -270,6 +270,14 @@ BEGIN
         (
           nullif(btrim(c."Club"), '') IS NOT NULL
           AND position(lower('@' || btrim(c."Club")) IN lower(v_body)) > 0
+        )
+        OR (
+          -- First word of club name (e.g. @jubilo → Jubilo Iwata)
+          char_length(split_part(lower(btrim(c."Club")), ' ', 1)) >= 3
+          AND position(
+            lower('@' || split_part(btrim(c."Club"), ' ', 1))
+            IN lower(v_body)
+          ) > 0
         )
         OR (
           nullif(btrim(c."ShortName"), '') IS NOT NULL
