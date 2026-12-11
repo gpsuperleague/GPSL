@@ -3,11 +3,11 @@
  * Translucent overlay dock for room_key = matchday. Always on when signed in.
  */
 import { supabase, getAuthUserFast } from "./global.js";
-import { mountChatDock } from "./chat_dock.js?v=20261211-msg-fold";
+import { mountChatDock } from "./chat_dock.js?v=20261211-card-fold";
 
 const CSS_HREF = "matchday_chat_float.css?v=20261210-sheet";
-const DOCK_CSS_HREF = "chat_dock.css?v=20261211-msg-fold";
-const CARDS_CSS_HREF = "chat_system_cards.css?v=20261210-arranged";
+const DOCK_CSS_HREF = "chat_dock.css?v=20261211-card-fold";
+const CARDS_CSS_HREF = "chat_system_cards.css?v=20261211-card-fold";
 const DOCK_OPTS = {
   sheet: true,
   room: "matchday",

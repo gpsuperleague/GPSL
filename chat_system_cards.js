@@ -159,6 +159,39 @@ export function renderLeagueTableCard(payload, { prefix = "gpsl" } = {}) {
   );
 }
 
+/**
+ * One-line fold summary for tall system cards (FULL TIME / tables / arranged).
+ * Returns plain text (caller escapes) or "" if unknown.
+ */
+export function systemCardFoldSummary(payload) {
+  const p = payload && typeof payload === "object" ? payload : null;
+  if (!p?.kind) return "";
+  const sideName = (side) =>
+    String(side?.name || side?.short || "").trim() || "—";
+  if (p.kind === "match_result") {
+    const home = sideName(p.home);
+    const away = sideName(p.away);
+    const hg = p.home?.goals != null ? String(p.home.goals) : "—";
+    const ag = p.away?.goals != null ? String(p.away.goals) : "—";
+    const pens = p.pens_winner ? ` · Pens ${String(p.pens_winner)}` : "";
+    return `FULL TIME · ${home} ${hg}–${ag} ${away}${pens}`;
+  }
+  if (p.kind === "match_arranged") {
+    const label = p.rearrange ? "REARRANGED" : "ARRANGED";
+    const home = sideName(p.home);
+    const away = sideName(p.away);
+    const ko = p.kickoff_label ? ` · ${String(p.kickoff_label)}` : "";
+    return `${label} · ${home} vs ${away}${ko}`;
+  }
+  if (p.kind === "league_tables") {
+    const title = String(p.title || "League table").trim();
+    const date = p.uk_date ? ` · ${String(p.uk_date)}` : "";
+    const n = Array.isArray(p.rows) ? p.rows.length : 0;
+    return `TABLE · ${title}${date}${n ? ` · ${n} clubs` : ""}`;
+  }
+  return "";
+}
+
 /** Returns HTML for a system card, or "" if payload is not a known card. */
 export function renderSystemCard(payload, opts) {
   if (!payload || typeof payload !== "object") return "";

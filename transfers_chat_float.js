@@ -4,10 +4,10 @@
  * Visible when the public window is open, or for GPSL admins.
  */
 import { supabase, getAuthUserFast, isGpslAdminUser } from "./global.js";
-import { mountChatDock } from "./chat_dock.js?v=20261211-msg-fold";
+import { mountChatDock } from "./chat_dock.js?v=20261211-card-fold";
 
 const CSS_HREF = "transfers_chat_float.css?v=20261210-sheet";
-const DOCK_CSS_HREF = "chat_dock.css?v=20261211-msg-fold";
+const DOCK_CSS_HREF = "chat_dock.css?v=20261211-card-fold";
 const DOCK_OPTS = {
   sheet: true,
   room: "transfers",

@@ -622,6 +622,37 @@
   text-overflow: ellipsis;
 }
 
+.cd-msg-card-wrap {
+  align-items: center;
+}
+
+.cd-msg-card-wrap > .cd-msg-card-snip,
+.cd-msg-card-wrap > .cd-msg-card-full {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cd-msg-card-snip {
+  font-size: 12px;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 0;
+}
+
+.cd-msg-card-wrap.is-collapsed > .cd-msg-card-full {
+  display: none;
+}
+
+.cd-msg-card-wrap.is-expanded > .cd-msg-card-snip {
+  display: none;
+}
+
+.cd-msg-card-wrap.is-expanded {
+  align-items: flex-start;
+}
+
 .cd-msg-reply-wrap > .cd-msg-reply {
   margin: 0;
 }

@@ -1452,6 +1452,38 @@ body.chat-mentions-open .chat-feed-wrap {
   text-overflow: ellipsis;
 }
 
+.chat-msg-card-wrap {
+  align-items: center;
+}
+
+.chat-msg-card-wrap > .chat-msg-card-snip,
+.chat-msg-card-wrap > .chat-msg-card-full {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.chat-msg-card-snip {
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--chat-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 4px 0;
+}
+
+.chat-msg-card-wrap.is-collapsed > .chat-msg-card-full {
+  display: none;
+}
+
+.chat-msg-card-wrap.is-expanded > .chat-msg-card-snip {
+  display: none;
+}
+
+.chat-msg-card-wrap.is-expanded {
+  align-items: flex-start;
+}
+
 .chat-msg-body-wrap.is-collapsed > .chat-msg-body .chat-share-chip,
 .chat-msg-body-wrap.is-collapsed > .chat-msg-body br {
   display: none;

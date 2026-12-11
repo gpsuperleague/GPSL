@@ -7,7 +7,10 @@ import {
   GLOBAL_JS_VERSION,
 } from "./global.js";
 import { bindPushToggleButton, kickPushDispatch } from "./push_notifications.js?v=20261209-per-device";
-import { renderSystemCard } from "./chat_system_cards.js?v=20261210-arranged";
+import {
+  renderSystemCard,
+  systemCardFoldSummary,
+} from "./chat_system_cards.js?v=20261211-card-fold";
 
 const MAX_CHARS = 500;
 const POLL_MS = 4000;
@@ -1712,6 +1715,7 @@ function renderMessage(m) {
   const editText =
     editing && editingDraft != null ? editingDraft : m.body || "";
   const systemCard = !editing ? renderSystemCard(m.payload, { prefix: "gpsl" }) : "";
+  const cardSnip = systemCard ? systemCardFoldSummary(m.payload) : "";
   let body = editing
     ? `<div class="chat-msg-edit-box">` +
       `<textarea class="chat-msg-edit-input" data-edit-input="${Number(m.id)}" maxlength="500" rows="3">${escapeHtml(editText)}</textarea>` +
@@ -1724,7 +1728,16 @@ function renderMessage(m) {
       : m.body
         ? `<div class="chat-msg-body">${formatChatBody(m.body)}</div>`
         : "";
-  if (!editing && !systemCard && m.body && chatTextNeedsFold(m.body)) {
+  if (!editing && systemCard) {
+    body = wrapChatFold({
+      kind: "card",
+      id: mid,
+      wrapClass: "chat-msg-body-wrap chat-msg-card-wrap",
+      innerHtml:
+        `<div class="chat-msg-card-snip">${escapeHtml(cardSnip || "System card")}</div>` +
+        `<div class="chat-msg-card-full">${systemCard}</div>`,
+    });
+  } else if (!editing && m.body && chatTextNeedsFold(m.body)) {
     body = wrapChatFold({
       kind: "body",
       id: mid,

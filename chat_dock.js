@@ -8,7 +8,10 @@ import {
   isGpslAdminUser,
   refreshChatNavBadge,
 } from "./global.js";
-import { renderSystemCard } from "./chat_system_cards.js?v=20261210-arranged";
+import {
+  renderSystemCard,
+  systemCardFoldSummary,
+} from "./chat_system_cards.js?v=20261211-card-fold";
 
 const MAX_CHARS = 500;
 const POLL_MS = 5000;
@@ -391,6 +394,7 @@ export function mountChatDock(
     const systemCard = !editing
       ? renderSystemCard(m.payload, { prefix: "gpsl" })
       : "";
+    const cardSnip = systemCard ? systemCardFoldSummary(m.payload) : "";
     let body = editing
       ? `<div class="cd-msg-edit-box">` +
         `<textarea class="cd-msg-edit-input" data-edit-input="${Number(m.id)}" maxlength="500" rows="2">${escapeHtml(editText)}</textarea>` +
@@ -403,7 +407,16 @@ export function mountChatDock(
         : m.body
           ? `<div class="cd-msg-body">${formatBody(m.body)}</div>`
           : "";
-    if (!editing && !systemCard && m.body && chatTextNeedsFold(m.body)) {
+    if (!editing && systemCard) {
+      body = wrapChatFold({
+        kind: "card",
+        id: mid,
+        wrapClass: "cd-msg-body-wrap cd-msg-card-wrap",
+        innerHtml:
+          `<div class="cd-msg-card-snip">${escapeHtml(cardSnip || "System card")}</div>` +
+          `<div class="cd-msg-card-full">${systemCard}</div>`,
+      });
+    } else if (!editing && m.body && chatTextNeedsFold(m.body)) {
       body = wrapChatFold({
         kind: "body",
         id: mid,
