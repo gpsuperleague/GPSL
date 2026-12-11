@@ -114,7 +114,7 @@ export async function loadCalendarDeadlines() {
   return data?.items || [];
 }
 
-export async function loadMyFixtures({ limit = 40 } = {}) {
+export async function loadMyFixtures({ limit = 80 } = {}) {
   const { data, error } = await supabase.rpc("club_fixtures_my_club");
   if (!error && data) {
     const rows = Array.isArray(data) ? data : data.fixtures || data.items || [];
@@ -128,4 +128,97 @@ export async function loadMentionCount() {
   const { data, error } = await supabase.rpc("gpsl_chat_mention_unread_count");
   if (error || !data?.ok) return 0;
   return Number(data.count) || 0;
+}
+
+const POS_ORDER = {
+  GK: 0,
+  CB: 1,
+  LB: 2,
+  RB: 3,
+  DMF: 4,
+  CMF: 5,
+  AMF: 6,
+  LMF: 7,
+  RMF: 8,
+  LWF: 9,
+  RWF: 10,
+  SS: 11,
+  CF: 12,
+};
+
+export async function loadClubSquadPlayers(clubShort) {
+  if (!clubShort) return [];
+  const { data, error } = await supabase
+    .from("Players")
+    .select("Konami_ID, Name, Position, Rating, Age, Nation")
+    .eq("Contracted_Team", clubShort);
+  if (error) throw error;
+  return (data || []).slice().sort((a, b) => {
+    const pa = POS_ORDER[String(a.Position || "").toUpperCase()] ?? 50;
+    const pb = POS_ORDER[String(b.Position || "").toUpperCase()] ?? 50;
+    if (pa !== pb) return pa - pb;
+    return Number(b.Rating || 0) - Number(a.Rating || 0);
+  });
+}
+
+export async function loadMatchdayPitchAndSquad() {
+  const [squadRes, layoutRes] = await Promise.all([
+    supabase.from("club_matchday_squad_public").select("*"),
+    supabase.from("club_matchday_pitch_layout_public").select("pitch_layout").maybeSingle(),
+  ]);
+  return {
+    squadRows: squadRes.error ? [] : squadRes.data || [],
+    pitchLayout: layoutRes.error ? null : layoutRes.data?.pitch_layout || null,
+  };
+}
+
+export async function loadUnavailableForFixture(fixtureId, clubShort) {
+  const out = new Map();
+  if (fixtureId == null) {
+    const { data } = await supabase.rpc("competition_active_suspensions", {
+      p_club: clubShort || null,
+      p_player_ids: null,
+    });
+    for (const row of Array.isArray(data) ? data : []) {
+      const id = String(row.player_id || row.Konami_ID || "");
+      if (id) out.set(id, "suspended");
+    }
+    return out;
+  }
+
+  const { data, error } = await supabase.rpc("competition_fixture_unavailable_players", {
+    p_fixture_id: Number(fixtureId),
+  });
+  if (error || !data) return out;
+
+  const sides = [];
+  if (Array.isArray(data.home)) sides.push(...data.home);
+  if (Array.isArray(data.away)) sides.push(...data.away);
+  if (Array.isArray(data.players)) sides.push(...data.players);
+  for (const p of sides) {
+    const club = p.club_short_name || p.club || "";
+    if (clubShort && club && String(club) !== String(clubShort)) continue;
+    const id = String(p.player_id || p.Konami_ID || "");
+    if (!id) continue;
+    out.set(id, p.status || p.reason || "unavailable");
+  }
+  return out;
+}
+
+export function pickNextFixture(fixtures, clubShort) {
+  const now = Date.now();
+  const open = (Array.isArray(fixtures) ? fixtures : []).filter((f) => {
+    const st = String(f.status || "").toLowerCase();
+    return st !== "played" && st !== "void" && st !== "cancelled";
+  });
+  open.sort((a, b) => {
+    const ta = new Date(a.agreed_kickoff_at || a.kickoff_at || a.scheduled_at || 0).getTime() || 1e15;
+    const tb = new Date(b.agreed_kickoff_at || b.kickoff_at || b.scheduled_at || 0).getTime() || 1e15;
+    return ta - tb;
+  });
+  const upcoming = open.find((f) => {
+    const t = new Date(f.agreed_kickoff_at || f.kickoff_at || 0).getTime();
+    return !Number.isFinite(t) || t >= now - 3 * 3600_000;
+  });
+  return upcoming || open[0] || null;
 }

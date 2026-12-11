@@ -13,24 +13,41 @@ function typeLabel(t) {
   return "Notice";
 }
 
+function fromLabel(m) {
+  if (m.message_type === "owner_dm" || m.message_type === "owner_dm_sent") {
+    return m.message_type === "owner_dm_sent" ? "You" : "Owner";
+  }
+  return typeLabel(m.message_type);
+}
+
 export async function renderInbox(root) {
   root.innerHTML = `
     <section class="screen screen-inbox">
-      <header class="mail-head">
-        <div>
-          <h1>Inbox</h1>
-          <p class="screen-sub" id="inboxCount"></p>
+      <div class="ol-layout">
+        <aside class="ol-folders" id="inboxFolders">
+          <button type="button" class="ol-folder is-on" data-filter="all">
+            <span>Inbox</span><em id="foldAll"></em>
+          </button>
+          <button type="button" class="ol-folder" data-filter="unread">
+            <span>Unread</span><em id="foldUnread"></em>
+          </button>
+          <button type="button" class="ol-folder" data-filter="messages">
+            <span>Messages</span><em id="foldMsg"></em>
+          </button>
+        </aside>
+        <div class="ol-main">
+          <header class="ol-toolbar">
+            <div class="ol-toolbar-title">
+              <h1 id="olTitle">Inbox</h1>
+              <p class="screen-sub" id="inboxCount"></p>
+            </div>
+            <button type="button" class="btn-ghost" id="inboxMarkAll">Mark all read</button>
+          </header>
+          <p class="status" id="inboxStatus">Loading…</p>
+          <div id="inboxList" class="ol-list"></div>
+          <div id="inboxDetail" class="ol-reading" hidden></div>
         </div>
-        <button type="button" class="btn-ghost" id="inboxMarkAll">Mark all read</button>
-      </header>
-      <div class="mail-filters" id="inboxFilters">
-        <button type="button" class="mail-chip is-on" data-filter="all">All</button>
-        <button type="button" class="mail-chip" data-filter="unread">Unread</button>
-        <button type="button" class="mail-chip" data-filter="messages">Messages</button>
       </div>
-      <p class="status" id="inboxStatus">Loading…</p>
-      <div id="inboxList" class="mail-list"></div>
-      <div id="inboxDetail" class="mail-detail" hidden></div>
     </section>
   `;
 
@@ -38,9 +55,9 @@ export async function renderInbox(root) {
   const listEl = root.querySelector("#inboxList");
   const detailEl = root.querySelector("#inboxDetail");
   const countEl = root.querySelector("#inboxCount");
+  const titleEl = root.querySelector("#olTitle");
   let items = [];
   let filter = "all";
-  let selectedId = null;
 
   function visibleItems() {
     if (filter === "unread") return items.filter((m) => !m.read_at);
@@ -52,66 +69,81 @@ export async function renderInbox(root) {
     return items;
   }
 
+  function updateFolderCounts() {
+    const unread = items.filter((m) => !m.read_at).length;
+    const msgs = items.filter((m) =>
+      ["owner_dm", "owner_dm_sent", "chat_mention"].includes(String(m.message_type || ""))
+    ).length;
+    root.querySelector("#foldAll").textContent = String(items.length || "");
+    root.querySelector("#foldUnread").textContent = unread ? String(unread) : "";
+    root.querySelector("#foldMsg").textContent = msgs ? String(msgs) : "";
+  }
+
   function showList() {
-    selectedId = null;
     detailEl.hidden = true;
     listEl.hidden = false;
-    root.querySelector(".mail-filters").hidden = false;
-    root.querySelector(".mail-head").hidden = false;
   }
 
   function renderList() {
     const rows = visibleItems();
     const unread = items.filter((m) => !m.read_at).length;
-    countEl.textContent = unread ? `${unread} unread · ${items.length} total` : `${items.length} messages`;
+    const labels = { all: "Inbox", unread: "Unread", messages: "Messages" };
+    titleEl.textContent = labels[filter] || "Inbox";
+    countEl.textContent = unread
+      ? `${unread} unread · ${rows.length} shown`
+      : `${rows.length} messages`;
+    updateFolderCounts();
 
     if (!rows.length) {
       listEl.innerHTML = `<p class="empty">${
-        filter === "unread" ? "No unread messages." : "Inbox is empty."
+        filter === "unread" ? "No unread mail." : "No messages in this folder."
       }</p>`;
       return;
     }
 
-    listEl.innerHTML = rows
-      .map((m) => {
-        const unreadCls = m.read_at ? "" : " is-unread";
-        const snip = String(m.body || "")
-          .replace(/\s+/g, " ")
-          .trim()
-          .slice(0, 110);
-        return (
-          `<button type="button" class="mail-row${unreadCls}" data-id="${escapeHtml(String(m.id))}">` +
-          `<div class="mail-row-top">` +
-          `<span class="mail-from">${escapeHtml(typeLabel(m.message_type))}</span>` +
-          `<span class="mail-when">${escapeHtml(formatWhen(m.created_at))}</span>` +
-          `</div>` +
-          `<div class="mail-subject">${escapeHtml(m.title || "Untitled")}</div>` +
-          `<div class="mail-snip">${escapeHtml(snip)}</div>` +
-          `</button>`
-        );
-      })
-      .join("");
+    listEl.innerHTML = `
+      <div class="ol-list-head" aria-hidden="true">
+        <span>From</span><span>Subject</span><span>Received</span>
+      </div>
+      ${rows
+        .map((m) => {
+          const unreadCls = m.read_at ? "" : " is-unread";
+          const snip = String(m.body || "")
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 90);
+          return (
+            `<button type="button" class="ol-row${unreadCls}" data-id="${escapeHtml(String(m.id))}">` +
+            `<span class="ol-from">${escapeHtml(fromLabel(m))}</span>` +
+            `<span class="ol-subj">` +
+            `<strong>${escapeHtml(m.title || "(no subject)")}</strong>` +
+            `<em>${escapeHtml(snip)}</em>` +
+            `</span>` +
+            `<span class="ol-date">${escapeHtml(formatWhen(m.created_at))}</span>` +
+            `</button>`
+          );
+        })
+        .join("")}
+    `;
   }
 
   async function openMessage(id) {
     const msg = items.find((m) => String(m.id) === String(id));
     if (!msg) return;
-    selectedId = msg.id;
     listEl.hidden = true;
-    root.querySelector(".mail-filters").hidden = true;
-    root.querySelector(".mail-head").hidden = true;
     detailEl.hidden = false;
     detailEl.innerHTML = `
-      <div class="mail-detail-bar">
-        <button type="button" class="btn-ghost" id="mailBack">← Inbox</button>
+      <div class="ol-reading-bar">
+        <button type="button" class="btn-ghost" id="mailBack">← Back to list</button>
       </div>
-      <article class="mail-article">
-        <div class="mail-article-meta">
-          <span class="mail-from">${escapeHtml(typeLabel(msg.message_type))}</span>
-          <span class="mail-when">${escapeHtml(formatWhen(msg.created_at))}</span>
+      <article class="ol-article">
+        <h2>${escapeHtml(msg.title || "(no subject)")}</h2>
+        <div class="ol-article-meta">
+          <div><span class="ol-meta-k">From</span> ${escapeHtml(fromLabel(msg))}</div>
+          <div><span class="ol-meta-k">Received</span> ${escapeHtml(formatWhen(msg.created_at))}</div>
+          <div><span class="ol-meta-k">Type</span> ${escapeHtml(typeLabel(msg.message_type))}</div>
         </div>
-        <h2>${escapeHtml(msg.title || "Untitled")}</h2>
-        <pre class="mail-body">${escapeHtml(msg.body || "")}</pre>
+        <pre class="ol-body">${escapeHtml(msg.body || "")}</pre>
       </article>
     `;
     detailEl.querySelector("#mailBack")?.addEventListener("click", () => {
@@ -142,13 +174,14 @@ export async function renderInbox(root) {
     }
   }
 
-  root.querySelector("#inboxFilters")?.addEventListener("click", (e) => {
+  root.querySelector("#inboxFolders")?.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-filter]");
     if (!btn) return;
     filter = btn.dataset.filter;
-    root.querySelectorAll(".mail-chip").forEach((c) => {
+    root.querySelectorAll(".ol-folder").forEach((c) => {
       c.classList.toggle("is-on", c.dataset.filter === filter);
     });
+    showList();
     renderList();
   });
 

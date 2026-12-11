@@ -8,10 +8,10 @@ This is a **separate mobile UI** — simpler navigation, basic but functional. I
 
 | Tab | Status |
 |-----|--------|
-| Wire | Native agenda (deadlines + upcoming fixtures) |
-| Inbox | Native email-style list + detail |
-| Chat | Native — League / Matchday / Friendlies / Transfers |
-| Matchday | Native fixture list (v1) |
+| Wire | My Calendar (month grid + day events) |
+| Inbox | Outlook-style folders + From/Subject/Date + reading pane |
+| Chat | League / Matchday / Friendlies / Transfers |
+| Matchday | Pitch on top + available players below |
 | More | Placeholders until each screen is rebuilt |
 
 Same Supabase project / login as the website. Browser pages stay untouched.

@@ -81,11 +81,11 @@ async function go(tabId) {
   screenHost.innerHTML = "";
   const ctx = { go };
 
-  if (tabId === "wire") await renderWire(screenHost, ctx);
+  if (tabId === "wire") await renderWire(screenHost);
   else if (tabId === "inbox") await renderInbox(screenHost);
   else if (tabId === "chat") await renderChat(screenHost);
   else if (tabId === "matchday") await renderMatchday(screenHost);
-  else await renderWire(screenHost, ctx);
+  else await renderWire(screenHost);
 }
 
 function showLogin() {
