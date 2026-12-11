@@ -491,8 +491,9 @@
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  width: fit-content;
-  max-width: min(92%, 100%);
+  align-self: stretch;
+  width: 100%;
+  max-width: 100%;
   box-sizing: border-box;
   padding: 3px 4px;
   border-radius: 8px;
@@ -501,27 +502,21 @@
   position: relative;
 }
 
-.cd-msg-other {
-  align-self: flex-start;
-  margin-right: auto;
+.cd-msg-other .cd-msg-body {
+  color: var(--cd-ink);
 }
 
 .cd-msg-mine {
-  align-self: flex-end;
-  margin-left: auto;
-  flex-direction: row-reverse;
-}
-
-.cd-msg-mine .cd-msg-head {
-  text-align: right;
+  background: color-mix(in srgb, var(--cd-accent) 8%, transparent);
+  border-color: color-mix(in srgb, var(--cd-accent) 16%, transparent);
 }
 
 .cd-msg-mine .cd-msg-tag {
   color: var(--cd-accent);
 }
 
-.cd-msg-mine .cd-msg-actions {
-  justify-content: flex-end;
+.cd-msg-mine .cd-msg-body {
+  color: #d8ffe9;
 }
 
 .cd-msg-mine .cd-msg-time {
@@ -529,10 +524,6 @@
 }
 
 .cd-msg--system-card {
-  align-self: stretch;
-  width: 100%;
-  max-width: 100%;
-  flex-direction: row;
   padding: 6px;
   background: color-mix(in srgb, var(--cd-panel-2) 80%, transparent);
 }
@@ -545,8 +536,8 @@
 
 .cd-msg-mine:hover,
 .cd-msg-mine:focus-within {
-  background: color-mix(in srgb, var(--cd-accent) 10%, transparent);
-  border-color: color-mix(in srgb, var(--cd-accent) 28%, transparent);
+  background: color-mix(in srgb, var(--cd-accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--cd-accent) 32%, transparent);
 }
 
 .cd-avatar-slot {
