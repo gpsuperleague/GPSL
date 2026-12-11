@@ -385,7 +385,7 @@ GRANT EXECUTE ON FUNCTION public.club_squad_player_eligible_one_of_our_own(text,
 CREATE OR REPLACE FUNCTION public.club_squad_eligible_oooo_players(p_club_short_name text DEFAULT NULL)
 RETURNS jsonb
 LANGUAGE plpgsql
-STABLE
+VOLATILE
 SECURITY DEFINER
 SET search_path = public
 AS $function$
@@ -485,7 +485,7 @@ GRANT EXECUTE ON FUNCTION public.club_assign_random_one_of_our_own(text) TO auth
 CREATE OR REPLACE FUNCTION public.club_squad_designations_state(p_club_short_name text DEFAULT NULL)
 RETURNS jsonb
 LANGUAGE plpgsql
-VOLATILE
+STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $function$
@@ -500,14 +500,15 @@ DECLARE
   v_ooo_allowed boolean;
   v_reason text;
   v_edit_open boolean;
-  v_nat_ids jsonb;
+  v_nat_ids jsonb := '[]'::jsonb;
+  v_club_nation text;
 BEGIN
   IF v_club IS NULL OR v_club = '' THEN
     RAISE EXCEPTION 'Club required';
   END IF;
 
   IF NOT public.club_squad_designations_is_privileged()
-     AND public.my_club_shortname() IS DISTINCT FROM v_club THEN
+     AND upper(coalesce(public.my_club_shortname(), '')) IS DISTINCT FROM upper(v_club) THEN
     RAISE EXCEPTION 'Not allowed';
   END IF;
 
@@ -515,19 +516,25 @@ BEGIN
   v_tier := public.competition_club_division_tier(v_club);
   v_min := public.club_squad_star_min_rating();
 
-  -- Refresh tenure for this club before reading naturalisation.
-  PERFORM public.player_naturalisation_refresh(p."Konami_ID"::text)
-  FROM public."Players" p
-  WHERE upper(btrim(p."Contracted_Team")) = upper(v_club);
-
-  SELECT coalesce(jsonb_agg(n.player_id ORDER BY n.player_id), '[]'::jsonb)
-  INTO v_nat_ids
-  FROM public.player_naturalisation n
-  JOIN public."Players" p ON p."Konami_ID"::text = n.player_id
-  WHERE n.active
-    AND upper(btrim(p."Contracted_Team")) = upper(v_club)
-    AND n.nation = public.player_naturalisation_club_nation(v_club)
-    AND coalesce(public.club_squad_player_rating(n.player_id), 0) >= v_min;
+  -- Naturalised OooO ids (read-only; soft-fail so core OooO/FF still load).
+  BEGIN
+    v_club_nation := public.player_naturalisation_club_nation(v_club);
+    IF v_club_nation IS NOT NULL AND v_club_nation <> '' THEN
+      SELECT coalesce(jsonb_agg(n.player_id ORDER BY n.player_id), '[]'::jsonb)
+      INTO v_nat_ids
+      FROM public.player_naturalisation n
+      JOIN public."Players" p ON p."Konami_ID"::text = n.player_id
+      WHERE n.active
+        AND upper(btrim(p."Contracted_Team")) = upper(v_club)
+        AND n.nation = v_club_nation
+        AND coalesce(
+          nullif(regexp_replace(coalesce(btrim(p."Rating"::text), ''), '[^0-9]', '', 'g'), '')::integer,
+          0
+        ) >= v_min;
+    END IF;
+  EXCEPTION WHEN OTHERS THEN
+    v_nat_ids := '[]'::jsonb;
+  END;
 
   v_ooo_allowed := public.club_nation_has_gpdb_star(v_club)
     OR jsonb_array_length(coalesce(v_nat_ids, '[]'::jsonb)) > 0;
