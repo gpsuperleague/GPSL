@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1"
+  />
+  <meta name="theme-color" content="#0b0f14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>GPSL App</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="../images/League/Logos/GPSL_icon.png" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <header class="app-top">
+      <div class="app-brand">GPSL APP</div>
+      <button type="button" id="logoutBtn" class="btn-ghost" title="Sign out">Sign out</button>
+    </header>
+    <main id="app" aria-live="polite"></main>
+    <nav id="tabbar" hidden aria-label="App tabs"></nav>
+  </div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

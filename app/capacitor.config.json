@@ -1,0 +1,14 @@
+{
+  "appId": "com.gpsuperleague.app",
+  "appName": "GPSL",
+  "webDir": ".",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "backgroundColor": "#0b0f14"
+    }
+  }
+}
