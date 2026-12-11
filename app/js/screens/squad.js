@@ -234,54 +234,100 @@ export async function renderSquad(root) {
     }
   }
 
+  function posGroup(p) {
+    const pos = String(p.Position || "").toUpperCase();
+    if (pos === "GK") return "GK";
+    if (DEF.has(pos)) return "DEF";
+    if (MID.has(pos)) return "MID";
+    if (ATT.has(pos)) return "ATT";
+    return "OTHER";
+  }
+
+  const GROUP_META = {
+    GK: { title: "Goalkeepers", order: 0 },
+    DEF: { title: "Defenders", order: 1 },
+    MID: { title: "Midfielders", order: 2 },
+    ATT: { title: "Attackers", order: 3 },
+    OTHER: { title: "Other", order: 4 },
+  };
+
+  function playerRowHtml(p) {
+    const id = String(p.Konami_ID);
+    const { sus, inj } = playerStatus(p);
+    const badges = [];
+    if (isHomeGrownPlayer(p, clubNation)) badges.push("HG");
+    if (isUnder21(p)) badges.push("U21");
+    if (sus) badges.push(sus.badge);
+    if (inj) badges.push(inj.badge);
+    const statusLine = [sus?.detail, inj?.detail].filter(Boolean).join(" · ");
+    const open = openDetailId === id;
+    return (
+      `<li class="sq-row${sus || inj?.kind === "injured" ? " is-out" : ""}" data-id="${escapeHtml(
+        id
+      )}">` +
+      `<div class="sq-row-main">` +
+      `<span class="md-pos">${escapeHtml(p.Position || "—")}</span>` +
+      `<div class="sq-row-text">` +
+      `<div class="sq-name-line">` +
+      `<span class="md-name">${escapeHtml(p.Name || "Player")}</span>` +
+      `<span class="md-rating">${escapeHtml(String(p.Rating ?? ""))}</span>` +
+      `</div>` +
+      `<div class="row-meta">${escapeHtml(p.Nation || "")}${
+        p.Age != null ? ` · ${escapeHtml(String(p.Age))}` : ""
+      }` +
+      (badges.length
+        ? ` · ${badges.map((b) => `<span class="sq-badge">${escapeHtml(b)}</span>`).join(" ")}`
+        : "") +
+      `</div>` +
+      (statusLine ? `<div class="sq-status-line">${escapeHtml(statusLine)}</div>` : "") +
+      `</div>` +
+      `<select class="sq-action" data-player-id="${escapeHtml(
+        id
+      )}" aria-label="Actions for ${escapeHtml(p.Name || "player")}">${actionOptions()}</select>` +
+      `</div>` +
+      (open ? detailHtml(p) : "") +
+      `</li>`
+    );
+  }
+
   function render() {
     const rows = visible();
     if (!rows.length) {
       body.innerHTML = `<p class="empty">No players in this filter.</p>`;
       return;
     }
-    body.innerHTML = `<ul class="sq-list">${rows
-      .map((p) => {
-        const id = String(p.Konami_ID);
-        const { sus, inj } = playerStatus(p);
-        const badges = [];
-        if (isHomeGrownPlayer(p, clubNation)) badges.push("HG");
-        if (isUnder21(p)) badges.push("U21");
-        if (sus) badges.push(sus.badge);
-        if (inj) badges.push(inj.badge);
-        const statusLine = [sus?.detail, inj?.detail].filter(Boolean).join(" · ");
-        const open = openDetailId === id;
+
+    /** @type {Map<string, object[]>} */
+    const groups = new Map();
+    for (const p of rows) {
+      const g = posGroup(p);
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(p);
+    }
+    const ordered = [...groups.entries()].sort(
+      (a, b) => (GROUP_META[a[0]]?.order ?? 9) - (GROUP_META[b[0]]?.order ?? 9)
+    );
+
+    // Single-category filters keep a slim header; All / Out use full dividers.
+    const showDividers = filter === "all" || filter === "out" || ordered.length > 1;
+
+    body.innerHTML = ordered
+      .map(([key, list]) => {
+        const meta = GROUP_META[key] || GROUP_META.OTHER;
+        const head = showDividers
+          ? `<div class="sq-group-head" role="heading" aria-level="2">` +
+            `<span>${escapeHtml(meta.title)}</span>` +
+            `<em>${list.length}</em>` +
+            `</div>`
+          : "";
         return (
-          `<li class="sq-row${sus || inj?.kind === "injured" ? " is-out" : ""}" data-id="${escapeHtml(
-            id
-          )}">` +
-          `<div class="sq-row-main">` +
-          `<span class="md-pos">${escapeHtml(p.Position || "—")}</span>` +
-          `<div class="sq-row-text">` +
-          `<div class="sq-name-line">` +
-          `<span class="md-name">${escapeHtml(p.Name || "Player")}</span>` +
-          `<span class="md-rating">${escapeHtml(String(p.Rating ?? ""))}</span>` +
-          `</div>` +
-          `<div class="row-meta">${escapeHtml(p.Nation || "")}${
-            p.Age != null ? ` · ${escapeHtml(String(p.Age))}` : ""
-          }` +
-          (badges.length
-            ? ` · ${badges.map((b) => `<span class="sq-badge">${escapeHtml(b)}</span>`).join(" ")}`
-            : "") +
-          `</div>` +
-          (statusLine
-            ? `<div class="sq-status-line">${escapeHtml(statusLine)}</div>`
-            : "") +
-          `</div>` +
-          `<select class="sq-action" data-player-id="${escapeHtml(
-            id
-          )}" aria-label="Actions for ${escapeHtml(p.Name || "player")}">${actionOptions()}</select>` +
-          `</div>` +
-          (open ? detailHtml(p) : "") +
-          `</li>`
+          `<section class="sq-group" data-group="${escapeHtml(key)}">` +
+          head +
+          `<ul class="sq-list">${list.map(playerRowHtml).join("")}</ul>` +
+          `</section>`
         );
       })
-      .join("")}</ul>`;
+      .join("");
   }
 
   root.querySelector("#sqFilters")?.addEventListener("click", (e) => {
