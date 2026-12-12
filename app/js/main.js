@@ -23,6 +23,8 @@ import { renderClubDetails } from "./screens/club_details.js";
 import { renderOwner } from "./screens/owner.js";
 import { renderNation } from "./screens/nation.js";
 import { renderGpdb } from "./screens/gpdb.js";
+import { renderDraft } from "./screens/draft.js";
+import { renderMedical } from "./screens/medical.js";
 import { renderHandbook } from "./screens/handbook.js";
 import { loadMatchdaySynopsis } from "./api.js";
 import { needsMatchAction, shouldBootToMatch } from "./matchMode.js";
@@ -56,6 +58,8 @@ const RENDERERS = {
   clubs: renderClubs,
   nation: renderNation,
   gpdb: renderGpdb,
+  draft: renderDraft,
+  medical: renderMedical,
   handbook: renderHandbook,
 };
 

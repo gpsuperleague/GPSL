@@ -219,7 +219,9 @@ function isSquadCheckinBlockMessage(msg) {
     text.includes("matchday squad") ||
     text.includes("saved starting xi") ||
     text.includes("saved matchday xi") ||
-    text.includes("injured or suspended players")
+    text.includes("injured or suspended players") ||
+    text.includes("unavailable for this match") ||
+    text.includes("check-in is refused")
   );
 }
 
@@ -1589,6 +1591,7 @@ function renderAgreedPanel(root, f, sch) {
           ${pn.ko_forfeit_suspended ? " Original kick-off check-in fines are <b>suspended</b> while this session is active." : ""}
         </p>
         <p class="meta">${readyLine}</p>
+        <p class="meta" id="playNowSquadGate" role="status" style="display:none;color:#f88;"></p>
         <div class="actions">
             ${
               pn.my_pressed && !pn.can_press
@@ -1898,11 +1901,16 @@ function renderAgreedPanel(root, f, sch) {
       setStatus("Checking in…");
       const res = await checkInToFixture(fixtureId);
       if (!res.ok) {
-        setStatus(res.msg, true);
-        if (isSquadCheckinBlockMessage(res.msg)) {
+        const msg = res.msg || "Check-in did not register.";
+        setStatus(msg, true);
+        if (isSquadCheckinBlockMessage(msg)) {
+          await alertInPage(
+            `Check-in did not register.\n\n${msg}\n\nOpening Match Day so you can fix the squad, then check in again.`
+          );
           window.location = matchdayFixHref(fixtureId);
           return;
         }
+        await alertInPage(`Check-in did not register.\n\n${msg}`);
         checkInBtn.disabled = false;
         return;
       }
@@ -2115,12 +2123,28 @@ function renderAgreedPanel(root, f, sch) {
       ) {
         return;
       }
+      const ready = await loadMatchdayCheckinReadiness(fixtureId);
+      const readyIssues = Array.isArray(ready.data?.issues) ? ready.data.issues.filter(Boolean) : [];
+      if (ready.ok && ready.data && ready.data.ok !== true && readyIssues.length) {
+        showPlayNowSquadBlock(fixtureId, readyIssues[0]);
+        playNowCheckInBtn.disabled = true;
+        setStatus(readyIssues[0], true);
+        await alertInPage(
+          `Play now check-in is blocked.\n\n${readyIssues[0]}\n\nFix the matchday squad, then check in again before the window ends.`
+        );
+        return;
+      }
       playNowCheckInBtn.disabled = true;
       setStatus("Checking in…");
       const res = await checkInToFixture(fixtureId);
       if (!res.ok) {
-        setStatus(res.msg, true);
+        const msg = res.msg || "Play now check-in did not register.";
+        setStatus(msg, true);
+        showPlayNowSquadBlock(fixtureId, msg);
         playNowCheckInBtn.disabled = false;
+        await alertInPage(
+          `Play now check-in did not register.\n\n${msg}\n\nIf a player is unavailable, injured, or suspended, fix the matchday squad and check in again before the window ends.`
+        );
         return;
       }
       setStatus("Checked in.");
@@ -2237,25 +2261,46 @@ function renderAgreedPanel(root, f, sch) {
   wireMutualPendingButtons();
 }
 
+function showPlayNowSquadBlock(fixtureId, issue) {
+  const text = String(issue || "Matchday squad is not ready for check-in.").trim();
+  const html = `<b>Play now check-in is blocked.</b> ${escapeHtmlLite(text)} <a href="${matchdayFixHref(fixtureId)}" style="color:var(--gpsl-accent, #ff9900);">Open Match Day and fix squad</a>.`;
+  const playGate = document.getElementById("playNowSquadGate");
+  if (playGate) {
+    playGate.style.display = "block";
+    playGate.innerHTML = html;
+    playGate.scrollIntoView({ block: "nearest" });
+  }
+  const playBtn = document.getElementById("playNowCheckInBtn");
+  if (playBtn) playBtn.title = text;
+}
+
 async function applyCheckinSquadGate(fixtureId) {
   const gate = document.getElementById("checkInSquadGate");
+  const playGate = document.getElementById("playNowSquadGate");
   const checkInBtn = document.getElementById("checkInBtn");
-  if (!gate) return;
+  const playNowCheckInBtn = document.getElementById("playNowCheckInBtn");
+  if (!gate && !playGate) return;
 
   const res = await loadMatchdayCheckinReadiness(fixtureId);
   if (!res.ok || !res.data) return;
 
   const issues = Array.isArray(res.data.issues) ? res.data.issues.filter(Boolean) : [];
   if (res.data.ok || !issues.length) {
-    gate.style.display = "none";
+    if (gate) gate.style.display = "none";
+    if (playGate) playGate.style.display = "none";
     return;
   }
 
-  gate.style.display = "block";
-  gate.innerHTML = `<b>Matchday squad not ready for check-in.</b> ${issues[0]} <a href="${matchdayFixHref(fixtureId)}" style="color:var(--gpsl-accent, #ff9900);">Open Match Day and fix squad</a>.`;
-  if (checkInBtn) {
-    checkInBtn.disabled = true;
-    checkInBtn.title = issues[0];
+  const issue = String(issues[0]);
+  if (gate) {
+    gate.style.display = "block";
+    gate.innerHTML = `<b>Matchday squad not ready for check-in.</b> ${escapeHtmlLite(issue)} <a href="${matchdayFixHref(fixtureId)}" style="color:var(--gpsl-accent, #ff9900);">Open Match Day and fix squad</a>.`;
+  }
+  if (playGate) showPlayNowSquadBlock(fixtureId, issue);
+  for (const btn of [checkInBtn, playNowCheckInBtn]) {
+    if (!btn) continue;
+    btn.disabled = true;
+    btn.title = issue;
   }
 }
 

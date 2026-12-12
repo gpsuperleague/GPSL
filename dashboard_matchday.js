@@ -25,7 +25,9 @@ function isSquadCheckinBlockMessage(msg) {
     text.includes("matchday squad") ||
     text.includes("saved starting xi") ||
     text.includes("saved matchday xi") ||
-    text.includes("injured or suspended players")
+    text.includes("injured or suspended players") ||
+    text.includes("unavailable for this match") ||
+    text.includes("check-in is refused")
   );
 }
 
@@ -260,11 +262,13 @@ async function onCheckIn(fixtureId, btn) {
     p_fixture_id: fixtureId,
   });
   if (error) {
-    if (isSquadCheckinBlockMessage(error.message || "")) {
+    const msg = error.message || "Could not check in.";
+    if (isSquadCheckinBlockMessage(msg)) {
+      alert(`Check-in did not register.\n\n${msg}\n\nOpening Match Day so you can fix the squad.`);
       window.location = matchdayFixHref(fixtureId);
       return;
     }
-    alert(error.message || "Could not check in.");
+    alert(msg);
     if (btn) {
       btn.disabled = false;
       btn.textContent = "Check in";

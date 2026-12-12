@@ -2940,3 +2940,94 @@ body.app-mode {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.gp-draft {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.gp-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.gp-filters label {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.gp-filters input,
+.gp-filters select,
+.gp-bid-panel input,
+.med-inj select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 8px;
+  font: inherit;
+}
+
+.gp-pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+
+.gp-row {
+  align-items: center;
+}
+
+.gp-bid-btn {
+  flex: 0 0 auto;
+}
+
+.gp-bid-panel {
+  margin-top: 12px;
+  border: 1px solid var(--accent-2);
+  background: var(--bg-2);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.gp-bid-panel h2 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+
+.gp-bid-panel label {
+  display: block;
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.med-slot,
+.med-inj {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 8px 0;
+}
+
+.med-slot span,
+.med-inj span {
+  display: block;
+}
+
+@media (min-width: 720px) {
+  .gp-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

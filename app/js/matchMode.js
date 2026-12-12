@@ -77,6 +77,7 @@ export function isSquadCheckinBlockMessage(msg) {
     text.includes("subs") ||
     text.includes("saved matchday") ||
     text.includes("check-in is refused") ||
+    text.includes("unavailable for this match") ||
     text.includes("not ready")
   );
 }
