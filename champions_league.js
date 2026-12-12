@@ -80,40 +80,123 @@ function exampleBadge() {
   return `<p class="cl-example-tag">Example · shows how this looks once the draw is made</p>`;
 }
 
-function exampleTies(hostId) {
+const roundTab = { swiss: "", clKnock: "", elKnock: "" };
+
+function exampleRoundGroups(hostId) {
   const s = EXAMPLE_SEEDS;
-  const tie = (a, b, score) => `<div class="cl-tie"><span>${escapeHtml(a)} v ${escapeHtml(b)}</span><span class="cl-score">${score}</span></div>`;
+  const tie = (a, b, score) =>
+    `<div class="cl-tie"><span>${escapeHtml(a)} v ${escapeHtml(b)}</span><span class="cl-score">${score}</span></div>`;
   if (hostId === "swiss") {
-    return `<div class="cl-example">${exampleBadge()}
-      <div class="cl-round"><h3>Round 1</h3>${tie(s[0], s[7], "2–1")}${tie(s[1], s[6], "Arrange")}${tie(s[2], s[5], "Arrange")}</div>
-      <div class="cl-round"><h3>Round 2</h3>${tie(s[3], s[0], "Arrange")}${tie(s[4], s[1], "Arrange")}</div></div>`;
+    return [
+      {
+        id: "swiss-1",
+        label: "Round 1",
+        html: `${tie(s[0], s[7], "2–1")}${tie(s[1], s[6], "Arrange")}${tie(s[2], s[5], "Arrange")}`,
+        open: true,
+      },
+      {
+        id: "swiss-2",
+        label: "Round 2",
+        html: `${tie(s[3], s[0], "Arrange")}${tie(s[4], s[1], "Arrange")}`,
+        open: true,
+      },
+    ];
   }
   if (hostId === "clKnock") {
-    return `<div class="cl-example">${exampleBadge()}
-      <div class="cl-round"><h3>Semi-final</h3>${tie("Table 1st", "Table 4th", "Arrange")}${tie("Table 2nd", "Table 3rd", "Arrange")}</div>
-      <div class="cl-round"><h3>Final</h3>${tie("Winner of semi-final 1", "Winner of semi-final 2", "Arrange")}</div></div>`;
+    return [
+      {
+        id: "sf",
+        label: "Semi-final",
+        html: `${tie("Table 1st", "Table 4th", "Arrange")}${tie("Table 2nd", "Table 3rd", "Arrange")}`,
+        open: true,
+      },
+      {
+        id: "final",
+        label: "Final",
+        html: tie("Winner of semi-final 1", "Winner of semi-final 2", "Arrange"),
+        open: true,
+      },
+    ];
   }
-  return `<div class="cl-example">${exampleBadge()}
-    <div class="cl-round"><h3>Semi-final</h3>${tie("Table 5th", "Table 8th", "Arrange")}${tie("Table 6th", "Table 7th", "Arrange")}</div>
-    <div class="cl-round"><h3>Final</h3>${tie("Winner of semi-final 1", "Winner of semi-final 2", "Arrange")}</div></div>`;
+  return [
+    {
+      id: "sf",
+      label: "Semi-final",
+      html: `${tie("Table 5th", "Table 8th", "Arrange")}${tie("Table 6th", "Table 7th", "Arrange")}`,
+      open: true,
+    },
+    {
+      id: "final",
+      label: "Final",
+      html: tie("Winner of semi-final 1", "Winner of semi-final 2", "Arrange"),
+      open: true,
+    },
+  ];
 }
 
-function renderTies(list, hostId) {
-  const host = document.getElementById(hostId);
-  if (!list.length) {
-    host.innerHTML = exampleTies(hostId);
-    return;
-  }
+function liveRoundGroups(list) {
   const rounds = new Map();
   list.forEach((tie) => {
     const key = `${tie.phase}-${tie.round}`;
     if (!rounds.has(key)) rounds.set(key, []);
     rounds.get(key).push(tie);
   });
-  host.innerHTML = [...rounds.entries()].map(([, ties]) => {
-    const label = ties[0].phase === "swiss" ? `Round ${ties[0].round}` : phaseLabel(ties[0].phase);
-    return `<div class="cl-round"><h3>${escapeHtml(label)}</h3>${ties.map(tieHtml).join("")}</div>`;
-  }).join("");
+  return [...rounds.entries()].map(([id, ties]) => ({
+    id,
+    label: ties[0].phase === "swiss" ? `Round ${ties[0].round}` : phaseLabel(ties[0].phase),
+    html: ties.map(tieHtml).join(""),
+    open: ties.some((tie) => tie.status !== "played"),
+  }));
+}
+
+function renderRoundTabs(host, groups, example) {
+  const ids = groups.map((group) => group.id);
+  let active = roundTab[host.id];
+  if (!ids.includes(active)) {
+    active = (groups.find((group) => group.open) || groups[0]).id;
+    roundTab[host.id] = active;
+  }
+  host.innerHTML = `${example ? `<div class="cl-example">${exampleBadge()}` : ""}
+    <div class="cl-round-tabs" role="tablist">
+      ${groups
+        .map(
+          (group) =>
+            `<button type="button" class="cl-round-tab${group.id === active ? " is-on" : ""}" role="tab" aria-selected="${
+              group.id === active ? "true" : "false"
+            }" data-round="${escapeHtml(group.id)}">${escapeHtml(group.label)}</button>`
+        )
+        .join("")}
+    </div>
+    ${groups
+      .map(
+        (group) =>
+          `<div class="cl-round" data-round-panel="${escapeHtml(group.id)}"${
+            group.id === active ? "" : " hidden"
+          }>${group.html}</div>`
+      )
+      .join("")}${example ? "</div>" : ""}`;
+  host.querySelectorAll(".cl-round-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      roundTab[host.id] = btn.dataset.round;
+      host.querySelectorAll(".cl-round-tab").forEach((tab) => {
+        const on = tab.dataset.round === roundTab[host.id];
+        tab.classList.toggle("is-on", on);
+        tab.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      host.querySelectorAll("[data-round-panel]").forEach((panel) => {
+        panel.hidden = panel.dataset.roundPanel !== roundTab[host.id];
+      });
+    });
+  });
+}
+
+function renderTies(list, hostId) {
+  const host = document.getElementById(hostId);
+  if (!list.length) {
+    renderRoundTabs(host, exampleRoundGroups(hostId), true);
+    return;
+  }
+  renderRoundTabs(host, liveRoundGroups(list), false);
 }
 
 function potLabel(seed, count) {

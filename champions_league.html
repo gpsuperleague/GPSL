@@ -97,6 +97,22 @@
     table.cl-table a { color: #9ec4ef; }
     .cl-round { margin: 0 0 12px; }
     .cl-round h3 { margin: 0 0 6px; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: #c5a46a; font-family: Arial, sans-serif; font-weight: normal; }
+    .cl-round-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+    .cl-round-tab {
+      border: 1px solid #23466f;
+      background: #0c1c16;
+      color: #d5e2d4;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-family: Arial, sans-serif;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .cl-round-tab.is-on {
+      border-color: #c5a46a;
+      color: #f4e2b4;
+      background: #1a2418;
+    }
     .cl-tie { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(35, 70, 111, 0.45); font-family: Arial, sans-serif; font-size: 14px; }
     .cl-score { color: #f4f7fb; }
     .cl-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
@@ -229,7 +245,7 @@
       .cl-sleigh { left: 55%; }
     }
   </style>
-  <link rel="stylesheet" href="champions_league_mobile.css?v=20261212-cl-table">
+  <link rel="stylesheet" href="champions_league_mobile.css?v=20261212-cl-rounds">
 </head>
 <body class="page-champions-league">
   <div id="nav"></div>
@@ -464,6 +480,6 @@
       </svg>
     </div>
   </div>
-  <script type="module" src="champions_league.js?v=20261212-cl-table"></script>
+  <script type="module" src="champions_league.js?v=20261212-cl-rounds"></script>
 </body>
 </html>
