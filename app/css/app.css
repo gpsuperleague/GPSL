@@ -1452,6 +1452,117 @@ body.app-mode {
   background: rgba(255, 153, 0, 0.1);
 }
 
+.tb-table {
+  --cup-super8: #5a7db5;
+  --cup-plate: #c98652;
+  --cup-shield: #6d9f7a;
+  --cup-bowl: #c9a84c;
+}
+
+.tb-legend {
+  margin: -4px 0 8px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.tb-table .tb-club {
+  min-width: 132px;
+}
+
+.tb-table .tb-club span {
+  display: block;
+  font-weight: 700;
+}
+
+.tb-table .tb-club small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: normal;
+  line-height: 1.3;
+}
+
+.tb-table .tb-pos {
+  box-shadow: inset 4px 0 0 transparent;
+  font-weight: 800;
+}
+
+.tb-table tr.prestige-super8 td.tb-pos { box-shadow: inset 4px 0 0 var(--cup-super8); }
+.tb-table tr.prestige-plate td.tb-pos { box-shadow: inset 4px 0 0 var(--cup-plate); }
+.tb-table tr.prestige-shield td.tb-pos { box-shadow: inset 4px 0 0 var(--cup-shield); }
+.tb-table tr.prestige-bowl td.tb-pos { box-shadow: inset 4px 0 0 var(--cup-bowl); }
+
+.tb-table tr.league-champion td { background: #2a2418; }
+.tb-table tr.league-runner_up td { background: #1e1e26; }
+.tb-table tr.league-promotion td { background: #1a231c; }
+.tb-table tr.league-playoffs td { background: #211e28; }
+.tb-table tr.league-playoff td { background: #262118; }
+.tb-table tr.league-relegation td,
+.tb-table tr.league-bowl td { background: #261c1c; }
+
+.tb-table tr.is-mine td {
+  background: rgba(255, 153, 0, 0.14);
+}
+
+.tb-table tr.zone-boundary td {
+  border-top: 2px solid #555;
+}
+
+.tb-table tr.zone-boundary.prestige-super8 td { border-top-color: var(--cup-super8); }
+.tb-table tr.zone-boundary.prestige-plate td { border-top-color: var(--cup-plate); }
+.tb-table tr.zone-boundary.prestige-shield td { border-top-color: var(--cup-shield); }
+.tb-table tr.zone-boundary.prestige-bowl td { border-top-color: var(--cup-bowl); }
+
+.tb-table tr.zone-boundary-playoff td {
+  border-top: 2px dashed #c98652;
+}
+
+.tb-table tr.zone-boundary-relegation td {
+  border-top: 2px solid #b86a6a;
+}
+
+.tb-table tr.tb-zone-row td {
+  background: #0e1319;
+  color: #ffe566;
+  text-align: left;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tb-form-cell {
+  white-space: nowrap;
+}
+
+.tb-form {
+  display: inline-block;
+  min-width: 11px;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.tb-form-w { color: #3ecf8e; }
+.tb-form-d { color: #c9c2b0; }
+.tb-form-l { color: #f07178; }
+.tb-form-v { color: #6b7280; }
+
+@media (max-width: 520px) {
+  .tb-table th:nth-child(7),
+  .tb-table td:nth-child(7),
+  .tb-table th:nth-child(8),
+  .tb-table td:nth-child(8) {
+    display: none;
+  }
+}
+
 .list-row.card.is-mine-row {
   border-color: rgba(255, 153, 0, 0.45);
 }

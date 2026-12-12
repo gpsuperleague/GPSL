@@ -652,6 +652,38 @@ export async function loadTransferWindowOpen() {
   return data?.transfer_window_open === true;
 }
 
+export async function loadTablePlayoffQualifiers() {
+  const empty = { championship_a: {}, championship_b: {} };
+  try {
+  const { data: season, error: seasonErr } = await supabase
+    .from("competition_seasons")
+    .select("id")
+    .eq("is_current", true)
+    .maybeSingle();
+  if (seasonErr || !season?.id) return empty;
+
+  const { data, error } = await supabase
+    .from("competition_cup_manual_qualifiers")
+    .select("division, cup_code, club_short_name")
+    .eq("season_id", season.id)
+    .in("division", ["championship_a", "championship_b"])
+    .in("cup_code", ["shield", "bowl"]);
+  if (error) {
+    console.warn("table playoff qualifiers", error);
+    return empty;
+  }
+  for (const row of data || []) {
+    if (!empty[row.division]) continue;
+    if (row.cup_code === "shield") empty[row.division].shield = row.club_short_name;
+    if (row.cup_code === "bowl") empty[row.division].bowl = row.club_short_name;
+  }
+  return empty;
+  } catch (err) {
+    console.warn("table playoff qualifiers", err);
+    return empty;
+  }
+}
+
 export async function loadStandingsLive() {
   let { data, error } = await supabase
     .from("competition_standings_prizes_live")
