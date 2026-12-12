@@ -1,62 +1,240 @@
-import { loadTransferListings, loadTransferWindowOpen } from "../api.js";
+import {
+  loadMe,
+  loadTransferListings,
+  loadTransferWindowOpen,
+  loadRecentTransferDeals,
+  loadClubBalance,
+} from "../api.js";
+import { SUPABASE_URL } from "../supabase.js";
 import { escapeHtml, formatWhen, formatMoney, setStatus } from "../util.js";
+
+function nextWindowLabel() {
+  const month = new Date()
+    .toLocaleString("en-GB", { month: "long", timeZone: "Europe/London" })
+    .toLowerCase();
+  if (["june", "july", "august"].includes(month)) return "Summer window";
+  if (month === "january") return "January window";
+  if (["february", "march", "april", "may"].includes(month)) return "June window";
+  return "January window";
+}
+
+function timeLeft(iso) {
+  if (!iso) return "—";
+  const ms = new Date(iso).getTime() - Date.now();
+  if (!Number.isFinite(ms)) return formatWhen(iso);
+  if (ms <= 0) return "Ended";
+  const mins = Math.round(ms / 60000);
+  if (mins < 60) return `${mins}m left`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 48) return `${hours}h ${mins % 60}m left`;
+  return `${Math.floor(hours / 24)}d ${hours % 24}h left`;
+}
+
+function cardUrl(id) {
+  const key = String(id || "").trim();
+  if (!key) return "";
+  return `${SUPABASE_URL}/storage/v1/object/public/player-cards/${encodeURIComponent(key)}.png`;
+}
+
+function typeLabel(row) {
+  const t = String(row.listing_type || "").toLowerCase();
+  if (t === "direct") return "Direct";
+  if (t === "preview") return "Preview";
+  return "Auction";
+}
 
 export async function renderTransfers(root) {
   root.innerHTML = `
-    <section class="screen screen-list">
-      <header class="screen-head">
-        <h1>Transfers</h1>
-        <p class="screen-sub" id="trSub">Transfer market</p>
+    <section class="screen screen-list screen-tm">
+      <header class="tm-head">
+        <div class="tm-brand">
+          <span>TRANSFER</span><i>&gt;&gt;</i><span>MARKET</span>
+        </div>
+        <p class="screen-sub" id="trSub">GPSL transfer desk</p>
       </header>
+      <div class="tm-banner" id="trBanner">
+        <div>
+          <strong id="trWin">Window</strong>
+          <span id="trWinNote">Loading…</span>
+        </div>
+        <div class="tm-bank" id="trBank" hidden></div>
+      </div>
+      <div class="tm-stats" id="trStats"></div>
+      <div class="search-row">
+        <input id="trSearch" type="search" placeholder="Search player or club…" autocomplete="off" />
+      </div>
       <div class="filter-row" id="trFilters">
         <button type="button" class="mail-chip is-on" data-filter="open">Live</button>
         <button type="button" class="mail-chip" data-filter="pending">Pending window</button>
+        <button type="button" class="mail-chip" data-filter="review">Seller review</button>
+        <button type="button" class="mail-chip" data-filter="mine">My club</button>
       </div>
       <p class="status" id="trStatus">Loading…</p>
       <div id="trBody"></div>
+      <h2 class="home-section-title">Recent deals</h2>
+      <div id="trDeals"></div>
+      <p class="hint">Read-only for now — place bids on the website Transfer Market.</p>
     </section>
   `;
 
   const status = root.querySelector("#trStatus");
   const body = root.querySelector("#trBody");
+  const dealsEl = root.querySelector("#trDeals");
   const sub = root.querySelector("#trSub");
+  const winEl = root.querySelector("#trWin");
+  const noteEl = root.querySelector("#trWinNote");
+  const statsEl = root.querySelector("#trStats");
+  const banner = root.querySelector("#trBanner");
+  const bankEl = root.querySelector("#trBank");
+  const search = root.querySelector("#trSearch");
+
   let open = [];
   let pending = [];
+  let review = [];
+  let deals = [];
+  let myClub = "";
+  let windowOpen = null;
   let filter = "open";
+  let q = "";
 
   function playerName(row) {
     return row.player_name || row.Name || row.player_id || "Player";
   }
 
+  function mine(row) {
+    if (!myClub) return false;
+    const seller = String(row.seller_club_id || "");
+    const bidder = String(row.highest_bidder_club_id || "");
+    return seller === myClub || bidder === myClub;
+  }
+
+  function pool() {
+    if (filter === "pending") return pending;
+    if (filter === "review") return review;
+    if (filter === "mine") {
+      return [...open, ...pending, ...review].filter(mine);
+    }
+    return open;
+  }
+
+  function visible() {
+    const needle = q.trim().toLowerCase();
+    const rows = pool();
+    if (!needle) return rows;
+    return rows.filter((row) => {
+      const hay = `${playerName(row)} ${row.selling_club || ""} ${row.position || ""} ${row.nation || ""}`.toLowerCase();
+      return hay.includes(needle);
+    });
+  }
+
+  function emptyCopy() {
+    if (q.trim()) return "No listings match that search.";
+    if (filter === "pending") {
+      return windowOpen
+        ? "Nothing waiting for the next window."
+        : `Preview listings will wait here until the ${nextWindowLabel()} opens.`;
+    }
+    if (filter === "review") return "No auctions waiting on a seller decision.";
+    if (filter === "mine") return "Your club has no listings or high bids right now.";
+    if (windowOpen === false) {
+      return `The transfer window is closed. Live auctions return in the ${nextWindowLabel()}. Preview listings can still be queued.`;
+    }
+    return "No live auctions right now.";
+  }
+
+  function renderStats() {
+    const bits = [
+      ["Live", open.length],
+      ["Pending", pending.length],
+      ["Review", review.length],
+      ["Mine", [...open, ...pending, ...review].filter(mine).length],
+    ];
+    statsEl.innerHTML = bits
+      .map(
+        ([label, n]) =>
+          `<div class="tm-stat"><span>${escapeHtml(label)}</span><b>${escapeHtml(String(n))}</b></div>`
+      )
+      .join("");
+  }
+
+  function listingCard(row) {
+    const live = String(row.status) === "Active";
+    const pendingWin = String(row.status) === "Pending Window";
+    const reviewRow = /review/i.test(String(row.status || ""));
+    const high = row.current_bid != null ? formatMoney(row.current_bid) : "No bids";
+    const reserve = row.reserve_price != null ? formatMoney(row.reserve_price) : "—";
+    const mv = formatMoney(row.market_value ?? row.player_market_value);
+    const min = formatMoney(row.min_bid);
+    const when = pendingWin
+      ? "Starts with window"
+      : reviewRow
+        ? "Awaiting seller"
+        : timeLeft(row.end_time);
+    const mineCls = mine(row) ? " is-mine" : "";
+    const img = cardUrl(row.player_id);
+    const wage = row.contract_wage != null ? formatMoney(row.contract_wage) : "";
+    return (
+      `<article class="tm-card${mineCls}">` +
+      (img
+        ? `<img class="tm-card-img" src="${escapeHtml(img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />`
+        : `<div class="tm-card-img is-empty"></div>`) +
+      `<div class="tm-card-main">` +
+      `<div class="tm-card-top">` +
+      `<strong>${escapeHtml(playerName(row))}</strong>` +
+      `<span class="tm-type">${escapeHtml(typeLabel(row))}</span>` +
+      `</div>` +
+      `<div class="tm-card-who">${escapeHtml(row.position || "—")} · ${escapeHtml(
+        String(row.rating ?? "—")
+      )}` +
+      (row.nation ? ` · ${escapeHtml(row.nation)}` : "") +
+      (row.age != null && row.age !== "" ? ` · ${escapeHtml(String(row.age))}` : "") +
+      (row.playstyle ? ` · ${escapeHtml(row.playstyle)}` : "") +
+      `</div>` +
+      `<div class="tm-card-club">${escapeHtml(row.selling_club || "?")}</div>` +
+      `<dl class="tm-facts">` +
+      `<div><dt>Value</dt><dd>${escapeHtml(mv)}</dd></div>` +
+      `<div><dt>Reserve</dt><dd>${escapeHtml(reserve)}</dd></div>` +
+      `<div><dt>High bid</dt><dd>${escapeHtml(high)}</dd></div>` +
+      `<div><dt>Min bid</dt><dd>${escapeHtml(min)}</dd></div>` +
+      `</dl>` +
+      `<div class="tm-card-foot">` +
+      `<span>${escapeHtml(when)}</span>` +
+      (row.highest_club
+        ? `<span>Leader · ${escapeHtml(row.highest_club)}</span>`
+        : `<span>${escapeHtml(String(row.bid_count || 0))} bid${Number(row.bid_count) === 1 ? "" : "s"}</span>`) +
+      (wage ? `<span>Wage ${escapeHtml(wage)}</span>` : "") +
+      `</div>` +
+      `</div>` +
+      `</article>`
+    );
+  }
+
   function render() {
-    const rows = filter === "pending" ? pending : open;
+    const rows = visible();
     if (!rows.length) {
-      body.innerHTML = `<p class="empty">${
-        filter === "pending" ? "No pending-window listings." : "No live listings right now."
-      }</p>`;
+      body.innerHTML = `<div class="tm-empty"><p>${escapeHtml(emptyCopy())}</p></div>`;
       return;
     }
-    body.innerHTML = `<ul class="list">${rows
-      .map((row) => {
-        const bid = row.current_bid ?? row.current_highest_bid ?? row.market_value;
-        const end = row.end_time ? formatWhen(row.end_time) : "Window";
+    body.innerHTML = `<div class="tm-list">${rows.map(listingCard).join("")}</div>`;
+  }
+
+  function renderDeals() {
+    if (!deals.length) {
+      dealsEl.innerHTML = `<p class="empty">No recent completed deals.</p>`;
+      return;
+    }
+    dealsEl.innerHTML = `<ul class="tm-deals">${deals
+      .map((d) => {
+        const fee = d.fee != null ? formatMoney(d.fee) : "—";
         return (
-          `<li class="list-row card">` +
-          `<div class="list-main">` +
-          `<div class="list-title">${escapeHtml(playerName(row))}</div>` +
-          `<div class="list-snip">${escapeHtml(row.position || "—")} · ${escapeHtml(
-            String(row.rating ?? "")
-          )} · ${escapeHtml(row.selling_club || "?")}</div>` +
-          `</div>` +
-          `<div class="list-meta">` +
-          `<div>${escapeHtml(bid != null ? formatMoney(bid) : "—")}</div>` +
-          `<div class="muted">${escapeHtml(end)}</div>` +
-          `</div>` +
+          `<li>` +
+          `<div><b>${escapeHtml(d.player_name)}</b>` +
+          `<span>${escapeHtml(d.from_club)} → ${escapeHtml(d.to_club)}</span></div>` +
+          `<em>${escapeHtml(fee)}</em>` +
           `</li>`
         );
       })
-      .join("")}</ul>
-      <p class="hint">Read-only list for now — bidding comes later.</p>`;
+      .join("")}</ul>`;
   }
 
   root.querySelector("#trFilters")?.addEventListener("click", (e) => {
@@ -69,18 +247,42 @@ export async function renderTransfers(root) {
     render();
   });
 
+  search?.addEventListener("input", () => {
+    q = search.value || "";
+    render();
+  });
+
   try {
-    const [pack, windowOpen] = await Promise.all([
-      loadTransferListings({ limit: 60 }),
+    const me = await loadMe();
+    myClub = me?.club_short_name || "";
+    const [pack, win, recent, bal] = await Promise.all([
+      loadTransferListings({ limit: 80 }),
       loadTransferWindowOpen(),
+      loadRecentTransferDeals({ limit: 8 }),
+      myClub ? loadClubBalance(myClub).catch(() => null) : Promise.resolve(null),
     ]);
     open = pack.open || [];
     pending = pack.pending || [];
-    const win =
-      windowOpen === true ? "Window open" : windowOpen === false ? "Window closed" : "Market";
-    sub.textContent = `${win} · ${open.length} live · ${pending.length} pending`;
+    review = pack.review || [];
+    deals = recent || [];
+    windowOpen = win;
+
+    banner.classList.toggle("is-open", win === true);
+    banner.classList.toggle("is-closed", win === false);
+    winEl.textContent = win === true ? "Window open" : win === false ? "Window closed" : "Market";
+    noteEl.textContent =
+      win === true
+        ? "Bidding is live · auctions end on their own clocks"
+        : `Next window · ${nextWindowLabel()} · preview listings can still be queued`;
+    sub.textContent = `${open.length} live · ${pending.length} pending · ${review.length} review`;
+    if (bal?.balance != null) {
+      bankEl.hidden = false;
+      bankEl.innerHTML = `<span>Bank</span><b>${escapeHtml(formatMoney(bal.balance))}</b>`;
+    }
+    renderStats();
     setStatus(status, "");
     render();
+    renderDeals();
   } catch (err) {
     setStatus(status, err?.message || "Could not load transfers", true);
   }

@@ -463,63 +463,181 @@ export async function loadWageBill(clubShort) {
   return { players, manager, total };
 }
 
+const LISTING_COLS =
+  "id, player_id, seller_club_id, status, listing_type, market_value, reserve_price, current_highest_bid, current_highest_bidder, end_time, created_at";
+const LISTING_COLS_MIN =
+  "id, player_id, seller_club_id, status, listing_type, market_value, current_highest_bid, end_time, created_at";
+
+async function fetchListings(queryFn) {
+  let { data, error } = await queryFn(LISTING_COLS);
+  if (error && /reserve_price|current_highest_bidder/i.test(error.message || "")) {
+    ({ data, error } = await queryFn(LISTING_COLS_MIN));
+  }
+  if (error) throw error;
+  return data || [];
+}
+
+async function loadListingPlayers(ids) {
+  const map = new Map();
+  if (!ids.length) return map;
+  let { data, error } = await supabase
+    .from("Players")
+    .select(
+      "Konami_ID, Name, Position, Rating, Nation, Age, Playstyle, market_value, contract_wage"
+    )
+    .in("Konami_ID", ids);
+  if (error) {
+    ({ data, error } = await supabase
+      .from("Players")
+      .select("Konami_ID, Name, Position, Rating, Nation, Age")
+      .in("Konami_ID", ids));
+    if (error) {
+      console.warn("listing players", error);
+      return map;
+    }
+  }
+  for (const p of data || []) map.set(String(p.Konami_ID), p);
+  return map;
+}
+
 export async function loadTransferListings({ limit = 60 } = {}) {
   const nowIso = new Date().toISOString();
-  const listingSelect =
-    "id, player_id, seller_club_id, status, listing_type, market_value, current_highest_bid, end_time, created_at";
-  const [openRes, pendingRes] = await Promise.all([
-    supabase
-      .from("Player_Transfer_Listings")
-      .select(listingSelect)
-      .neq("listing_type", "draft")
-      .eq("status", "Active")
-      .gt("end_time", nowIso)
-      .order("end_time", { ascending: true })
-      .limit(limit),
-    supabase
-      .from("Player_Transfer_Listings")
-      .select(listingSelect)
-      .neq("listing_type", "draft")
-      .eq("status", "Pending Window")
-      .order("created_at", { ascending: true })
-      .limit(Math.min(limit, 30)),
+  const [open, pending, review] = await Promise.all([
+    fetchListings((cols) =>
+      supabase
+        .from("Player_Transfer_Listings")
+        .select(cols)
+        .neq("listing_type", "draft")
+        .eq("status", "Active")
+        .gt("end_time", nowIso)
+        .order("end_time", { ascending: true })
+        .limit(limit)
+    ),
+    fetchListings((cols) =>
+      supabase
+        .from("Player_Transfer_Listings")
+        .select(cols)
+        .neq("listing_type", "draft")
+        .eq("status", "Pending Window")
+        .order("created_at", { ascending: true })
+        .limit(Math.min(limit, 40))
+    ).catch((err) => {
+      console.warn("pending listings", err);
+      return [];
+    }),
+    fetchListings((cols) =>
+      supabase
+        .from("Player_Transfer_Listings")
+        .select(cols)
+        .neq("listing_type", "draft")
+        .in("status", ["Review", "Seller Review"])
+        .order("end_time", { ascending: true })
+        .limit(Math.min(limit, 40))
+    ).catch((err) => {
+      console.warn("review listings", err);
+      return [];
+    }),
   ]);
-  if (openRes.error) throw openRes.error;
-  const open = openRes.data || [];
-  const pending = pendingRes.error ? [] : pendingRes.data || [];
 
   const ids = [
     ...new Set(
-      [...open, ...pending]
+      [...open, ...pending, ...review]
         .map((r) => Number(r.player_id))
         .filter((n) => Number.isFinite(n))
     ),
   ];
-  const playerMap = new Map();
-  if (ids.length) {
-    const { data: players, error: pErr } = await supabase
-      .from("Players")
-      .select("Konami_ID, Name, Position, Rating")
-      .in("Konami_ID", ids);
-    if (pErr) console.warn("listing players", pErr);
-    for (const p of players || []) playerMap.set(String(p.Konami_ID), p);
+  const playerMap = await loadListingPlayers(ids);
+  const clubs = await loadClubsNameMap();
+  const listingIds = [...open, ...pending, ...review]
+    .map((r) => r.id)
+    .filter((id) => id != null);
+
+  const bidsByListing = new Map();
+  if (listingIds.length) {
+    const { data: bids, error: bidErr } = await supabase
+      .from("Player_Transfer_Bids")
+      .select("listing_id, bidder_club_id, bid_amount, bid_time, status")
+      .in("listing_id", listingIds)
+      .order("bid_time", { ascending: false })
+      .limit(400);
+    if (bidErr) console.warn("listing bids", bidErr);
+    for (const b of bids || []) {
+      const key = String(b.listing_id);
+      if (!bidsByListing.has(key)) bidsByListing.set(key, []);
+      bidsByListing.get(key).push(b);
+    }
   }
 
-  const clubs = await loadClubsNameMap();
+  const clubName = (short) => {
+    const s = String(short || "").trim();
+    return clubs.get(s) || clubs.get(s.toUpperCase()) || s || "?";
+  };
+
   const enrich = (row) => {
     const p = playerMap.get(String(row.player_id));
     const seller = String(row.seller_club_id || "").trim();
+    const bids = bidsByListing.get(String(row.id)) || [];
+    const high = Number(row.current_highest_bid) || 0;
+    const topBid = bids[0];
+    const bidderShort = row.current_highest_bidder || topBid?.bidder_club_id || "";
     return {
       ...row,
       player_name: p?.Name || `Player ${row.player_id}`,
       position: p?.Position || "",
       rating: p?.Rating ?? "",
-      selling_club: clubs.get(seller) || clubs.get(seller.toUpperCase()) || seller || "?",
-      current_bid: row.current_highest_bid ?? row.market_value,
+      nation: p?.Nation || "",
+      age: p?.Age ?? "",
+      playstyle: p?.Playstyle || "",
+      contract_wage: p?.contract_wage ?? null,
+      player_market_value: p?.market_value ?? row.market_value,
+      selling_club: clubName(seller),
+      current_bid: high || null,
+      bid_count: bids.length,
+      highest_club: bidderShort ? clubName(bidderShort) : "",
+      highest_bidder_club_id: bidderShort,
+      min_bid: !high
+        ? Number(row.market_value) || 0
+        : Math.max(Number(row.market_value) || 0, high + 500000),
     };
   };
 
-  return { open: open.map(enrich), pending: pending.map(enrich) };
+  return {
+    open: open.map(enrich),
+    pending: pending.map(enrich),
+    review: review.map(enrich),
+  };
+}
+
+export async function loadRecentTransferDeals({ limit = 8 } = {}) {
+  const { data, error } = await supabase
+    .from("Transfer_History")
+    .select(
+      "player_id, seller_club_id, buyer_club_id, fee, transfer_time, foreign_buyer_name"
+    )
+    .order("transfer_time", { ascending: false })
+    .limit(limit);
+  if (error) {
+    console.warn("recent transfers", error);
+    return [];
+  }
+  const rows = data || [];
+  const ids = [
+    ...new Set(rows.map((r) => Number(r.player_id)).filter((n) => Number.isFinite(n))),
+  ];
+  const players = await loadListingPlayers(ids);
+  const clubs = await loadClubsNameMap();
+  const name = (short) => {
+    const s = String(short || "").trim();
+    return clubs.get(s) || clubs.get(s.toUpperCase()) || s || "—";
+  };
+  return rows.map((r) => ({
+    ...r,
+    player_name: players.get(String(r.player_id))?.Name || `Player ${r.player_id}`,
+    position: players.get(String(r.player_id))?.Position || "",
+    rating: players.get(String(r.player_id))?.Rating ?? "",
+    from_club: name(r.seller_club_id),
+    to_club: r.foreign_buyer_name || name(r.buyer_club_id),
+  }));
 }
 
 export async function loadTransferWindowOpen() {
