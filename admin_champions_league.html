@@ -26,6 +26,17 @@
     .cl-test-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 10px 0; }
     .cl-test-table th, .cl-test-table td { border-bottom: 1px solid #333; padding: 6px 8px; text-align: left; vertical-align: top; }
     .cl-test-table th { color: #c5a46a; }
+    .cl-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    .cl-table th, .cl-table td { border-bottom: 1px solid #333; padding: 6px 8px; text-align: left; }
+    .cl-table th { color: #c5a46a; font-weight: normal; }
+    .cl-table tr.cut-cl td { border-bottom: 3px solid #e6c27a; }
+    .cl-table tr.cut-el td { border-bottom: 3px solid #e08a3c; }
+    .cl-table tr.cl-zone td { border-bottom: 0; color: #e6c27a; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .cl-table tr.cl-zone-el td { color: #e08a3c; }
+    .cl-cut-legend { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 8px 0 0; font-size: 12px; color: #ccc; }
+    .cl-cut-legend i { display: inline-block; width: 18px; height: 0; margin-right: 6px; vertical-align: middle; }
+    .cl-line-cl { border-top: 3px solid #e6c27a; }
+    .cl-line-el { border-top: 3px solid #e08a3c; }
     #testDrawOut { max-height: 420px; overflow: auto; white-space: normal; }
   </style>
   <link rel="stylesheet" href="admin_champions_league_mobile.css?v=20261204-cl-apply">
@@ -77,6 +88,11 @@
       <ul id="clubs" class="cl-list"></ul>
     </section>
     <section class="cl-panel">
+      <h2>Table</h2>
+      <p class="cl-lead">Clubs already chosen are listed here before the draw. The gold line is the Champions League knockout. The orange line is the Europa League knockout. Order stays open until matches are played.</p>
+      <div id="adminTable"></div>
+    </section>
+    <section class="cl-panel">
       <h2>Authentic club pool</h2>
       <ul id="pool" class="cl-list"></ul>
     </section>
@@ -107,6 +123,6 @@
     </section>
     <p class="cl-lead"><a href="champions_league.html">Open the Champions League page</a></p>
   </main>
-  <script type="module" src="admin_champions_league.js?v=20261205-cl-cutoff"></script>
+  <script type="module" src="admin_champions_league.js?v=20261212-cl-table"></script>
 </body>
 </html>

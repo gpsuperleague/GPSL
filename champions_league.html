@@ -85,6 +85,15 @@
     table.cl-table th { text-align: left; color: #c5a46a; font-weight: normal; padding: 6px 4px; border-bottom: 1px solid #23466f; }
     table.cl-table td { padding: 7px 4px; border-bottom: 1px solid rgba(35, 70, 111, 0.55); }
     table.cl-table tr.cut td { border-bottom: 2px solid #c5a46a; }
+    table.cl-table tr.cut-cl td { border-bottom: 3px solid #e6c27a; }
+    table.cl-table tr.cut-el td { border-bottom: 3px solid #e08a3c; }
+    table.cl-table tr.cl-zone td { border-bottom: 0; padding: 5px 4px 8px; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+    table.cl-table tr.cl-zone-cl td { color: #e6c27a; }
+    table.cl-table tr.cl-zone-el td { color: #e08a3c; }
+    .cl-cut-legend { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 0 0 8px; font-family: Arial, sans-serif; font-size: 12px; color: #d5e2d4; }
+    .cl-cut-legend i { display: inline-block; width: 18px; height: 0; margin-right: 6px; vertical-align: middle; }
+    .cl-line-cl { border-top: 3px solid #e6c27a; }
+    .cl-line-el { border-top: 3px solid #e08a3c; }
     table.cl-table a { color: #9ec4ef; }
     .cl-round { margin: 0 0 12px; }
     .cl-round h3 { margin: 0 0 6px; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: #c5a46a; font-family: Arial, sans-serif; font-weight: normal; }
@@ -220,7 +229,7 @@
       .cl-sleigh { left: 55%; }
     }
   </style>
-  <link rel="stylesheet" href="champions_league_mobile.css?v=20261204-cl-how">
+  <link rel="stylesheet" href="champions_league_mobile.css?v=20261212-cl-table">
 </head>
 <body class="page-champions-league">
   <div id="nav"></div>
@@ -455,6 +464,6 @@
       </svg>
     </div>
   </div>
-  <script type="module" src="champions_league.js?v=20261211-winter-announce"></script>
+  <script type="module" src="champions_league.js?v=20261212-cl-table"></script>
 </body>
 </html>

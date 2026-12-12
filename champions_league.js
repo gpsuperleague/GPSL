@@ -145,29 +145,75 @@ function renderField() {
   </tbody></table>`;
 }
 
+function knockoutCuts(count) {
+  const n = Number(count) || 0;
+  if (n >= 16) return { cl: 8, el: 8 };
+  if (n >= 8) return { cl: 4, el: 4 };
+  if (n >= 4) return { cl: 4, el: 0 };
+  return { cl: 0, el: 0 };
+}
+
+function tableRows() {
+  const live = board.table || [];
+  if (live.length) return live;
+  return (board.entries || []).map((row, index) => ({
+    rank: index + 1,
+    name: row.name || row.club,
+    club: row.club,
+    mp: 0,
+    gd: 0,
+    pts: 0,
+  }));
+}
+
+function cutClass(rank, cuts) {
+  if (cuts.cl && rank === cuts.cl) return "cut cut-cl";
+  if (cuts.el && rank === cuts.cl + cuts.el) return "cut cut-el";
+  return "";
+}
+
+function zoneNote(rank, cuts) {
+  if (cuts.cl && rank === cuts.cl) {
+    return `<tr class="cl-zone cl-zone-cl"><td colspan="5">Champions League knockout · places 1–${cuts.cl}</td></tr>`;
+  }
+  if (cuts.el && rank === cuts.cl + cuts.el) {
+    return `<tr class="cl-zone cl-zone-el"><td colspan="5">Europa League knockout · places ${cuts.cl + 1}–${cuts.cl + cuts.el}</td></tr>`;
+  }
+  return "";
+}
+
 function renderTable() {
   const host = document.getElementById("table");
-  const rows = board.table || [];
+  const live = (board.table || []).length > 0;
+  const rows = tableRows();
+  const count = live ? rows.length : (board.entries || []).length;
+  const cuts = knockoutCuts(count || board.joined || 0);
   if (!rows.length) {
     const sample = [["Seed 1", 6, "+9", 15], ["Seed 2", 6, "+6", 13], ["Seed 3", 6, "+4", 11], ["Seed 4", 6, "+2", 9], ["Seed 5", 6, "0", 7], ["Seed 6", 6, "−3", 4]];
-    host.innerHTML = `<p class="cl-note">The table appears after the draw.</p>
+    host.innerHTML = `<p class="cl-note">The table appears once clubs are in the field.</p>
       <div class="cl-example">${exampleBadge()}<table class="cl-table"><thead><tr><th>#</th><th>Club</th><th>P</th><th>GD</th><th>Pts</th></tr></thead><tbody>
-      ${sample.map((r, i) => `<tr class="${i === 3 ? "cut" : ""}"><td data-label="#">${i + 1}</td><td data-label="Club">${r[0]}</td><td data-label="P">${r[1]}</td><td data-label="GD">${r[2]}</td><td data-label="Pts">${r[3]}</td></tr>`).join("")}
+      ${sample.map((r, i) => `<tr class="${i === 3 ? "cut cut-cl" : ""}"><td data-label="#">${i + 1}</td><td data-label="Club">${r[0]}</td><td data-label="P">${r[1]}</td><td data-label="GD">${r[2]}</td><td data-label="Pts">${r[3]}</td></tr>`).join("")}
       </tbody></table></div>`;
     return;
   }
-  const clCut = Number(board.cl_places || 0);
-  const elCut = clCut + Number(board.el_places || 0);
-  host.innerHTML = `<table class="cl-table"><thead><tr><th>#</th><th>Club</th><th>P</th><th>GD</th><th>Pts</th></tr></thead><tbody>
+  const pending = !live
+    ? `<p class="cl-note">Clubs already in the group stage are listed here before the draw. Places stay open until matches are played. The gold line is the Champions League knockout. The orange line is the Europa League knockout.</p>`
+    : `<p class="cl-note">Gold line: Champions League knockout. Orange line: Europa League knockout.</p>`;
+  const legend = cuts.cl
+    ? `<p class="cl-cut-legend"><span><i class="cl-line-cl"></i>Champions League knockout</span>${
+        cuts.el ? `<span><i class="cl-line-el"></i>Europa League knockout</span>` : ""
+      }</p>`
+    : "";
+  host.innerHTML = `${pending}${legend}<table class="cl-table"><thead><tr><th>#</th><th>Club</th><th>P</th><th>GD</th><th>Pts</th></tr></thead><tbody>
     ${rows.map((row) => {
-      const cut = row.rank === clCut || (board.el_places && row.rank === elCut);
-      return `<tr class="${cut ? "cut" : ""}">
+      const gd = Number(row.gd) || 0;
+      return `<tr class="${cutClass(Number(row.rank), cuts)}">
         <td data-label="#">${row.rank}</td>
         <td data-label="Club">${escapeHtml(row.name || row.club)}</td>
-        <td data-label="P">${row.mp}</td>
-        <td data-label="GD">${row.gd > 0 ? `+${row.gd}` : row.gd}</td>
-        <td data-label="Pts">${row.pts}</td>
-      </tr>`;
+        <td data-label="P">${row.mp ?? 0}</td>
+        <td data-label="GD">${gd > 0 ? `+${gd}` : gd}</td>
+        <td data-label="Pts">${row.pts ?? 0}</td>
+      </tr>${zoneNote(Number(row.rank), cuts)}`;
     }).join("")}
   </tbody></table>`;
 }

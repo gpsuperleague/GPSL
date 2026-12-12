@@ -39,4 +39,8 @@
     margin-right: 8px;
   }
   .page-champions-league .cl-tie { flex-direction: column; align-items: flex-start; }
+  .page-champions-league table.cl-table tr.cut-cl { border-bottom: 3px solid #e6c27a; }
+  .page-champions-league table.cl-table tr.cut-el { border-bottom: 3px solid #e08a3c; }
+  .page-champions-league table.cl-table tr.cl-zone { border: 0; padding: 0 2px; margin: -2px 0 8px; }
+  .page-champions-league table.cl-table tr.cl-zone td::before { display: none; }
 }

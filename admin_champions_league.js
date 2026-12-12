@@ -18,6 +18,65 @@ function escapeHtml(text) {
     .replace(/"/g, "&quot;");
 }
 
+function knockoutCuts(count) {
+  const n = Number(count) || 0;
+  if (n >= 16) return { cl: 8, el: 8 };
+  if (n >= 8) return { cl: 4, el: 4 };
+  if (n >= 4) return { cl: 4, el: 0 };
+  return { cl: 0, el: 0 };
+}
+
+function renderAdminTable() {
+  const host = document.getElementById("adminTable");
+  if (!host) return;
+  const live = board?.table || [];
+  const entries = board?.entries || [];
+  const rows = live.length
+    ? live
+    : entries.map((row, index) => ({
+        rank: index + 1,
+        name: row.name || row.club,
+        club: row.club,
+        mp: 0,
+        gd: 0,
+        pts: 0,
+      }));
+  if (!rows.length) {
+    host.innerHTML = `<p class="cl-lead">No clubs chosen yet.</p>`;
+    return;
+  }
+  const cuts = knockoutCuts(rows.length);
+  const clEnd = cuts.cl;
+  const elEnd = cuts.cl + cuts.el;
+  const legend = cuts.cl
+    ? `<p class="cl-cut-legend"><span><i class="cl-line-cl"></i>Champions League knockout</span>${
+        cuts.el ? `<span><i class="cl-line-el"></i>Europa League knockout</span>` : ""
+      }</p>`
+    : "";
+  host.innerHTML = `${legend}<table class="cl-table"><thead><tr><th>#</th><th>Club</th><th>P</th><th>GD</th><th>Pts</th></tr></thead><tbody>
+    ${rows
+      .map((row) => {
+        const rank = Number(row.rank);
+        const cut = rank === clEnd ? "cut-cl" : cuts.el && rank === elEnd ? "cut-el" : "";
+        const note =
+          rank === clEnd
+            ? `<tr class="cl-zone cl-zone-cl"><td colspan="5">Champions League knockout · places 1–${clEnd}</td></tr>`
+            : cuts.el && rank === elEnd
+              ? `<tr class="cl-zone cl-zone-el"><td colspan="5">Europa League knockout · places ${clEnd + 1}–${elEnd}</td></tr>`
+              : "";
+        const gd = Number(row.gd) || 0;
+        return `<tr class="${cut}">
+          <td>${rank}</td>
+          <td>${escapeHtml(row.name || row.club)}</td>
+          <td>${row.mp ?? 0}</td>
+          <td>${gd > 0 ? `+${gd}` : gd}</td>
+          <td>${row.pts ?? 0}</td>
+        </tr>${note}`;
+      })
+      .join("")}
+  </tbody></table>`;
+}
+
 function render() {
   const cap = document.getElementById("cap");
   const current = Number(board?.entry_cap || 16);
@@ -89,6 +148,8 @@ function render() {
   appHost.querySelectorAll("[data-reject]").forEach((btn) => {
     btn.addEventListener("click", () => decideApplication(Number(btn.dataset.reject), false));
   });
+
+  renderAdminTable();
 
   const clubs = board?.entries || [];
   document.getElementById("clubs").innerHTML = clubs.length
