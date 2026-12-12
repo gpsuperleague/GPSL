@@ -18,6 +18,8 @@ export const MORE_ITEMS = [
   { id: "transfers", label: "Transfer market", ready: true },
   { id: "tables", label: "Tables", ready: true },
   { id: "cups", label: "Cups", ready: true },
+  { id: "club", label: "Club Details", ready: true },
+  { id: "owner", label: "Owner", ready: true },
   { id: "clubs", label: "Clubs", ready: true },
   { id: "nation", label: "Nation", ready: true },
   { id: "gpdb", label: "Player database", ready: true },

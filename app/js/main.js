@@ -19,6 +19,8 @@ import { renderTransfers } from "./screens/transfers.js";
 import { renderTables } from "./screens/tables.js";
 import { renderCups } from "./screens/cups.js";
 import { renderClubs } from "./screens/clubs.js";
+import { renderClubDetails } from "./screens/club_details.js";
+import { renderOwner } from "./screens/owner.js";
 import { renderNation } from "./screens/nation.js";
 import { renderGpdb } from "./screens/gpdb.js";
 import { renderHandbook } from "./screens/handbook.js";
@@ -49,6 +51,8 @@ const RENDERERS = {
   transfers: renderTransfers,
   tables: renderTables,
   cups: renderCups,
+  club: renderClubDetails,
+  owner: renderOwner,
   clubs: renderClubs,
   nation: renderNation,
   gpdb: renderGpdb,
