@@ -233,11 +233,8 @@ export async function renderHome(root, { go } = {}) {
 
       <h2 class="home-section-title">Shortcuts</h2>
       <div class="home-shortcuts">
-        <button type="button" class="home-short" data-go="matchday">Match</button>
-        <button type="button" class="home-short" data-go="inbox">Inbox</button>
         <button type="button" class="home-short" data-go="transfers">Transfers</button>
         <button type="button" class="home-short" data-go="squad">Squad</button>
-        <button type="button" class="home-short" data-go="calendar">Calendar</button>
         <button type="button" class="home-short" data-go="tables">Tables</button>
       </div>
     `;

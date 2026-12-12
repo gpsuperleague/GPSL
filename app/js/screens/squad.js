@@ -380,24 +380,127 @@ export async function renderSquad(root) {
     return `<div class="sq-detail">${blocks.join("")}</div>`;
   }
 
-  function actionOptions(p) {
-    const roleOpts = squadRoleActionOptionsHtml(p, designationsState, clubNation);
+  function roleMenuItems(p) {
+    const html = squadRoleActionOptionsHtml(p, designationsState, clubNation) || "";
+    const items = [];
+    const re = /<option value="([^"]*)">([^<]*)<\/option>/g;
+    let match;
+    while ((match = re.exec(html))) {
+      items.push({ value: match[1], label: match[2], disabled: false });
+    }
+    return items;
+  }
+
+  function actionItems(p) {
     const lock = playerSellLockReason(p, seasonLabel);
-    const listBlocked = lock === "signed_this_season" || lock === "final_half" || lock === "legacy";
-    return `
-      <option value="">Action…</option>
-      <option value="details">Details / unavailable</option>
-      ${roleOpts || ""}
-      ${
-        listBlocked
-          ? `<option value="noop:locked" disabled>🔒 Listing locked</option>`
-          : `<option value="list">Transfer List</option>
-      <option value="list_preview">List for preview</option>
-      <option value="mark_sale">Mark for sale</option>
-      <option value="foreign">Sell to foreign club</option>`
+    const listBlocked =
+      lock === "signed_this_season" || lock === "final_half" || lock === "legacy";
+    const items = [{ value: "details", label: "Details / unavailable", disabled: false }];
+    items.push(...roleMenuItems(p));
+    if (listBlocked) {
+      items.push({ value: "noop:locked", label: "🔒 Listing locked", disabled: true });
+    } else {
+      items.push(
+        { value: "list", label: "Transfer List", disabled: false },
+        { value: "list_preview", label: "List for preview", disabled: false },
+        { value: "mark_sale", label: "Mark for sale", disabled: false },
+        { value: "foreign", label: "Sell to foreign club", disabled: false }
+      );
+    }
+    items.push({ value: "release", label: "Voluntary release", disabled: false });
+    return items;
+  }
+
+  function closeActionMenu() {
+    document.querySelectorAll(".sq-action-menu").forEach((menu) => menu.remove());
+    root.querySelectorAll(".sq-action-btn.is-open").forEach((btn) => {
+      btn.classList.remove("is-open");
+      btn.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  function placeActionMenu(menu, btn) {
+    const rect = btn.getBoundingClientRect();
+    const width = Math.max(rect.width, 196);
+    let left = rect.right - width;
+    if (left < 8) left = 8;
+    if (left + width > window.innerWidth - 8) left = window.innerWidth - width - 8;
+    menu.style.width = `${width}px`;
+    menu.style.left = `${left}px`;
+    const menuHeight = menu.offsetHeight || 140;
+    const below = rect.bottom + 4;
+    const top =
+      below + menuHeight > window.innerHeight - 8
+        ? Math.max(8, rect.top - menuHeight - 4)
+        : below;
+    menu.style.top = `${top}px`;
+  }
+
+  function openActionMenu(btn, player) {
+    closeActionMenu();
+    const menu = document.createElement("div");
+    menu.className = "sq-action-menu";
+    menu.setAttribute("role", "menu");
+    menu.dataset.playerId = String(player.Konami_ID);
+    menu.innerHTML = actionItems(player)
+      .map((item) => {
+        const disabled = item.disabled ? " disabled" : "";
+        return `<button type="button" class="sq-action-item${
+          item.disabled ? " is-disabled" : ""
+        }" role="menuitem" data-action="${escapeHtml(item.value)}"${disabled}>${escapeHtml(
+          item.label
+        )}</button>`;
+      })
+      .join("");
+    document.body.appendChild(menu);
+    btn.classList.add("is-open");
+    btn.setAttribute("aria-expanded", "true");
+    placeActionMenu(menu, btn);
+  }
+
+  async function runSquadAction(pid, action) {
+    if (!action || action.startsWith("noop:")) return;
+
+    if (action === "details") {
+      openDetailId = openDetailId === pid ? null : pid;
+      render();
+      return;
+    }
+
+    if (action.startsWith("role:")) {
+      const designation = action.slice("role:".length) || null;
+      try {
+        setStatus(status, "Saving…");
+        const data = await setSquadDesignation(supabase, pid, designation);
+        designationsState =
+          data?.state ||
+          (await loadSquadDesignationsState(supabase, club)) ||
+          designationsState;
+        setStatus(status, "");
+        note(
+          designation === DESIGNATION_OOO
+            ? "Set as One of our own"
+            : designation === DESIGNATION_FF
+              ? "Set as Fan Favourite"
+              : "Designation cleared"
+        );
+        renderCompliance();
+        render();
+      } catch (err) {
+        setStatus(status, "");
+        note(err?.message || "Could not update designation", true);
       }
-      <option value="release">Voluntary release</option>
-    `;
+      return;
+    }
+
+    const labels = {
+      list: "Transfer List",
+      list_preview: "List for preview",
+      mark_sale: "Mark for sale",
+      foreign: "Foreign sale",
+      release: "Voluntary release",
+    };
+    note(`${labels[action] || action} — use website Squad for now (app actions next).`);
   }
 
   function note(msg, isErr = false) {
@@ -462,9 +565,11 @@ export async function renderSquad(root) {
       contractHtml(p) +
       statusHtml(p) +
       ratingHtml(p) +
-      `<select class="sq-action" data-player-id="${escapeHtml(
+      `<button type="button" class="sq-action-btn" data-player-id="${escapeHtml(
         id
-      )}" aria-label="Actions for ${escapeHtml(p.Name || "player")}">${actionOptions(p)}</select>` +
+      )}" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ${escapeHtml(
+        p.Name || "player"
+      )}">Action…</button>` +
       `</div>` +
       (open ? detailHtml(p) : "") +
       `</li>`
@@ -493,6 +598,7 @@ export async function renderSquad(root) {
     const showDividers =
       filter === "all" || filter === "in" || filter === "out" || ordered.length > 1;
 
+    closeActionMenu();
     body.innerHTML = ordered
       .map(([key, list]) => {
         const meta = GROUP_META[key] || GROUP_META.OTHER;
@@ -522,55 +628,48 @@ export async function renderSquad(root) {
     render();
   });
 
-  body.addEventListener("change", async (e) => {
-    const sel = e.target.closest("select.sq-action");
-    if (!sel) return;
-    const action = sel.value;
-    const pid = sel.dataset.playerId;
-    sel.value = "";
-    if (!action || action.startsWith("noop:")) return;
-
-    if (action === "details") {
-      openDetailId = openDetailId === pid ? null : pid;
-      render();
+  body.addEventListener("click", (e) => {
+    const btn = e.target.closest(".sq-action-btn");
+    if (!btn) return;
+    e.stopPropagation();
+    const pid = btn.dataset.playerId;
+    const player = players.find((p) => String(p.Konami_ID) === String(pid));
+    if (!player) return;
+    if (btn.classList.contains("is-open")) {
+      closeActionMenu();
       return;
     }
-
-    if (action.startsWith("role:")) {
-      const designation = action.slice("role:".length) || null;
-      try {
-        setStatus(status, "Saving…");
-        const data = await setSquadDesignation(supabase, pid, designation);
-        designationsState =
-          data?.state ||
-          (await loadSquadDesignationsState(supabase, club)) ||
-          designationsState;
-        setStatus(status, "");
-        note(
-          designation === DESIGNATION_OOO
-            ? "Set as One of our own"
-            : designation === DESIGNATION_FF
-              ? "Set as Fan Favourite"
-              : "Designation cleared"
-        );
-        renderCompliance();
-        render();
-      } catch (err) {
-        setStatus(status, "");
-        note(err?.message || "Could not update designation", true);
-      }
-      return;
-    }
-
-    const labels = {
-      list: "Transfer List",
-      list_preview: "List for preview",
-      mark_sale: "Mark for sale",
-      foreign: "Foreign sale",
-      release: "Voluntary release",
-    };
-    note(`${labels[action] || action} — use website Squad for now (app actions next).`);
+    openActionMenu(btn, player);
   });
+
+  const onDocClick = (e) => {
+    const item = e.target.closest(".sq-action-item");
+    if (item) {
+      if (item.disabled || item.classList.contains("is-disabled")) return;
+      const menu = item.closest(".sq-action-menu");
+      const pid = menu?.dataset.playerId;
+      const action = item.dataset.action;
+      closeActionMenu();
+      void runSquadAction(pid, action);
+      return;
+    }
+    if (!e.target.closest(".sq-action-btn")) closeActionMenu();
+  };
+  if (document._sqActionDocClick) {
+    document.removeEventListener("click", document._sqActionDocClick);
+  }
+  document._sqActionDocClick = onDocClick;
+  document.addEventListener("click", onDocClick);
+
+  const host = root.closest(".screen-host");
+  if (host) {
+    if (host._sqActionScroll) host.removeEventListener("scroll", host._sqActionScroll);
+    host._sqActionScroll = closeActionMenu;
+    host.addEventListener("scroll", closeActionMenu, { passive: true });
+  }
+  if (window._sqActionResize) window.removeEventListener("resize", window._sqActionResize);
+  window._sqActionResize = closeActionMenu;
+  window.addEventListener("resize", closeActionMenu);
 
   try {
     const me = await loadMe();

@@ -1920,7 +1920,7 @@ body.app-mode {
   .sq-contract { grid-area: contract; }
   .sq-status-wrap { grid-area: status; }
   .sq-rating { grid-area: rating; }
-  .sq-meta-row .sq-action { grid-area: action; }
+  .sq-meta-row .sq-action-btn { grid-area: action; }
 }
 
 .sq-name-line {
@@ -1948,16 +1948,56 @@ body.app-mode {
   color: #f0a0a0;
 }
 
-.sq-action {
-  max-width: 96px;
+.sq-action-btn {
   justify-self: end;
+  min-width: 78px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--bg);
   color: var(--ink);
   font: inherit;
   font-size: 11px;
-  padding: 6px 4px;
+  padding: 6px 8px;
+  text-align: left;
+}
+
+.sq-action-btn.is-open {
+  border-color: rgba(255, 153, 0, 0.55);
+}
+
+.sq-action-menu {
+  position: fixed;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
+  border: 1px solid #3a3a3a;
+  border-radius: 8px;
+  background: #2b2b2b;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.sq-action-item {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #f2f2f2;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  padding: 8px 12px;
+}
+
+.sq-action-item:hover,
+.sq-action-item:focus {
+  background: #3a3a3a;
+}
+
+.sq-action-item.is-disabled,
+.sq-action-item:disabled {
+  color: #8a8a8a;
+  cursor: default;
 }
 
 .sq-detail {
