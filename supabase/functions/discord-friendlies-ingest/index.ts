@@ -460,10 +460,13 @@ function foldChannelName(raw: string): string {
 
 function qualifyingScorelineLooksValid(content: string): boolean {
   const c = cleanContent(content);
-  const token = "[A-Za-z0-9]{2,32}";
+  // Owner tags can include _ and . (Flip_Klopps, mirec.official).
+  // A Discord nick after the tag (" - Barcelona | BAR") is display text, not part of the tag.
+  const token = "[A-Za-z0-9._]{2,32}";
+  const nick = "(?:\\s+-\\s+[^|]+\\|\\s*[A-Za-z0-9]{2,8})?";
   return (
-    new RegExp(`^${token}\\s+\\d{1,2}\\s*-\\s*\\d{1,2}\\s+${token}$`).test(c) ||
-    new RegExp(`^${token}\\s+\\d{1,2}\\s*-\\s*${token}\\s+\\d{1,2}$`).test(c)
+    new RegExp(`^@?${token}${nick}\\s+\\d{1,2}\\s*-\\s*\\d{1,2}\\s+@?${token}${nick}$`).test(c) ||
+    new RegExp(`^@?${token}${nick}\\s+\\d{1,2}\\s*-\\s*@?${token}${nick}\\s+\\d{1,2}$`).test(c)
   );
 }
 
