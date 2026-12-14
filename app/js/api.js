@@ -94,6 +94,14 @@ export async function archiveInbox(ids) {
   return data;
 }
 
+export async function toggleInboxFavourite(id) {
+  const { data, error } = await supabase.rpc("competition_inbox_toggle_favourite", {
+    p_inbox_id: id,
+  });
+  if (error) throw error;
+  return data === true;
+}
+
 export async function restoreInbox(ids) {
   const list = (Array.isArray(ids) ? ids : [ids]).map(Number).filter(Boolean);
   const { data, error } = await supabase.rpc("competition_inbox_restore_messages", {
