@@ -124,8 +124,11 @@ export async function renderChat(root) {
       return;
     }
 
-    // API often returns newest-first; show oldest at top for chat feel
-    const ordered = [...msgs].reverse();
+    const ordered = [...msgs].sort((a, b) => {
+      const idDiff = Number(a.id) - Number(b.id);
+      if (idDiff) return idDiff;
+      return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+    });
     feed.innerHTML = ordered
       .map((m) => {
         const mine = me?.id && String(m.user_id) === String(me.id);
