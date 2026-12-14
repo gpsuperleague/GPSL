@@ -78,19 +78,29 @@ function itemAction(kind) {
   return "Open";
 }
 
-function relWhen(iso) {
-  if (!iso) return "";
-  const t = new Date(iso).getTime();
-  if (!Number.isFinite(t)) return "";
-  const mins = Math.round((Date.now() - t) / 60000);
-  if (mins < 1) return "now";
-  if (mins < 60) return `${mins}m`;
-  const hrs = Math.round(mins / 60);
-  if (hrs < 48) return `${hrs}h`;
-  return formatWhen(iso);
+function whenMs(iso) {
+  const t = new Date(iso || "").getTime();
+  return Number.isFinite(t) ? t : Number.POSITIVE_INFINITY;
 }
 
-async function mountWire(root, { panel = false } = {}) {
+function dueLabel(iso) {
+  const when = formatWhen(iso);
+  if (!when) return "";
+  const mins = Math.round((whenMs(iso) - Date.now()) / 60000);
+  if (!Number.isFinite(mins)) return `Due ${when}`;
+  if (mins < 0) return `Overdue · ${when}`;
+  if (mins < 60) return `Due ${when} · ${mins}m`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 48) return `Due ${when} · ${hrs}h`;
+  return `Due ${when}`;
+}
+
+function updatedLabel(iso) {
+  const when = formatWhen(iso);
+  return when ? `Updated ${when}` : "";
+}
+
+async function mountWire(root, { panel = false, go } = {}) {
   root.innerHTML = panel
     ? `
       <section class="home-wire-panel">
@@ -148,32 +158,50 @@ async function mountWire(root, { panel = false } = {}) {
         const rows = [
           ...cutoffs.map((c) => ({
             rank: c.severity === "urgent" ? 0 : c.severity === "warn" ? 1 : 2,
+            sort: whenMs(c.at),
             title: c.title || c.kind || "Cutoff",
             href: siteHref(c.href),
             action: cutoffAction(c.kind),
             urgent: c.severity === "urgent",
+            when: dueLabel(c.at || c.deadline_at || c.due_at),
           })),
           ...items.map((it) => ({
             rank: it.kind === "outbid" || it.kind === "review_needed" ? 0 : 2,
+            sort: whenMs(it.updated_at || it.created_at),
             title: itemBlurb(it),
             href: siteHref(it.href),
             action: itemAction(it.kind),
             urgent: it.kind === "outbid" || it.kind === "review_needed",
+            when: updatedLabel(it.updated_at || it.created_at),
           })),
-        ]
-          .sort((a, b) => a.rank - b.rank)
-          .slice(0, 3);
-        body.innerHTML = `<ul class="home-wire-rows">${rows
-          .map(
-            (row) =>
-              `<li class="home-wire-row${row.urgent ? " is-urgent" : ""}">` +
-              `<span>${escapeHtml(row.title)}</span>` +
-              (row.href
-                ? `<a href="${escapeHtml(row.href)}">${escapeHtml(row.action)}</a>`
-                : "") +
-              `</li>`
-          )
-          .join("")}</ul>`;
+        ].sort((a, b) => a.rank - b.rank || a.sort - b.sort);
+        const shown = rows.slice(0, 3);
+        const more = rows.length > shown.length;
+        body.innerHTML =
+          `<ul class="home-wire-rows">${shown
+            .map((row) => {
+              const text =
+                `<span>${escapeHtml(row.title)}</span>` +
+                (row.when ? `<em>${escapeHtml(row.when)}</em>` : "");
+              const main = row.href
+                ? `<a class="home-wire-main" href="${escapeHtml(row.href)}">${text}</a>`
+                : `<div class="home-wire-main">${text}</div>`;
+              return (
+                `<li class="home-wire-row${row.urgent ? " is-urgent" : ""}">` +
+                main +
+                (row.href
+                  ? `<a class="home-wire-go" href="${escapeHtml(row.href)}">${escapeHtml(row.action)}</a>`
+                  : "") +
+                `</li>`
+              );
+            })
+            .join("")}</ul>` +
+          (more
+            ? `<button type="button" class="home-wire-all" id="wireSeeAll">See all ${rows.length} items</button>`
+            : "");
+        body.querySelector("#wireSeeAll")?.addEventListener("click", () => {
+          if (typeof go === "function") go("wire");
+        });
         return;
       }
 
@@ -181,23 +209,31 @@ async function mountWire(root, { panel = false } = {}) {
         ${
           cutoffs.length
             ? `<h2 class="section-title">Cutoffs</h2>
-               <ul class="cw-list">${cutoffs
+               <ul class="cw-list">${[...cutoffs]
+                 .sort((a, b) => whenMs(a.at) - whenMs(b.at))
                  .map((c) => {
                    const badge = CUTOFF_BADGE[c.kind] || "CUTOFF";
                    const sev =
                      c.severity === "urgent" || c.severity === "warn"
                        ? ` is-${c.severity}`
                        : "";
+                   const href = siteHref(c.href);
+                   const title = escapeHtml(c.title || c.kind || "Cutoff");
                    return (
                      `<li class="cw-row${sev}">` +
                      `<span class="cw-badge">${escapeHtml(badge)}</span>` +
                      `<div class="cw-main">` +
-                     `<div class="cw-title">${escapeHtml(c.title || c.kind || "Cutoff")}</div>` +
+                     (href
+                       ? `<a class="cw-title" href="${escapeHtml(href)}">${title}</a>`
+                       : `<div class="cw-title">${title}</div>`) +
                      (c.detail
                        ? `<div class="cw-detail">${escapeHtml(c.detail)}</div>`
                        : "") +
+                     `<div class="cw-due">${escapeHtml(dueLabel(c.at || c.deadline_at || c.due_at) || "No deadline")}</div>` +
                      `</div>` +
-                     `<div class="cw-when">${escapeHtml(formatWhen(c.at))}</div>` +
+                     (href
+                       ? `<a class="cw-go" href="${escapeHtml(href)}">${escapeHtml(cutoffAction(c.kind))}</a>`
+                       : "") +
                      `</li>`
                    );
                  })
@@ -211,6 +247,8 @@ async function mountWire(root, { panel = false } = {}) {
                  .map((it) => {
                    const badge = KIND_BADGE[it.kind] || "ALERT";
                    const market = MARKET_LABEL[it.market] || "";
+                   const href = siteHref(it.href);
+                   const title = escapeHtml(itemBlurb(it));
                    return (
                      `<li class="cw-row" data-id="${escapeHtml(String(it.id))}">` +
                      `<span class="cw-badge cw-badge-alert">${escapeHtml(badge)}</span>` +
@@ -218,12 +256,21 @@ async function mountWire(root, { panel = false } = {}) {
                      (market
                        ? `<div class="cw-market">${escapeHtml(market)}</div>`
                        : "") +
-                     `<div class="cw-title">${escapeHtml(itemBlurb(it))}</div>` +
+                     (href
+                       ? `<a class="cw-title" href="${escapeHtml(href)}">${title}</a>`
+                       : `<div class="cw-title">${title}</div>`) +
+                     `<div class="cw-due">${escapeHtml(
+                       updatedLabel(it.updated_at || it.created_at) || "No date"
+                     )}</div>` +
                      `</div>` +
-                     `<div class="cw-when">${escapeHtml(relWhen(it.updated_at || it.created_at))}</div>` +
+                     `<div class="cw-row-actions">` +
+                     (href
+                       ? `<a class="cw-go" href="${escapeHtml(href)}">${escapeHtml(itemAction(it.kind))}</a>`
+                       : "") +
                      `<button type="button" class="cw-x" data-dismiss="${escapeHtml(
                        String(it.id)
                      )}" aria-label="Dismiss">✕</button>` +
+                     `</div>` +
                      `</li>`
                    );
                  })
@@ -265,6 +312,6 @@ export function renderWire(root) {
 }
 
 /** Home-page wire. Alerts and cutoffs live here, not as a tab. */
-export function renderWirePanel(root) {
-  return mountWire(root, { panel: true });
+export function renderWirePanel(root, { go } = {}) {
+  return mountWire(root, { panel: true, go });
 }

@@ -25,7 +25,7 @@ import {
   minutesUntil,
   siteMatchdayHref,
 } from "../matchMode.js";
-import { renderWirePanel } from "./wire.js";
+import { renderWirePanel } from "./wire.js?v=20261214-wire-due";
 import { escapeHtml, formatWhen, formatMoney, setStatus } from "../util.js";
 
 function storyLabel(story) {
@@ -332,7 +332,7 @@ export async function renderHome(root, { go } = {}) {
     }
     const wireHost = body.querySelector("#homeWire");
     if (wireHost) {
-      renderWirePanel(wireHost).catch((err) => {
+      renderWirePanel(wireHost, { go }).catch((err) => {
         wireHost.innerHTML = `<p class="status is-error">${escapeHtml(
           err?.message || "Could not load Club Wire"
         )}</p>`;
