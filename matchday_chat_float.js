@@ -20,8 +20,16 @@ const DOCK_OPTS = {
 
 let panelMounted = null;
 
+function assetHref(href) {
+  const rel = String(href || "");
+  if (!rel || rel.startsWith("../") || /^https?:/i.test(rel)) return rel;
+  if (document.body?.dataset?.gpslAppCopy === "1") return `../../${rel}`;
+  return rel;
+}
+
 function ensureCss() {
-  for (const href of [DOCK_CSS_HREF, CARDS_CSS_HREF, CSS_HREF]) {
+  for (const raw of [DOCK_CSS_HREF, CARDS_CSS_HREF, CSS_HREF]) {
+    const href = assetHref(raw);
     if (document.querySelector(`link[href="${href}"]`)) continue;
     const base = href.split("?")[0];
     const stale = document.querySelector(`link[href^="${base}"]`);

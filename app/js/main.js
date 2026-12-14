@@ -5,7 +5,7 @@
  * More: Squad · Fixtures · Finances · Transfers · Tables · Cups · …
  */
 import { supabase, getSessionUser, waitForSession } from "./supabase.js";
-import { installScrollGuard } from "./scroll_guard.js?v=20261214-no-ptr";
+import { installScrollGuard } from "./scroll_guard.js?v=20261214-tap";
 import { loadCalendarStatus } from "./api.js?v=20261214-gpsl-month";
 import { formatWhen } from "./util.js";
 import { PRIMARY_TABS, MORE_SECTIONS } from "./pages.js?v=20261214-menu-groups";
@@ -15,7 +15,7 @@ import { renderWire } from "./screens/wire.js?v=20261214-app-pages";
 import { renderCalendar } from "./screens/calendar.js?v=20261214-cal-names";
 import { renderInbox } from "./screens/inbox.js?v=20261214-inbox-select";
 import { renderChat } from "./screens/chat.js?v=20261214-chat-live";
-import { renderMatchday } from "./screens/matchday.js?v=20261214-formations-path";
+import { renderMatchday } from "./screens/matchday.js?v=20261214-xp-check";
 import { renderSquad } from "./screens/squad.js?v=20261214-mobile-fix";
 import { renderFixtures } from "./screens/fixtures.js";
 import { renderFinances } from "./screens/finances.js?v=20261214-match-fix";
