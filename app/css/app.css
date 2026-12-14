@@ -2265,11 +2265,11 @@ body.app-mode {
 }
 
 .home-logo {
-  height: 40px;
+  height: 120px;
   width: auto;
-  max-width: 92px;
+  max-width: 276px;
   object-fit: contain;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.45));
 }
 
