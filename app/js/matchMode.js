@@ -61,11 +61,15 @@ export function shouldBootToMatch(synopsis) {
   );
 }
 
-export function siteMatchdayHref(fixtureId, { checkinFix = false } = {}) {
+export function siteMatchdayHref(
+  fixtureId,
+  { checkinFix = false, selectSquad = false } = {}
+) {
   const id = Number(fixtureId);
   if (!Number.isFinite(id) || id <= 0) return "../matchday.html";
   let href = `../matchday.html?fixture=${encodeURIComponent(id)}`;
   if (checkinFix) href += "&fix_checkin_squad=1";
+  if (selectSquad) href += "&select_squad=1";
   return href;
 }
 

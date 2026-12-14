@@ -270,6 +270,19 @@ export async function loadMatchdayPitchAndSquad() {
   };
 }
 
+/** Unavailable players for this club on one fixture, with the reason shown on match day. */
+export async function loadFixtureUnavailableList(fixtureId, clubShort) {
+  if (fixtureId == null || !clubShort) return [];
+  const { data, error } = await supabase.rpc("competition_fixture_unavailable_players", {
+    p_fixture_id: Number(fixtureId),
+  });
+  if (error || !data) return [];
+  const club = String(clubShort).trim().toUpperCase();
+  const home = String(data.home_club_short_name || "").trim().toUpperCase();
+  const rows = home === club ? data.home : data.away;
+  return Array.isArray(rows) ? rows : [];
+}
+
 export async function loadUnavailableForFixture(fixtureId, clubShort) {
   const out = new Map();
   if (fixtureId == null) {

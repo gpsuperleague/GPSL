@@ -2324,7 +2324,7 @@ body.app-mode {
 
 .home-chips {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr;
   gap: 8px;
   padding: 12px 14px 4px;
 }
@@ -2461,6 +2461,68 @@ body.app-mode {
 
 .home-next-go::after {
   content: " →";
+}
+
+.home-squad-panel {
+  margin: 8px 14px 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-2);
+}
+
+.home-squad-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.home-squad-head h2 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.home-squad-panel p {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+.home-squad-out {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.home-squad-out li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.home-squad-out b {
+  font-size: 13px;
+}
+
+.home-squad-out span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.home-squad-fix {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--accent-2);
+  text-decoration: none;
 }
 
 .home-wire-panel {

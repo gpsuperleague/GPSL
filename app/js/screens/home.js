@@ -2,13 +2,15 @@ import {
   loadMe,
   loadClubProfile,
   loadClubBalance,
-  loadInbox,
   loadMyFixtures,
   loadClubsNameMap,
   loadTickerStories,
   loadMatchdaySynopsis,
   pickNextFixture,
   clubBadgeUrl,
+  loadClubSquadPlayers,
+  loadMatchdayPitchAndSquad,
+  loadFixtureUnavailableList,
 } from "../api.js";
 import {
   competitionLabel,
@@ -110,11 +112,10 @@ export async function renderHome(root, { go } = {}) {
     const club = me?.club_short_name || null;
     const tag = me?.display_tag || me?.owner_tag || "owner";
 
-    const [profile, balanceRow, inboxPack, fixtures, nameMap, ticker, synopsis] =
+    const [profile, balanceRow, fixtures, nameMap, ticker, synopsis, squadPlayers, pitchPack] =
       await Promise.all([
         loadClubProfile(club),
         loadClubBalance(club).catch(() => null),
-        loadInbox({ limit: 80 }).catch(() => ({ items: [] })),
         loadMyFixtures({ limit: 40 }).catch(() => []),
         loadClubsNameMap().catch(() => new Map()),
         loadTickerStories({ limit: 8 }).catch(() => ({
@@ -122,13 +123,14 @@ export async function renderHome(root, { go } = {}) {
           brandMode: "league",
         })),
         loadMatchdaySynopsis().catch(() => ({ fixtures: [] })),
+        loadClubSquadPlayers(club).catch(() => []),
+        loadMatchdayPitchAndSquad().catch(() => ({ squadRows: [] })),
       ]);
 
     setStatus(status, "");
 
     const clubName = profile?.Club || club || "No club yet";
     const badge = clubBadgeUrl(club);
-    const unread = (inboxPack.items || []).filter((m) => !m.read_at).length;
     const next = pickNextFixture(fixtures, club);
     const liveFx = (synopsis.fixtures || [])[0] || null;
     const phase = matchPhase({ synopsisFx: liveFx, nextFx: next });
@@ -220,17 +222,15 @@ export async function renderHome(root, { go } = {}) {
           <b>${escapeHtml(formatMoney(bal))}</b>
           <em>Balance</em>
         </button>
-        <button type="button" class="home-chip" data-go="inbox">
-          <span>Inbox</span>
-          <b>${unread ? escapeHtml(String(unread)) : "0"}</b>
-          <em>${unread ? "Unread" : "All clear"}</em>
-        </button>
-        <button type="button" class="home-chip" data-go="squad">
-          <span>Squad</span>
-          <b>Lineup</b>
-          <em>Players</em>
-        </button>
       </div>
+
+      <section class="home-squad-panel">
+        <header class="home-squad-head">
+          <h2>Squad</h2>
+          <button type="button" class="btn-ghost" data-go="squad">Open squad</button>
+        </header>
+        <div id="homeSquadBody"><p class="muted">Checking who can play…</p></div>
+      </section>
 
       <div id="homeWire"></div>
     `;
@@ -240,6 +240,47 @@ export async function renderHome(root, { go } = {}) {
         if (typeof go === "function") go(btn.dataset.go);
       });
     });
+    const squadBody = body.querySelector("#homeSquadBody");
+    if (squadBody) {
+      const unavailable = await loadFixtureUnavailableList(focusId, club).catch(() => []);
+      const lineupIds = new Set(
+        (pitchPack.squadRows || [])
+          .map((row) => String(row.player_id || ""))
+          .filter(Boolean)
+      );
+      const names = new Map(
+        (squadPlayers || []).map((p) => [String(p.Konami_ID), p.Name || "Player"])
+      );
+      const inLineup = unavailable.filter((row) => lineupIds.has(String(row.player_id || "")));
+      const shown = unavailable.slice(0, 6);
+      if (!focusId) {
+        squadBody.innerHTML = `<p>No upcoming match to check.</p>`;
+      } else if (!unavailable.length) {
+        squadBody.innerHTML = `<p>No player is unavailable for the next match.</p>`;
+      } else {
+        const items = shown
+          .map((row) => {
+            const id = String(row.player_id || "");
+            const name = row.player_name || names.get(id) || "Player";
+            const detail = row.detail || row.reason || "Unavailable";
+            const lined = lineupIds.has(id) ? " · In the lineup" : "";
+            return `<li><b>${escapeHtml(name)}</b><span>${escapeHtml(detail)}${lined}</span></li>`;
+          })
+          .join("");
+        const more =
+          unavailable.length > shown.length
+            ? `<p class="muted">${unavailable.length - shown.length} more unavailable.</p>`
+            : "";
+        const change = inLineup.length
+          ? `<a class="home-squad-fix" href="${escapeHtml(
+              siteMatchdayHref(focusId, { selectSquad: true })
+            )}">Change that player out</a>`
+          : `<a class="home-squad-fix" href="${escapeHtml(
+              siteMatchdayHref(focusId, { selectSquad: true })
+            )}">Open match day lineup</a>`;
+        squadBody.innerHTML = `<ul class="home-squad-out">${items}</ul>${more}${change}`;
+      }
+    }
     const wireHost = body.querySelector("#homeWire");
     if (wireHost) {
       renderWirePanel(wireHost).catch((err) => {
