@@ -1,5 +1,5 @@
 import { supabase, initGlobal, getAuthUserFast, refreshNatterNavBadge, isGpslAdminUser } from "./global.js";
-import { formatNatterBody } from "./natter_format.js?v=20261129-bullets";
+import { formatNatterBody } from "./natter_format.js?v=20261214-app-badges";
 
 const MAX_CHARS = 1000;
 const ADMIN_CLUB_CHARS = 1500;
@@ -13,9 +13,17 @@ const MAX_IMAGE_EDGE = 1600;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 /** GPSL custom reactions — key stored in DB, rendered as image in UI. */
+function siteAsset(path) {
+  const rel = String(path || "").replace(/^\.\//, "");
+  if (!rel) return "";
+  if (/^https?:/i.test(rel) || rel.startsWith("/")) return rel;
+  if (document.body?.dataset?.gpslAppCopy === "1") return `../../${rel}`;
+  return rel;
+}
+
 const CUSTOM_REACTIONS = {
   "gpsl:empty-pockets": {
-    src: "images/natter/empty-pockets.svg",
+    src: siteAsset("images/natter/empty-pockets.svg"),
     label: "Empty pockets",
   },
 };
@@ -71,16 +79,16 @@ function renderReactionGlyph(emoji, { size = "chip" } = {}) {
 
 function clubBadgeUrl(short) {
   const code = String(short || "").trim();
-  return code ? `images/club_badges/${code}.png` : null;
+  return code ? siteAsset(`images/club_badges/${code}.png`) : null;
 }
 
 /** Admin-only "post as" authors (stored as natter_posts.author_kind). */
 const LEAGUE_AUTHORS = {
-  ADMIN: { label: "GPSL Admin", badge: "images/League/Logos/GPSL_logo.png" },
-  SUPERLEAGUE: { label: "SuperLeague", badge: "images/league_badges/superleague.png" },
-  CHAMPIONSHIP_A: { label: "Championship A", badge: "images/league_badges/championship.png" },
-  CHAMPIONSHIP_B: { label: "Championship B", badge: "images/league_badges/championship.png" },
-  CHAMPIONSHIP: { label: "Championship", badge: "images/league_badges/championship.png" },
+  ADMIN: { label: "GPSL Admin", badge: siteAsset("images/League/Logos/GPSL_logo.png") },
+  SUPERLEAGUE: { label: "SuperLeague", badge: siteAsset("images/league_badges/superleague.png") },
+  CHAMPIONSHIP_A: { label: "Championship A", badge: siteAsset("images/league_badges/championship.png") },
+  CHAMPIONSHIP_B: { label: "Championship B", badge: siteAsset("images/league_badges/championship.png") },
+  CHAMPIONSHIP: { label: "Championship", badge: siteAsset("images/league_badges/championship.png") },
 };
 
 let postAs = "club";
@@ -1274,7 +1282,7 @@ function renderBadgeGrid(filter) {
     .map(
       (c) =>
         `<button type="button" class="natter-insert-pick" data-insert-badge="${escapeHtml(c.short)}" title="${escapeHtml(c.name)} (${escapeHtml(c.short)})">` +
-        `<img src="images/club_badges/${escapeHtml(c.short)}.png" alt="${escapeHtml(c.short)}" width="22" height="22" loading="lazy">` +
+        `<img src="${escapeHtml(siteAsset(`images/club_badges/${c.short}.png`))}" alt="${escapeHtml(c.short)}" width="22" height="22" loading="lazy">` +
         `</button>`
     )
     .join("");

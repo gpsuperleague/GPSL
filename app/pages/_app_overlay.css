@@ -9,3 +9,25 @@ html[data-gpsl-app-copy] #nav {
 body[data-gpsl-app-copy] {
   padding-top: 0 !important;
 }
+
+html:has(body.page-natter[data-gpsl-app-copy]),
+body.page-natter[data-gpsl-app-copy] {
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  overscroll-behavior: none;
+  touch-action: pan-y;
+}
+
+body.page-natter[data-gpsl-app-copy] .natter-shell {
+  height: 100%;
+  max-height: 100%;
+  margin: 0 auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding-bottom: 28px;
+  box-sizing: border-box;
+}

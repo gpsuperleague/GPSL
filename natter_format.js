@@ -4,10 +4,20 @@
  * :gpsl:empty-pockets:  :badge:ARS:
  */
 
+function siteAsset(path) {
+  const rel = String(path || "").replace(/^\.\//, "");
+  if (!rel) return "";
+  if (/^https?:/i.test(rel) || rel.startsWith("/")) return rel;
+  if (typeof document !== "undefined" && document.body?.dataset?.gpslAppCopy === "1") {
+    return `../../${rel}`;
+  }
+  return rel;
+}
+
 export const NATTER_CUSTOM_EMOJI = {
   "empty-pockets": {
     key: "gpsl:empty-pockets",
-    src: "images/natter/empty-pockets.svg",
+    src: siteAsset("images/natter/empty-pockets.svg"),
     label: "Empty pockets",
   },
 };
@@ -35,7 +45,7 @@ function inlineImg(src, alt, kind) {
 function formatInline(escapedLine) {
   let s = escapedLine;
   s = s.replace(/:badge:([A-Za-z0-9]{2,5}):/g, (_, code) =>
-    inlineImg(`images/club_badges/${code}.png`, String(code).toUpperCase(), "badge")
+    inlineImg(siteAsset(`images/club_badges/${code}.png`), String(code).toUpperCase(), "badge")
   );
   s = s.replace(/:gpsl:([a-z0-9-]+):/g, (full, id) => {
     const item = NATTER_CUSTOM_EMOJI[id];

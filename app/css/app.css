@@ -1692,6 +1692,12 @@ body:has(.screen-page) #app-shell {
   min-height: 0;
 }
 
+.screen-host:has(.screen-natter),
+.screen-natter,
+.natter-frame {
+  touch-action: auto;
+}
+
 .screen-host:has(.screen-chat) .screen-chat {
   height: auto;
   max-height: none;
