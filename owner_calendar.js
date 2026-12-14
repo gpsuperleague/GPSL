@@ -281,7 +281,21 @@ function oppShortForMe(f) {
   return null;
 }
 
+function appCalendarCopy() {
+  return document.body?.dataset?.gpslAppCopy === "1";
+}
+
+function clubCode(value) {
+  const code = String(value || "").trim().toUpperCase();
+  return code || "?";
+}
+
 function fixtureChipText(f) {
+  if (appCalendarCopy()) {
+    const opp = oppShortForMe(f);
+    if (opp) return `vs ${clubCode(opp)}`;
+    return `${clubCode(f.home_club_short_name)} vs ${clubCode(f.away_club_short_name)}`;
+  }
   const home = clubFull(f.home_club_short_name, f.home_club_name);
   const away = clubFull(f.away_club_short_name, f.away_club_name);
   const me = (myClub.short || "").toUpperCase();
@@ -293,6 +307,7 @@ function fixtureChipText(f) {
 }
 
 function fixtureOppOwnerLine(f) {
+  if (appCalendarCopy()) return "";
   const opp = oppShortForMe(f);
   if (!opp) return "";
   const owner = ownerTagForClub(opp);
@@ -352,6 +367,11 @@ function formatSlotRange(slotsForDow) {
 }
 
 function fixtureTitle(f) {
+  if (appCalendarCopy()) {
+    const opp = oppShortForMe(f);
+    if (opp) return `vs ${clubCode(opp)}`;
+    return `${clubCode(f.home_club_short_name)} vs ${clubCode(f.away_club_short_name)}`;
+  }
   const home = clubFull(f.home_club_short_name, f.home_club_name);
   const away = clubFull(f.away_club_short_name, f.away_club_name);
   if (f.competition_type === "cup") {

@@ -81,11 +81,17 @@ function gridCells(year, month) {
   return cells;
 }
 
+function clubCode(value) {
+  const code = String(value || "").trim().toUpperCase();
+  return code || "?";
+}
+
 function fixtureTitle(f, club) {
-  const home = f.home_club_short_name || f.home || "?";
-  const away = f.away_club_short_name || f.away || "?";
-  if (club && home === club) return `vs ${away}`;
-  if (club && away === club) return `@ ${home}`;
+  const home = clubCode(f.home_club_short_name || f.home);
+  const away = clubCode(f.away_club_short_name || f.away);
+  const mine = clubCode(club);
+  if (club && home === mine) return `vs ${away}`;
+  if (club && away === mine) return `vs ${home}`;
   return `${home} vs ${away}`;
 }
 
