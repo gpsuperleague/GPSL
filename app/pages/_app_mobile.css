@@ -5,19 +5,29 @@
  * Page-specific strip-downs come later; this is the base pass.
  */
 
-html[data-gpsl-app-copy],
-body[data-gpsl-app-copy] {
+html:has(> body[data-gpsl-app-copy]) {
   width: 100% !important;
   max-width: 100% !important;
-  overflow-x: hidden !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
-  touch-action: manipulation;
 }
 
 body[data-gpsl-app-copy] {
+  width: 100% !important;
+  max-width: 100% !important;
   margin: 0 !important;
   padding: 0 0 calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+  height: 100% !important;
+  max-height: 100% !important;
   min-height: 100% !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
   background: #111 !important;
   font-size: 15px !important;
   line-height: 1.45 !important;

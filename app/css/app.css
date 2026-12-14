@@ -1694,7 +1694,10 @@ body:has(.screen-page) #app-shell {
 
 .screen-host:has(.screen-natter),
 .screen-natter,
-.natter-frame {
+.natter-frame,
+.screen-host:has(.screen-page),
+.screen-page,
+.page-frame {
   touch-action: auto;
 }
 
