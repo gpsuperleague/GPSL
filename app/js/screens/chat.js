@@ -53,6 +53,29 @@ export async function renderChat(root) {
   let page = 1;
   let totalPages = 1;
   let totalCount = 0;
+  let shownKey = "";
+  let pollTimer = 0;
+  let polling = false;
+
+  function nearBottom() {
+    return feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80;
+  }
+
+  function messageKey(msgs) {
+    return (msgs || [])
+      .map((m) => `${m.id}:${m.body || ""}:${m.gif_url || ""}:${m.display_tag || ""}:${m.created_at || ""}`)
+      .join("|");
+  }
+
+  function onChatVisible() {
+    if (!document.hidden) void pollChat();
+  }
+
+  function stopPoll() {
+    if (pollTimer) window.clearInterval(pollTimer);
+    pollTimer = 0;
+    document.removeEventListener("visibilitychange", onChatVisible);
+  }
 
   function paintPager() {
     if (!pager) return;
@@ -103,8 +126,10 @@ export async function renderChat(root) {
     setStatus(status, text, isErr);
   }
 
-  async function refresh(nextPage = page) {
-    setStatus(status, "Loading…");
+  async function refresh(nextPage = page, { quiet = false } = {}) {
+    if (!quiet) setStatus(status, "Loading…");
+    const stick = page === 1 && nearBottom();
+    const keepTop = feed.scrollTop;
     const data = await loadChatPage({ room, page: nextPage, pageSize: 40 });
     const me = await getSessionUser();
     const msgs = Array.isArray(data.messages) ? data.messages : [];
@@ -112,7 +137,10 @@ export async function renderChat(root) {
     totalPages = Math.max(1, Number(data.total_pages) || 1);
     totalCount = Number(data.total_count) || msgs.length;
     paintPager();
-    setStatus(status, "");
+    if (!quiet) setStatus(status, "");
+    const key = `${room}:${page}:${messageKey(msgs)}:${data.transfers_open === false ? "closed" : "open"}`;
+    if (quiet && key === shownKey) return;
+    shownKey = key;
 
     if (data.transfers_open === false && room === "transfers") {
       feed.innerHTML = `<p class="empty">Transfers room opens in the transfer window (Jun–Aug / Jan).</p>`;
@@ -144,7 +172,13 @@ export async function renderChat(root) {
         );
       })
       .join("");
-    feed.scrollTop = page === 1 ? feed.scrollHeight : 0;
+    if (!quiet) {
+      feed.scrollTop = page === 1 ? feed.scrollHeight : 0;
+    } else if (page === 1 && stick) {
+      feed.scrollTop = feed.scrollHeight;
+    } else {
+      feed.scrollTop = keepTop;
+    }
   }
 
   tabs.addEventListener("click", (e) => {
@@ -213,4 +247,25 @@ export async function renderChat(root) {
   } catch (err) {
     setStatus(status, err?.message || "Could not load chat", true);
   }
+
+  async function pollChat() {
+    if (!feed.isConnected) {
+      stopPoll();
+      return;
+    }
+    if (document.hidden || polling || sending) return;
+    polling = true;
+    try {
+      await refresh(page, { quiet: true });
+    } catch {
+      /* keep the messages already on screen */
+    } finally {
+      polling = false;
+    }
+  }
+
+  pollTimer = window.setInterval(() => {
+    void pollChat();
+  }, 4000);
+  document.addEventListener("visibilitychange", onChatVisible);
 }
