@@ -4,18 +4,15 @@ import {
   loadTransferWindowOpen,
   loadRecentTransferDeals,
   loadClubBalance,
-} from "../api.js?v=20261214-app-tabs";
+  loadCalendarStatus,
+  nextTransferWindowLabel,
+} from "../api.js?v=20261214-gpsl-month";
 import { SUPABASE_URL } from "../supabase.js";
 import { escapeHtml, formatWhen, formatMoney, setStatus } from "../util.js";
 
-function nextWindowLabel() {
-  const month = new Date()
-    .toLocaleString("en-GB", { month: "long", timeZone: "Europe/London" })
-    .toLowerCase();
-  if (["june", "july", "august"].includes(month)) return "Summer window";
-  if (month === "january") return "January window";
-  if (["february", "march", "april", "may"].includes(month)) return "June window";
-  return "January window";
+function nextWindowLabel(calendar, windowOpen) {
+  const month = calendar?.active_gpsl_month || calendar?.next_gpsl_month || "";
+  return nextTransferWindowLabel(month, { windowOpen: windowOpen === true });
 }
 
 function timeLeft(iso) {
@@ -94,6 +91,7 @@ export async function renderTransfers(root) {
   let deals = [];
   let myClub = "";
   let windowOpen = null;
+  let calendar = null;
   let filter = "open";
   let q = "";
 
@@ -132,12 +130,12 @@ export async function renderTransfers(root) {
     if (filter === "pending") {
       return windowOpen
         ? "Nothing waiting for the next window."
-        : `Preview listings will wait here until the ${nextWindowLabel()} opens.`;
+        : `Preview listings will wait here until the ${nextWindowLabel(calendar, windowOpen)} opens.`;
     }
     if (filter === "review") return "No auctions waiting on a seller decision.";
     if (filter === "mine") return "Your club has no listings or high bids right now.";
     if (windowOpen === false) {
-      return `The transfer window is closed. Live auctions return in the ${nextWindowLabel()}. Preview listings can still be queued.`;
+      return `The transfer window is closed. Live auctions return in the ${nextWindowLabel(calendar, windowOpen)}. Preview listings can still be queued.`;
     }
     return "No live auctions right now.";
   }
@@ -262,17 +260,19 @@ export async function renderTransfers(root) {
   try {
     const me = await loadMe();
     myClub = me?.club_short_name || "";
-    const [pack, win, recent, bal] = await Promise.all([
+    const [pack, win, recent, bal, calendarStatus] = await Promise.all([
       loadTransferListings({ limit: 80 }),
       loadTransferWindowOpen(),
       loadRecentTransferDeals({ limit: 8 }),
       myClub ? loadClubBalance(myClub).catch(() => null) : Promise.resolve(null),
+      loadCalendarStatus().catch(() => null),
     ]);
     open = pack.open || [];
     pending = pack.pending || [];
     review = pack.review || [];
     deals = recent || [];
     windowOpen = win;
+    calendar = calendarStatus;
 
     banner.classList.toggle("is-open", win === true);
     banner.classList.toggle("is-closed", win === false);
@@ -280,7 +280,7 @@ export async function renderTransfers(root) {
     noteEl.textContent =
       win === true
         ? "Bidding is live · auctions end on their own clocks"
-        : `Next window · ${nextWindowLabel()} · preview listings can still be queued`;
+        : `Next window · ${nextWindowLabel(calendar, win)} · preview listings can still be queued`;
     sub.textContent = `${open.length} live · ${pending.length} pending · ${review.length} review`;
     if (bal?.balance != null) {
       bankEl.hidden = false;

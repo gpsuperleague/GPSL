@@ -5,9 +5,11 @@
  * More: Squad · Fixtures · Finances · Transfers · Tables · Cups · …
  */
 import { supabase, getSessionUser, waitForSession } from "./supabase.js";
+import { loadCalendarStatus } from "./api.js?v=20261214-gpsl-month";
+import { formatWhen } from "./util.js";
 import { PRIMARY_TABS, MORE_SECTIONS } from "./pages.js?v=20261214-menu-groups";
 import { renderLogin } from "./screens/login.js";
-import { renderHome } from "./screens/home.js?v=20261214-app-pages";
+import { renderHome } from "./screens/home.js?v=20261214-gpsl-month";
 import { renderWire } from "./screens/wire.js?v=20261214-app-pages";
 import { renderCalendar } from "./screens/calendar.js?v=20261214-app-pages";
 import { renderInbox } from "./screens/inbox.js?v=20261214-app-pages";
@@ -16,7 +18,7 @@ import { renderMatchday } from "./screens/matchday.js?v=20261214-formations-path
 import { renderSquad } from "./screens/squad.js?v=20261214-mobile-fix";
 import { renderFixtures } from "./screens/fixtures.js";
 import { renderFinances } from "./screens/finances.js?v=20261214-match-fix";
-import { renderTransfers } from "./screens/transfers.js?v=20261214-app-tabs";
+import { renderTransfers } from "./screens/transfers.js?v=20261214-gpsl-month";
 import { renderTables } from "./screens/tables.js";
 import { renderClubs } from "./screens/clubs.js";
 import { renderClubDetails } from "./screens/club_details.js?v=20261214-club-panel";
@@ -140,13 +142,50 @@ async function go(tabId, { updateHash = true } = {}) {
   await render(screenHost, { go, page });
 }
 
+function monthLine(status) {
+  if (!status) return "";
+  const season = String(status.season_label || "").trim();
+  const label = String(status.active_gpsl_month_label || status.nav_month_label || "").trim();
+  const phase = String(status.calendar_phase || "");
+  let month = label ? `GPSL ${label}` : "GPSL month";
+  let deadline = "";
+  if (phase === "in_month" && status.active_lock_at) {
+    deadline = `Ends ${formatWhen(status.active_lock_at)}`;
+  } else if (phase === "between_months" && status.next_unlock_at) {
+    const next = String(status.next_gpsl_month || status.nav_month_label || "next month");
+    month = `Next GPSL ${next.charAt(0).toUpperCase()}${next.slice(1)}`;
+    deadline = `Starts ${formatWhen(status.next_unlock_at)}`;
+  } else if (phase === "pre_season" && status.anchor_unlock_at) {
+    month = "Pre-season";
+    deadline = `June starts ${formatWhen(status.anchor_unlock_at)}`;
+  } else if (phase === "after_season") {
+    month = "Season complete";
+  }
+  return [season, month, deadline].filter(Boolean).join(" · ");
+}
+
+async function paintMonthBar() {
+  const el = document.getElementById("appMonth");
+  if (!el) return;
+  const status = await loadCalendarStatus().catch(() => null);
+  const text = monthLine(status);
+  el.hidden = !text;
+  el.textContent = text;
+}
+
 async function bootAuthed() {
   setAuthedUi(true);
   renderTabbar();
+  void paintMonthBar();
   await go(screenFromHash());
 }
 
 function showLogin() {
+  const monthEl = document.getElementById("appMonth");
+  if (monthEl) {
+    monthEl.hidden = true;
+    monthEl.textContent = "";
+  }
   setAuthedUi(false);
   openMore(false);
   screenHost.innerHTML = "";
@@ -183,7 +222,10 @@ document.getElementById("moreBtn")?.addEventListener("click", () => {
 document.getElementById("moreClose")?.addEventListener("click", () => openMore(false));
 
 document.getElementById("reloadBtn")?.addEventListener("click", () => {
-  if (!screenHost.hidden) void go(currentTab);
+  if (!screenHost.hidden) {
+    void paintMonthBar();
+    void go(currentTab);
+  }
 });
 
 document.getElementById("logoutBtn")?.addEventListener("click", async () => {

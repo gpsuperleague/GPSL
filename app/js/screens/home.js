@@ -5,6 +5,8 @@ import {
   loadMyFixtures,
   loadClubsNameMap,
   loadTickerStories,
+  loadCalendarStatus,
+  nextTransferWindowLabel,
   loadMatchdaySynopsis,
   pickNextFixture,
   clubBadgeUrl,
@@ -23,7 +25,7 @@ import {
   loadWageBill,
   loadClubSquadPlayers,
   loadFinanceLedgerRecent,
-} from "../api.js?v=20261214-panel-facts";
+} from "../api.js?v=20261214-gpsl-month";
 import { loadDraftSettings } from "../draft_bid.js";
 import {
   competitionLabel,
@@ -36,14 +38,9 @@ import {
 import { renderWirePanel } from "./wire.js?v=20261214-app-pages";
 import { escapeHtml, formatWhen, formatMoney, setStatus } from "../util.js";
 
-function nextWindowHint() {
-  const month = new Date()
-    .toLocaleString("en-GB", { month: "long", timeZone: "Europe/London" })
-    .toLowerCase();
-  if (["june", "july", "august"].includes(month)) return "summer window";
-  if (month === "january") return "January window";
-  if (["february", "march", "april", "may"].includes(month)) return "June window";
-  return "January window";
+function nextWindowHint(calendar, windowOpen) {
+  const month = calendar?.active_gpsl_month || calendar?.next_gpsl_month || "";
+  return nextTransferWindowLabel(month, { windowOpen: windowOpen === true });
 }
 
 function storyLabel(story) {
@@ -227,7 +224,7 @@ export async function renderHome(root, { go } = {}) {
     const tag = me?.display_tag || me?.owner_tag || "owner";
 
     const balanceRow = await loadClubBalance(club).catch(() => null);
-    const [profile, fixtures, nameMap, ticker, synopsis, pitchPack, nation, windowOpen, listings, draft, wallet, eos, directory, ownerTz, wages, squadPlayers, ledger, manager, tablePlace] =
+    const [profile, fixtures, nameMap, ticker, synopsis, pitchPack, nation, windowOpen, listings, draft, wallet, eos, directory, ownerTz, wages, squadPlayers, ledger, manager, tablePlace, calendar] =
       await Promise.all([
         loadClubProfile(club),
         loadMyFixtures({ limit: 40 }).catch(() => []),
@@ -251,6 +248,7 @@ export async function renderHome(root, { go } = {}) {
         loadFinanceLedgerRecent(club, 1).catch(() => []),
         loadClubManager(club).catch(() => null),
         loadClubTablePlace(club).catch(() => null),
+        loadCalendarStatus().catch(() => null),
       ]);
 
     setStatus(status, "");
@@ -452,7 +450,7 @@ export async function renderHome(root, { go } = {}) {
           <b>${escapeHtml(transferState)}</b>
           ${fact(transferNote)}
           ${fact(draftWhen ? `Draft ${draftWhen}` : "")}
-          ${fact(windowOpen === false ? `Next ${nextWindowHint()}` : "")}
+          ${fact(windowOpen === false ? `Next ${nextWindowHint(calendar, windowOpen)}` : "")}
         </div>
         <div class="home-panel" data-go="owner" role="link" tabindex="0">
           <span>Owner</span>

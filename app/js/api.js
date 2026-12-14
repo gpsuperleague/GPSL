@@ -745,6 +745,34 @@ export async function loadNatterUnreadCount() {
   return Number(data.count) || 0;
 }
 
+export async function loadCalendarStatus() {
+  const { data, error } = await supabase
+    .from("competition_calendar_status_public")
+    .select(
+      "season_label, calendar_phase, active_gpsl_month, active_gpsl_month_label, active_lock_at, next_gpsl_month, next_unlock_at, anchor_unlock_at, nav_month_label"
+    )
+    .maybeSingle();
+  if (error) {
+    console.warn("calendar status", error);
+    return null;
+  }
+  return data;
+}
+
+/** Next transfer window from the GPSL month, not the phone's calendar month. */
+export function nextTransferWindowLabel(gpslMonth, { windowOpen = false } = {}) {
+  const month = String(gpslMonth || "").trim().toLowerCase();
+  if (windowOpen) {
+    if (["june", "july", "august"].includes(month)) return "Summer window";
+    if (month === "january") return "January window";
+  }
+  if (["june", "july"].includes(month)) return "January window";
+  if (month === "august" || month === "january") return "June window";
+  if (["february", "march", "april", "may"].includes(month)) return "June window";
+  if (["september", "october", "november", "december"].includes(month)) return "January window";
+  return "June window";
+}
+
 export async function loadTransferWindowOpen() {
   const { data, error } = await supabase
     .from("global_settings_public")
@@ -988,8 +1016,9 @@ export async function loadClubTablePlace(clubShort) {
 
 /** Transfer / league news stories for the home ticker. */
 export async function loadTickerStories({ limit = 8 } = {}) {
-  const month = new Date()
-    .toLocaleString("en-GB", { month: "long", timeZone: "Europe/London" })
+  const calendar = await loadCalendarStatus().catch(() => null);
+  const month = String(calendar?.active_gpsl_month || calendar?.next_gpsl_month || "")
+    .trim()
     .toLowerCase();
   const inWindow = ["june", "july", "august", "january"].includes(month);
 

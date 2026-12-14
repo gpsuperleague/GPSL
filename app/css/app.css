@@ -11,7 +11,7 @@
   --mail-blue: #2b88d8;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
-  --top-h: 44px;
+  --top-h: 56px;
   --tab-h: 56px;
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
 }
@@ -65,11 +65,26 @@ body.app-mode {
   visibility: hidden;
 }
 
+.app-brand-block {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
 .app-brand {
   font-weight: 800;
   letter-spacing: 0.08em;
   color: var(--accent-2);
   font-size: 13px;
+}
+
+.app-month {
+  margin-top: 1px;
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .app-top-actions {
