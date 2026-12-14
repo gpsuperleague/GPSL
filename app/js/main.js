@@ -7,7 +7,7 @@
 import { supabase, getSessionUser, waitForSession } from "./supabase.js";
 import { PRIMARY_TABS, MORE_ITEMS } from "./pages.js?v=20261214-natter-embed";
 import { renderLogin } from "./screens/login.js";
-import { renderHome } from "./screens/home.js?v=20261214-club-panel";
+import { renderHome } from "./screens/home.js?v=20261214-home-shortcuts";
 import { renderWire } from "./screens/wire.js?v=20261214-app-tabs";
 import { renderCalendar } from "./screens/calendar.js?v=20261214-app-tabs";
 import { renderInbox } from "./screens/inbox.js?v=20261214-app-tabs";

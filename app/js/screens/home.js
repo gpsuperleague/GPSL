@@ -14,7 +14,6 @@ import {
   loadTransferWindowOpen,
   loadTransferListings,
   loadOwnerWallet,
-  loadNatterUnreadCount,
   loadEosForecast,
 } from "../api.js?v=20261214-app-tabs";
 import { loadDraftSettings } from "../draft_bid.js";
@@ -119,7 +118,7 @@ export async function renderHome(root, { go } = {}) {
     const tag = me?.display_tag || me?.owner_tag || "owner";
 
     const balanceRow = await loadClubBalance(club).catch(() => null);
-    const [profile, fixtures, nameMap, ticker, synopsis, pitchPack, nation, windowOpen, listings, draft, wallet, natterUnread, eos] =
+    const [profile, fixtures, nameMap, ticker, synopsis, pitchPack, nation, windowOpen, listings, draft, wallet, eos] =
       await Promise.all([
         loadClubProfile(club),
         loadMyFixtures({ limit: 40 }).catch(() => []),
@@ -135,7 +134,6 @@ export async function renderHome(root, { go } = {}) {
         loadTransferListings({ limit: 40 }).catch(() => ({ open: [], pending: [] })),
         loadDraftSettings().catch(() => null),
         loadOwnerWallet().catch(() => null),
-        loadNatterUnreadCount().catch(() => 0),
         loadEosForecast(club, balanceRow?.balance).catch(() => null),
       ]);
 
@@ -227,7 +225,6 @@ export async function renderHome(root, { go } = {}) {
     }
     const ownerBal = wallet?.balance;
     const showTicker = windowOpen === true;
-    const natterCount = Number(natterUnread) || 0;
     const seasonEnd = eos?.projected;
 
     body.innerHTML = `
@@ -297,13 +294,6 @@ export async function renderHome(root, { go } = {}) {
       <div id="homeSquadAction"></div>
 
       <div id="homeWire"></div>
-
-      <div class="home-shortcuts">
-        <button type="button" class="home-short" data-go="natter">Natter${
-          natterCount > 0 ? ` · ${natterCount > 99 ? "99+" : natterCount}` : ""
-        }</button>
-        <button type="button" class="home-short" data-go="handbook">Handbook</button>
-      </div>
     `;
 
     body.querySelectorAll("[data-go]").forEach((btn) => {

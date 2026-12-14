@@ -2469,34 +2469,6 @@ body.app-mode {
   color: var(--muted);
 }
 
-.home-shortcuts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  padding: 8px 10px 4px;
-}
-
-.home-short {
-  display: block;
-  width: 100%;
-  border: 1px solid var(--line);
-  background: #10161e;
-  color: var(--ink);
-  border-radius: 10px;
-  padding: 10px 8px;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  text-align: center;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.home-short:active {
-  border-color: var(--accent-2);
-  color: var(--accent-2);
-}
-
 .home-panels {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
