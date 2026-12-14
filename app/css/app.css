@@ -1178,7 +1178,7 @@ body.app-mode {
 #tabbar {
   flex: 0 0 auto;
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 1px;
   min-height: calc(var(--tab-h) + var(--safe-bottom));
   padding: 4px 2px var(--safe-bottom);
@@ -2324,7 +2324,7 @@ body.app-mode {
 
 .home-chips {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   padding: 12px 14px 4px;
 }
@@ -2400,6 +2400,87 @@ body.app-mode {
 .home-short:active {
   border-color: var(--accent-2);
   color: var(--accent-2);
+}
+
+.home-next {
+  display: block;
+  width: calc(100% - 28px);
+  margin: 12px 14px 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 153, 0, 0.45);
+  background: linear-gradient(160deg, #1a2218 0%, #141a22 75%);
+  color: var(--ink);
+  text-decoration: none;
+  text-align: left;
+}
+
+.home-next.is-action {
+  border-color: rgba(255, 77, 77, 0.55);
+  background: linear-gradient(160deg, #2a1818 0%, #161018 75%);
+}
+
+.home-next.is-warmup {
+  border-color: rgba(62, 207, 142, 0.4);
+}
+
+.home-next.is-action .home-match-banner-top {
+  color: #ff8a8a;
+}
+
+.home-next.is-warmup .home-match-banner-top {
+  color: var(--accent);
+}
+
+.home-next.is-live {
+  border-color: rgba(255, 153, 0, 0.55);
+}
+
+.home-next b {
+  display: block;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.home-next em {
+  display: block;
+  margin-top: 4px;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.home-next-go {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--accent-2);
+}
+
+.home-next-go::after {
+  content: " →";
+}
+
+.home-wire-panel {
+  margin: 4px 14px 0;
+}
+
+.home-wire-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.home-wire-head h2 {
+  margin: 10px 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
 .home-match-banner {

@@ -1,6 +1,7 @@
 /**
  * GPSL App — native mobile UI (separate from the browser site).
- * Essentials: Home · Club Wire · My Calendar · Inbox · Chat · Matchday
+ * Essentials: Home · My Calendar · Inbox · Chat
+ * Home holds the next-match link and the Club Wire panel.
  * More: Squad · Fixtures · Finances · Transfers · Tables · Cups · …
  */
 import { supabase, getSessionUser, waitForSession } from "./supabase.js";
@@ -26,9 +27,6 @@ import { renderGpdb } from "./screens/gpdb.js";
 import { renderDraft } from "./screens/draft.js";
 import { renderMedical } from "./screens/medical.js";
 import { renderHandbook } from "./screens/handbook.js";
-import { loadMatchdaySynopsis } from "./api.js";
-import { needsMatchAction, shouldBootToMatch } from "./matchMode.js";
-
 const loginHost = document.getElementById("loginHost");
 const screenHost = document.getElementById("screenHost");
 const tabbar = document.getElementById("tabbar");
@@ -37,8 +35,6 @@ const moreBody = document.getElementById("moreBody");
 const appTop = document.getElementById("appTop");
 
 let currentTab = "home";
-/** @type {{ live: boolean, urgent: boolean } | null} */
-let matchTabHint = null;
 
 const RENDERERS = {
   home: renderHome,
@@ -72,41 +68,15 @@ function setAuthedUi(on) {
 }
 
 function renderTabbar() {
+  tabbar.style.gridTemplateColumns = `repeat(${PRIMARY_TABS.length}, 1fr)`;
   tabbar.innerHTML = PRIMARY_TABS.map((t) => {
-    const matchHot =
-      t.id === "matchday" && matchTabHint
-        ? ` is-match-hot${matchTabHint.urgent ? " is-match-urgent" : ""}`
-        : "";
-    const badge =
-      t.id === "matchday" && matchTabHint?.urgent
-        ? `<span class="tab-badge" aria-hidden="true"></span>`
-        : "";
     return (
-      `<button type="button" class="tab${t.id === currentTab ? " active" : ""}${matchHot}" data-tab="${t.id}">` +
-      `<span class="tab-ico" aria-hidden="true">${t.icon}${badge}</span>` +
+      `<button type="button" class="tab${t.id === currentTab ? " active" : ""}" data-tab="${t.id}">` +
+      `<span class="tab-ico" aria-hidden="true">${t.icon}</span>` +
       `<span class="tab-label">${t.label}</span>` +
       `</button>`
     );
   }).join("");
-}
-
-async function refreshMatchTabHint() {
-  try {
-    const syn = await loadMatchdaySynopsis();
-    const list = syn.fixtures || [];
-    if (!list.length) {
-      matchTabHint = null;
-      return syn;
-    }
-    matchTabHint = {
-      live: true,
-      urgent: list.some((f) => needsMatchAction(f)),
-    };
-    return syn;
-  } catch {
-    matchTabHint = null;
-    return null;
-  }
 }
 
 function openMore(open) {
@@ -138,7 +108,6 @@ function escape(s) {
 async function go(tabId) {
   openMore(false);
   currentTab = tabId;
-  void refreshMatchTabHint().then(() => renderTabbar());
   renderTabbar();
   screenHost.innerHTML = "";
   const render = RENDERERS[tabId] || renderHome;
@@ -147,10 +116,8 @@ async function go(tabId) {
 
 async function bootAuthed() {
   setAuthedUi(true);
-  const syn = await refreshMatchTabHint();
   renderTabbar();
-  const start = shouldBootToMatch(syn) ? "matchday" : "home";
-  await go(start);
+  await go("home");
 }
 
 function showLogin() {

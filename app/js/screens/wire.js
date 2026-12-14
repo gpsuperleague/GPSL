@@ -69,8 +69,19 @@ function relWhen(iso) {
   return formatWhen(iso);
 }
 
-export async function renderWire(root) {
-  root.innerHTML = `
+async function mountWire(root, { panel = false } = {}) {
+  root.innerHTML = panel
+    ? `
+      <section class="home-wire-panel">
+        <header class="home-wire-head">
+          <h2>Club Wire</h2>
+          <button type="button" class="btn-ghost" id="wireClear" hidden>Clear</button>
+        </header>
+        <p class="status" id="wireStatus"></p>
+        <div id="wireBody"></div>
+      </section>
+    `
+    : `
     <section class="screen screen-wire">
       <header class="screen-head wire-head">
         <div>
@@ -94,9 +105,11 @@ export async function renderWire(root) {
     try {
       const [me, wire] = await Promise.all([loadMe(), loadClubWire()]);
       const club = me?.club_short_name || wire.club || "";
-      sub.textContent = club
-        ? `${club} · cutoffs · videos · outbids`
-        : "Cutoffs · videos · outbids & results";
+      if (sub) {
+        sub.textContent = club
+          ? `${club} · cutoffs · videos · outbids`
+          : "Cutoffs · videos · outbids & results";
+      }
 
       const cutoffs = wire.cutoffs || [];
       const items = wire.items || [];
@@ -188,4 +201,14 @@ export async function renderWire(root) {
   });
 
   await refresh();
+}
+
+/** Full Club Wire screen. */
+export function renderWire(root) {
+  return mountWire(root, { panel: false });
+}
+
+/** Home-page wire. Alerts and cutoffs live here, not as a tab. */
+export function renderWirePanel(root) {
+  return mountWire(root, { panel: true });
 }

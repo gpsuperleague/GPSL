@@ -2,7 +2,6 @@ import {
   loadMe,
   loadClubProfile,
   loadClubBalance,
-  loadClubWire,
   loadInbox,
   loadMyFixtures,
   loadClubsNameMap,
@@ -17,7 +16,9 @@ import {
   matchPhase,
   needsMatchAction,
   minutesUntil,
+  siteMatchdayHref,
 } from "../matchMode.js";
+import { renderWirePanel } from "./wire.js";
 import { escapeHtml, formatWhen, formatMoney, setStatus } from "../util.js";
 
 function storyLabel(story) {
@@ -109,11 +110,10 @@ export async function renderHome(root, { go } = {}) {
     const club = me?.club_short_name || null;
     const tag = me?.display_tag || me?.owner_tag || "owner";
 
-    const [profile, balanceRow, wire, inboxPack, fixtures, nameMap, ticker, synopsis] =
+    const [profile, balanceRow, inboxPack, fixtures, nameMap, ticker, synopsis] =
       await Promise.all([
         loadClubProfile(club),
         loadClubBalance(club).catch(() => null),
-        loadClubWire().catch(() => ({ count: 0, items: [] })),
         loadInbox({ limit: 80 }).catch(() => ({ items: [] })),
         loadMyFixtures({ limit: 40 }).catch(() => []),
         loadClubsNameMap().catch(() => new Map()),
@@ -129,7 +129,6 @@ export async function renderHome(root, { go } = {}) {
     const clubName = profile?.Club || club || "No club yet";
     const badge = clubBadgeUrl(club);
     const unread = (inboxPack.items || []).filter((m) => !m.read_at).length;
-    const wireCount = Number(wire.count) || (wire.items || []).length || 0;
     const next = pickNextFixture(fixtures, club);
     const liveFx = (synopsis.fixtures || [])[0] || null;
     const phase = matchPhase({ synopsisFx: liveFx, nextFx: next });
@@ -152,34 +151,35 @@ export async function renderHome(root, { go } = {}) {
         : "—";
     const bal = balanceRow?.balance;
 
-    let matchBanner = "";
-    if (liveFx || phase === "warmup") {
-      const fx = liveFx || next;
-      const action = needsMatchAction(liveFx);
-      const mins = minutesUntil(fx?.agreed_kickoff_at || fx?.kickoff_at);
-      const timing =
-        mins != null && mins > 0
-          ? `KO in ${mins} min`
-          : mins != null && mins > -90
-            ? "Live window"
-            : nextWhen;
-      matchBanner = `
-        <button type="button" class="home-match-banner ${
-          action ? "is-action" : phase === "warmup" ? "is-warmup" : "is-live"
-        }" data-go="matchday">
-          <div class="home-match-banner-top">
-            <span>${escapeHtml(
-              action ? "Action needed" : phase === "warmup" ? "Warm-up" : "Match Mode"
-            )}</span>
-            <span>${escapeHtml(liveFx ? competitionLabel(liveFx) : "Upcoming")}</span>
-          </div>
-          <b>${escapeHtml(nextLabel)}</b>
-          <em>${escapeHtml(timing)}${
-            liveFx ? ` · ${escapeHtml(matchStatusLine(liveFx))}` : " · Confirm lineup"
-          }</em>
-        </button>
-      `;
-    }
+    const focusFx = liveFx || next;
+    const focusId = liveFx?.fixture_id || liveFx?.id || next?.id || null;
+    const action = needsMatchAction(liveFx);
+    const mins = minutesUntil(focusFx?.agreed_kickoff_at || focusFx?.kickoff_at);
+    const timing =
+      mins != null && mins > 0
+        ? `KO in ${mins} min`
+        : mins != null && mins > -90
+          ? "Live window"
+          : nextWhen;
+    const matchTitle = action
+      ? "Action needed"
+      : phase === "warmup"
+        ? "Warm-up"
+        : liveFx
+          ? "Match day"
+          : "Next match";
+    const matchClass = action
+      ? "is-action"
+      : phase === "warmup"
+        ? "is-warmup"
+        : liveFx
+          ? "is-live"
+          : "";
+    const matchDetail = liveFx
+      ? `${timing} · ${matchStatusLine(liveFx)}`
+      : phase === "warmup"
+        ? `${timing} · Confirm lineup`
+        : nextWhen;
 
     body.innerHTML = `
       <header class="home-hero">
@@ -204,16 +204,17 @@ export async function renderHome(root, { go } = {}) {
 
       ${renderTicker(ticker.stories || [], ticker.brandMode || "league")}
 
-      ${matchBanner}
+      <a class="home-next ${matchClass}" href="${escapeHtml(siteMatchdayHref(focusId))}">
+        <div class="home-match-banner-top">
+          <span>${escapeHtml(matchTitle)}</span>
+          <span>${escapeHtml(liveFx ? competitionLabel(liveFx) : "Match day")}</span>
+        </div>
+        <b>${escapeHtml(nextLabel)}</b>
+        <em>${escapeHtml(matchDetail)}</em>
+        <span class="home-next-go">Open match day</span>
+      </a>
 
       <div class="home-chips">
-        <button type="button" class="home-chip ${
-          liveFx || phase === "warmup" ? "is-match-hot" : ""
-        }" data-go="matchday">
-          <span>${liveFx ? "Match Mode" : "Next match"}</span>
-          <b>${escapeHtml(nextLabel)}</b>
-          <em>${escapeHtml(nextWhen)}</em>
-        </button>
         <button type="button" class="home-chip" data-go="finances">
           <span>Bank</span>
           <b>${escapeHtml(formatMoney(bal))}</b>
@@ -224,19 +225,14 @@ export async function renderHome(root, { go } = {}) {
           <b>${unread ? escapeHtml(String(unread)) : "0"}</b>
           <em>${unread ? "Unread" : "All clear"}</em>
         </button>
-        <button type="button" class="home-chip" data-go="wire">
-          <span>Wire</span>
-          <b>${escapeHtml(String(wireCount))}</b>
-          <em>${wireCount ? "Alerts" : "Quiet"}</em>
+        <button type="button" class="home-chip" data-go="squad">
+          <span>Squad</span>
+          <b>Lineup</b>
+          <em>Players</em>
         </button>
       </div>
 
-      <h2 class="home-section-title">Shortcuts</h2>
-      <div class="home-shortcuts">
-        <button type="button" class="home-short" data-go="transfers">Transfers</button>
-        <button type="button" class="home-short" data-go="squad">Squad</button>
-        <button type="button" class="home-short" data-go="tables">Tables</button>
-      </div>
+      <div id="homeWire"></div>
     `;
 
     body.querySelectorAll("[data-go]").forEach((btn) => {
@@ -244,6 +240,14 @@ export async function renderHome(root, { go } = {}) {
         if (typeof go === "function") go(btn.dataset.go);
       });
     });
+    const wireHost = body.querySelector("#homeWire");
+    if (wireHost) {
+      renderWirePanel(wireHost).catch((err) => {
+        wireHost.innerHTML = `<p class="status is-error">${escapeHtml(
+          err?.message || "Could not load Club Wire"
+        )}</p>`;
+      });
+    }
   } catch (err) {
     setStatus(status, err?.message || "Could not load home", true);
   }
