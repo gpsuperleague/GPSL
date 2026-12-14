@@ -186,74 +186,187 @@ const BOARDS = {
   ),
 };
 
+const STORE_KEY = "gpslMatchProcessWalk";
+
+const PAGE_HREF = {
+  matchday: "matchday.html?walk=process",
+  dashboard: "dashboard.html?walk=process#clubWire",
+  experience: "matchday_experience.html?walk=process",
+  schedule: "fixture_schedule.html?walk=process",
+  inbox: "inbox.html?walk=process",
+  fixtures: "fixtures.html?walk=process",
+};
+
+function currentPage() {
+  const file = String(location.pathname.split("/").pop() || "").toLowerCase();
+  if (file === "dashboard.html") return "dashboard";
+  if (file === "matchday_experience.html") return "experience";
+  if (file === "fixture_schedule.html") return "schedule";
+  if (file === "inbox.html") return "inbox";
+  if (file === "fixtures.html") return "fixtures";
+  return "matchday";
+}
+
+function rememberStep(index) {
+  sessionStorage.setItem(STORE_KEY, String(index));
+}
+
+function storedStep() {
+  const raw = sessionStorage.getItem(STORE_KEY);
+  if (raw == null) return null;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 0 ? n : null;
+}
+
 const STEPS = [
   {
-    text: "This is the match process, from the saved squad through the result, the stats, and the video. The board is used where the game, the recording, or Discord cannot be opened here.",
+    page: "matchday",
+    text: "This is the match process. The walkthrough moves around the GPSL site: squad, Club Wire, Matchday Experience, Schedule, then back for the result. The game itself stays on a quiet board.",
     board: "overview",
     tab: "squad",
   },
   {
-    text: "Save the match squad before check-in: 11 starters, a goalkeeper, and nobody injured or suspended. The other walkthrough on this page shows the pitch clicks. This tour treats that save as done.",
+    page: "dashboard",
+    text: "Club Wire on the Dashboard is the first stop. It shows what is due for your club, including arrange, reply, and check-in cut-offs for the match.",
+    target: "#clubWire",
+  },
+  {
+    page: "dashboard",
+    text: "Beside it, the matchday checklist follows tonight’s fixture: kick-off, squad, check-in, the recording ticks, the result, and the video.",
+    target: "#matchdayChecklist",
+  },
+  {
+    page: "experience",
+    text: "Matchday Experience is the one board for tonight. It walks the same order: kick-off, squad, check-in, checklist, result, and video.",
+    target: "#xpMount",
+  },
+  {
+    page: "matchday",
+    text: "Choose the squad on Match Day before check-in: 11 starters, 12 subs, a goalkeeper, and nobody injured or suspended. Save it for this match, or leave the default if that lineup is the one you will use.",
     tab: "squad",
     target: "#squadPanel",
   },
   {
-    text: "Check in on the schedule page, from 10 minutes before kick-off until 10 minutes after. Both clubs have to check in before Match Day opens for the play block.",
+    page: "schedule",
+    text: "Schedule is where both clubs check in, from 10 minutes before kick-off until 10 minutes after. Open the fixture from Experience or Fixtures when a real match is on.",
+    target: "#scheduleRoot",
     board: "checkin",
   },
   {
-    text: "Weather, pitch, season, and kit season all come from the fixture. Home sets weather, season, and pitch. Both clubs wear the kit season listed, Summer or Winter.",
-    board: "conditions",
+    page: "experience",
+    text: "After both clubs check in, Matchday Experience opens the matchday checklist. Tick recording, room, squad, and tactics there before the result.",
+    target: "#xpMount",
   },
   {
+    page: "matchday",
+    text: "The next stretch is in the game, so it stays on this board. Weather is Fine, Rain, or Snow. Pitch is Normal, Dry, or Wet. Kit season is Summer or Winter. Season is the one on the fixture.",
+    board: "conditions",
+    tab: "squad",
+  },
+  {
+    page: "matchday",
     text: "The home club loads the assigned stadium, then sets weather, season, and pitch to the fixture.",
     board: "home",
   },
   {
+    page: "matchday",
     text: "Both clubs set the listed kits and the correct club. A plain substitute kit is only used if the kits clash.",
     board: "both",
   },
   {
+    page: "matchday",
     text: "Show the match room settings on the recording. Injuries stay off. The pause before kick-off is PA3 or PA4, with advanced skill.",
     board: "room",
   },
   {
+    page: "matchday",
     text: "The video has to show the setup, the squad and tactics, the pause, the match with the HUD on, the end scoreboard, the ratings, and player of the match.",
     board: "video",
   },
   {
+    page: "matchday",
     text: "During the match, keep the scoreboard and HUD on. No time-wasting, and no dragging players into a new shape.",
     board: "play",
   },
   {
-    text: "After the match, open Submit result. Pick the fixture and enter the score. If you are confirming, the fixture marked confirm comes first.",
+    page: "matchday",
+    text: "After the match, Submit result is on Match Day. Pick the fixture and enter the score. A fixture marked confirm is the opponent’s score, waiting for you.",
     tab: "submit",
     target: "#submitPanel",
   },
   {
+    page: "matchday",
     text: "Stats are for your own squad. Eleven started, up to five subbed on, goals and assists, cards, and the connection rating. Rating and player of the match are optional.",
     tab: "submit",
     board: "stats",
-    target: "#playerStatsPanel",
   },
   {
-    text: "Submit for confirmation sends the score and stats. The opponent confirms in Inbox. A wrong score can be rejected so it can be entered again.",
-    tab: "submit",
-    board: "confirm",
-    target: "#submitResultBtn",
+    page: "inbox",
+    text: "Inbox is where the opponent confirms or rejects the result. A confirmed result updates the table and the player stats.",
+    target: "#inboxToolbar",
   },
   {
-    text: "Then each club posts its own video. Fixtures shows a tick for home and for away when the post matches. A missing video after the grace period is fined.",
+    page: "fixtures",
+    text: "Fixtures shows the H and A ticks when each club’s video is matched. Click a tick to open that video.",
+    target: "#fixturesRoot",
+  },
+  {
+    page: "fixtures",
+    text: "Each club posts its own video in the Discord Matchday videos channel after the result. Prefer confirming first. A missing video after the grace hours is ₿500k.",
     board: "upload",
   },
   {
-    text: "That is the match night: squad, check-in, conditions, setup, recording, play, result, stats, confirm, and video. Exit leaves this page as it was.",
-    board: "overview",
-    tab: "squad",
+    page: "experience",
+    text: "Matchday Experience shows the same finish: result, confirm, and video. That is the match night. Exit ends the walkthrough on this page.",
+    target: "#xpMount",
   },
 ];
 
+function ensureStyles() {
+  if (document.getElementById("mdProcWalkStyle")) return;
+  const style = document.createElement("style");
+  style.id = "mdProcWalkStyle";
+  style.textContent = `
+    .md-walk-banner { position: sticky; top: 0; z-index: 40; padding: 10px 14px; border-bottom: 1px solid #665020; background: #2a2208; color: #e8c86a; font-size: 13px; }
+    .md-walk-card { position: fixed; right: 16px; bottom: 16px; z-index: 50; width: min(400px, calc(100vw - 32px)); padding: 12px 14px; border: 1px solid #665020; border-radius: 10px; background: #1a160c; color: #eee; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+    .md-walk-kicker { margin: 0 0 6px; color: #ffcc66; font-size: 12px; font-weight: 700; }
+    .md-walk-text { margin: 0 0 10px; font-size: 14px; line-height: 1.4; }
+    .md-walk-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .md-walk-actions .button { margin: 0; padding: 8px 14px; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; background: #ff9900; color: #111; }
+    .md-walk-actions .button.secondary { background: #444; color: #eee; }
+    .md-walk-pointer { position: fixed; left: 0; top: 0; z-index: 60; width: 18px; height: 18px; margin: -4px 0 0 -4px; border-radius: 50% 50% 50% 0; background: #ff9900; transform: rotate(-45deg); pointer-events: none; }
+    .md-walk-target { outline: 2px solid #ff9900; outline-offset: 3px; }
+    .md-proc-board { margin: 12px 16px 16px; padding: 16px 18px; border: 1px solid #3a3424; border-radius: 10px; background: #16140f; color: #ddd; }
+    .md-proc-kicker { margin: 0 0 6px; color: #c4a15a; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+    .md-proc-board h3 { margin: 0 0 8px; color: #f0e2c0; font-size: 18px; }
+    .md-proc-lead, .md-proc-note { color: #b7b1a4; font-size: 13px; line-height: 1.45; }
+    .md-proc-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+    .md-proc-tile { min-height: 78px; padding: 10px 12px; border: 1px solid #3a3428; border-radius: 8px; background: #12100c; }
+    .md-proc-tile b { display: block; color: #e8d7b0; font-size: 13px; }
+    .md-proc-tile span { display: block; margin-top: 4px; color: #9a9488; font-size: 12px; line-height: 1.35; }
+    .md-proc-tile img { width: 22px; height: 22px; display: block; margin-bottom: 6px; }
+    .md-proc-rail { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .md-proc-rail li { padding: 6px 10px; border-radius: 999px; border: 1px solid #4a4030; color: #d8c9a4; font-size: 12px; }
+  `;
+  document.head.appendChild(style);
+}
+
+function ensureBoardHost() {
+  let host = document.getElementById("mdProcessBoard");
+  if (host) return host;
+  host = document.createElement("div");
+  host.id = "mdProcessBoard";
+  host.className = "md-proc-board";
+  host.hidden = true;
+  const nav = document.getElementById("nav");
+  if (nav?.parentNode) nav.parentNode.insertBefore(host, nav.nextSibling);
+  else document.body.prepend(host);
+  return host;
+}
+
 function ensureChrome() {
+  ensureStyles();
+  ensureBoardHost();
   if (!document.getElementById("mdProcBanner")) {
     const banner = document.createElement("div");
     banner.id = "mdProcBanner";
@@ -298,7 +411,7 @@ function clearTargets() {
 function pointAt(selector) {
   clearTargets();
   const el = selector ? document.querySelector(selector) : null;
-  if (!el || el.hidden || !pointer) {
+  if (!el || !pointer) {
     if (pointer) pointer.hidden = true;
     return;
   }
@@ -331,12 +444,15 @@ function paint() {
   card.querySelector("#mdProcText").textContent = step.text;
   card.querySelector("#mdProcBack").disabled = stepIndex === 0;
   card.querySelector("#mdProcNext").textContent = stepIndex === STEPS.length - 1 ? "Finish" : "Next";
+  rememberStep(stepIndex);
   if (step.tab) showTab?.(step.tab);
   paintBoard(step.board || "");
-  window.setTimeout(() => {
+  const aim = () => {
     if (!active) return;
-    pointAt(step.board ? "#mdProcessBoard" : step.target);
-  }, 40);
+    pointAt(step.target || (step.board ? "#mdProcessBoard" : ""));
+  };
+  window.setTimeout(aim, 80);
+  window.setTimeout(aim, 700);
 }
 
 function go(next) {
@@ -346,6 +462,12 @@ function go(next) {
     return;
   }
   if (next < 0) return;
+  const step = STEPS[next];
+  rememberStep(next);
+  if (step?.page && step.page !== currentPage()) {
+    location.href = PAGE_HREF[step.page] || PAGE_HREF.matchday;
+    return;
+  }
   stepIndex = next;
   paint();
 }
@@ -369,7 +491,14 @@ export function startMatchProcessWalkthrough(handlers = {}) {
   showTab = handlers.showTab || null;
   onExit = handlers.onExit || null;
   active = true;
-  stepIndex = 0;
+  const resumeAt = Number.isInteger(handlers.step) ? handlers.step : 0;
+  stepIndex = Math.min(Math.max(resumeAt, 0), STEPS.length - 1);
+  rememberStep(stepIndex);
+  const step = STEPS[stepIndex];
+  if (step?.page && step.page !== currentPage()) {
+    location.href = PAGE_HREF[step.page] || PAGE_HREF.matchday;
+    return;
+  }
   document.body.classList.add("md-walk-on");
   document.getElementById("mdProcBanner").hidden = false;
   card.hidden = false;
@@ -388,8 +517,18 @@ export function stopMatchProcessWalkthrough() {
   if (card) card.hidden = true;
   if (pointer) pointer.hidden = true;
   document.removeEventListener("click", guardClicks, true);
+  sessionStorage.removeItem(STORE_KEY);
   const done = onExit;
   showTab = null;
   onExit = null;
   done?.();
+}
+
+export function resumeMatchProcessWalkthrough(handlers = {}) {
+  const step = storedStep();
+  const flagged = new URLSearchParams(location.search).get("walk") === "process";
+  if (step == null && !flagged) return false;
+  if (active) return true;
+  startMatchProcessWalkthrough({ ...handlers, step: step == null ? 0 : step });
+  return true;
 }

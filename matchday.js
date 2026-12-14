@@ -79,7 +79,8 @@ import {
   matchProcessWalkthroughActive,
   startMatchProcessWalkthrough,
   stopMatchProcessWalkthrough,
-} from "./matchday_process_walkthrough.js?v=20261214-match-process";
+  resumeMatchProcessWalkthrough,
+} from "./matchday_process_walkthrough.js?v=20261214-site-tour";
 import {
   loadActiveSuspensions,
   suspensionsByPlayerId,
@@ -2148,6 +2149,17 @@ function beginProcessWalkthrough() {
   });
 }
 
+function resumeProcessWalkthrough() {
+  resumeMatchProcessWalkthrough({
+    showTab: (tab) => setMatchdayTab(tab),
+    onExit: () => {
+      const select = document.getElementById("pageWalkthroughSelect");
+      if (select) select.value = "";
+      setMatchdayTab("squad");
+    },
+  });
+}
+
 function beginSquadWalkthrough() {
   if (squadWalkthroughOn) return;
   if (matchProcessWalkthroughActive()) stopMatchProcessWalkthrough();
@@ -3627,6 +3639,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (choice === "squad") beginSquadWalkthrough();
     if (choice === "process") beginProcessWalkthrough();
   });
+  resumeProcessWalkthrough();
 
   const squadStatus = document.getElementById("squadPanelStatus");
   if (squadStatus) {
