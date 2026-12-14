@@ -2,7 +2,10 @@
 
 const STORAGE_KEY = "gpsl_site_theme";
 const STYLESHEET_ID = "gpslLightModeCss";
-const STYLESHEET_HREF = "gpsl_light_mode.css?v=20261002-light-mode2";
+const STYLESHEET_HREF = new URL(
+  "gpsl_light_mode.css?v=20261214-root-path",
+  import.meta.url
+).href;
 
 function readStoredTheme() {
   try {
