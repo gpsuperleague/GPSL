@@ -65,6 +65,7 @@ import {
   fixtureKickoffEvent,
   fixtureKickoffFilename,
 } from "./calendar_ics.js?v=20261020-ics-teams";
+import { startScheduleWalkthrough, stopScheduleWalkthrough, scheduleWalkthroughActive } from "./fixture_schedule_walkthrough.js?v=20261214-sched-walk";
 
 function replayResetConfirmMessage(allowances) {
   if (allowances?.can_replay_reset) {
@@ -212,6 +213,9 @@ let adminPreview = false;
 let previewShort = null;
 /** @type {import("./player_discipline.js").FixtureUnavailablePayload|null} */
 let fixtureUnavailable = null;
+let scheduleWalkOn = false;
+let scheduleWalkScene = "intro";
+let scheduleWalkRestore = null;
 
 function isSquadCheckinBlockMessage(msg) {
   const text = String(msg || "").toLowerCase();
@@ -1094,6 +1098,11 @@ async function fillAgreedOwners(f) {
   const homeEl = document.getElementById("agreedHomeOwner");
   const awayEl = document.getElementById("agreedAwayOwner");
   if (!homeEl && !awayEl) return;
+  if (scheduleWalkOn) {
+    if (homeEl) homeEl.textContent = "Owner Demo Home";
+    if (awayEl) awayEl.textContent = "Owner Demo Away";
+    return;
+  }
   const shorts = [f.home_club_short_name, f.away_club_short_name].filter(Boolean);
   const { data } = await supabase.from("Clubs").select("ShortName, owner").in("ShortName", shorts);
   const byShort = new Map((data || []).map((row) => [row.ShortName, String(row.owner || "").trim()]));
@@ -1110,6 +1119,20 @@ async function fillAgreedOwners(f) {
 async function fillAgreedConditions(f) {
   const root = document.getElementById("agreedConditions");
   if (!root || !f?.id) return;
+  if (scheduleWalkOn) {
+    const kitEl = root.querySelector("#agreedKit");
+    const weatherEl = root.querySelector(".weather");
+    const pitchEl = root.querySelector(".pitch");
+    if (kitEl) {
+      kitEl.hidden = false;
+      kitEl.textContent = "Kit: Winter";
+      const gap = root.querySelector("#agreedKitGap");
+      if (gap) gap.hidden = false;
+    }
+    if (weatherEl) weatherEl.textContent = "Weather: Clear";
+    if (pitchEl) pitchEl.textContent = "Pitch: Good";
+    return;
+  }
   const { data, error } = await supabase
     .from("competition_fixtures")
     .select("weather, pitch_condition, kit_season")
@@ -1138,6 +1161,11 @@ async function fillAgreedConditions(f) {
 async function fillDiscordOpponentTag(f) {
   const el = document.getElementById("discordOpponentTag");
   if (!el || el.dataset.loaded === "1") return;
+  if (scheduleWalkOn) {
+    el.dataset.loaded = "1";
+    el.innerHTML = " with <b>DemoAway</b>";
+    return;
+  }
   el.dataset.loaded = "1";
   const opp = ctx?.my_role === "home" ? f.away_club_short_name : f.home_club_short_name;
   const { data } = await supabase.from("Clubs").select("owner").eq("ShortName", opp).maybeSingle();
@@ -2275,6 +2303,7 @@ function showPlayNowSquadBlock(fixtureId, issue) {
 }
 
 async function applyCheckinSquadGate(fixtureId) {
+  if (scheduleWalkOn) return;
   const gate = document.getElementById("checkInSquadGate");
   const playGate = document.getElementById("playNowSquadGate");
   const checkInBtn = document.getElementById("checkInBtn");
@@ -2912,7 +2941,16 @@ function render() {
 }
 
 async function reload() {
-  ctx = await loadScheduleContext(fixtureId, adminPreview ? previewShort : null);
+  if (scheduleWalkOn) {
+    paintScheduleDemoScene(scheduleWalkScene);
+    return;
+  }
+  const next = await loadScheduleContext(fixtureId, adminPreview ? previewShort : null);
+  if (scheduleWalkOn) {
+    paintScheduleDemoScene(scheduleWalkScene);
+    return;
+  }
+  ctx = next;
   if (ctx?.fixture) {
     const { data: cond } = await supabase
       .from("competition_fixtures_public")
@@ -2993,17 +3031,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     myClub.short = club?.ShortName || null;
   }
 
+  wireScheduleWalkthrough();
+
   if (!fixtureId) {
-    const root = document.getElementById("scheduleRoot");
-    if (root) {
-      root.innerHTML = `<div class="panel">
-        <p>Pick a fixture to arrange its kick-off.</p>
-        <div class="actions">
-          <a href="club_fixtures.html" class="button" style="text-decoration:none;display:inline-block;">My club fixtures</a>
-          <a href="dashboard.html#matchdayChecklist" class="button secondary" style="text-decoration:none;display:inline-block;">Matchday checklist</a>
-        </div>
-      </div>`;
-    }
+    showSchedulePickFixture();
     return;
   }
 
