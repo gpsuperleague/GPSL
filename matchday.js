@@ -76,6 +76,11 @@ import {
   stopSquadWalkthrough,
 } from "./matchday_walkthrough.js?v=20261214-squad-walk";
 import {
+  matchProcessWalkthroughActive,
+  startMatchProcessWalkthrough,
+  stopMatchProcessWalkthrough,
+} from "./matchday_process_walkthrough.js?v=20261214-match-process";
+import {
   loadActiveSuspensions,
   suspensionsByPlayerId,
   formatSuspensionStatusLabel,
@@ -2128,8 +2133,24 @@ function refreshMatchdayConsoleMount() {
   wirePitchAck(mount);
 }
 
+function beginProcessWalkthrough() {
+  if (matchProcessWalkthroughActive()) return;
+  if (squadWalkthroughActive()) stopSquadWalkthrough();
+  const walkSelect = document.getElementById("pageWalkthroughSelect");
+  if (walkSelect) walkSelect.value = "process";
+  startMatchProcessWalkthrough({
+    showTab: (tab) => setMatchdayTab(tab),
+    onExit: () => {
+      const select = document.getElementById("pageWalkthroughSelect");
+      if (select) select.value = "";
+      setMatchdayTab("squad");
+    },
+  });
+}
+
 function beginSquadWalkthrough() {
   if (squadWalkthroughOn) return;
+  if (matchProcessWalkthroughActive()) stopMatchProcessWalkthrough();
   squadWalkthroughOn = true;
   setMatchdayTab("squad");
   const meta = document.getElementById("pageMeta");
@@ -3604,6 +3625,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const choice = e.target.value;
     if (!choice) return;
     if (choice === "squad") beginSquadWalkthrough();
+    if (choice === "process") beginProcessWalkthrough();
   });
 
   const squadStatus = document.getElementById("squadPanelStatus");

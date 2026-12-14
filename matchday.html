@@ -7,7 +7,7 @@
   <title>Match Day — GPSL</title>
   <link rel="stylesheet" href="dashboard.css">
   <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
-  <link rel="stylesheet" href="matchday_squad.css?v=20261214-walk-menu">
+  <link rel="stylesheet" href="matchday_squad.css?v=20261214-match-process">
   <link rel="stylesheet" href="gpsl_rules_cards.css?v=20260806-squad-rules2">
   <link rel="stylesheet" href="gpsl_info_tips.css?v=20260811-tips-refresh">
   <link rel="stylesheet" href="matchday_console_rules.css?v=20261103-no-dup">
@@ -383,6 +383,17 @@
     <p id="pageMeta" class="meta">Loading…</p>
     <p id="calendarBanner" class="meta" style="display:none;border:1px solid #444;background:#1a1a22;padding:10px 12px;border-radius:6px;"></p>
 
+    <div class="matchday-walk-bar">
+      <label class="squad-walk-pick" for="pageWalkthroughSelect">Walkthrough
+        <select id="pageWalkthroughSelect">
+          <option value="">Choose a walkthrough</option>
+          <option value="squad">Set the match squad</option>
+          <option value="process">The match process</option>
+        </select>
+      </label>
+    </div>
+    <div id="mdProcessBoard" class="md-proc-board" hidden></div>
+
     <div class="matchday-tabs" role="tablist">
       <button type="button" class="active gpsl-has-tip" data-tab="squad" role="tab"
         data-gpsl-tip="Save a default 23 (11 starters + up to 12 subs). Pick a match in the list to save a different lineup for that fixture. Check-in uses the match lineup when one is saved, otherwise the default.">Match squad</button>
@@ -393,12 +404,6 @@
     <div class="panel squad-panel-wrap active" id="squadPanel">
       <div class="squad-walk-head">
         <h2 class="gpsl-has-tip" data-gpsl-tip="Default squad is used for every match that does not have its own lineup. Pick a fixture to see who is injured or suspended for it, then Save for this match." tabindex="0">Your matchday squad</h2>
-        <label class="squad-walk-pick" for="pageWalkthroughSelect">Walkthrough
-          <select id="pageWalkthroughSelect">
-            <option value="">Choose a walkthrough</option>
-            <option value="squad">Set the match squad</option>
-          </select>
-        </label>
       </div>
       <div id="nextFixtureSquadCheck" class="next-fx-check" hidden></div>
       <div class="squad-target-bar">
@@ -590,7 +595,7 @@
       <div id="submitStatus"></div>
     </div>
   </div>
-  <script type="module" src="matchday.js?v=20261214-walk-menu"></script>
+  <script type="module" src="matchday.js?v=20261214-match-process"></script>
   <script type="module" src="matchday_chat_float.js?v=20261211-mention-discard"></script>
 </body>
 </html>

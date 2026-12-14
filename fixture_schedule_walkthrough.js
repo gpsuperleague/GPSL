@@ -181,7 +181,7 @@ const STEPS = [
   },
   {
     scene: "noshow-both",
-    text: "If neither club checked in, each takes the fine and the strike. Same choice after the play window: enter the result if you played, or pick a new time. A recorded one-sided no-show that is still unfinished at the later lock can become 3–0 and ₿2.5m.",
+    text: "If neither club checked in, each takes ₿500k and a strike. Same choice after the play window: enter the result if you played, or pick a new time. A recorded one-sided no-show that is still unfinished at the later lock can become 3–0. The fine for that miss stays ₿500k.",
     target: ".panel",
   },
   {
@@ -196,7 +196,7 @@ const STEPS = [
   },
   {
     scene: "manual",
-    text: "Manual arrange appears only when both clubs have GPSL match system OFF. There are no propose or reply clocks. Play and enter the result on Match Day in the GPSL month. Still unplayed at that month’s lock: mutual forfeit, 0 points each, and ₿2.5m each, unless a booked holiday overlaps that month.",
+    text: "Manual arrange appears only when both clubs have GPSL match system OFF. There are no propose or reply clocks. Play and enter the result on Match Day in the GPSL month. Still unplayed at that month’s lock: mutual forfeit, 0 points each, and ₿500k each, unless a booked holiday overlaps that month.",
     target: "#scheduleRoot .panel",
   },
   {

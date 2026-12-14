@@ -83,6 +83,89 @@
   outline: 2px solid #ff9900;
   outline-offset: 3px;
 }
+.matchday-walk-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 12px;
+}
+.md-proc-board {
+  margin: 0 0 16px;
+  padding: 16px 18px;
+  border: 1px solid #3a3424;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #1c1810 0%, #141414 100%);
+}
+.md-proc-kicker {
+  margin: 0 0 6px;
+  color: #c4a15a;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.md-proc-board h3 {
+  margin: 0 0 8px;
+  color: #f0e2c0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.md-proc-lead {
+  margin: 0 0 14px;
+  color: #b7b1a4;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.md-proc-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+.md-proc-tile {
+  min-height: 78px;
+  padding: 10px 12px;
+  border: 1px solid #3a3428;
+  border-radius: 8px;
+  background: #16140f;
+}
+.md-proc-tile b {
+  display: block;
+  color: #e8d7b0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.md-proc-tile span {
+  display: block;
+  margin-top: 4px;
+  color: #9a9488;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.md-proc-tile img {
+  width: 22px;
+  height: 22px;
+  display: block;
+  margin-bottom: 6px;
+}
+.md-proc-rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.md-proc-rail li {
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid #4a4030;
+  color: #d8c9a4;
+  font-size: 12px;
+}
+.md-proc-note {
+  margin: 12px 0 0;
+  color: #8f8a80;
+  font-size: 12px;
+  line-height: 1.4;
+}
 
 .matchday-tabs {
   display: flex;

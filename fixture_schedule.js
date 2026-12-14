@@ -65,7 +65,7 @@ import {
   fixtureKickoffEvent,
   fixtureKickoffFilename,
 } from "./calendar_ics.js?v=20261020-ics-teams";
-import { startScheduleWalkthrough, stopScheduleWalkthrough, scheduleWalkthroughActive } from "./fixture_schedule_walkthrough.js?v=20261214-sched-walk";
+import { startScheduleWalkthrough, stopScheduleWalkthrough, scheduleWalkthroughActive } from "./fixture_schedule_walkthrough.js?v=20261214-sched-fine";
 
 function replayResetConfirmMessage(allowances) {
   if (allowances?.can_replay_reset) {
@@ -2377,7 +2377,7 @@ function render() {
         <div class="fixture-head">${fixtureTitle(f)}</div>
         ${kitSeasonLineHtml(f)}
         <p class="status-agreed"><b>Manual arrange</b> — both clubs have GPSL match system OFF.</p>
-        <p class="meta">Arrange off-site. No propose / reply deadlines on this fixture. Play and enter the result on Match Day during the GPSL month. Still unplayed at month lock → mutual forfeit (0 pts each) + ₿2.5m each, unless a booked holiday overlaps that month.</p>
+        <p class="meta">Arrange off-site. No propose / reply deadlines on this fixture. Play and enter the result on Match Day during the GPSL month. Still unplayed at month lock → mutual forfeit (0 pts each) + ₿500k each, unless a booked holiday overlaps that month.</p>
         <div class="actions">
           <a href="${`matchday.html?fixture=${encodeURIComponent(String(f.id))}`}" class="button" style="text-decoration:none;display:inline-block;">Match Day</a>
           <a href="fixtures.html" class="button secondary" style="text-decoration:none;display:inline-block;">Fixtures</a>
