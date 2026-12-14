@@ -653,6 +653,21 @@ export async function loadRecentTransferDeals({ limit = 8 } = {}) {
   }));
 }
 
+export async function loadOwnerWallet() {
+  const { data, error } = await supabase.rpc("owner_wallet_get_self");
+  if (error) {
+    console.warn("owner wallet", error);
+    return null;
+  }
+  return data;
+}
+
+export async function loadNatterUnreadCount() {
+  const { data, error } = await supabase.rpc("natter_unread_count");
+  if (error || !data?.ok) return 0;
+  return Number(data.count) || 0;
+}
+
 export async function loadTransferWindowOpen() {
   const { data, error } = await supabase
     .from("global_settings_public")

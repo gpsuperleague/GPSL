@@ -11,7 +11,12 @@ import {
   loadMatchdayPitchAndSquad,
   loadFixtureUnavailableList,
   loadMyNation,
+  loadTransferWindowOpen,
+  loadTransferListings,
+  loadOwnerWallet,
+  loadNatterUnreadCount,
 } from "../api.js";
+import { loadDraftSettings } from "../draft_bid.js";
 import {
   competitionLabel,
   matchStatusLine,
@@ -112,7 +117,7 @@ export async function renderHome(root, { go } = {}) {
     const club = me?.club_short_name || null;
     const tag = me?.display_tag || me?.owner_tag || "owner";
 
-    const [profile, balanceRow, fixtures, nameMap, ticker, synopsis, pitchPack, nation] =
+    const [profile, balanceRow, fixtures, nameMap, ticker, synopsis, pitchPack, nation, windowOpen, listings, draft, wallet, natterUnread] =
       await Promise.all([
         loadClubProfile(club),
         loadClubBalance(club).catch(() => null),
@@ -125,6 +130,11 @@ export async function renderHome(root, { go } = {}) {
         loadMatchdaySynopsis().catch(() => ({ fixtures: [] })),
         loadMatchdayPitchAndSquad().catch(() => ({ squadRows: [] })),
         loadMyNation().catch(() => null),
+        loadTransferWindowOpen().catch(() => null),
+        loadTransferListings({ limit: 40 }).catch(() => ({ open: [], pending: [] })),
+        loadDraftSettings().catch(() => null),
+        loadOwnerWallet().catch(() => null),
+        loadNatterUnreadCount().catch(() => 0),
       ]);
 
     setStatus(status, "");
@@ -191,6 +201,31 @@ export async function renderHome(root, { go } = {}) {
       : phase === "warmup"
         ? `${timing} · Confirm lineup`
         : nextWhen;
+    const liveAuctions = Array.isArray(listings?.open) ? listings.open.length : 0;
+    const upcomingAuctions = Array.isArray(listings?.pending) ? listings.pending.length : 0;
+    const draftUpcoming =
+      draft?.enabled &&
+      draft.start instanceof Date &&
+      !Number.isNaN(draft.start.getTime()) &&
+      draft.start.getTime() > Date.now();
+    const transferState =
+      windowOpen === true ? "Window open" : windowOpen === false ? "Window shut" : "Window";
+    let transferNote = "No auctions";
+    if (windowOpen === true) {
+      transferNote = liveAuctions
+        ? `${liveAuctions} live auction${liveAuctions === 1 ? "" : "s"}`
+        : "No live auctions";
+    } else if (upcomingAuctions || draftUpcoming) {
+      const bits = [];
+      if (upcomingAuctions) {
+        bits.push(`${upcomingAuctions} upcoming`);
+      }
+      if (draftUpcoming) bits.push("Draft auction");
+      transferNote = bits.join(" · ");
+    }
+    const ownerBal = wallet?.balance;
+    const showTicker = windowOpen === true;
+    const natterCount = Number(natterUnread) || 0;
 
     body.innerHTML = `
       <header class="home-hero">
@@ -213,7 +248,11 @@ export async function renderHome(root, { go } = {}) {
         </div>
       </header>
 
-      ${renderTicker(ticker.stories || [], ticker.brandMode || "league")}
+      ${
+        showTicker
+          ? renderTicker(ticker.stories || [], ticker.brandMode || "league")
+          : `<div class="home-ticker is-empty" hidden></div>`
+      }
 
       <div class="home-panels">
         <a class="home-panel home-next ${matchClass}" href="${escapeHtml(siteMatchdayHref(focusId))}">
@@ -231,10 +270,27 @@ export async function renderHome(root, { go } = {}) {
           <b id="homeSquadState">Checking</b>
           <em id="homeSquadNote">Who can play</em>
         </button>
+        <button type="button" class="home-panel" data-go="transfers">
+          <span>Transfers</span>
+          <b>${escapeHtml(transferState)}</b>
+          <em>${escapeHtml(transferNote)}</em>
+        </button>
+        <button type="button" class="home-panel" data-go="owner">
+          <span>Owner</span>
+          <b>${escapeHtml(ownerBal == null ? "—" : formatMoney(ownerBal))}</b>
+          <em>Owner details</em>
+        </button>
       </div>
       <div id="homeSquadAction"></div>
 
       <div id="homeWire"></div>
+
+      <div class="home-shortcuts">
+        <a class="home-short" href="../natter.html">Natter${
+          natterCount > 0 ? ` · ${natterCount > 99 ? "99+" : natterCount}` : ""
+        }</a>
+        <button type="button" class="home-short" data-go="handbook">Handbook</button>
+      </div>
     `;
 
     body.querySelectorAll("[data-go]").forEach((btn) => {
