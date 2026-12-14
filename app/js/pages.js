@@ -7,6 +7,8 @@ export const PRIMARY_TABS = [
   { id: "calendar", label: "Cal", icon: "📅" },
   { id: "inbox", label: "Inbox", icon: "📥" },
   { id: "chat", label: "Chat", icon: "💬" },
+  { id: "natter", label: "Natter", icon: "🗒" },
+  { id: "handbook", label: "Handbook", icon: "📘" },
 ];
 
 export const MORE_ITEMS = [
@@ -23,5 +25,6 @@ export const MORE_ITEMS = [
   { id: "gpdb", label: "Player database", ready: true },
   { id: "draft", label: "Player draft", ready: true },
   { id: "medical", label: "Medical room", ready: true },
+  { id: "natter", label: "Natter", ready: true, href: "../natter.html" },
   { id: "handbook", label: "Handbook", ready: true },
 ];

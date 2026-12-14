@@ -27,6 +27,7 @@ import { renderGpdb } from "./screens/gpdb.js";
 import { renderDraft } from "./screens/draft.js";
 import { renderMedical } from "./screens/medical.js";
 import { renderHandbook } from "./screens/handbook.js";
+import { renderNatter } from "./screens/natter.js";
 const loginHost = document.getElementById("loginHost");
 const screenHost = document.getElementById("screenHost");
 const tabbar = document.getElementById("tabbar");
@@ -57,6 +58,7 @@ const RENDERERS = {
   draft: renderDraft,
   medical: renderMedical,
   handbook: renderHandbook,
+  natter: renderNatter,
 };
 
 function setAuthedUi(on) {
@@ -88,12 +90,15 @@ function renderMoreSheet() {
   moreBody.innerHTML = `
     <p class="more-lead">App screens — browser site stays separate.</p>
     <div class="more-list">
-      ${MORE_ITEMS.map(
-        (it) =>
-          `<button type="button" class="more-item" data-more="${it.id}" ${
-            it.ready ? "" : "disabled"
-          }>${escape(it.label)}${it.ready ? "" : "<span>Soon</span>"}</button>`
-      ).join("")}
+      ${MORE_ITEMS.map((it) => {
+        const label = `${escape(it.label)}${it.ready ? "" : "<span>Soon</span>"}`;
+        if (it.href) {
+          return `<a class="more-item" href="${escape(it.href)}">${label}</a>`;
+        }
+        return `<button type="button" class="more-item" data-more="${it.id}" ${
+          it.ready ? "" : "disabled"
+        }>${label}</button>`;
+      }).join("")}
     </div>
   `;
 }

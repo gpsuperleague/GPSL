@@ -1,0 +1,12 @@
+/** Natter stays inside the app shell. The existing Natter page does the posting. */
+export function renderNatter(root) {
+  root.innerHTML = `
+    <section class="screen screen-natter">
+      <iframe
+        class="natter-frame"
+        title="Natter"
+        src="../natter.html"
+      ></iframe>
+    </section>
+  `;
+}
