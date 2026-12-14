@@ -190,6 +190,7 @@ const STORE_KEY = "gpslMatchProcessWalk";
 
 const PAGE_HREF = {
   matchday: "matchday.html?walk=process",
+  squad: "squad.html?walk=process",
   dashboard: "dashboard.html?walk=process#clubWire",
   experience: "matchday_experience.html?walk=process",
   schedule: "fixture_schedule.html?walk=process",
@@ -199,6 +200,7 @@ const PAGE_HREF = {
 
 function currentPage() {
   const file = String(location.pathname.split("/").pop() || "").toLowerCase();
+  if (file === "squad.html") return "squad";
   if (file === "dashboard.html") return "dashboard";
   if (file === "matchday_experience.html") return "experience";
   if (file === "fixture_schedule.html") return "schedule";
@@ -221,7 +223,7 @@ function storedStep() {
 const STEPS = [
   {
     page: "matchday",
-    text: "This is the match process. The walkthrough moves around the GPSL site: squad, Club Wire, Matchday Experience, Schedule, then back for the result. The game itself stays on a quiet board.",
+    text: "This is the match process. The walkthrough moves around the GPSL site: Club Wire, Matchday Experience, the match squad, the club Squad page, Schedule, then back for the result, the stats, Inbox, and the video. The game itself stays on a quiet board.",
     board: "overview",
     tab: "squad",
   },
@@ -245,6 +247,11 @@ const STEPS = [
     text: "Choose the squad on Match Day before check-in: 11 starters, 12 subs, a goalkeeper, and nobody injured or suspended. Save it for this match, or leave the default if that lineup is the one you will use.",
     tab: "squad",
     target: "#squadPanel",
+  },
+  {
+    page: "squad",
+    text: "The club Squad page is the list those players come from. Check who is fit, injured, or suspended before you choose the matchday squad. One of our own and Fan Favourite stay on this page. Nothing is saved in this walkthrough.",
+    target: "#squadSections",
   },
   {
     page: "schedule",
@@ -411,7 +418,7 @@ function clearTargets() {
 function pointAt(selector) {
   clearTargets();
   const el = selector ? document.querySelector(selector) : null;
-  if (!el || !pointer) {
+  if (!el || el.hidden || !pointer) {
     if (pointer) pointer.hidden = true;
     return;
   }
@@ -453,6 +460,8 @@ function paint() {
   };
   window.setTimeout(aim, 80);
   window.setTimeout(aim, 700);
+  window.setTimeout(aim, 1800);
+  window.setTimeout(aim, 3600);
 }
 
 function go(next) {

@@ -1,6 +1,7 @@
 // squad.js — CLEAN, FIXED, MODERN VERSION WITH TRANSFER WINDOW LOGIC
 
 import { fullClubName } from "./clubs_lookup.js";
+import { resumeMatchProcessWalkthrough } from "./matchday_process_walkthrough.js?v=20261214-site-tour";
 import {
   computeStandardListingEndTime,
   TRANSFER_LISTING_CUTOFF_MESSAGE,
@@ -576,6 +577,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const choice = e.target.value;
     if (choice === "ooo" || choice === "ff") beginSquadRoleWalkthrough(choice);
   });
+  resumeMatchProcessWalkthrough();
   await refreshClubYouthPanel();
 
   setInterval(async () => {

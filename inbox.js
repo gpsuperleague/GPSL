@@ -1237,6 +1237,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       window.location = "login.html";
       return;
     }
+    resumeMatchProcessWalkthrough();
 
     myOwnerId = user.id;
     wireInboxDmUi();
@@ -1291,7 +1292,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         window.history.replaceState(null, "", "inbox.html");
       }
     }
+    resumeMatchProcessWalkthrough();
   } catch (err) {
     showInboxLoadFailure(err);
+    resumeMatchProcessWalkthrough();
   }
 });
