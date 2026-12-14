@@ -105,19 +105,31 @@ function escape(s) {
     .replace(/>/g, "&gt;");
 }
 
-async function go(tabId) {
+function screenFromHash() {
+  const id = String(location.hash || "")
+    .replace(/^#/, "")
+    .trim()
+    .toLowerCase();
+  return RENDERERS[id] ? id : "home";
+}
+
+async function go(tabId, { updateHash = true } = {}) {
   openMore(false);
-  currentTab = tabId;
+  currentTab = RENDERERS[tabId] ? tabId : "home";
+  if (updateHash) {
+    const next = `#${currentTab}`;
+    if (location.hash !== next) history.replaceState(null, "", next);
+  }
   renderTabbar();
   screenHost.innerHTML = "";
-  const render = RENDERERS[tabId] || renderHome;
+  const render = RENDERERS[currentTab] || renderHome;
   await render(screenHost, { go });
 }
 
 async function bootAuthed() {
   setAuthedUi(true);
   renderTabbar();
-  await go("home");
+  await go(screenFromHash());
 }
 
 function showLogin() {
@@ -156,6 +168,11 @@ document.getElementById("reloadBtn")?.addEventListener("click", () => {
 document.getElementById("logoutBtn")?.addEventListener("click", async () => {
   await supabase.auth.signOut();
   showLogin();
+});
+
+window.addEventListener("hashchange", () => {
+  if (screenHost.hidden) return;
+  void go(screenFromHash(), { updateHash: false });
 });
 
 async function boot() {

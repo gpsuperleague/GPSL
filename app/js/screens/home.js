@@ -118,10 +118,10 @@ export async function renderHome(root, { go } = {}) {
     const club = me?.club_short_name || null;
     const tag = me?.display_tag || me?.owner_tag || "owner";
 
-    const [profile, balanceRow, fixtures, nameMap, ticker, synopsis, pitchPack, nation, windowOpen, listings, draft, wallet, natterUnread, eos] =
+    const balanceRow = await loadClubBalance(club).catch(() => null);
+    const [profile, fixtures, nameMap, ticker, synopsis, pitchPack, nation, windowOpen, listings, draft, wallet, natterUnread, eos] =
       await Promise.all([
         loadClubProfile(club),
-        loadClubBalance(club).catch(() => null),
         loadMyFixtures({ limit: 40 }).catch(() => []),
         loadClubsNameMap().catch(() => new Map()),
         loadTickerStories({ limit: 8 }).catch(() => ({
