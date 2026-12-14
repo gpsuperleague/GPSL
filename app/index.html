@@ -12,11 +12,15 @@
   <title>GPSL App</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="../images/League/Logos/GPSL_icon.png" />
-  <link rel="stylesheet" href="css/app.css?v=20261214-gpsl-month" />
+  <link rel="stylesheet" href="css/app.css?v=20261214-app-nav" />
 </head>
 <body class="app-mode">
   <div id="app-shell">
     <header class="app-top" id="appTop">
+      <div class="app-nav" id="appNav">
+        <button type="button" id="navBack" class="btn-ghost app-nav-btn" aria-label="Back" disabled>&lt;</button>
+        <button type="button" id="navForward" class="btn-ghost app-nav-btn" aria-label="Forward" disabled>&gt;</button>
+      </div>
       <div class="app-brand-block">
         <div class="app-brand">GPSL APP</div>
         <div class="app-month" id="appMonth" hidden></div>
@@ -41,6 +45,6 @@
 
     <nav id="tabbar" hidden aria-label="App tabs"></nav>
   </div>
-  <script type="module" src="js/main.js?v=20261214-gpsl-month"></script>
+  <script type="module" src="js/main.js?v=20261214-app-nav"></script>
 </body>
 </html>

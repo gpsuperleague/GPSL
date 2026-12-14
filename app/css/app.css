@@ -61,8 +61,29 @@ body.app-mode {
   background: #0a0e13;
 }
 
-.app-top.is-login .app-top-actions {
+.app-top.is-login .app-top-actions,
+.app-top.is-login .app-nav {
   visibility: hidden;
+}
+
+.app-nav {
+  display: flex;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.app-nav-btn {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 4px 8px;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.app-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .app-brand-block {

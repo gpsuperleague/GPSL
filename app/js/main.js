@@ -39,6 +39,15 @@ const moreBody = document.getElementById("moreBody");
 const appTop = document.getElementById("appTop");
 
 let currentTab = "home";
+let navIndex = 0;
+let navMax = 0;
+
+function syncNavButtons() {
+  const back = document.getElementById("navBack");
+  const forward = document.getElementById("navForward");
+  if (back) back.disabled = navIndex <= 0;
+  if (forward) forward.disabled = navIndex >= navMax;
+}
 
 const RENDERERS = {
   home: renderHome,
@@ -134,8 +143,15 @@ async function go(tabId, { updateHash = true } = {}) {
   currentTab = page ? "page" : RENDERERS[raw] ? raw : "home";
   if (updateHash) {
     const next = page ? `#page/${page}` : `#${currentTab}`;
-    if (location.hash !== next) history.replaceState(null, "", next);
+    if (location.hash !== next) {
+      navIndex += 1;
+      navMax = navIndex;
+      history.pushState({ gpslNav: navIndex }, "", next);
+    }
+  } else if (history.state && Number.isFinite(Number(history.state.gpslNav))) {
+    navIndex = Number(history.state.gpslNav);
   }
+  syncNavButtons();
   renderTabbar();
   screenHost.innerHTML = "";
   const render = RENDERERS[currentTab] || renderHome;
@@ -216,6 +232,15 @@ moreBody.addEventListener("click", (e) => {
   void go(btn.dataset.more);
 });
 
+document.getElementById("navBack")?.addEventListener("click", () => {
+  if (navIndex <= 0) return;
+  history.back();
+});
+document.getElementById("navForward")?.addEventListener("click", () => {
+  if (navIndex >= navMax) return;
+  history.forward();
+});
+
 document.getElementById("moreBtn")?.addEventListener("click", () => {
   openMore(moreSheet.hidden);
 });
@@ -233,12 +258,30 @@ document.getElementById("logoutBtn")?.addEventListener("click", async () => {
   showLogin();
 });
 
+window.addEventListener("popstate", (e) => {
+  if (e.state && Number.isFinite(Number(e.state.gpslNav))) {
+    navIndex = Number(e.state.gpslNav);
+  }
+  syncNavButtons();
+});
+
 window.addEventListener("hashchange", () => {
+  if (!history.state || !Number.isFinite(Number(history.state.gpslNav))) {
+    navIndex += 1;
+    navMax = navIndex;
+    history.replaceState({ gpslNav: navIndex }, "", location.href);
+  }
+  syncNavButtons();
   if (screenHost.hidden) return;
   void go(screenFromHash(), { updateHash: false });
 });
 
 async function boot() {
+  const startHash = location.hash || "#home";
+  history.replaceState({ gpslNav: 0 }, "", startHash);
+  navIndex = 0;
+  navMax = 0;
+  syncNavButtons();
   renderMoreSheet();
   renderTabbar();
   const user = await getSessionUser();
