@@ -25,6 +25,6 @@ export const MORE_ITEMS = [
   { id: "gpdb", label: "Player database", ready: true },
   { id: "draft", label: "Player draft", ready: true },
   { id: "medical", label: "Medical room", ready: true },
-  { id: "natter", label: "Natter", ready: true, href: "../natter.html" },
+  { id: "natter", label: "Natter", ready: true },
   { id: "handbook", label: "Handbook", ready: true },
 ];

@@ -2478,6 +2478,7 @@ body.app-mode {
 
 .home-short {
   display: block;
+  width: 100%;
   border: 1px solid var(--line);
   background: #10161e;
   color: var(--ink);

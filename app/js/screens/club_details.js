@@ -85,6 +85,13 @@ export async function renderClubDetails(root) {
       <header class="screen-head">
         <h1>Club Details</h1>
         <p class="screen-sub" id="cdSub">Your club</p>
+        <div class="app-tabs" id="cdTabs" role="tablist" hidden>
+          <button type="button" class="app-tab is-on" data-tab="club">Club</button>
+          <button type="button" class="app-tab" data-tab="manager">Manager</button>
+          <button type="button" class="app-tab" data-tab="stadium">Stadium</button>
+          <button type="button" class="app-tab" data-tab="board">Board</button>
+          <button type="button" class="app-tab" data-tab="subsidies">Subsidies</button>
+        </div>
       </header>
       <p class="status" id="cdStatus">Loading…</p>
       <div id="cdBody"></div>
@@ -203,46 +210,87 @@ export async function renderClubDetails(root) {
     setStatus(status, "");
 
     body.innerHTML = `
-      <header class="cd-hero">
-        ${badge ? `<img src="${escapeHtml(badge)}" alt="" onerror="this.style.display='none'" />` : ""}
-        <div>
-          <h2>${escapeHtml(name)}</h2>
-          <p>${escapeHtml(profile.Nation || "—")} · ${escapeHtml(club)}</p>
+      <div data-cd="club">
+        <header class="cd-hero">
+          ${badge ? `<img src="${escapeHtml(badge)}" alt="" onerror="this.style.display='none'" />` : ""}
+          <div>
+            <h2>${escapeHtml(name)}</h2>
+            <p>${escapeHtml(profile.Nation || "—")} · ${escapeHtml(club)}</p>
+          </div>
+        </header>
+        <div class="cd-facts">
+          <div><span>Club tier</span><b>${escapeHtml(tierLabel(fill?.club_tier))}</b></div>
+          <div><span>Nation</span><b>${escapeHtml(profile.Nation || "—")}</b></div>
+          <div><span>Short name</span><b>${escapeHtml(club)}</b></div>
         </div>
-      </header>
-      <div class="cd-facts">
-        <div><span>Club tier</span><b>${escapeHtml(tierLabel(fill?.club_tier))}</b></div>
-        <div><span>Manager</span><b>${escapeHtml(managerName)}</b><em>${escapeHtml(ability)}</em></div>
-        <div><span>Stadium</span><b>${escapeHtml(profile.Stadium || "—")}</b><em>${
-          profile.Capacity != null ? `${escapeHtml(String(profile.Capacity))} seats` : "Capacity —"
-        }</em></div>
+        ${
+          fillRes.error
+            ? `<p class="empty">${escapeHtml(fillRes.error.message || "Club tier unavailable.")}</p>`
+            : `<p class="cd-note">Expected finish ${escapeHtml(
+                String(fill?.expected_position ?? "—")
+              )} · league ${escapeHtml(String(fill?.actual_position ?? "—"))}</p>`
+        }
       </div>
-      ${ingame ? `<p class="cd-note">Use this stadium in game: <b>${escapeHtml(ingame)}</b></p>` : ""}
-      ${
-        fillRes.error
-          ? `<p class="empty">${escapeHtml(fillRes.error.message || "Club tier unavailable.")}</p>`
-          : `<p class="cd-note">Expected finish ${escapeHtml(
-              String(fill?.expected_position ?? "—")
-            )} · league ${escapeHtml(String(fill?.actual_position ?? "—"))}</p>`
-      }
-      <h2 class="cd-h">Board ratings</h2>
-      ${ratingBlock("Board finance rating", financeRating)}
-      ${ratingBlock("Club performance rating", performanceRating)}
-      ${ratingBlock("Manager rating", managerRating)}
-      <h2 class="cd-h">Government subsidies</h2>
-      <p class="muted">Squad status now. Payouts post at season end.</p>
-      ${
-        subsidy
-          ? `<div class="cd-subs">
-              ${subsidyCard("Homegrown", subsidy.homegrown, "homegrown players")}
-              ${subsidyCard("Youth", subsidy.youth, "under-21 players")}
-              ${subsidyCard("Weak squad", subsidy.bnb, "players in the weak-squad band")}
-            </div>`
-          : `<p class="empty">${escapeHtml(
-              subsidyRes.error?.message || "Subsidy status is available when you are signed in as this club’s owner."
-            )}</p>`
-      }
+      <div data-cd="manager" hidden>
+        <div class="cd-facts">
+          <div><span>Manager</span><b>${escapeHtml(managerName)}</b><em>${escapeHtml(ability)}</em></div>
+        </div>
+        ${ratingBlock("Manager rating", managerRating)}
+      </div>
+      <div data-cd="stadium" hidden>
+        <div class="cd-facts">
+          <div><span>Stadium</span><b>${escapeHtml(profile.Stadium || "—")}</b><em>${
+            profile.Capacity != null ? `${escapeHtml(String(profile.Capacity))} seats` : "Capacity —"
+          }</em></div>
+        </div>
+        ${ingame ? `<p class="cd-note">Use this stadium in game: <b>${escapeHtml(ingame)}</b></p>` : ""}
+      </div>
+      <div data-cd="board" hidden>
+        <h2 class="cd-h">Board ratings</h2>
+        ${ratingBlock("Board finance rating", financeRating)}
+        ${ratingBlock("Club performance rating", performanceRating)}
+      </div>
+      <div data-cd="subsidies" hidden>
+        <h2 class="cd-h">Government subsidies</h2>
+        <p class="muted">Squad status now. Payouts post at season end.</p>
+        ${
+          subsidy
+            ? `<div class="cd-subs">
+                ${subsidyCard("Homegrown", subsidy.homegrown, "homegrown players")}
+                ${subsidyCard("Youth", subsidy.youth, "under-21 players")}
+                ${subsidyCard("Weak squad", subsidy.bnb, "players in the weak-squad band")}
+              </div>`
+            : `<p class="empty">${escapeHtml(
+                subsidyRes.error?.message || "Subsidy status is available when you are signed in as this club’s owner."
+              )}</p>`
+        }
+      </div>
     `;
+
+    const tabs = root.querySelector("#cdTabs");
+    if (tabs) tabs.hidden = false;
+    const titles = {
+      club: "Name, nation and league standing",
+      manager: "Manager and manager rating",
+      stadium: "Stadium and capacity",
+      board: "Board finance and performance",
+      subsidies: "Homegrown, youth and weak-squad payouts",
+    };
+    const showClubTab = (tab) => {
+      body.querySelectorAll("[data-cd]").forEach((el) => {
+        el.hidden = el.dataset.cd !== tab;
+      });
+      root.querySelectorAll("#cdTabs .app-tab").forEach((btn) => {
+        btn.classList.toggle("is-on", btn.dataset.tab === tab);
+      });
+      sub.textContent = titles[tab] || `${name} · ${club}`;
+    };
+    showClubTab("club");
+    tabs?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-tab]");
+      if (!btn) return;
+      showClubTab(btn.dataset.tab);
+    });
   } catch (err) {
     setStatus(status, err?.message || "Could not load club details", true);
   }

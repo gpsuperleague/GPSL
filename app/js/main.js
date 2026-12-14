@@ -5,9 +5,9 @@
  * More: Squad · Fixtures · Finances · Transfers · Tables · Cups · …
  */
 import { supabase, getSessionUser, waitForSession } from "./supabase.js";
-import { PRIMARY_TABS, MORE_ITEMS } from "./pages.js";
+import { PRIMARY_TABS, MORE_ITEMS } from "./pages.js?v=20261214-natter-embed";
 import { renderLogin } from "./screens/login.js";
-import { renderHome } from "./screens/home.js?v=20261214-app-tabs";
+import { renderHome } from "./screens/home.js?v=20261214-club-panel";
 import { renderWire } from "./screens/wire.js?v=20261214-app-tabs";
 import { renderCalendar } from "./screens/calendar.js?v=20261214-app-tabs";
 import { renderInbox } from "./screens/inbox.js?v=20261214-app-tabs";
@@ -20,14 +20,14 @@ import { renderTransfers } from "./screens/transfers.js?v=20261214-app-tabs";
 import { renderTables } from "./screens/tables.js";
 import { renderCups } from "./screens/cups.js";
 import { renderClubs } from "./screens/clubs.js";
-import { renderClubDetails } from "./screens/club_details.js";
+import { renderClubDetails } from "./screens/club_details.js?v=20261214-club-panel";
 import { renderOwner } from "./screens/owner.js?v=20261214-app-tabs";
 import { renderNation } from "./screens/nation.js";
 import { renderGpdb } from "./screens/gpdb.js";
 import { renderDraft } from "./screens/draft.js";
 import { renderMedical } from "./screens/medical.js";
 import { renderHandbook } from "./screens/handbook.js";
-import { renderNatter } from "./screens/natter.js";
+import { renderNatter } from "./screens/natter.js?v=20261214-natter-embed";
 const loginHost = document.getElementById("loginHost");
 const screenHost = document.getElementById("screenHost");
 const tabbar = document.getElementById("tabbar");

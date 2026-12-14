@@ -288,15 +288,20 @@ export async function renderHome(root, { go } = {}) {
           <b>${escapeHtml(ownerBal == null ? "—" : formatMoney(ownerBal))}</b>
           <em>Owner details</em>
         </button>
+        <button type="button" class="home-panel" data-go="club">
+          <span>Club</span>
+          <b>${escapeHtml(club || "—")}</b>
+          <em>Club details</em>
+        </button>
       </div>
       <div id="homeSquadAction"></div>
 
       <div id="homeWire"></div>
 
       <div class="home-shortcuts">
-        <a class="home-short" href="../natter.html">Natter${
+        <button type="button" class="home-short" data-go="natter">Natter${
           natterCount > 0 ? ` · ${natterCount > 99 ? "99+" : natterCount}` : ""
-        }</a>
+        }</button>
         <button type="button" class="home-short" data-go="handbook">Handbook</button>
       </div>
     `;
