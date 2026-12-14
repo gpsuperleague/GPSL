@@ -268,7 +268,7 @@ function expandShortsInLabel(text) {
     .replace(/\bvs\s+([A-Za-z0-9]{2,6})\b/gi, (_, code) => `vs ${clubFull(code, null)}`)
     .replace(
       /\b(@|against)\s+([A-Za-z0-9]{2,6})\b/gi,
-      (_, prep, code) => `${prep} ${clubFull(code, null)}`
+      (_, prep, code) => `${appCalendarCopy() ? "vs" : prep} ${clubFull(code, null)}`
     );
 }
 
@@ -292,9 +292,15 @@ function clubCode(value) {
 
 function fixtureChipText(f) {
   if (appCalendarCopy()) {
+    const home = clubFull(f.home_club_short_name, f.home_club_name);
+    const away = clubFull(f.away_club_short_name, f.away_club_name);
     const opp = oppShortForMe(f);
-    if (opp) return `vs ${clubCode(opp)}`;
-    return `${clubCode(f.home_club_short_name)} vs ${clubCode(f.away_club_short_name)}`;
+    if (opp) {
+      const me = (myClub.short || "").toUpperCase();
+      const homeKey = (f.home_club_short_name || "").trim().toUpperCase();
+      return me && homeKey === me ? `vs ${away}` : `vs ${home}`;
+    }
+    return `${home} vs ${away}`;
   }
   const home = clubFull(f.home_club_short_name, f.home_club_name);
   const away = clubFull(f.away_club_short_name, f.away_club_name);
@@ -368,9 +374,15 @@ function formatSlotRange(slotsForDow) {
 
 function fixtureTitle(f) {
   if (appCalendarCopy()) {
+    const home = clubFull(f.home_club_short_name, f.home_club_name);
+    const away = clubFull(f.away_club_short_name, f.away_club_name);
     const opp = oppShortForMe(f);
-    if (opp) return `vs ${clubCode(opp)}`;
-    return `${clubCode(f.home_club_short_name)} vs ${clubCode(f.away_club_short_name)}`;
+    if (opp) {
+      const me = (myClub.short || "").toUpperCase();
+      const homeKey = (f.home_club_short_name || "").trim().toUpperCase();
+      return me && homeKey === me ? `vs ${away}` : `vs ${home}`;
+    }
+    return `${home} vs ${away}`;
   }
   const home = clubFull(f.home_club_short_name, f.home_club_name);
   const away = clubFull(f.away_club_short_name, f.away_club_name);

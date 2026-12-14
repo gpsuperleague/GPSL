@@ -2,7 +2,7 @@
  * My Calendar (app essential tab). Fixtures + club_wire_cutoffs.
  * Avoids owner_calendar_deadlines (live 400).
  */
-import { loadMyFixtures, loadMe, loadWireCutoffs } from "../api.js?v=20261214-app-tabs";
+import { loadMyFixtures, loadMe, loadWireCutoffs, loadClubsNameMap } from "../api.js?v=20261214-cal-names";
 import { appPageHref, escapeHtml, setStatus } from "../util.js?v=20261214-app-pages";
 
 const TZ = "Europe/London";
@@ -82,16 +82,32 @@ function gridCells(year, month) {
 }
 
 function clubCode(value) {
-  const code = String(value || "").trim().toUpperCase();
-  return code || "?";
+  return String(value || "").trim().toUpperCase();
 }
 
-function fixtureTitle(f, club) {
-  const home = clubCode(f.home_club_short_name || f.home);
-  const away = clubCode(f.away_club_short_name || f.away);
+function clubName(short, fallback, nameMap) {
+  const key = String(short || "").trim();
+  const named = String(fallback || "").trim();
+  if (named && named.toUpperCase() !== key.toUpperCase() && named.length > 3) return named;
+  if (!key) return named || "?";
+  return nameMap?.get(key) || nameMap?.get(key.toUpperCase()) || named || key;
+}
+
+function expandClubNames(text, nameMap) {
+  return String(text || "").replace(
+    /\b(vs|@|against)\s+([A-Za-z0-9]{2,6})\b/gi,
+    (_, prep, code) => `${prep === "@" ? "vs" : prep} ${clubName(code, null, nameMap)}`
+  );
+}
+
+function fixtureTitle(f, club, nameMap) {
+  const homeShort = f.home_club_short_name || f.home || "";
+  const awayShort = f.away_club_short_name || f.away || "";
+  const home = clubName(homeShort, f.home_club_name, nameMap);
+  const away = clubName(awayShort, f.away_club_name, nameMap);
   const mine = clubCode(club);
-  if (club && home === mine) return `vs ${away}`;
-  if (club && away === mine) return `vs ${home}`;
+  if (club && clubCode(homeShort) === mine) return `vs ${away}`;
+  if (club && clubCode(awayShort) === mine) return `vs ${home}`;
   return `${home} vs ${away}`;
 }
 
@@ -108,7 +124,7 @@ function cutoffHref(c) {
   return "#home";
 }
 
-function buildEvents(fixtures, cutoffs, club) {
+function buildEvents(fixtures, cutoffs, club, nameMap) {
   const map = new Map();
   const push = (day, ev) => {
     if (!day) return;
@@ -123,7 +139,7 @@ function buildEvents(fixtures, cutoffs, club) {
       key: `match:${f.id}`,
       kind: "match",
       sort: new Date(at).getTime(),
-      title: fixtureTitle(f, club),
+      title: fixtureTitle(f, club, nameMap),
       detail: f.competition_label || f.competition_type || "Match",
       href: f.id
         ? appPageHref(`matchday.html?fixture=${encodeURIComponent(f.id)}`)
@@ -139,8 +155,8 @@ function buildEvents(fixtures, cutoffs, club) {
       key: `deadline:${at}:${c.kind || c.title || ""}`,
       kind: "deadline",
       sort: new Date(at).getTime(),
-      title: c.title || c.label || c.kind || "Deadline",
-      detail: c.detail || c.blurb || "Open",
+      title: expandClubNames(c.title || c.label || c.kind || "Deadline", nameMap),
+      detail: expandClubNames(c.detail || c.blurb || "Open", nameMap),
       href: cutoffHref(c),
       at,
     });
@@ -266,14 +282,16 @@ export async function renderCalendar(root) {
   });
 
   try {
-    const [me, fixtures, cutoffs] = await Promise.all([
+    const [me, fixtures, cutoffs, nameMap] = await Promise.all([
       loadMe(),
       loadMyFixtures({ limit: 120 }),
       loadWireCutoffs(),
+      loadClubsNameMap().catch(() => new Map()),
     ]);
     const club = me?.club_short_name || "";
-    clubEl.textContent = club ? `${club} · Europe/London` : "Europe/London";
-    eventsByDay = buildEvents(fixtures, cutoffs, club);
+    const clubLabel = clubName(club, null, nameMap);
+    clubEl.textContent = clubLabel && clubLabel !== "?" ? `${clubLabel} · Europe/London` : "Europe/London";
+    eventsByDay = buildEvents(fixtures, cutoffs, club, nameMap);
     setStatus(status, "");
     renderGrid();
   } catch (err) {
