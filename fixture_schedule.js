@@ -66,6 +66,7 @@ import {
   fixtureKickoffFilename,
 } from "./calendar_ics.js?v=20261020-ics-teams";
 import { startScheduleWalkthrough, stopScheduleWalkthrough, scheduleWalkthroughActive } from "./fixture_schedule_walkthrough.js?v=20261214-sched-fine";
+import { resumeMatchProcessWalkthrough } from "./matchday_process_walkthrough.js?v=20261214-site-tour";
 
 function replayResetConfirmMessage(allowances) {
   if (allowances?.can_replay_reset) {
@@ -3373,6 +3374,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   wireScheduleWalkthrough();
+  resumeMatchProcessWalkthrough();
 
   if (!fixtureId) {
     showSchedulePickFixture();

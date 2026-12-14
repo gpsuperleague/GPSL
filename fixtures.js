@@ -1,4 +1,5 @@
 import { supabase, initGlobal, isGpslAdminUser, fetchIsGpslModUser } from "./global.js";
+import { resumeMatchProcessWalkthrough } from "./matchday_process_walkthrough.js?v=20261214-site-tour";
 import { initGpslInfoTips } from "./gpsl_info_tips.js";
 import {
   loadCurrentSeason,
@@ -1049,6 +1050,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     window.location = "login.html";
     return;
   }
+  resumeMatchProcessWalkthrough();
 
   const { data: club } = await supabase
     .from("Clubs")

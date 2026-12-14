@@ -1,4 +1,5 @@
 import { supabase, initGlobal } from "./global.js?v=20261111-strike-pop";
+import { resumeMatchProcessWalkthrough } from "./matchday_process_walkthrough.js?v=20261214-site-tour";
 import {
   fetchMatchdayChecklist,
   loadMatchdayRecordingTicks,
@@ -710,6 +711,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     /* keep default href */
   });
   await refresh();
+  resumeMatchProcessWalkthrough();
   if (refreshTimer) clearInterval(refreshTimer);
   refreshTimer = setInterval(() => refresh(), 20_000);
   tickTimer = setInterval(render, 30_000);

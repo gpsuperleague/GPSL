@@ -2,6 +2,7 @@
 // DASHBOARD.JS — Customizable owner tiles (grouped sections)
 // ===============================
 
+import { resumeMatchProcessWalkthrough } from "./matchday_process_walkthrough.js?v=20261214-site-tour";
 import {
   supabase,
   initGlobal,
@@ -218,6 +219,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     window.location = "login.html";
     return;
   }
+  resumeMatchProcessWalkthrough();
 
   ownerId = user.id;
   isAdmin = isGpslAdminUser(user);
