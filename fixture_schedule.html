@@ -13,6 +13,40 @@
     .page-container { width:100%; max-width:none; margin:16px 0 40px; padding:0 20px; box-sizing:border-box; }
     #staffClubPickerHost:not(:empty) { display:block; margin-bottom:16px; }
     h1 { color:var(--gpsl-accent, #ff9900); margin-bottom:8px; font-size:22px; }
+    .schedule-walk-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 8px;
+    }
+    .schedule-walk-head h1 { margin: 0; }
+    .schedule-walk-pick {
+      display: flex; align-items: center; gap: 8px; margin: 0;
+      color: #ddd; font-size: 13px; font-weight: 700;
+    }
+    .schedule-walk-pick select {
+      min-width: 190px; padding: 8px 10px; background: #222; color: #eee;
+      border: 1px solid #555; border-radius: 6px;
+    }
+    .fs-walk-banner {
+      position: sticky; top: 0; z-index: 40; padding: 10px 14px;
+      border-bottom: 1px solid #665020; background: #2a2208; color: #e8c86a; font-size: 13px;
+    }
+    .fs-walk-card {
+      position: fixed; right: 16px; bottom: 16px; z-index: 50;
+      width: min(400px, calc(100vw - 32px)); padding: 12px 14px;
+      border: 1px solid #665020; border-radius: 10px; background: #1a160c; color: #eee;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .fs-walk-kicker { margin: 0 0 6px; color: #ffcc66; font-size: 12px; font-weight: 700; }
+    .fs-walk-text { margin: 0 0 10px; font-size: 14px; line-height: 1.4; }
+    .fs-walk-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .fs-walk-actions .button { margin: 0; }
+    .fs-walk-pointer {
+      position: fixed; left: 0; top: 0; z-index: 60; width: 18px; height: 18px;
+      margin: -4px 0 0 -4px; border-radius: 50% 50% 50% 0; background: #ff9900;
+      transform: rotate(-45deg); pointer-events: none;
+      box-shadow: 0 0 0 4px rgba(255, 153, 0, 0.28);
+    }
+    .fs-walk-target { outline: 2px solid #ff9900; outline-offset: 3px; }
     .meta { color:#aaa; font-size:13px; line-height:1.45; margin-bottom:14px; }
     .page-container .panel {
       background: var(--club-panel, #1a1a1a);
@@ -515,7 +549,15 @@
   <div id="nav"></div>
   <div class="page-container">
     <p><a href="fixtures.html" style="color:var(--gpsl-accent, #ff9900);">← Fixtures</a></p>
-    <h1>Schedule match</h1>
+    <div class="schedule-walk-head">
+      <h1>Schedule match</h1>
+      <label class="schedule-walk-pick" for="pageWalkthroughSelect">Walkthrough
+        <select id="pageWalkthroughSelect">
+          <option value="">Choose a walkthrough</option>
+          <option value="schedule">Scheduling a match</option>
+        </select>
+      </label>
+    </div>
     <div id="staffClubPickerHost"></div>
     <p id="scheduleMeta" class="meta">Loading…</p>
     <div id="discordHint" class="discord-hint" hidden>
@@ -526,6 +568,6 @@
     <div id="scheduleRoot"></div>
     <p id="scheduleStatus" class="meta" role="status"></p>
   </div>
-  <script type="module" src="fixture_schedule.js?v=20261212-playnow-squad"></script>
+  <script type="module" src="fixture_schedule.js?v=20261214-sched-walk"></script>
 </body>
 </html>

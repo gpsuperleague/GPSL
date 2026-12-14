@@ -2974,10 +2974,351 @@ async function reload() {
   const { data: dl, error: dlErr } = await supabase.rpc("match_schedule_fixture_deadlines", {
     p_fixture_id: fixtureId,
   });
+  if (scheduleWalkOn) {
+    paintScheduleDemoScene(scheduleWalkScene);
+    return;
+  }
   deadlines = dlErr ? null : dl;
   selectedKickoffs = [];
   render();
   lockPreviewSchedule();
+}
+
+function showSchedulePickFixture() {
+  const root = document.getElementById("scheduleRoot");
+  if (!root) return;
+  root.innerHTML = `<div class="panel">
+        <p>Pick a fixture to arrange its kick-off.</p>
+        <div class="actions">
+          <a href="club_fixtures.html" class="button" style="text-decoration:none;display:inline-block;">My club fixtures</a>
+          <a href="dashboard.html#matchdayChecklist" class="button secondary" style="text-decoration:none;display:inline-block;">Matchday checklist</a>
+        </div>
+      </div>`;
+}
+
+function demoHalfHourSlots() {
+  const slots = [];
+  let cursor = snapToUkHalfHourSlot(new Date(Date.now() + 36 * 60 * 60 * 1000));
+  if (!cursor) cursor = new Date(Date.now() + 40 * 60 * 60 * 1000);
+  for (let i = 0; i < 4; i += 1) {
+    slots.push(new Date(cursor.getTime() + i * 24 * 60 * 60 * 1000).toISOString());
+  }
+  return slots;
+}
+
+function demoBaseContext() {
+  const slots = demoHalfHourSlots();
+  const own = slots.slice(0, 3);
+  const opp = [new Date(new Date(slots[0]).getTime() - 60 * 60 * 1000).toISOString(), slots[1], slots[2]];
+  const mutual = [slots[1], slots[2], slots[3]];
+  const unlock = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+  const lock = new Date(Date.now() + 18 * 24 * 60 * 60 * 1000).toISOString();
+  return {
+    fixture: {
+      id: 900001,
+      home_club_short_name: "Harborough Demo",
+      away_club_short_name: "Riverside Demo",
+      gpsl_month: "december",
+      competition_type: "league",
+      status: "scheduled",
+      is_forfeit: false,
+      kit_season: "winter",
+      weather: "clear",
+      pitch_condition: "good",
+      matchday: 14,
+    },
+    schedule: {
+      status: "unscheduled",
+      agreed_kickoff_at: null,
+      play_attempt_count: 0,
+      mutual_override_used: false,
+    },
+    my_role: "home",
+    my_club_short_name: "Harborough Demo",
+    my_has_manager: true,
+    can_propose_first: true,
+    can_respond: false,
+    pending_proposal: null,
+    intersection_slots: mutual,
+    my_window_slots: own.concat(mutual),
+    opp_window_slots: opp,
+    poke_allowed: false,
+    home_timezone: UK_TZ,
+    away_timezone: "Europe/Madrid",
+    my_timezone: UK_TZ,
+    allowances: {
+      reschedule_used_this_month: false,
+      emergency_drops_remaining: 2,
+      can_voluntary_drop: false,
+      can_emergency_drop: false,
+      can_replay_reset: false,
+      can_catch_up_reset: false,
+    },
+    checkin: {
+      home_checked_in: false,
+      away_checked_in: false,
+      can_check_in: false,
+      can_play: false,
+      can_enter_result: false,
+      my_has_manager: true,
+      home_has_manager: true,
+      away_has_manager: true,
+    },
+    mutual_override: null,
+    mutual_override_options: {
+      can_request_play_now: false,
+      can_request_new_time: false,
+      play_now_block_reason: "",
+      play_now_kickoff_at: new Date(Date.now() + 20 * 60 * 1000).toISOString(),
+    },
+    play_now_session: { active: false, can_press: false },
+    proposal_window: { unlock_at: unlock, lock_at: lock, gpsl_month: "december" },
+    manual_black_box: false,
+    already_played: { available: false, can_press: false, completed: true },
+    play_report: null,
+    no_show_ladder: {},
+    is_catch_up: false,
+    response_deadline: null,
+    prior_proposed_kickoffs: [],
+  };
+}
+
+function agreedKickoff(hoursAhead) {
+  const raw = new Date(Date.now() + hoursAhead * 60 * 60 * 1000);
+  return (snapToUkHalfHourSlot(raw) || raw).toISOString();
+}
+
+function paintScheduleDemoScene(scene) {
+  scheduleWalkScene = scene || "intro";
+  const next = demoBaseContext();
+  const slots = next.intersection_slots;
+  const agreed = agreedKickoff(72);
+  const soon = agreedKickoff(6);
+  const imminent = new Date(Date.now() + 4 * 60 * 1000).toISOString();
+  const past = new Date(Date.now() - 40 * 60 * 1000).toISOString();
+
+  deadlines = {
+    ok: true,
+    propose_by: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
+    anyone_has_proposed: false,
+    home_has_proposed: false,
+    final_play_lock: new Date(Date.now() + 40 * 24 * 60 * 60 * 1000).toISOString(),
+  };
+  fixtureUnavailable = { home: [], away: [] };
+
+  if (scene === "poke") {
+    next.intersection_slots = [];
+    next.poke_allowed = true;
+  } else if (scene === "sent") {
+    next.can_propose_first = false;
+    next.pending_proposal = {
+      id: 1,
+      proposed_by_club_short_name: "Harborough Demo",
+      kickoff_at: slots[0],
+      kickoff_at_2: slots[1],
+      kickoff_at_3: null,
+    };
+    next.response_deadline = {
+      due_at: new Date(Date.now() + 40 * 60 * 60 * 1000).toISOString(),
+      my_turn: false,
+      overdue: false,
+    };
+    deadlines.anyone_has_proposed = true;
+  } else if (scene === "incoming") {
+    next.can_propose_first = false;
+    next.can_respond = true;
+    next.pending_proposal = {
+      id: 2,
+      proposed_by_club_short_name: "Riverside Demo",
+      kickoff_at: slots[0],
+      kickoff_at_2: slots[1],
+      kickoff_at_3: slots[2],
+    };
+    next.response_deadline = {
+      due_at: new Date(Date.now() + 36 * 60 * 60 * 1000).toISOString(),
+      my_turn: true,
+      overdue: false,
+    };
+    deadlines.anyone_has_proposed = true;
+  } else if (scene === "discord" || scene === "already") {
+    if (scene === "already") {
+      next.already_played = {
+        available: true,
+        can_press: true,
+        completed: false,
+        status: "open",
+        home_pressed: false,
+        away_pressed: true,
+        my_pressed: false,
+      };
+    }
+  } else if (
+    scene === "agreed" ||
+    scene === "playnow" ||
+    scene === "playnow-live" ||
+    scene === "change" ||
+    scene === "voluntary" ||
+    scene === "emergency" ||
+    scene === "checkin" ||
+    scene === "noshow-one" ||
+    scene === "noshow-both" ||
+    scene === "catchup-agreed"
+  ) {
+    next.schedule = {
+      status: "agreed",
+      agreed_kickoff_at: scene === "emergency" ? soon : scene === "checkin" ? imminent : scene === "noshow-one" || scene === "noshow-both" ? past : agreed,
+      play_attempt_count: scene === "noshow-one" || scene === "noshow-both" ? 1 : 0,
+      mutual_override_used: false,
+    };
+    next.mutual_override_options = {
+      can_request_play_now: scene === "agreed" || scene === "playnow" || scene === "change" || scene === "voluntary",
+      can_request_new_time: scene === "agreed" || scene === "playnow" || scene === "change" || scene === "voluntary",
+      play_now_block_reason: "",
+      play_now_kickoff_at: new Date(Date.now() + 20 * 60 * 1000).toISOString(),
+    };
+    next.play_now_session = {
+      active: false,
+      can_press: scene === "agreed" || scene === "playnow" || scene === "change" || scene === "voluntary",
+    };
+    next.allowances.can_voluntary_drop = scene === "agreed" || scene === "playnow" || scene === "change" || scene === "voluntary";
+    next.allowances.can_emergency_drop = scene === "emergency";
+    next.allowances.emergency_drops_remaining = scene === "emergency" ? 2 : 2;
+    deadlines.anyone_has_proposed = true;
+  }
+
+  if (scene === "playnow-live") {
+    next.play_now_session = {
+      active: true,
+      status: "open",
+      can_press: false,
+      my_pressed: true,
+      home_pressed: true,
+      away_pressed: false,
+      home_checked_in: false,
+      away_checked_in: false,
+      can_check_in: true,
+      can_reset: true,
+      seconds_remaining: 1120,
+      ko_forfeit_suspended: true,
+    };
+    next.mutual_override_options.can_request_play_now = false;
+    next.mutual_override_options.can_request_new_time = false;
+  }
+
+  if (scene === "checkin") {
+    next.checkin.can_check_in = true;
+    next.mutual_override_options.can_request_play_now = false;
+    next.play_now_session.can_press = false;
+  }
+
+  if (scene === "noshow-one" || scene === "noshow-both") {
+    next.checkin = {
+      ...next.checkin,
+      home_checked_in: scene === "noshow-one",
+      away_checked_in: false,
+      can_check_in: false,
+      miss_choice_mode: scene === "noshow-one" ? "onesided_checked" : "both_miss",
+      can_enter_result: true,
+    };
+    next.allowances.can_replay_reset = true;
+    next.play_report = scene === "noshow-one" ? { available: true, can_report: true } : null;
+    next.no_show_ladder = {
+      ladder_active: true,
+      play_attempt_count: 1,
+      home_no_show_count: scene === "noshow-one" ? 0 : 1,
+      away_no_show_count: 1,
+      home_season_strikes: scene === "noshow-both" ? 1 : 0,
+      away_season_strikes: 1,
+    };
+    next.mutual_override_options.can_request_play_now = false;
+    next.play_now_session.can_press = false;
+  }
+
+  if (scene === "catchup" || scene === "catchup-agreed") {
+    next.is_catch_up = true;
+    next.proposal_window.gpsl_month = "january";
+    next.allowances.can_voluntary_drop = false;
+    next.allowances.can_emergency_drop = false;
+    if (scene === "catchup-agreed") {
+      next.allowances.can_catch_up_reset = true;
+      next.schedule.agreed_kickoff_at = past;
+    }
+  }
+
+  if (scene === "manual") next.manual_black_box = true;
+  if (scene === "nomanager") {
+    next.my_has_manager = false;
+    next.can_propose_first = false;
+    next.checkin.my_has_manager = false;
+  }
+
+  myClub.short = "Harborough Demo";
+  fixtureId = 900001;
+  ctx = next;
+  selectedKickoffs = [];
+  render();
+  const discord = document.getElementById("discordHint");
+  if (discord && scene === "discord") discord.hidden = false;
+}
+
+function wireScheduleWalkthrough() {
+  const select = document.getElementById("pageWalkthroughSelect");
+  if (!select || select.dataset.wired === "1") return;
+  select.dataset.wired = "1";
+  select.addEventListener("change", () => {
+    const choice = select.value;
+    if (choice !== "schedule") return;
+    if (scheduleWalkthroughActive()) stopScheduleWalkthrough();
+    beginScheduleWalkthrough();
+  });
+}
+
+function beginScheduleWalkthrough() {
+  if (scheduleWalkOn) return;
+  scheduleWalkRestore = {
+    ctx,
+    deadlines,
+    fixtureId,
+    myShort: myClub.short,
+    unavailable: fixtureUnavailable,
+    meta: document.getElementById("scheduleMeta")?.textContent || "",
+    metaHidden: !!document.getElementById("scheduleMeta")?.hidden,
+  };
+  scheduleWalkOn = true;
+  const select = document.getElementById("pageWalkthroughSelect");
+  if (select) select.value = "schedule";
+  paintScheduleDemoScene("intro");
+  startScheduleWalkthrough({
+    showScene: (scene) => paintScheduleDemoScene(scene),
+    onExit: () => endScheduleWalkthrough(),
+  });
+}
+
+function endScheduleWalkthrough() {
+  if (!scheduleWalkOn) return;
+  scheduleWalkOn = false;
+  const restore = scheduleWalkRestore;
+  scheduleWalkRestore = null;
+  const select = document.getElementById("pageWalkthroughSelect");
+  if (select) select.value = "";
+  const meta = document.getElementById("scheduleMeta");
+  if (meta && restore) {
+    meta.hidden = restore.metaHidden;
+    meta.textContent = restore.meta;
+  }
+  if (restore?.fixtureId) {
+    ctx = restore.ctx;
+    deadlines = restore.deadlines;
+    fixtureId = restore.fixtureId;
+    myClub.short = restore.myShort;
+    fixtureUnavailable = restore.unavailable;
+    void reload();
+    return;
+  }
+  ctx = null;
+  fixtureId = null;
+  myClub.short = restore?.myShort || myClub.short;
+  showSchedulePickFixture();
 }
 
 function lockPreviewSchedule() {
