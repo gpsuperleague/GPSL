@@ -174,7 +174,7 @@ async function mountWire(root, { panel = false, go } = {}) {
             urgent: it.kind === "outbid" || it.kind === "review_needed",
             when: updatedLabel(it.updated_at || it.created_at),
           })),
-        ].sort((a, b) => a.rank - b.rank || a.sort - b.sort);
+        ].sort((a, b) => a.sort - b.sort);
         const shown = rows.slice(0, 3);
         const more = rows.length > shown.length;
         body.innerHTML =
@@ -243,7 +243,11 @@ async function mountWire(root, { panel = false, go } = {}) {
         ${
           items.length
             ? `<h2 class="section-title">Alerts</h2>
-               <ul class="cw-list">${items
+               <ul class="cw-list">${[...items]
+                 .sort(
+                   (a, b) =>
+                     whenMs(a.updated_at || a.created_at) - whenMs(b.updated_at || b.created_at)
+                 )
                  .map((it) => {
                    const badge = KIND_BADGE[it.kind] || "ALERT";
                    const market = MARKET_LABEL[it.market] || "";

@@ -878,11 +878,66 @@ export async function loadClubProfile(clubShort) {
   if (!clubShort) return null;
   const { data, error } = await supabase
     .from("Clubs")
-    .select("ShortName, Club, Nation, owner")
+    .select("ShortName, Club, Nation, owner, Stadium")
     .eq("ShortName", clubShort)
     .maybeSingle();
   if (error) {
     console.warn("club profile", error);
+    return null;
+  }
+  return data;
+}
+
+/** Real ground and the stadium name to select in game, for one club. */
+export async function loadClubVenue(clubShort) {
+  if (!clubShort) return { real: "", ingame: "" };
+  const [clubRes, ingameRes] = await Promise.all([
+    supabase.from("Clubs").select("Stadium").eq("ShortName", clubShort).maybeSingle(),
+    supabase
+      .from("club_ingame_stadium_public")
+      .select("stadium_name")
+      .eq("club_short_name", clubShort)
+      .maybeSingle(),
+  ]);
+  return {
+    real: String(clubRes.data?.Stadium || "").trim(),
+    ingame: String(ingameRes.data?.stadium_name || "").trim(),
+  };
+}
+
+export async function loadOwnerTimezone(clubShort) {
+  if (!clubShort) return "Europe/London";
+  const { data, error } = await supabase.rpc("match_schedule_club_timezone", {
+    p_club: clubShort,
+  });
+  if (error) {
+    console.warn("owner timezone", error.message);
+    return "Europe/London";
+  }
+  return String(data || "").trim() || "Europe/London";
+}
+
+export async function loadClubManager(clubShort) {
+  if (!clubShort) return null;
+  const { data, error } = await supabase
+    .from("manager_club_status_public")
+    .select("manager_name, manager_rating")
+    .eq("club_short_name", clubShort)
+    .maybeSingle();
+  if (error) {
+    console.warn("club manager", error.message);
+    return null;
+  }
+  return data;
+}
+
+export async function loadClubTablePlace(clubShort) {
+  if (!clubShort) return null;
+  const { data, error } = await supabase.rpc("competition_compute_stadium_fill", {
+    p_club_short_name: clubShort,
+  });
+  if (error) {
+    console.warn("club table place", error.message);
     return null;
   }
   return data;

@@ -702,10 +702,16 @@ async function poll() {
         seen.add(row.id);
         cutoffs.push(row);
       }
-      cutoffs.sort((a, b) => new Date(a?.at).getTime() - new Date(b?.at).getTime());
     } catch (err) {
       console.warn("club wire result deadlines:", err);
     }
+    cutoffs.sort((a, b) => {
+      const aAt = new Date(a?.at).getTime();
+      const bAt = new Date(b?.at).getTime();
+      const aKey = Number.isFinite(aAt) ? aAt : Number.POSITIVE_INFINITY;
+      const bKey = Number.isFinite(bAt) ? bAt : Number.POSITIVE_INFINITY;
+      return aKey - bKey;
+    });
     try {
       cutoffs = await filterDelayedCutoffRows(cutoffs);
     } catch (err) {
@@ -882,8 +888,20 @@ export function mountClubWireCard(host) {
   ensureStyle();
 
   const render = (s) => {
-    const items = s.items || [];
-    const cutoffs = s.cutoffs || [];
+    const items = [...(s.items || [])].sort((a, b) => {
+      const aAt = new Date(a?.updated_at || a?.created_at).getTime();
+      const bAt = new Date(b?.updated_at || b?.created_at).getTime();
+      const aKey = Number.isFinite(aAt) ? aAt : Number.POSITIVE_INFINITY;
+      const bKey = Number.isFinite(bAt) ? bAt : Number.POSITIVE_INFINITY;
+      return aKey - bKey;
+    });
+    const cutoffs = [...(s.cutoffs || [])].sort((a, b) => {
+      const aAt = new Date(a?.at).getTime();
+      const bAt = new Date(b?.at).getTime();
+      const aKey = Number.isFinite(aAt) ? aAt : Number.POSITIVE_INFINITY;
+      const bKey = Number.isFinite(bAt) ? bAt : Number.POSITIVE_INFINITY;
+      return aKey - bKey;
+    });
     const rows = items
       .map((it) => {
         const [label, cls] = KIND_BADGE[it.kind] || ["ALERT", "cw-badge--bad"];

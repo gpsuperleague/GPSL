@@ -11,6 +11,13 @@ const ROOMS = [
 
 export async function renderChat(root) {
   let room = "league";
+  try {
+    const wanted = sessionStorage.getItem("gpslAppChatRoom");
+    if (wanted && ROOMS.some((r) => r.id === wanted)) room = wanted;
+    sessionStorage.removeItem("gpslAppChatRoom");
+  } catch {
+    room = "league";
+  }
 
   root.innerHTML = `
     <section class="screen screen-chat">

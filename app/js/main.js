@@ -7,11 +7,11 @@
 import { supabase, getSessionUser, waitForSession } from "./supabase.js";
 import { PRIMARY_TABS, MORE_ITEMS } from "./pages.js?v=20261214-natter-embed";
 import { renderLogin } from "./screens/login.js";
-import { renderHome } from "./screens/home.js?v=20261214-wire-due";
-import { renderWire } from "./screens/wire.js?v=20261214-wire-due";
+import { renderHome } from "./screens/home.js?v=20261214-panel-facts";
+import { renderWire } from "./screens/wire.js?v=20261214-panel-facts";
 import { renderCalendar } from "./screens/calendar.js?v=20261214-app-tabs";
 import { renderInbox } from "./screens/inbox.js?v=20261214-app-tabs";
-import { renderChat } from "./screens/chat.js?v=20261214-app-tabs";
+import { renderChat } from "./screens/chat.js?v=20261214-panel-facts";
 import { renderMatchday } from "./screens/matchday.js?v=20261214-app-tabs";
 import { renderSquad } from "./screens/squad.js?v=20261214-app-tabs";
 import { renderFixtures } from "./screens/fixtures.js";

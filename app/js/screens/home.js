@@ -15,7 +15,15 @@ import {
   loadTransferListings,
   loadOwnerWallet,
   loadEosForecast,
-} from "../api.js?v=20261214-app-tabs";
+  loadClubsDirectory,
+  loadClubVenue,
+  loadOwnerTimezone,
+  loadClubManager,
+  loadClubTablePlace,
+  loadWageBill,
+  loadClubSquadPlayers,
+  loadFinanceLedgerRecent,
+} from "../api.js?v=20261214-panel-facts";
 import { loadDraftSettings } from "../draft_bid.js";
 import {
   competitionLabel,
@@ -25,8 +33,18 @@ import {
   minutesUntil,
   siteMatchdayHref,
 } from "../matchMode.js";
-import { renderWirePanel } from "./wire.js?v=20261214-wire-due";
+import { renderWirePanel } from "./wire.js?v=20261214-panel-facts";
 import { escapeHtml, formatWhen, formatMoney, setStatus } from "../util.js";
+
+function nextWindowHint() {
+  const month = new Date()
+    .toLocaleString("en-GB", { month: "long", timeZone: "Europe/London" })
+    .toLowerCase();
+  if (["june", "july", "august"].includes(month)) return "summer window";
+  if (month === "january") return "January window";
+  if (["february", "march", "april", "may"].includes(month)) return "June window";
+  return "January window";
+}
 
 function storyLabel(story) {
   const h = String(story?.headline || "").trim();
@@ -42,6 +60,97 @@ function rewriteSiteHref(href) {
     return h.startsWith("../") ? h : `../${h.replace(/^\.\//, "")}`;
   }
   return h;
+}
+
+function zoneShort(timeZone) {
+  const z = String(timeZone || "").trim();
+  if (!z) return "";
+  return z.split("/").pop().replace(/_/g, " ");
+}
+
+function formatOwnerWhen(iso, timeZone) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const zone = String(timeZone || "Europe/London").trim() || "Europe/London";
+  try {
+    const when = new Intl.DateTimeFormat("en-GB", {
+      timeZone: zone,
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(d);
+    return `${when} ${zoneShort(zone)}`;
+  } catch {
+    return formatWhen(iso);
+  }
+}
+
+function competitionLine(fx) {
+  if (!fx) return "No fixture";
+  const cup = String(fx.competition_type || "").toLowerCase() === "cup" || Boolean(fx.cup_code);
+  if (cup) {
+    const name = String(fx.cup_code || "Cup").replace(/_/g, " ");
+    const round = String(fx.cup_round || "").replace(/_/g, " ").trim();
+    return round ? `${round} · ${name}` : name;
+  }
+  if (fx.matchday != null) return `Matchday ${fx.matchday} · League`;
+  return "League";
+}
+
+function seasonLabel(kit) {
+  const v = String(kit || "").toLowerCase();
+  if (v === "winter") return "Winter";
+  if (v === "summer") return "Summer";
+  return "";
+}
+
+function weatherLabel(value) {
+  const v = String(value || "").toLowerCase();
+  if (v === "fine") return "Fine";
+  if (v === "rain") return "Rain";
+  if (v === "snow") return "Snow";
+  return String(value || "").trim();
+}
+
+function pitchLabel(value) {
+  const v = String(value || "").toLowerCase();
+  if (v === "normal") return "Normal";
+  if (v === "dry") return "Dry";
+  if (v === "wet") return "Wet";
+  return String(value || "").trim();
+}
+
+function stadiumLine(real, ingame) {
+  const a = String(real || "").trim();
+  const b = String(ingame || "").trim();
+  if (a && b && a.toLowerCase() === b.toLowerCase()) return a;
+  if (a && b) return `${a} · in game ${b}`;
+  return a || b || "Stadium TBC";
+}
+
+function opponentShort(fx, club) {
+  if (!fx) return "";
+  const home = String(fx.home_club_short_name || fx.home || "").trim();
+  const away = String(fx.away_club_short_name || fx.away || "").trim();
+  if (club && home === String(club)) return away;
+  if (club && away === String(club)) return home;
+  return "";
+}
+
+function homeShortOf(fx, club) {
+  if (!fx) return "";
+  if (fx.is_home === true) return String(club || fx.home_club_short_name || "").trim();
+  return String(fx.home_club_short_name || fx.home || club || "").trim();
+}
+
+function fact(text) {
+  const t = String(text || "").trim();
+  if (!t) return "";
+  return `<em>${escapeHtml(t)}</em>`;
 }
 
 function opponentLabel(fx, club, nameMap) {
@@ -118,7 +227,7 @@ export async function renderHome(root, { go } = {}) {
     const tag = me?.display_tag || me?.owner_tag || "owner";
 
     const balanceRow = await loadClubBalance(club).catch(() => null);
-    const [profile, fixtures, nameMap, ticker, synopsis, pitchPack, nation, windowOpen, listings, draft, wallet, eos] =
+    const [profile, fixtures, nameMap, ticker, synopsis, pitchPack, nation, windowOpen, listings, draft, wallet, eos, directory, ownerTz, wages, squadPlayers, ledger, manager, tablePlace] =
       await Promise.all([
         loadClubProfile(club),
         loadMyFixtures({ limit: 40 }).catch(() => []),
@@ -135,6 +244,13 @@ export async function renderHome(root, { go } = {}) {
         loadDraftSettings().catch(() => null),
         loadOwnerWallet().catch(() => null),
         loadEosForecast(club, balanceRow?.balance).catch(() => null),
+        loadClubsDirectory().catch(() => []),
+        loadOwnerTimezone(club).catch(() => "Europe/London"),
+        loadWageBill(club).catch(() => null),
+        loadClubSquadPlayers(club).catch(() => []),
+        loadFinanceLedgerRecent(club, 1).catch(() => []),
+        loadClubManager(club).catch(() => null),
+        loadClubTablePlace(club).catch(() => null),
       ]);
 
     setStatus(status, "");
@@ -226,6 +342,51 @@ export async function renderHome(root, { go } = {}) {
     const ownerBal = wallet?.balance;
     const showTicker = windowOpen === true;
     const seasonEnd = eos?.projected;
+    const focusFxFull = liveFx
+      ? { ...(next || {}), ...liveFx }
+      : next;
+    const oppShort = opponentShort(focusFxFull, club);
+    const oppClub = (directory || []).find(
+      (row) => String(row.ShortName || "").toUpperCase() === String(oppShort).toUpperCase()
+    );
+    const oppOwner = String(oppClub?.owner || "").trim();
+    const kickIso = focusFxFull?.agreed_kickoff_at || "";
+    const arranged = kickIso
+      ? formatOwnerWhen(kickIso, ownerTz)
+      : focusFxFull
+        ? "Kick-off not arranged"
+        : "No fixture";
+    const venue = await loadClubVenue(homeShortOf(focusFxFull, club)).catch(() => ({
+      real: "",
+      ingame: "",
+    }));
+    const conditions = [
+      seasonLabel(focusFxFull?.kit_season),
+      weatherLabel(focusFxFull?.weather),
+      pitchLabel(focusFxFull?.pitch_condition),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    const lastMove = ledger?.[0];
+    const lastLabel = lastMove
+      ? lastMove.line_label || lastMove.description || lastMove.memo || lastMove.category || "Last entry"
+      : "No recent ledger entry";
+    const lastAmt = lastMove ? formatMoney(lastMove.amount ?? lastMove.delta ?? 0) : "";
+    const squadCount = Array.isArray(squadPlayers) ? squadPlayers.length : 0;
+    const managerName = manager?.manager_name || "Vacant";
+    const tableLine =
+      tablePlace?.actual_position != null
+        ? `League ${tablePlace.actual_position}${
+            tablePlace.expected_position != null ? ` · expected ${tablePlace.expected_position}` : ""
+          }`
+        : tablePlace?.club_tier
+          ? String(tablePlace.club_tier).replace(/_/g, " ")
+          : "";
+    const draftWhen =
+      draftUpcoming && draft?.start ? formatOwnerWhen(draft.start.toISOString(), ownerTz) : "";
+    const ownerNation = String(
+      nation?.name || nation?.nation_name || nation?.code || nation?.nation_code || ""
+    ).trim();
 
     body.innerHTML = `
       <header class="home-hero">
@@ -255,41 +416,61 @@ export async function renderHome(root, { go } = {}) {
       }
 
       <div class="home-panels">
-        <button type="button" class="home-panel home-next ${matchClass}" data-go="matchday">
+        <div class="home-panel home-next ${matchClass}" data-go="matchday" role="link" tabindex="0">
           <span>${escapeHtml(matchTitle)}</span>
           <b>${escapeHtml(nextLabel)}</b>
-          <em>${escapeHtml(matchDetail)}</em>
-        </button>
-        <button type="button" class="home-panel" data-go="finances">
+          ${
+            oppOwner
+              ? `<em class="home-panel-owner">@${escapeHtml(oppOwner)} <button type="button" class="home-panel-link" data-chat="matchday">Chat</button></em>`
+              : fact(oppShort ? "Owner TBC" : "")
+          }
+          ${fact(competitionLine(focusFxFull))}
+          ${fact(conditions || "Conditions TBC")}
+          ${fact(stadiumLine(venue.real, venue.ingame))}
+          ${fact(arranged)}
+          ${fact(matchDetail && matchDetail !== arranged ? matchDetail : "")}
+          <em class="home-panel-go">Matchday</em>
+        </div>
+        <div class="home-panel" data-go="finances" role="link" tabindex="0">
           <span>Bank</span>
           <b>${escapeHtml(formatMoney(bal))}</b>
-          <em>Balance</em>
-        </button>
-        <button type="button" class="home-panel home-squad-tile" data-go="squad">
+          ${fact("Balance")}
+          ${fact(`Season end ${seasonEnd == null ? "—" : formatMoney(seasonEnd)}`)}
+          ${fact(wages?.total != null ? `Wage bill ${formatMoney(wages.total)}` : "Wage bill —")}
+          ${fact(lastAmt ? `${lastLabel} ${lastAmt}` : lastLabel)}
+        </div>
+        <div class="home-panel home-squad-tile" data-go="squad" role="link" tabindex="0">
           <span>Squad</span>
-          <b id="homeSquadState">Checking</b>
-          <em id="homeSquadNote">Who can play</em>
-        </button>
-      </div>
-      <div class="home-bank-forecast">
-        <span>Season end ${escapeHtml(seasonEnd == null ? "—" : formatMoney(seasonEnd))}</span>
+          <b id="homeSquadState">${escapeHtml(String(squadCount || "—"))}</b>
+          ${fact(`${squadCount} players`)}
+          <em id="homeSquadNote">Checking availability</em>
+        </div>
       </div>
       <div class="home-panels">
-        <button type="button" class="home-panel" data-go="transfers">
+        <div class="home-panel" data-go="transfers" role="link" tabindex="0">
           <span>Transfers</span>
           <b>${escapeHtml(transferState)}</b>
-          <em>${escapeHtml(transferNote)}</em>
-        </button>
-        <button type="button" class="home-panel" data-go="owner">
+          ${fact(transferNote)}
+          ${fact(draftWhen ? `Draft ${draftWhen}` : "")}
+          ${fact(windowOpen === false ? `Next ${nextWindowHint()}` : "")}
+        </div>
+        <div class="home-panel" data-go="owner" role="link" tabindex="0">
           <span>Owner</span>
           <b>${escapeHtml(ownerBal == null ? "—" : formatMoney(ownerBal))}</b>
-          <em>Owner details</em>
-        </button>
-        <button type="button" class="home-panel" data-go="club">
+          ${fact("Personal balance")}
+          ${fact(tag ? `@${tag}` : "")}
+          ${fact(ownerTz ? zoneShort(ownerTz) : "")}
+          ${fact(ownerNation)}
+        </div>
+        <div class="home-panel" data-go="club" role="link" tabindex="0">
           <span>Club</span>
-          <b>${escapeHtml(club || "—")}</b>
-          <em>Club details</em>
-        </button>
+          <b>${escapeHtml(clubName)}</b>
+          ${fact(club || "")}
+          ${fact(clubNation)}
+          ${fact(managerName)}
+          ${fact(profile?.Stadium || "")}
+          ${fact(tableLine)}
+        </div>
       </div>
       <div id="homeSquadAction"></div>
 
@@ -297,8 +478,26 @@ export async function renderHome(root, { go } = {}) {
     `;
 
     body.querySelectorAll("[data-go]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      const open = () => {
         if (typeof go === "function") go(btn.dataset.go);
+      };
+      btn.addEventListener("click", open);
+      btn.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          open();
+        }
+      });
+    });
+    body.querySelectorAll("[data-chat]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        try {
+          sessionStorage.setItem("gpslAppChatRoom", btn.dataset.chat || "matchday");
+        } catch {
+          /* ignore */
+        }
+        if (typeof go === "function") go("chat");
       });
     });
     const squadState = body.querySelector("#homeSquadState");
@@ -316,13 +515,13 @@ export async function renderHome(root, { go } = {}) {
         squadState.textContent = "Squad";
         squadNote.textContent = "No match";
       } else if (!unavailable.length) {
-        squadState.textContent = "All clear";
-        squadNote.textContent = "None out";
+        squadState.textContent = String(squadCount || "All clear");
+        squadNote.textContent = `${squadCount} available · none out`;
       } else {
         squadState.textContent = `${unavailable.length} out`;
         squadNote.textContent = inLineup.length
-          ? `${inLineup.length} in lineup`
-          : "None in lineup";
+          ? `${squadCount} players · ${inLineup.length} in lineup`
+          : `${squadCount} players · none in lineup`;
         if (squadAction && inLineup.length) {
           squadAction.innerHTML = `<a class="home-squad-fix" href="${escapeHtml(
             siteMatchdayHref(focusId, { selectSquad: true })
