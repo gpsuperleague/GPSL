@@ -25,7 +25,7 @@ import {
   siteMatchdayHref,
   isSquadCheckinBlockMessage,
   minutesUntil,
-} from "../matchMode.js";
+} from "../matchMode.js?v=20261214-app-pages";
 import { escapeHtml, formatWhen, setStatus } from "../util.js";
 
 const MAX_BENCH = 12;
@@ -296,13 +296,13 @@ export async function renderMatchday(root) {
         if (liveFx.can_enter_result) {
           liveActions += `<a class="md-btn md-btn-primary" href="${escapeHtml(
             siteMatchdayHref(liveId)
-          )}" target="_blank" rel="noopener">Enter result</a>`;
+          )}">Enter result</a>`;
         }
       }
       if (focusId) {
         liveActions += `<a class="md-btn" href="${escapeHtml(
           siteMatchdayHref(focusId)
-        )}" target="_blank" rel="noopener">Full Match Day</a>`;
+        )}">Full Match Day</a>`;
       }
 
       const readyOk = ready?.ok === true || ready?.ready === true;
@@ -596,7 +596,7 @@ export async function renderMatchday(root) {
           } catch (err) {
             const msg = err?.message || "Could not check in.";
             if (isSquadCheckinBlockMessage(msg)) {
-              window.open(siteMatchdayHref(liveId, { checkinFix: true }), "_blank", "noopener");
+              location.hash = siteMatchdayHref(liveId, { checkinFix: true });
             }
             setStatus(status, msg, true);
             checkBtn.disabled = false;

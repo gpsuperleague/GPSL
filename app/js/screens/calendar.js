@@ -3,7 +3,7 @@
  * Avoids owner_calendar_deadlines (live 400).
  */
 import { loadMyFixtures, loadMe, loadWireCutoffs } from "../api.js?v=20261214-app-tabs";
-import { escapeHtml, setStatus } from "../util.js";
+import { appPageHref, escapeHtml, setStatus } from "../util.js?v=20261214-app-pages";
 
 const TZ = "Europe/London";
 const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -90,17 +90,14 @@ function fixtureTitle(f, club) {
 }
 
 function siteHref(href) {
-  const h = String(href || "").trim();
-  if (!h || h.startsWith("#") || h.startsWith("http") || h.startsWith("../")) return h;
-  if (h.includes(".html")) return `../${h.replace(/^\.\//, "")}`;
-  return h;
+  return appPageHref(href);
 }
 
 function cutoffHref(c) {
   if (c?.href) return siteHref(c.href);
-  if (c?.fixture_id) return `../matchday.html?fixture=${encodeURIComponent(c.fixture_id)}`;
+  if (c?.fixture_id) return appPageHref(`matchday.html?fixture=${encodeURIComponent(c.fixture_id)}`);
   const kind = String(c?.kind || "");
-  if (kind.includes("video") || kind.includes("result") || kind === "checkin") return "../matchday.html";
+  if (kind.includes("video") || kind.includes("result") || kind === "checkin") return appPageHref("matchday.html");
   if (kind.includes("transfer") || kind.includes("auction")) return "#transfers";
   return "#home";
 }
@@ -122,7 +119,9 @@ function buildEvents(fixtures, cutoffs, club) {
       sort: new Date(at).getTime(),
       title: fixtureTitle(f, club),
       detail: f.competition_label || f.competition_type || "Match",
-      href: f.id ? `../matchday.html?fixture=${encodeURIComponent(f.id)}` : "../matchday.html",
+      href: f.id
+        ? appPageHref(`matchday.html?fixture=${encodeURIComponent(f.id)}`)
+        : appPageHref("matchday.html"),
       at,
     });
   }

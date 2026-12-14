@@ -7,12 +7,12 @@
 import { supabase, getSessionUser, waitForSession } from "./supabase.js";
 import { PRIMARY_TABS, MORE_SECTIONS } from "./pages.js?v=20261214-menu-groups";
 import { renderLogin } from "./screens/login.js";
-import { renderHome } from "./screens/home.js?v=20261214-match-fix";
-import { renderWire } from "./screens/wire.js?v=20261214-panel-facts";
-import { renderCalendar } from "./screens/calendar.js?v=20261214-app-tabs";
-import { renderInbox } from "./screens/inbox.js?v=20261214-app-tabs";
+import { renderHome } from "./screens/home.js?v=20261214-app-pages";
+import { renderWire } from "./screens/wire.js?v=20261214-app-pages";
+import { renderCalendar } from "./screens/calendar.js?v=20261214-app-pages";
+import { renderInbox } from "./screens/inbox.js?v=20261214-app-pages";
 import { renderChat } from "./screens/chat.js?v=20261214-panel-facts";
-import { renderMatchday } from "./screens/matchday.js?v=20261214-match-fix";
+import { renderMatchday } from "./screens/matchday.js?v=20261214-app-pages";
 import { renderSquad } from "./screens/squad.js?v=20261214-app-tabs";
 import { renderFixtures } from "./screens/fixtures.js";
 import { renderFinances } from "./screens/finances.js?v=20261214-match-fix";

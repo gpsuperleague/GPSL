@@ -32,8 +32,8 @@ import {
   needsMatchAction,
   minutesUntil,
   siteMatchdayHref,
-} from "../matchMode.js";
-import { renderWirePanel } from "./wire.js?v=20261214-panel-facts";
+} from "../matchMode.js?v=20261214-app-pages";
+import { renderWirePanel } from "./wire.js?v=20261214-app-pages";
 import { escapeHtml, formatWhen, formatMoney, setStatus } from "../util.js";
 
 function nextWindowHint() {

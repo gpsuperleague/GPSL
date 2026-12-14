@@ -3,7 +3,7 @@
  * Uses club_wire_list / club_wire_cutoffs (not owner_calendar_deadlines).
  */
 import { loadClubWire, dismissClubWire, loadMe } from "../api.js";
-import { escapeHtml, formatWhen, setStatus } from "../util.js";
+import { appPageHref, escapeHtml, formatWhen, setStatus } from "../util.js?v=20261214-app-pages";
 
 const KIND_BADGE = {
   outbid: "OUTBID",
@@ -58,10 +58,7 @@ function itemBlurb(it) {
 }
 
 function siteHref(href) {
-  const h = String(href || "").trim();
-  if (!h || h.startsWith("#") || h.startsWith("http") || h.startsWith("../")) return h;
-  if (h.includes(".html")) return `../${h.replace(/^\.\//, "")}`;
-  return h;
+  return appPageHref(href);
 }
 
 function cutoffAction(kind) {

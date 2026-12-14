@@ -6,7 +6,7 @@ import {
   restoreInbox,
   sendOwnerDm,
 } from "../api.js?v=20261214-app-tabs";
-import { escapeHtml, formatWhen, setStatus } from "../util.js";
+import { appPageHref, escapeHtml, formatWhen, setStatus } from "../util.js?v=20261214-app-pages";
 
 function typeLabel(t) {
   const s = String(t || "");
@@ -28,10 +28,7 @@ function fromLabel(m) {
 }
 
 function siteHref(href) {
-  const h = String(href || "").trim();
-  if (!h || h.startsWith("#") || h.startsWith("http") || h.startsWith("../")) return h;
-  if (h.includes(".html")) return `../${h.replace(/^\.\//, "")}`;
-  return h;
+  return appPageHref(href);
 }
 
 function actionFor(msg) {
@@ -44,10 +41,13 @@ function actionFor(msg) {
     const q = new URLSearchParams();
     q.set("fixture", String(fid));
     if (type === "result_to_confirm" && msg.submission_id) q.set("confirm", String(msg.submission_id));
-    return { label: type === "result_to_confirm" ? "Confirm result" : "Match Day", href: `../matchday.html?${q}` };
+    return {
+      label: type === "result_to_confirm" ? "Confirm result" : "Match Day",
+      href: appPageHref(`matchday.html?${q}`),
+    };
   }
   if (type.includes("match_time") || type.includes("match_resched") || type === "match_checkin_open") {
-    if (fid) return { label: "Schedule match", href: `../fixture_schedule.html?fixture=${fid}` };
+    if (fid) return { label: "Schedule match", href: appPageHref(`fixture_schedule.html?fixture=${fid}`) };
   }
   if (type.includes("transfer") || type.includes("auction") || type === "direct_offer_received") {
     return { label: "Transfers", href: "#transfers" };
