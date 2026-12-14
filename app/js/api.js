@@ -132,6 +132,7 @@ export async function sendChat({ body, room = "league" } = {}) {
   if (!text) throw new Error("empty");
   const { data, error } = await supabase.rpc("gpsl_chat_post", {
     p_body: text,
+    p_gif_url: null,
     p_room: room,
   });
   if (error) throw error;

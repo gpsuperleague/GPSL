@@ -1,4 +1,4 @@
-import { loadChatPage, sendChat } from "../api.js?v=20261214-app-tabs";
+import { loadChatPage, sendChat } from "../api.js?v=20261214-mobile-fix";
 import { escapeHtml, formatWhen, setStatus } from "../util.js";
 import { getSessionUser } from "../supabase.js";
 
@@ -93,17 +93,37 @@ export async function renderChat(root) {
     void refresh().catch((err) => setStatus(status, err?.message || "Could not load chat", true));
   });
 
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
+  let sending = false;
+  async function sendCurrent() {
+    if (sending) return;
     const text = input.value.trim();
-    if (!text) return;
-    input.value = "";
+    if (!text) {
+      setStatus(status, "Write a message first.", true);
+      return;
+    }
+    sending = true;
+    const sendBtn = form.querySelector("button");
+    if (sendBtn) sendBtn.disabled = true;
+    setStatus(status, "Sending…");
     try {
       await sendChat({ body: text, room });
+      input.value = "";
       await refresh();
     } catch (err) {
       setStatus(status, err?.message || "Send failed", true);
+    } finally {
+      sending = false;
+      if (sendBtn) sendBtn.disabled = false;
     }
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    void sendCurrent();
+  });
+  form.querySelector("button")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    void sendCurrent();
   });
 
   try {

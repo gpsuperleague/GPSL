@@ -540,7 +540,14 @@ export async function renderSquad(root) {
     if (isUnder21(p)) badges.push("U21");
     if (sus) badges.push(sus.badge);
     if (inj) badges.push(inj.badge);
-    const statusLine = [sus?.detail, inj?.detail].filter(Boolean).join(" · ");
+    const availText = sus
+      ? "Suspended"
+      : inj?.kind === "injured"
+        ? "Injured"
+        : inj
+          ? "Building fitness"
+          : "Available";
+    const statusLine = [availText, sus?.detail, inj?.detail].filter(Boolean).join(" · ");
     const open = openDetailId === id;
     const roles = roleBadgesHtml(p);
     return (

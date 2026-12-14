@@ -26,6 +26,12 @@ import {
   isSquadCheckinBlockMessage,
   minutesUntil,
 } from "../matchMode.js?v=20261214-app-pages";
+import {
+  FORMATION_LIST,
+  DEFAULT_FORMATION_ID,
+  formationLayout,
+  resolvePitchLayout,
+} from "../../matchday_formations.js";
 import { escapeHtml, formatWhen, setStatus } from "../util.js";
 
 const MAX_BENCH = 12;
@@ -56,7 +62,29 @@ const DEFAULT_SLOTS = [
 ];
 
 function slotsFromLayout(layout) {
+  const resolved = resolvePitchLayout(layout, DEFAULT_FORMATION_ID);
+  if (resolved?.positions && typeof resolved.positions === "object") {
+    const labels = resolved.labels || {};
+    const rows = Object.entries(resolved.positions).map(([id, pos]) => ({
+      id: String(id),
+      x: Number(pos?.x ?? 50),
+      y: Number(pos?.y ?? 50),
+      label: String(labels[id] || id),
+    }));
+    if (rows.length) return rows;
+  }
   if (!layout) return DEFAULT_SLOTS;
+  const positions = layout.positions;
+  if (positions && typeof positions === "object" && !Array.isArray(positions)) {
+    const labels = layout.labels || {};
+    const rows = Object.entries(positions).map(([id, pos]) => ({
+      id: String(id),
+      x: Number(pos?.x ?? 50),
+      y: Number(pos?.y ?? 50),
+      label: String(labels[id] || id),
+    }));
+    if (rows.length) return rows;
+  }
   const raw = layout.slots || layout.positions || layout;
   if (!Array.isArray(raw) || !raw.length) return DEFAULT_SLOTS;
   return raw.map((s, i) => ({
@@ -155,6 +183,7 @@ export async function renderMatchday(root) {
   let mdTab = "match";
   let selectedFixtureId = null;
   let pickTarget = null;
+  let chosenFormationId = null;
 
   function applyMatchTab() {
     const titles = {
@@ -230,7 +259,14 @@ export async function renderMatchday(root) {
       ]);
 
       const byId = new Map(players.map((p) => [String(p.Konami_ID), p]));
-      const slots = slotsFromLayout(pitchPack.pitchLayout);
+      const formationId =
+        chosenFormationId ||
+        pitchPack.pitchLayout?.formation_id ||
+        pitchPack.pitchLayout?.formationId ||
+        DEFAULT_FORMATION_ID;
+      const slots = slotsFromLayout(
+        chosenFormationId ? formationLayout(chosenFormationId) : pitchPack.pitchLayout
+      );
       const pitchPlayers = new Map();
       const bench = Array(MAX_BENCH).fill(null);
       for (const row of pitchPack.squadRows || []) {
@@ -387,8 +423,15 @@ export async function renderMatchday(root) {
         return true;
       });
 
+      const formationOptions = FORMATION_LIST.map(
+        (f) =>
+          `<option value="${escapeHtml(f.id)}"${f.id === formationId ? " selected" : ""}>${escapeHtml(
+            f.name
+          )}</option>`
+      ).join("");
+
       const picker = pickTarget
-        ? `<div class="md-pick">
+        ? `<div class="md-pick md-pick-sheet">
             <div class="md-pick-head">
               <b>${pickTarget.kind === "bench" ? "Choose a substitute" : "Choose a starter"}</b>
               <button type="button" class="md-btn" data-pick-clear>Clear</button>
@@ -454,6 +497,14 @@ export async function renderMatchday(root) {
           ${matchPanel}
         </div>
         <div data-md="lineup" hidden>
+          <div class="md-formation-bar">
+            <label>Formation
+              <select id="mdFormation">${formationOptions}</select>
+            </label>
+            <a class="md-btn" href="${escapeHtml(
+              focusId ? `#page/matchday.html?fixture=${encodeURIComponent(focusId)}` : "#page/matchday.html"
+            )}">Match Day formation</a>
+          </div>
           <div class="md-pitch-wrap">
             <div class="football-pitch" id="appPitch" aria-label="Matchday pitch">
               <div class="pitch-center-circle"></div>
@@ -533,9 +584,60 @@ export async function renderMatchday(root) {
         await saveAppMatchdaySquad({
           fixtureId: focusId,
           slots: payload,
-          pitchLayout: pitchPack.pitchLayout,
+          pitchLayout: chosenFormationId
+            ? formationLayout(chosenFormationId)
+            : pitchPack.pitchLayout,
         });
       }
+
+      body.querySelector("#mdFormation")?.addEventListener("change", async (e) => {
+        const nextId = String(e.target.value || DEFAULT_FORMATION_ID);
+        const nextSlots = slotsFromLayout(formationLayout(nextId));
+        const nextIds = new Set(nextSlots.map((s) => String(s.id)));
+        const moved = [];
+        for (const [slot, player] of [...pitchPlayers.entries()]) {
+          if (!nextIds.has(String(slot))) {
+            pitchPlayers.delete(slot);
+            if (player) moved.push(player);
+          }
+        }
+        for (const player of moved) {
+          const empty = bench.findIndex((p) => !p);
+          if (empty >= 0) bench[empty] = player;
+        }
+        chosenFormationId = nextId;
+        pickTarget = null;
+        mdTab = "lineup";
+        const payload = [];
+        nextSlots.forEach((slot, i) => {
+          const player = pitchPlayers.get(String(slot.id));
+          if (!player) return;
+          payload.push({
+            player_id: String(player.Konami_ID),
+            slot_kind: "pitch",
+            pitch_slot: String(slot.id),
+            sort_order: i,
+          });
+        });
+        bench.forEach((player, i) => {
+          if (!player) return;
+          payload.push({
+            player_id: String(player.Konami_ID),
+            slot_kind: "bench",
+            sort_order: i,
+          });
+        });
+        try {
+          await saveAppMatchdaySquad({
+            fixtureId: focusId,
+            slots: payload,
+            pitchLayout: formationLayout(nextId),
+          });
+        } catch (err) {
+          setStatus(status, err?.message || "Could not save the formation", true);
+        }
+        await paint();
+      });
 
       body.querySelectorAll("[data-pick-kind]").forEach((btn) => {
         btn.addEventListener("click", () => {
