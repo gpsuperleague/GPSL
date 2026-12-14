@@ -68,6 +68,14 @@ import { playerNameLinkHtml } from "./player_links.js";
 import { fullClubName } from "./clubs_lookup.js";
 import { fetchMatchdayChecklist } from "./matchday_checklist.js?v=20261210-delay-skip";
 import {
+  DEMO_SQUAD_PLAYERS,
+  demoSquadFitness,
+  demoSquadStatuses,
+  squadWalkthroughActive,
+  startSquadWalkthrough,
+  stopSquadWalkthrough,
+} from "./matchday_walkthrough.js?v=20261214-squad-walk";
+import {
   loadActiveSuspensions,
   suspensionsByPlayerId,
   formatSuspensionStatusLabel,
@@ -115,6 +123,9 @@ let squadTargetUnavailable = null;
 let squadTargetLoadToken = 0;
 let matchdaySavedFormations = [];
 let squadPanelApi = null;
+let squadWalkthroughOn = false;
+let walkthroughPageMeta = "";
+let walkthroughNextCheckHidden = true;
 
 const MAX_STARTERS = 11;
 const MAX_SUBS = 5;
@@ -2070,14 +2081,19 @@ function initSquadPanel() {
 
   squadPanelApi = initMatchdaySquadPanel({
     root,
-    allPlayers: allSquadPlayers,
-    savedRows: defaultSquadRows,
-    savedPitchLayout: defaultPitchLayout,
+    allPlayers: squadWalkthroughOn ? DEMO_SQUAD_PLAYERS : allSquadPlayers,
+    savedRows: squadWalkthroughOn ? [] : defaultSquadRows,
+    savedPitchLayout: squadWalkthroughOn ? null : defaultPitchLayout,
     matchdayComposition: true,
-    clubNation: myClub.nation,
+    clubNation: squadWalkthroughOn ? "England" : myClub.nation,
     slotPicker: true,
-    fitnessByPlayerId: matchFitnessByPlayer,
+    fitnessByPlayerId: squadWalkthroughOn ? demoSquadFitness() : matchFitnessByPlayer,
+    playerStatusById: squadWalkthroughOn ? demoSquadStatuses() : null,
     onSave: (slots, layout) => {
+      if (squadWalkthroughOn) {
+        noteSquadSave("Walkthrough save — your real squad was not changed.");
+        return null;
+      }
       const fixtureId = squadTargetFixtureId();
       if (fixtureId) return saveFixtureMatchdaySquad(fixtureId, slots, layout);
       return saveMatchdaySquad(slots, layout);
@@ -2112,7 +2128,47 @@ function refreshMatchdayConsoleMount() {
   wirePitchAck(mount);
 }
 
+function beginSquadWalkthrough() {
+  if (squadWalkthroughOn) return;
+  squadWalkthroughOn = true;
+  setMatchdayTab("squad");
+  const meta = document.getElementById("pageMeta");
+  walkthroughPageMeta = meta?.textContent || "";
+  if (meta) meta.textContent = "Harborough Demo — walkthrough. Your own squad stays hidden until you exit.";
+  const nextCheck = document.getElementById("nextFixtureSquadCheck");
+  walkthroughNextCheckHidden = !nextCheck || nextCheck.hidden;
+  if (nextCheck) nextCheck.hidden = true;
+  const target = document.getElementById("squadTargetSelect");
+  if (target) target.disabled = true;
+  const walkBtn = document.getElementById("squadWalkBtn");
+  if (walkBtn) walkBtn.textContent = "Exit walkthrough";
+  initSquadPanel();
+  startSquadWalkthrough({
+    onExit: () => endSquadWalkthrough(),
+    onFill: () => {
+      squadPanelApi?.fillAvailable(new Set(["90000021", "90000022"]));
+      refreshSquadCardStatuses();
+    },
+  });
+}
+
+function endSquadWalkthrough() {
+  if (!squadWalkthroughOn) return;
+  squadWalkthroughOn = false;
+  const meta = document.getElementById("pageMeta");
+  if (meta) meta.textContent = walkthroughPageMeta;
+  const nextCheck = document.getElementById("nextFixtureSquadCheck");
+  if (nextCheck) nextCheck.hidden = walkthroughNextCheckHidden;
+  const target = document.getElementById("squadTargetSelect");
+  if (target) target.disabled = false;
+  const walkBtn = document.getElementById("squadWalkBtn");
+  if (walkBtn) walkBtn.textContent = "Walkthrough";
+  initSquadPanel();
+  refreshSquadCardStatuses();
+}
+
 function setMatchdayTab(tab) {
+  if (squadWalkthroughOn && tab !== "squad") return;
   document.documentElement.classList.remove("md-open-submit");
   const squadPanel = document.getElementById("squadPanel");
   const submitPanel = document.getElementById("submitPanel");
@@ -2171,6 +2227,10 @@ async function loadClubSuspensions() {
  * remaining outs must not block early/future matches outside the injury sequence.
  */
 function refreshSquadCardStatuses() {
+  if (squadWalkthroughOn) {
+    squadPanelApi?.setPlayerStatuses(demoSquadStatuses());
+    return;
+  }
   // A match picked in the squad dropdown uses that match's absences.
   // The default squad follows the fixture open on Submit result, when one is open.
   const targetId = squadTargetFixtureId();
@@ -2949,6 +3009,7 @@ function populateSquadTargetSelect() {
 }
 
 async function applySquadTarget() {
+  if (squadWalkthroughOn) return;
   const id = squadTargetFixtureId();
   const token = ++squadTargetLoadToken;
   updateSquadTargetChrome();
@@ -3538,6 +3599,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   document.querySelectorAll(".matchday-tabs button").forEach((btn) => {
     btn.addEventListener("click", () => setMatchdayTab(btn.dataset.tab));
+  });
+  document.getElementById("squadWalkBtn")?.addEventListener("click", () => {
+    if (squadWalkthroughActive()) {
+      stopSquadWalkthrough();
+      return;
+    }
+    beginSquadWalkthrough();
   });
 
   const squadStatus = document.getElementById("squadPanelStatus");

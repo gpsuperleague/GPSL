@@ -1907,6 +1907,15 @@ export function initMatchdaySquadPanel({
       statusById = nextMap instanceof Map ? nextMap : new Map();
       rerenderPlayerCards();
     },
+    /** Walkthrough helper: fill XI and bench from players who are not blocked. */
+    fillAvailable: (blockedIds) => {
+      const blocked = blockedIds instanceof Set ? blockedIds : new Set(blockedIds || []);
+      const pool = allPlayers.filter((p) => !blocked.has(playerKey(p)));
+      state = autoFillBestXi(pool, benchLimit);
+      state.maxBench = benchLimit;
+      state.maxSquad = effectiveSquadLimit;
+      rerender();
+    },
     setPlayerFitness: (nextMap) => {
       if (!showFitness) return;
       fitnessById = nextMap instanceof Map ? nextMap : new Map();
