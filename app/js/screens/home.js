@@ -8,9 +8,9 @@ import {
   loadMatchdaySynopsis,
   pickNextFixture,
   clubBadgeUrl,
-  loadClubSquadPlayers,
   loadMatchdayPitchAndSquad,
   loadFixtureUnavailableList,
+  loadMyNation,
 } from "../api.js";
 import {
   competitionLabel,
@@ -112,7 +112,7 @@ export async function renderHome(root, { go } = {}) {
     const club = me?.club_short_name || null;
     const tag = me?.display_tag || me?.owner_tag || "owner";
 
-    const [profile, balanceRow, fixtures, nameMap, ticker, synopsis, squadPlayers, pitchPack] =
+    const [profile, balanceRow, fixtures, nameMap, ticker, synopsis, pitchPack, nation] =
       await Promise.all([
         loadClubProfile(club),
         loadClubBalance(club).catch(() => null),
@@ -123,14 +123,23 @@ export async function renderHome(root, { go } = {}) {
           brandMode: "league",
         })),
         loadMatchdaySynopsis().catch(() => ({ fixtures: [] })),
-        loadClubSquadPlayers(club).catch(() => []),
         loadMatchdayPitchAndSquad().catch(() => ({ squadRows: [] })),
+        loadMyNation().catch(() => null),
       ]);
 
     setStatus(status, "");
 
     const clubName = profile?.Club || club || "No club yet";
     const badge = clubBadgeUrl(club);
+    const clubNation = String(profile?.Nation || "").trim();
+    const nationalCountry = String(
+      nation?.name || nation?.nation_name || nation?.code || nation?.nation_code || ""
+    ).trim();
+    const nationLine = clubNation
+      ? nationalCountry
+        ? `${clubNation} / ${nationalCountry}`
+        : clubNation
+      : nationalCountry;
     const next = pickNextFixture(fixtures, club);
     const liveFx = (synopsis.fixtures || [])[0] || null;
     const phase = matchPhase({ synopsisFx: liveFx, nextFx: next });
@@ -187,8 +196,8 @@ export async function renderHome(root, { go } = {}) {
       <header class="home-hero">
         <div class="home-hero-bg" aria-hidden="true"></div>
         <div class="home-hero-inner">
-          <img class="home-logo" src="../images/League/Logos/GPSL_logo.png" alt="GPSL" />
-          <div class="home-club">
+          <div class="home-hero-row">
+            <img class="home-logo" src="../images/League/Logos/GPSL_logo.png" alt="GPSL" />
             ${
               badge
                 ? `<img class="home-badge" src="${escapeHtml(badge)}" alt="" onerror="this.style.display='none'" />`
@@ -197,7 +206,7 @@ export async function renderHome(root, { go } = {}) {
             <div class="home-club-text">
               <div class="home-club-name">${escapeHtml(clubName)}</div>
               <div class="home-club-meta">@${escapeHtml(tag)}${
-                profile?.Nation ? ` · ${escapeHtml(profile.Nation)}` : ""
+                nationLine ? ` · ${escapeHtml(nationLine)}` : ""
               }</div>
             </div>
           </div>
@@ -206,31 +215,24 @@ export async function renderHome(root, { go } = {}) {
 
       ${renderTicker(ticker.stories || [], ticker.brandMode || "league")}
 
-      <a class="home-next ${matchClass}" href="${escapeHtml(siteMatchdayHref(focusId))}">
-        <div class="home-match-banner-top">
+      <div class="home-panels">
+        <a class="home-panel home-next ${matchClass}" href="${escapeHtml(siteMatchdayHref(focusId))}">
           <span>${escapeHtml(matchTitle)}</span>
-          <span>${escapeHtml(liveFx ? competitionLabel(liveFx) : "Match day")}</span>
-        </div>
-        <b>${escapeHtml(nextLabel)}</b>
-        <em>${escapeHtml(matchDetail)}</em>
-        <span class="home-next-go">Open match day</span>
-      </a>
-
-      <div class="home-chips">
-        <button type="button" class="home-chip" data-go="finances">
+          <b>${escapeHtml(nextLabel)}</b>
+          <em>${escapeHtml(matchDetail)}</em>
+        </a>
+        <button type="button" class="home-panel" data-go="finances">
           <span>Bank</span>
           <b>${escapeHtml(formatMoney(bal))}</b>
           <em>Balance</em>
         </button>
+        <button type="button" class="home-panel home-squad-tile" data-go="squad">
+          <span>Squad</span>
+          <b id="homeSquadState">Checking</b>
+          <em id="homeSquadNote">Who can play</em>
+        </button>
       </div>
-
-      <section class="home-squad-panel">
-        <header class="home-squad-head">
-          <h2>Squad</h2>
-          <button type="button" class="btn-ghost" data-go="squad">Open squad</button>
-        </header>
-        <div id="homeSquadBody"><p class="muted">Checking who can play…</p></div>
-      </section>
+      <div id="homeSquadAction"></div>
 
       <div id="homeWire"></div>
     `;
@@ -240,45 +242,33 @@ export async function renderHome(root, { go } = {}) {
         if (typeof go === "function") go(btn.dataset.go);
       });
     });
-    const squadBody = body.querySelector("#homeSquadBody");
-    if (squadBody) {
+    const squadState = body.querySelector("#homeSquadState");
+    const squadNote = body.querySelector("#homeSquadNote");
+    const squadAction = body.querySelector("#homeSquadAction");
+    if (squadState && squadNote) {
       const unavailable = await loadFixtureUnavailableList(focusId, club).catch(() => []);
       const lineupIds = new Set(
         (pitchPack.squadRows || [])
           .map((row) => String(row.player_id || ""))
           .filter(Boolean)
       );
-      const names = new Map(
-        (squadPlayers || []).map((p) => [String(p.Konami_ID), p.Name || "Player"])
-      );
       const inLineup = unavailable.filter((row) => lineupIds.has(String(row.player_id || "")));
-      const shown = unavailable.slice(0, 6);
       if (!focusId) {
-        squadBody.innerHTML = `<p>No upcoming match to check.</p>`;
+        squadState.textContent = "Squad";
+        squadNote.textContent = "No match";
       } else if (!unavailable.length) {
-        squadBody.innerHTML = `<p>No player is unavailable for the next match.</p>`;
+        squadState.textContent = "All clear";
+        squadNote.textContent = "None out";
       } else {
-        const items = shown
-          .map((row) => {
-            const id = String(row.player_id || "");
-            const name = row.player_name || names.get(id) || "Player";
-            const detail = row.detail || row.reason || "Unavailable";
-            const lined = lineupIds.has(id) ? " · In the lineup" : "";
-            return `<li><b>${escapeHtml(name)}</b><span>${escapeHtml(detail)}${lined}</span></li>`;
-          })
-          .join("");
-        const more =
-          unavailable.length > shown.length
-            ? `<p class="muted">${unavailable.length - shown.length} more unavailable.</p>`
-            : "";
-        const change = inLineup.length
-          ? `<a class="home-squad-fix" href="${escapeHtml(
-              siteMatchdayHref(focusId, { selectSquad: true })
-            )}">Change that player out</a>`
-          : `<a class="home-squad-fix" href="${escapeHtml(
-              siteMatchdayHref(focusId, { selectSquad: true })
-            )}">Open match day lineup</a>`;
-        squadBody.innerHTML = `<ul class="home-squad-out">${items}</ul>${more}${change}`;
+        squadState.textContent = `${unavailable.length} out`;
+        squadNote.textContent = inLineup.length
+          ? `${inLineup.length} in lineup`
+          : "None in lineup";
+        if (squadAction && inLineup.length) {
+          squadAction.innerHTML = `<a class="home-squad-fix" href="${escapeHtml(
+            siteMatchdayHref(focusId, { selectSquad: true })
+          )}">Change that player out</a>`;
+        }
       }
     }
     const wireHost = body.querySelector("#homeWire");

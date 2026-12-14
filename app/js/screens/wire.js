@@ -57,6 +57,27 @@ function itemBlurb(it) {
   );
 }
 
+function siteHref(href) {
+  const h = String(href || "").trim();
+  if (!h || h.startsWith("#") || h.startsWith("http") || h.startsWith("../")) return h;
+  if (h.includes(".html")) return `../${h.replace(/^\.\//, "")}`;
+  return h;
+}
+
+function cutoffAction(kind) {
+  if (kind === "video" || kind === "video_suspend") return "Upload";
+  if (kind === "result_enter") return "Enter";
+  if (kind === "result_close") return "Confirm";
+  if (kind === "checkin") return "Check in";
+  return "Open";
+}
+
+function itemAction(kind) {
+  if (kind === "outbid") return "Rebid";
+  if (kind === "review_needed" || kind === "offer_received") return "Review";
+  return "Open";
+}
+
 function relWhen(iso) {
   if (!iso) return "";
   const t = new Date(iso).getTime();
@@ -113,11 +134,46 @@ async function mountWire(root, { panel = false } = {}) {
 
       const cutoffs = wire.cutoffs || [];
       const items = wire.items || [];
-      clearBtn.hidden = !items.length;
+      clearBtn.hidden = panel ? true : !items.length;
       setStatus(status, "");
 
       if (!cutoffs.length && !items.length) {
-        body.innerHTML = `<p class="empty">All quiet — no outbids, results, or cutoffs right now.</p>`;
+        body.innerHTML = `<p class="empty">${
+          panel ? "All quiet." : "All quiet — no outbids, results, or cutoffs right now."
+        }</p>`;
+        return;
+      }
+
+      if (panel) {
+        const rows = [
+          ...cutoffs.map((c) => ({
+            rank: c.severity === "urgent" ? 0 : c.severity === "warn" ? 1 : 2,
+            title: c.title || c.kind || "Cutoff",
+            href: siteHref(c.href),
+            action: cutoffAction(c.kind),
+            urgent: c.severity === "urgent",
+          })),
+          ...items.map((it) => ({
+            rank: it.kind === "outbid" || it.kind === "review_needed" ? 0 : 2,
+            title: itemBlurb(it),
+            href: siteHref(it.href),
+            action: itemAction(it.kind),
+            urgent: it.kind === "outbid" || it.kind === "review_needed",
+          })),
+        ]
+          .sort((a, b) => a.rank - b.rank)
+          .slice(0, 3);
+        body.innerHTML = `<ul class="home-wire-rows">${rows
+          .map(
+            (row) =>
+              `<li class="home-wire-row${row.urgent ? " is-urgent" : ""}">` +
+              `<span>${escapeHtml(row.title)}</span>` +
+              (row.href
+                ? `<a href="${escapeHtml(row.href)}">${escapeHtml(row.action)}</a>`
+                : "") +
+              `</li>`
+          )
+          .join("")}</ul>`;
         return;
       }
 
