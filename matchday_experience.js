@@ -17,15 +17,27 @@ import {
 } from "./competition_conditions.js";
 
 const UK_TZ = "Europe/London";
+
+/** App copies live in app/pages, so site images need to climb back to the site root. */
+function siteAsset(path) {
+  const rel = String(path || "").replace(/^\.\//, "");
+  if (!rel) return "";
+  if (/^https?:/i.test(rel) || rel.startsWith("/")) return rel;
+  if (typeof document !== "undefined" && document.body?.dataset?.gpslAppCopy === "1") {
+    return `../../${rel}`;
+  }
+  return rel;
+}
+
 const STEP_ICON_SRC = {
-  schedule: "images/matchday_experience/step-kickoff.svg",
-  squad: "images/matchday_experience/step-squad.svg",
-  checkin: "images/matchday_experience/step-checkin.svg",
-  checklist: "images/matchday_experience/step-checkin.svg",
-  result: "images/matchday_experience/step-result.svg",
-  stats: "images/matchday_experience/step-stats.svg",
-  confirm: "images/matchday_experience/step-confirm.svg",
-  video: "images/matchday_experience/step-video.svg",
+  schedule: siteAsset("images/matchday_experience/step-kickoff.svg"),
+  squad: siteAsset("images/matchday_experience/step-squad.svg"),
+  checkin: siteAsset("images/matchday_experience/step-checkin.svg"),
+  checklist: siteAsset("images/matchday_experience/step-checkin.svg"),
+  result: siteAsset("images/matchday_experience/step-result.svg"),
+  stats: siteAsset("images/matchday_experience/step-stats.svg"),
+  confirm: siteAsset("images/matchday_experience/step-confirm.svg"),
+  video: siteAsset("images/matchday_experience/step-video.svg"),
 };
 
 const XP_FIXTURE_KEY = "gpsl_matchday_experience_fixture";
@@ -233,23 +245,23 @@ function kickoffInUK(iso) {
 
 function badgeSrc(short) {
   const s = String(short || "").trim().toUpperCase();
-  return s ? `images/club_badges/${s}.png` : "";
+  return s ? siteAsset(`images/club_badges/${s}.png`) : "";
 }
 
 function stadiumSrc(short) {
   const s = String(short || "").trim().toUpperCase();
-  return s ? `images/stadiums/${s}.jpg` : "";
+  return s ? siteAsset(`images/stadiums/${s}.jpg`) : "";
 }
 
 function kitSrc(short) {
   const s = String(short || "").trim().toUpperCase();
-  return s ? `images/clubs_kits/${s}_home.png` : "";
+  return s ? siteAsset(`images/clubs_kits/${s}_home.png`) : "";
 }
 
 function monthArt(month) {
   const m = String(month || "").toLowerCase().trim();
-  if (!m) return "images/matchday_seasons/february.jpg";
-  return `images/matchday_seasons/${m}.jpg`;
+  if (!m) return siteAsset("images/matchday_seasons/february.jpg");
+  return siteAsset(`images/matchday_seasons/${m}.jpg`);
 }
 
 function discordUrlFromLine(line) {
@@ -532,6 +544,15 @@ function enrichFixture(fx) {
 function render() {
   const mount = document.getElementById("xpMount");
   if (!mount) return;
+  try {
+    renderBoard(mount);
+  } catch (err) {
+    console.warn("xp render:", err);
+    mount.innerHTML = `<div class="xp-hero"><div class="xp-hero-body"><h1>Matchday Experience could not draw</h1><p class="xp-meta">${escapeHtml(err?.message || "Render failed")}</p></div></div>`;
+  }
+}
+
+function renderBoard(mount) {
   const data = lastData;
   const fixtures = Array.isArray(data?.fixtures) ? data.fixtures : [];
   const clubFlags = Array.isArray(data?.flags) ? data.flags : [];
@@ -642,7 +663,12 @@ async function loadExtras(fixtures) {
 }
 
 async function refresh() {
+  const mount = document.getElementById("xpMount");
+  if (mount && !lastData) {
+    mount.innerHTML = `<div class="xp-hero"><div class="xp-hero-body"><h1>Loading matchday</h1><p class="xp-meta">Fetching check-in and checklist…</p></div></div>`;
+  }
   const prev = lastData;
+  try {
   if (ownerPreviewClub()) {
     const pack = await loadOwnerPreviewBundle();
     lastData = pack?.checklist ?? null;
@@ -651,12 +677,22 @@ async function refresh() {
   }
   if (!lastData?.ok && prev) lastData = prev;
   await loadExtras(lastData?.fixtures);
+  // Draw the board, including the checklist shell, before tick rows load.
+  // After check-in those ticks are the only extra request, and a slow phone
+  // must not leave the page blank while they arrive.
+  render();
   try {
     await loadMatchdayRecordingTicks(lastData?.fixtures);
   } catch (err) {
     console.warn("xp recording ticks:", err);
   }
   render();
+  } catch (err) {
+    console.warn("xp refresh:", err);
+    if (mount && !lastData?.ok) {
+      mount.innerHTML = `<div class="xp-hero"><div class="xp-hero-body"><h1>Matchday Experience could not load</h1><p class="xp-meta">${escapeHtml(err?.message || "Load failed")}</p></div></div>`;
+    }
+  }
 }
 
 document.addEventListener("DOMContentLoaded", async () => {

@@ -36,9 +36,11 @@ export function installScrollGuard(root = document) {
       const dx = e.touches[0].clientX - startX;
       const dy = e.touches[0].clientY - startY;
       if (Math.abs(dx) > Math.abs(dy)) return;
-      // Finger moving down is how you scroll back up. At the top, that gesture
-      // is what the phone treats as refresh, so hold it unless the list can move.
-      if (dy <= 0) return;
+      // A tap often moves a few pixels. Cancelling that move stops the button
+      // click, so only hold a clear downward pull. Finger moving down is how
+      // you scroll back up. At the top, that pull is what the phone treats as
+      // refresh, so hold it unless the list can move.
+      if (dy < 12) return;
       if (scroller && scroller.scrollTop > 0) return;
       e.preventDefault();
     },

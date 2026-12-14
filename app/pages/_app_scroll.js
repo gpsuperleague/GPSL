@@ -36,7 +36,8 @@
       const dx = e.touches[0].clientX - startX;
       const dy = e.touches[0].clientY - startY;
       if (Math.abs(dx) > Math.abs(dy)) return;
-      if (dy <= 0) return;
+      // Keep a small finger move as a tap so Check in and other buttons still fire.
+      if (dy < 12) return;
       if (scroller && scroller.scrollTop > 0) return;
       e.preventDefault();
     },
