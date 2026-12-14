@@ -37,7 +37,7 @@
     .login-table .stale { color: #fc6; }
     button.button.secondary { background: #444; color: #ddd; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; }
   </style>
-  <link rel="stylesheet" href="_app_overlay.css?v=20261214-page-scroll">
+  <link rel="stylesheet" href="_app_overlay.css?v=20261214-no-ptr">
 </head>
 <body class="page-owner-last-login" data-gpsl-app-copy="1">
   <div id="nav"></div>
@@ -81,5 +81,6 @@
     import { APP_VERSION } from "./app_version.js";
     await import(`./owner_last_login.js?v=${APP_VERSION}`);
   </script>
+  <script src="_app_scroll.js?v=20261214-no-ptr"></script>
 </body>
 </html>

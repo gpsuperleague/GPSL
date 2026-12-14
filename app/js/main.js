@@ -5,6 +5,7 @@
  * More: Squad · Fixtures · Finances · Transfers · Tables · Cups · …
  */
 import { supabase, getSessionUser, waitForSession } from "./supabase.js";
+import { installScrollGuard } from "./scroll_guard.js?v=20261214-no-ptr";
 import { loadCalendarStatus } from "./api.js?v=20261214-gpsl-month";
 import { formatWhen } from "./util.js";
 import { PRIMARY_TABS, MORE_SECTIONS } from "./pages.js?v=20261214-menu-groups";
@@ -275,6 +276,8 @@ window.addEventListener("hashchange", () => {
   if (screenHost.hidden) return;
   void go(screenFromHash(), { updateHash: false });
 });
+
+installScrollGuard();
 
 async function boot() {
   const startHash = location.hash || "#home";

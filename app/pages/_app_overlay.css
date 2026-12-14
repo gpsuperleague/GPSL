@@ -1,5 +1,5 @@
 ﻿/* App page copies — website nav replaced by the app shell tab bar */
-@import url("./_app_mobile.css");
+@import url("./_app_mobile.css?v=20261214-no-ptr");
 
 body[data-gpsl-app-copy] #nav,
 html[data-gpsl-app-copy] #nav {
@@ -26,7 +26,7 @@ body.page-natter[data-gpsl-app-copy] .natter-shell {
   overflow-x: hidden;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
   touch-action: pan-y;
   padding-bottom: 28px;
   box-sizing: border-box;
