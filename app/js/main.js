@@ -5,7 +5,7 @@
  * More: Squad · Fixtures · Finances · Transfers · Tables · Cups · …
  */
 import { supabase, getSessionUser, waitForSession } from "./supabase.js";
-import { PRIMARY_TABS, MORE_ITEMS } from "./pages.js?v=20261214-natter-embed";
+import { PRIMARY_TABS, MORE_SECTIONS } from "./pages.js?v=20261214-menu-groups";
 import { renderLogin } from "./screens/login.js";
 import { renderHome } from "./screens/home.js?v=20261214-panel-facts";
 import { renderWire } from "./screens/wire.js?v=20261214-panel-facts";
@@ -18,7 +18,6 @@ import { renderFixtures } from "./screens/fixtures.js";
 import { renderFinances } from "./screens/finances.js?v=20261214-app-tabs";
 import { renderTransfers } from "./screens/transfers.js?v=20261214-app-tabs";
 import { renderTables } from "./screens/tables.js";
-import { renderCups } from "./screens/cups.js";
 import { renderClubs } from "./screens/clubs.js";
 import { renderClubDetails } from "./screens/club_details.js?v=20261214-club-panel";
 import { renderOwner } from "./screens/owner.js?v=20261214-app-tabs";
@@ -28,6 +27,8 @@ import { renderDraft } from "./screens/draft.js";
 import { renderMedical } from "./screens/medical.js";
 import { renderHandbook } from "./screens/handbook.js";
 import { renderNatter } from "./screens/natter.js?v=20261214-natter-embed";
+import { renderSitePage } from "./screens/site_page.js?v=20261214-menu-groups";
+import { renderCups } from "./screens/cups.js?v=20261214-menu-groups";
 const loginHost = document.getElementById("loginHost");
 const screenHost = document.getElementById("screenHost");
 const tabbar = document.getElementById("tabbar");
@@ -59,6 +60,7 @@ const RENDERERS = {
   medical: renderMedical,
   handbook: renderHandbook,
   natter: renderNatter,
+  page: renderSitePage,
 };
 
 function setAuthedUi(on) {
@@ -87,20 +89,24 @@ function openMore(open) {
 }
 
 function renderMoreSheet() {
-  moreBody.innerHTML = `
-    <p class="more-lead">App screens — browser site stays separate.</p>
-    <div class="more-list">
-      ${MORE_ITEMS.map((it) => {
-        const label = `${escape(it.label)}${it.ready ? "" : "<span>Soon</span>"}`;
+  moreBody.innerHTML = MORE_SECTIONS.map((section) => {
+    const rows = (section.items || [])
+      .map((it) => {
+        if (it.heading) return `<p class="more-heading">${escape(it.label)}</p>`;
+        const indent = it.indent ? " is-indent" : "";
         if (it.href) {
-          return `<a class="more-item" href="${escape(it.href)}">${label}</a>`;
+          return `<a class="more-item${indent}" href="${escape(it.href)}" target="_blank" rel="noopener">${escape(
+            it.label
+          )}</a>`;
         }
-        return `<button type="button" class="more-item" data-more="${it.id}" ${
-          it.ready ? "" : "disabled"
-        }>${label}</button>`;
-      }).join("")}
-    </div>
-  `;
+        const cup = it.cup ? ` data-cup="${escape(it.cup)}"` : "";
+        return `<button type="button" class="more-item${indent}" data-more="${escape(
+          it.id
+        )}"${cup}>${escape(it.label)}</button>`;
+      })
+      .join("");
+    return `<section class="more-group"><h2>${escape(section.label)}</h2><div class="more-list">${rows}</div></section>`;
+  }).join("");
 }
 
 function escape(s) {
@@ -111,24 +117,27 @@ function escape(s) {
 }
 
 function screenFromHash() {
-  const id = String(location.hash || "")
+  const raw = String(location.hash || "")
     .replace(/^#/, "")
-    .trim()
-    .toLowerCase();
+    .trim();
+  if (raw.toLowerCase().startsWith("page/")) return `page:${raw.slice(5)}`;
+  const id = raw.toLowerCase();
   return RENDERERS[id] ? id : "home";
 }
 
 async function go(tabId, { updateHash = true } = {}) {
   openMore(false);
-  currentTab = RENDERERS[tabId] ? tabId : "home";
+  const raw = String(tabId || "");
+  const page = raw.startsWith("page:") ? raw.slice(5) : "";
+  currentTab = page ? "page" : RENDERERS[raw] ? raw : "home";
   if (updateHash) {
-    const next = `#${currentTab}`;
+    const next = page ? `#page/${page}` : `#${currentTab}`;
     if (location.hash !== next) history.replaceState(null, "", next);
   }
   renderTabbar();
   screenHost.innerHTML = "";
   const render = RENDERERS[currentTab] || renderHome;
-  await render(screenHost, { go });
+  await render(screenHost, { go, page });
 }
 
 async function bootAuthed() {
@@ -158,6 +167,13 @@ tabbar.addEventListener("click", (e) => {
 moreBody.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-more]");
   if (!btn || btn.disabled) return;
+  if (btn.dataset.cup) {
+    try {
+      sessionStorage.setItem("gpslAppCup", btn.dataset.cup);
+    } catch {
+      /* ignore */
+    }
+  }
   void go(btn.dataset.more);
 });
 

@@ -1,6 +1,8 @@
 /**
- * Native app tabs — each screen is rebuilt under js/screens/*.
- * Browser site / portrait pages are never loaded here.
+ * Native app tabs and the burger menu.
+ * Burger sections follow the desktop owner menu labels.
+ * Screens that already exist in the app stay native.
+ * Other owner pages open the app copy, with the website menu hidden.
  */
 export const PRIMARY_TABS = [
   { id: "home", label: "Home", icon: "⌂" },
@@ -11,20 +13,143 @@ export const PRIMARY_TABS = [
   { id: "handbook", label: "Handbook", icon: "📘" },
 ];
 
-export const MORE_ITEMS = [
-  { id: "squad", label: "Squad", ready: true },
-  { id: "fixtures", label: "Fixtures", ready: true },
-  { id: "finances", label: "Finances", ready: true },
-  { id: "transfers", label: "Transfer market", ready: true },
-  { id: "tables", label: "Tables", ready: true },
-  { id: "cups", label: "Cups", ready: true },
-  { id: "club", label: "Club Details", ready: true },
-  { id: "owner", label: "Owner", ready: true },
-  { id: "clubs", label: "Clubs", ready: true },
-  { id: "nation", label: "Nation", ready: true },
-  { id: "gpdb", label: "Player database", ready: true },
-  { id: "draft", label: "Player draft", ready: true },
-  { id: "medical", label: "Medical room", ready: true },
-  { id: "natter", label: "Natter", ready: true },
-  { id: "handbook", label: "Handbook", ready: true },
+function page(file) {
+  return `page:${file}`;
+}
+
+export const MORE_SECTIONS = [
+  {
+    id: "myclub",
+    label: "My Club",
+    items: [
+      { id: page("boardroom.html"), label: "Boardroom" },
+      { id: "club", label: "Club Details" },
+      { id: "owner", label: "Owner Details" },
+      { id: "finances", label: "Club Finances" },
+      { id: page("owners_bank.html"), label: "GPSL Building Society", indent: true },
+      { id: "squad", label: "Squad" },
+      { id: page("history.html"), label: "Club History" },
+      { id: page("stadium.html"), label: "Stadium" },
+      { id: "medical", label: "Medical Room" },
+      { id: page("club_prizes.html"), label: "Rewards Centre" },
+      { id: page("club_challenges.html"), label: "Challenges" },
+      { id: "matchday", label: "Match Day" },
+      { id: "fixtures", label: "Fixtures" },
+      { id: page("club_friendlies.html"), label: "Friendlies" },
+      { id: page("transfer_center.html"), label: "Transfer Centre" },
+      { id: page("transfer_center.html#scouting-targets"), label: "Scouting Targets", indent: true },
+      { id: page("scouting.html"), label: "Scouting board", indent: true },
+    ],
+  },
+  {
+    id: "mynation",
+    label: "My Nation",
+    items: [
+      { id: "nation", label: "National team" },
+      { id: page("international_matchday.html"), label: "Intl matchday" },
+      { id: page("nation_select.html"), label: "Nation selection" },
+      { id: page("nation_player_pool.html"), label: "Nation player pool" },
+    ],
+  },
+  {
+    id: "league",
+    label: "League",
+    items: [
+      { id: "clubs", label: "Clubs" },
+      { id: page("fixtures.html"), label: "Fixtures" },
+      { id: "tables", label: "Tables" },
+      { id: page("playoffs.html"), label: "Playoffs" },
+      { id: page("league_stats.html"), label: "Stats" },
+      { id: page("league_records.html"), label: "League Records" },
+      { id: page("owner_of_the_month.html"), label: "Owner of the Month" },
+      { id: page("league_injuries.html"), label: "Injuries" },
+      { id: page("league_discipline.html"), label: "Discipline" },
+      { id: page("challenges.html"), label: "Season Challenges" },
+    ],
+  },
+  {
+    id: "cups",
+    label: "Cups",
+    items: [
+      { id: "cups", label: "League Cup", cup: "league_cup" },
+      { id: "cups", label: "Challenge Cup", cup: "premier_challenge" },
+      { id: page("world_cup.html"), label: "World Cup" },
+      { id: page("champions_league.html"), label: "Champions League" },
+      { id: page("cup_records.html"), label: "Cup Records" },
+      { heading: true, label: "Prestige Cups" },
+      { id: "cups", label: "Super8", cup: "super8", indent: true },
+      { id: "cups", label: "Plate", cup: "plate", indent: true },
+      { id: "cups", label: "Shield", cup: "shield", indent: true },
+      { id: "cups", label: "Bowl", cup: "bowl", indent: true },
+    ],
+  },
+  {
+    id: "transfers",
+    label: "Transfers",
+    items: [
+      { id: page("handpick_squad.html"), label: "Handpick Squad (rebuild)" },
+      { heading: true, label: "Players" },
+      { id: "gpdb", label: "Player Database" },
+      { id: "transfers", label: "Transfer Market" },
+      { id: "draft", label: "Player Draft Auctions" },
+      { id: page("legacy_players.html"), label: "Legacy Players" },
+      { id: page("expiring_contracts.html"), label: "Expiring Contracts" },
+      { id: page("season_transfers.html"), label: "Seasons Player Transfers" },
+      { id: page("special_auction.html"), label: "Special Auction" },
+      { id: page("nextgen_youth.html"), label: "Next Gen Youth" },
+      { heading: true, label: "Managers" },
+      { id: page("MGDB.html"), label: "Manager Database" },
+      { id: page("manager_listings.html"), label: "Manager Market" },
+      { id: page("manager_draftauction.html"), label: "Manager Draft Auction" },
+      { id: page("season_manager_transfers.html"), label: "Seasons Manager Transfers" },
+      { heading: true, label: "Clubs" },
+      { id: page("club_database.html"), label: "Club Database" },
+      { id: page("club_auction.html"), label: "Club Auction" },
+      { id: page("season_club_purchases.html"), label: "Season Club Purchases" },
+    ],
+  },
+  {
+    id: "bank",
+    label: "Central Bank",
+    items: [
+      { id: page("central_bank.html"), label: "Bank balance" },
+      { id: page("central_bank_loans.html"), label: "League loans" },
+      { id: page("central_bank_counter.html"), label: "Service counter" },
+    ],
+  },
+  {
+    id: "owners",
+    label: "Owners",
+    items: [
+      { heading: true, label: "Knowledge" },
+      { id: page("getting_started.html"), label: "Getting started" },
+      { id: "handbook", label: "Learning GPSL" },
+      { id: page("video_tutorials.html"), label: "Video tutorials" },
+      { heading: true, label: "Community" },
+      { id: "natter", label: "Natter" },
+      { id: "chat", label: "Chat" },
+      { id: page("feedback_survey.html"), label: "Feedback survey" },
+      { heading: true, label: "Play & spend" },
+      { id: page("bookies.html"), label: "Bookies" },
+      { id: page("owners_shop.html"), label: "Owners Shop" },
+      { id: page("challenges.html"), label: "Season Challenges" },
+      { heading: true, label: "Games" },
+      { id: page("fantasy.html"), label: "GP Fantasy League" },
+      { id: page("pub_quiz.html"), label: "Pub Quiz" },
+      { href: "https://38-0.app/", label: "38-0-0" },
+      { heading: true, label: "Season" },
+      { id: page("season_calendar.html"), label: "Season Calendar" },
+      { id: "calendar", label: "My Calendar" },
+      { id: page("season_review.html"), label: "Season Review" },
+      { heading: true, label: "Owners directory" },
+      { id: page("fun_records.html"), label: "Fun Records" },
+      { id: page("owner_rankings.html"), label: "Rankings" },
+      { id: page("owner_last_login.html"), label: "Last Login" },
+      { id: page("waiting_list.html"), label: "Waiting List" },
+      { id: page("owner_holidays_board.html"), label: "Owner Holidays" },
+      { id: page("owners_match_system.html"), label: "Match System" },
+      { heading: true, label: "My account" },
+      { id: page("owner_profile.html"), label: "My Profile" },
+    ],
+  },
 ];

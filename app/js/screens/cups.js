@@ -8,6 +8,15 @@ import {
 import { escapeHtml, formatWhen, setStatus } from "../util.js";
 
 export async function renderCups(root) {
+  let cup = APP_CUP_CODES[0];
+  try {
+    const wanted = sessionStorage.getItem("gpslAppCup");
+    if (wanted && APP_CUP_CODES.includes(wanted)) cup = wanted;
+    sessionStorage.removeItem("gpslAppCup");
+  } catch {
+    cup = APP_CUP_CODES[0];
+  }
+
   root.innerHTML = `
     <section class="screen screen-list">
       <header class="screen-head">
@@ -17,7 +26,7 @@ export async function renderCups(root) {
       <div class="filter-row" id="cpFilters">
         ${APP_CUP_CODES.map(
           (c, i) =>
-            `<button type="button" class="mail-chip${i === 0 ? " is-on" : ""}" data-cup="${c}">${escapeHtml(
+            `<button type="button" class="mail-chip${c === cup ? " is-on" : ""}" data-cup="${c}">${escapeHtml(
               APP_CUP_LABELS[c] || c
             )}</button>`
         ).join("")}
@@ -30,7 +39,6 @@ export async function renderCups(root) {
   const status = root.querySelector("#cpStatus");
   const body = root.querySelector("#cpBody");
   const sub = root.querySelector("#cpSub");
-  let cup = APP_CUP_CODES[0];
   let nameMap = new Map();
   let myClub = "";
 
