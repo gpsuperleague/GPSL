@@ -2,7 +2,7 @@
  * My Calendar (app essential tab). Fixtures + club_wire_cutoffs.
  * Avoids owner_calendar_deadlines (live 400).
  */
-import { loadMyFixtures, loadMe, loadWireCutoffs } from "../api.js";
+import { loadMyFixtures, loadMe, loadWireCutoffs } from "../api.js?v=20261214-app-tabs";
 import { escapeHtml, setStatus } from "../util.js";
 
 const TZ = "Europe/London";
@@ -89,6 +89,22 @@ function fixtureTitle(f, club) {
   return `${home} vs ${away}`;
 }
 
+function siteHref(href) {
+  const h = String(href || "").trim();
+  if (!h || h.startsWith("#") || h.startsWith("http") || h.startsWith("../")) return h;
+  if (h.includes(".html")) return `../${h.replace(/^\.\//, "")}`;
+  return h;
+}
+
+function cutoffHref(c) {
+  if (c?.href) return siteHref(c.href);
+  if (c?.fixture_id) return `../matchday.html?fixture=${encodeURIComponent(c.fixture_id)}`;
+  const kind = String(c?.kind || "");
+  if (kind.includes("video") || kind.includes("result") || kind === "checkin") return "../matchday.html";
+  if (kind.includes("transfer") || kind.includes("auction")) return "#transfers";
+  return "#home";
+}
+
 function buildEvents(fixtures, cutoffs, club) {
   const map = new Map();
   const push = (day, ev) => {
@@ -106,6 +122,7 @@ function buildEvents(fixtures, cutoffs, club) {
       sort: new Date(at).getTime(),
       title: fixtureTitle(f, club),
       detail: f.competition_label || f.competition_type || "Match",
+      href: f.id ? `../matchday.html?fixture=${encodeURIComponent(f.id)}` : "../matchday.html",
       at,
     });
   }
@@ -118,7 +135,8 @@ function buildEvents(fixtures, cutoffs, club) {
       kind: "deadline",
       sort: new Date(at).getTime(),
       title: c.title || c.label || c.kind || "Deadline",
-      detail: c.detail || c.blurb || "",
+      detail: c.detail || c.blurb || "Open",
+      href: cutoffHref(c),
       at,
     });
   }
@@ -169,17 +187,20 @@ export async function renderCalendar(root) {
       ${
         events.length
           ? `<ul class="cal-events">${events
-              .map(
-                (ev) =>
-                  `<li class="cal-ev cal-ev--${escapeHtml(ev.kind)}">` +
+              .map((ev) => {
+                const href = ev.href || "";
+                const inner =
                   `<div class="cal-ev-time">${escapeHtml(hhmm(ev.at))}</div>` +
                   `<div class="cal-ev-main">` +
                   `<div class="cal-ev-title">${escapeHtml(ev.title)}</div>` +
                   (ev.detail
                     ? `<div class="cal-ev-detail">${escapeHtml(ev.detail)}</div>`
                     : "") +
-                  `</div></li>`
-              )
+                  `</div>`;
+                return href
+                  ? `<li><a class="cal-ev cal-ev--${escapeHtml(ev.kind)}" href="${escapeHtml(href)}">${inner}</a></li>`
+                  : `<li class="cal-ev cal-ev--${escapeHtml(ev.kind)}">${inner}</li>`;
+              })
               .join("")}</ul>`
           : `<p class="empty">No matches or deadlines this day.</p>`
       }

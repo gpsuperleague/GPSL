@@ -1,4 +1,4 @@
-import { loadMe } from "../api.js";
+import { loadMe } from "../api.js?v=20261214-app-tabs";
 import { supabase } from "../supabase.js";
 import { escapeHtml, setStatus } from "../util.js";
 
@@ -74,6 +74,12 @@ export async function renderOwner(root) {
       <header class="screen-head">
         <h1>Owner</h1>
         <p class="screen-sub" id="owSub">Account</p>
+        <div class="app-tabs" id="owTabs" role="tablist">
+          <button type="button" class="app-tab is-on" data-tab="account">Account</button>
+          <button type="button" class="app-tab" data-tab="times">Play times</button>
+          <button type="button" class="app-tab" data-tab="holiday">Holiday</button>
+          <button type="button" class="app-tab" data-tab="club">Club</button>
+        </div>
       </header>
       <p class="status" id="owStatus">Loading…</p>
       <div id="owBody"></div>
@@ -95,7 +101,7 @@ export async function renderOwner(root) {
     setStatus(status, "");
 
     body.innerHTML = `
-      <section class="ow-card">
+      <section class="ow-card" data-ow="account">
         <h2>Login email</h2>
         <p>${escapeHtml(email || "—")}</p>
         <label>New email <input id="owNewEmail" type="email" autocomplete="email" /></label>
@@ -104,7 +110,7 @@ export async function renderOwner(root) {
         <p class="ow-msg" id="owEmailMsg"></p>
       </section>
 
-      <section class="ow-card">
+      <section class="ow-card" data-ow="account">
         <h2>Change password</h2>
         <label>Current password <input id="owCurPass" type="password" autocomplete="current-password" /></label>
         <label>New password <input id="owNewPass" type="password" autocomplete="new-password" /></label>
@@ -113,7 +119,7 @@ export async function renderOwner(root) {
         <p class="ow-msg" id="owPassMsg"></p>
       </section>
 
-      <section class="ow-card">
+      <section class="ow-card" data-ow="account">
         <h2>Owner tag</h2>
         <p class="muted">Discord username shown on fixtures and markets.</p>
         <label>Owner tag <input id="owTag" type="text" maxlength="64" autocomplete="off" value="${escapeHtml(tag)}" ${
@@ -126,7 +132,7 @@ export async function renderOwner(root) {
         <p class="ow-msg" id="owTagMsg"></p>
       </section>
 
-      <section class="ow-card">
+      <section class="ow-card" data-ow="times">
         <h2>Match availability</h2>
         <p class="muted">Weekly free slots in your timezone, in 30-minute blocks.</p>
         <label>Timezone
@@ -144,7 +150,7 @@ export async function renderOwner(root) {
         <p class="ow-msg" id="owAvailMsg"></p>
       </section>
 
-      <section class="ow-card">
+      <section class="ow-card" data-ow="holiday">
         <h2>Holiday booking</h2>
         <p id="owHolQuota" class="muted">Loading allowance…</p>
         <div id="owHolList"></div>
@@ -158,7 +164,7 @@ export async function renderOwner(root) {
         <p class="ow-msg" id="owHolMsg"></p>
       </section>
 
-      <section class="ow-card">
+      <section class="ow-card" data-ow="club">
         <h2>GPSL match system</h2>
         <p id="owMsNote" class="muted">Loading…</p>
         <label class="ow-check"><input id="owMsOn" type="checkbox" /> GPSL match system on</label>
@@ -166,7 +172,7 @@ export async function renderOwner(root) {
         <p class="ow-msg" id="owMsMsg"></p>
       </section>
 
-      <section class="ow-card">
+      <section class="ow-card" data-ow="club">
         <h2>Membership</h2>
         <p id="owMemSummary">${
           hasClub
@@ -182,6 +188,28 @@ export async function renderOwner(root) {
         <p class="ow-msg" id="owMemMsg"></p>
       </section>
     `;
+
+    const showOwnerTab = (tab) => {
+      body.querySelectorAll(".ow-card").forEach((card) => {
+        card.hidden = card.dataset.ow !== tab;
+      });
+      root.querySelectorAll("#owTabs .app-tab").forEach((btn) => {
+        btn.classList.toggle("is-on", btn.dataset.tab === tab);
+      });
+      const titles = {
+        account: "Login, password and owner tag",
+        times: "Weekly match availability",
+        holiday: "Holiday booking",
+        club: "Match system and membership",
+      };
+      sub.textContent = titles[tab] || (tag ? `@${tag}` : "Account");
+    };
+    showOwnerTab("account");
+    root.querySelector("#owTabs")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-tab]");
+      if (!btn) return;
+      showOwnerTab(btn.dataset.tab);
+    });
 
     const msg = (id, text, err = false) => {
       const el = body.querySelector(id);

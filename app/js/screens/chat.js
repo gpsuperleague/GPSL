@@ -1,4 +1,4 @@
-import { loadChatPage, sendChat } from "../api.js";
+import { loadChatPage, sendChat } from "../api.js?v=20261214-app-tabs";
 import { escapeHtml, formatWhen, setStatus } from "../util.js";
 import { getSessionUser } from "../supabase.js";
 
@@ -16,6 +16,7 @@ export async function renderChat(root) {
     <section class="screen screen-chat">
       <header class="chat-app-head">
         <h1>Chat</h1>
+        <p class="screen-sub">Chat rooms</p>
         <div class="room-tabs" id="roomTabs" role="tablist">
           ${ROOMS.map(
             (r) =>

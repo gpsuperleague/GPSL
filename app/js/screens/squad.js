@@ -4,7 +4,7 @@ import {
   loadClubProfile,
   loadSquadDiscipline,
   loadSquadMatchFitness,
-} from "../api.js";
+} from "../api.js?v=20261214-app-tabs";
 import { supabase } from "../supabase.js";
 import {
   analyseSquadComposition,
@@ -131,6 +131,10 @@ export async function renderSquad(root) {
         <h1 id="sqTitle">Squad</h1>
         <p class="screen-sub" id="sqSub">Your players</p>
       </header>
+      <div class="app-tabs" id="sqTabs" role="tablist">
+        <button type="button" class="app-tab is-on" data-tab="players">Players</button>
+        <button type="button" class="app-tab" data-tab="compliance">Compliance</button>
+      </div>
       <div id="sqCompliance" class="sq-compliance" hidden></div>
       <div class="filter-row" id="sqFilters">
         <button type="button" class="mail-chip is-on" data-pos="all">All</button>
@@ -158,6 +162,7 @@ export async function renderSquad(root) {
   let club = "";
   let clubNation = "";
   let filter = "all";
+  let squadTab = "players";
   let injuriesById = new Map();
   let suspensionsById = new Map();
   let openDetailId = null;
@@ -238,7 +243,7 @@ export async function renderSquad(root) {
       ...extra,
     ];
     const failCount = allRows.filter((r) => !r.ok).length;
-    complianceEl.hidden = false;
+    complianceEl.hidden = squadTab !== "compliance";
     complianceEl.className = `sq-compliance ${failCount ? "is-warn" : "is-ok"}`;
     complianceEl.innerHTML = `
       <div class="sq-comp-head">
@@ -576,7 +581,21 @@ export async function renderSquad(root) {
     );
   }
 
+  function applySquadTab() {
+    const playersOn = squadTab === "players";
+    root.querySelector("#sqFilters").hidden = !playersOn;
+    body.hidden = !playersOn;
+    if (!complianceEl.hidden || squadTab === "compliance") {
+      complianceEl.hidden = playersOn || !complianceEl.innerHTML;
+    }
+    root.querySelectorAll("#sqTabs .app-tab").forEach((btn) => {
+      btn.classList.toggle("is-on", btn.dataset.tab === squadTab);
+    });
+  }
+
   function render() {
+    applySquadTab();
+    if (squadTab !== "players") return;
     const rows = visible();
     if (!rows.length) {
       body.innerHTML = `<p class="empty">No players in this filter.</p>`;
@@ -617,6 +636,14 @@ export async function renderSquad(root) {
       })
       .join("");
   }
+
+  root.querySelector("#sqTabs")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-tab]");
+    if (!btn) return;
+    squadTab = btn.dataset.tab;
+    render();
+    applySquadTab();
+  });
 
   root.querySelector("#sqFilters")?.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-pos]");

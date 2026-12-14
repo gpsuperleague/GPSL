@@ -4,7 +4,7 @@ import {
   loadTransferWindowOpen,
   loadRecentTransferDeals,
   loadClubBalance,
-} from "../api.js";
+} from "../api.js?v=20261214-app-tabs";
 import { SUPABASE_URL } from "../supabase.js";
 import { escapeHtml, formatWhen, formatMoney, setStatus } from "../util.js";
 
@@ -63,16 +63,16 @@ export async function renderTransfers(root) {
       <div class="search-row">
         <input id="trSearch" type="search" placeholder="Search player or club…" autocomplete="off" />
       </div>
-      <div class="filter-row" id="trFilters">
-        <button type="button" class="mail-chip is-on" data-filter="open">Live</button>
-        <button type="button" class="mail-chip" data-filter="pending">Pending window</button>
-        <button type="button" class="mail-chip" data-filter="review">Seller review</button>
-        <button type="button" class="mail-chip" data-filter="mine">My club</button>
+      <div class="app-tabs" id="trFilters" role="tablist">
+        <button type="button" class="app-tab is-on" data-filter="open">Live auctions</button>
+        <button type="button" class="app-tab" data-filter="pending">Pending window</button>
+        <button type="button" class="app-tab" data-filter="review">Seller review</button>
+        <button type="button" class="app-tab" data-filter="mine">My club</button>
+        <button type="button" class="app-tab" data-filter="deals">Recent deals</button>
       </div>
       <p class="status" id="trStatus">Loading…</p>
       <div id="trBody"></div>
-      <h2 class="home-section-title">Recent deals</h2>
-      <div id="trDeals"></div>
+      <div id="trDeals" hidden></div>
       <p class="hint">Read-only for now — place bids on the website Transfer Market.</p>
     </section>
   `;
@@ -210,6 +210,13 @@ export async function renderTransfers(root) {
   }
 
   function render() {
+    const dealsView = filter === "deals";
+    body.hidden = dealsView;
+    dealsEl.hidden = !dealsView;
+    if (dealsView) {
+      renderDeals();
+      return;
+    }
     const rows = visible();
     if (!rows.length) {
       body.innerHTML = `<div class="tm-empty"><p>${escapeHtml(emptyCopy())}</p></div>`;
@@ -241,7 +248,7 @@ export async function renderTransfers(root) {
     const btn = e.target.closest("[data-filter]");
     if (!btn) return;
     filter = btn.dataset.filter;
-    root.querySelectorAll("#trFilters .mail-chip").forEach((c) => {
+    root.querySelectorAll("#trFilters .app-tab").forEach((c) => {
       c.classList.toggle("is-on", c.dataset.filter === filter);
     });
     render();
@@ -282,7 +289,6 @@ export async function renderTransfers(root) {
     renderStats();
     setStatus(status, "");
     render();
-    renderDeals();
   } catch (err) {
     setStatus(status, err?.message || "Could not load transfers", true);
   }

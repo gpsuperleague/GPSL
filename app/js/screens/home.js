@@ -16,7 +16,7 @@ import {
   loadOwnerWallet,
   loadNatterUnreadCount,
   loadEosForecast,
-} from "../api.js";
+} from "../api.js?v=20261214-app-tabs";
 import { loadDraftSettings } from "../draft_bid.js";
 import {
   competitionLabel,
@@ -258,11 +258,11 @@ export async function renderHome(root, { go } = {}) {
       }
 
       <div class="home-panels">
-        <a class="home-panel home-next ${matchClass}" href="${escapeHtml(siteMatchdayHref(focusId))}">
+        <button type="button" class="home-panel home-next ${matchClass}" data-go="matchday">
           <span>${escapeHtml(matchTitle)}</span>
           <b>${escapeHtml(nextLabel)}</b>
           <em>${escapeHtml(matchDetail)}</em>
-        </a>
+        </button>
         <button type="button" class="home-panel" data-go="finances">
           <span>Bank</span>
           <b>${escapeHtml(formatMoney(bal))}</b>

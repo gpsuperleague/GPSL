@@ -14,7 +14,7 @@ import {
   pickNextFixture,
   clubBadgeUrl,
   loadClubsNameMap,
-} from "../api.js";
+} from "../api.js?v=20261214-app-tabs";
 import {
   competitionLabel,
   matchStatusLine,
@@ -75,13 +75,46 @@ function checkDot(ok, label) {
 export async function renderMatchday(root) {
   root.innerHTML = `
     <section class="screen screen-md">
+      <header class="screen-head">
+        <h1>Next match</h1>
+        <p class="screen-sub" id="mdSub">Match, lineup and squad</p>
+      </header>
+      <div class="app-tabs" id="mdTabs" role="tablist">
+        <button type="button" class="app-tab is-on" data-tab="match">Match</button>
+        <button type="button" class="app-tab" data-tab="lineup">Lineup</button>
+        <button type="button" class="app-tab" data-tab="squad">Squad</button>
+      </div>
       <p class="status" id="mdStatus">Loading…</p>
       <div id="mdBody"></div>
     </section>
   `;
   const status = root.querySelector("#mdStatus");
   const body = root.querySelector("#mdBody");
+  const sub = root.querySelector("#mdSub");
   let refreshTimer = null;
+  let mdTab = "match";
+
+  function applyMatchTab() {
+    const titles = {
+      match: "Kick-off, check-in and result",
+      lineup: "Current starting lineup",
+      squad: "Players available for this match",
+    };
+    sub.textContent = titles[mdTab] || "Match, lineup and squad";
+    root.querySelectorAll("#mdTabs .app-tab").forEach((btn) => {
+      btn.classList.toggle("is-on", btn.dataset.tab === mdTab);
+    });
+    body.querySelectorAll("[data-md]").forEach((el) => {
+      el.hidden = el.dataset.md !== mdTab;
+    });
+  }
+
+  root.querySelector("#mdTabs")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-tab]");
+    if (!btn) return;
+    mdTab = btn.dataset.tab;
+    applyMatchTab();
+  });
 
   function clearRefresh() {
     if (refreshTimer) {
@@ -255,7 +288,10 @@ export async function renderMatchday(root) {
         : "No upcoming fixture";
 
       body.innerHTML = `
-        ${modeBanner}
+        <div data-md="match">
+        ${modeBanner || `<p class="empty">No live match window right now. The next fixture is listed with the lineup.</p>`}
+        </div>
+        <div data-md="lineup" hidden>
         <div class="md-pitch-wrap">
           <div class="football-pitch" id="appPitch" aria-label="Matchday pitch">
             <div class="pitch-center-circle"></div>
@@ -275,6 +311,8 @@ export async function renderMatchday(root) {
               .join("")}
           </div>
         </div>
+        </div>
+        <div data-md="squad" hidden>
         <div class="md-avail-head">
           <h2>Available</h2>
           <p>${escapeHtml(fxLine)} · ${available.length}/${players.length} fit${
@@ -297,7 +335,9 @@ export async function renderMatchday(root) {
               : `<li class="empty">No available players found.</li>`
           }
         </ul>
+        </div>
       `;
+      applyMatchTab();
 
       const checkBtn = body.querySelector("#mdCheckIn");
       if (checkBtn && liveFx) {

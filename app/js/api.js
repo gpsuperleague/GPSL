@@ -36,21 +36,23 @@ function buildInboxOrFilter(ownerId, club) {
   return parts.length ? parts.join(",") : null;
 }
 
-export async function loadInbox({ limit = 80 } = {}) {
+export async function loadInbox({ limit = 80, archived = false } = {}) {
   const me = await loadMe();
   const ownerId = me?.user_id || null;
   const club = me?.club_short_name || null;
   const orFilter = buildInboxOrFilter(ownerId, club);
   if (!orFilter) return { me, items: [] };
 
-  const { data, error } = await supabase
+  let query = supabase
     .from("competition_inbox")
     .select(
-      "id, title, body, message_type, created_at, read_at, archived_at, is_favourite, action_href, from_owner_id, owner_id, recipient_club_short_name"
+      "id, title, body, message_type, created_at, read_at, archived_at, is_favourite, action_href, from_owner_id, owner_id, recipient_club_short_name, fixture_id, submission_id"
     )
     .or(orFilter)
     .order("created_at", { ascending: false })
     .limit(Math.max(limit * 2, 100));
+  query = archived ? query.not("archived_at", "is", null) : query.is("archived_at", null);
+  const { data, error } = await query;
 
   if (error) throw error;
 
@@ -59,7 +61,8 @@ export async function loadInbox({ limit = 80 } = {}) {
       const mine =
         (ownerId && String(m.owner_id) === String(ownerId)) ||
         (club && String(m.recipient_club_short_name || "") === String(club));
-      return mine && (m.archived_at == null || m.archived_at === "");
+      const isArchived = !(m.archived_at == null || m.archived_at === "");
+      return mine && (archived ? isArchived : !isArchived);
     })
     .slice(0, limit);
 
@@ -79,6 +82,37 @@ export async function markInboxRead(ids) {
 export async function markInboxAllRead() {
   const { data, error } = await supabase.rpc("competition_inbox_mark_all_read");
   if (error) throw error;
+  return data;
+}
+
+export async function archiveInbox(ids) {
+  const list = (Array.isArray(ids) ? ids : [ids]).map(Number).filter(Boolean);
+  const { data, error } = await supabase.rpc("competition_inbox_archive_messages", {
+    p_inbox_ids: list,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function restoreInbox(ids) {
+  const list = (Array.isArray(ids) ? ids : [ids]).map(Number).filter(Boolean);
+  const { data, error } = await supabase.rpc("competition_inbox_restore_messages", {
+    p_inbox_ids: list,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function sendOwnerDm(toOwnerId, body) {
+  const text = String(body || "").trim();
+  if (!toOwnerId) throw new Error("Pick an owner first.");
+  if (!text) throw new Error("Write a message first.");
+  const { data, error } = await supabase.rpc("owner_inbox_dm_send", {
+    p_to_owner_id: toOwnerId,
+    p_body: text,
+  });
+  if (error) throw error;
+  if (!data?.ok) throw new Error(data?.reason || "Send failed");
   return data;
 }
 
