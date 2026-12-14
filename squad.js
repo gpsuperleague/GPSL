@@ -127,6 +127,13 @@ import {
   DESIGNATION_FF,
 } from "./squad_designations.js?v=20261211-nat-oooo";
 import {
+  demoDesignationState,
+  demoSquadPlayers,
+  squadWalkthroughActive,
+  startSquadWalkthrough,
+  stopSquadWalkthrough,
+} from "./squad_walkthrough.js?v=20261214-squad-roles";
+import {
   loadClubSaleMarks,
   setClubSaleMark,
   loadMyPlayersScoutingInterest,
@@ -384,6 +391,8 @@ let squadManagerState = {
 };
 let playerPurchaseFeeById = new Map();
 let squadDesignationsState = null;
+let squadWalkthroughOn = false;
+let squadWalkthroughPlayers = [];
 /** @type {Map<string, object>} */
 let squadSaleMarksByPlayer = new Map();
 /** @type {Map<string, object[]>} */
@@ -563,6 +572,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   await loadTransferWindowStatus();
   if (!staffPreview) applyNewOwnerReleaseOptionState();
   await loadSquad();
+  document.getElementById("squadOooWalkBtn")?.addEventListener("click", () => {
+    beginSquadRoleWalkthrough("ooo");
+  });
+  document.getElementById("squadFfWalkBtn")?.addEventListener("click", () => {
+    beginSquadRoleWalkthrough("ff");
+  });
   await refreshClubYouthPanel();
 
   setInterval(async () => {
@@ -1047,6 +1062,7 @@ function squadPlayerNameExtrasHtml(player) {
 }
 
 function squadActionOptionsHtml(player) {
+  if (squadWalkthroughOn) return "";
   const pid = String(player?.Konami_ID ?? "");
   if (seasonLoanPlayerIds.has(pid)) {
     return seasonLoanTerminateOptionHtml(
@@ -1782,7 +1798,62 @@ async function loadFreshTransferStatusState() {
 }
 
 // LOAD SQUAD — render actions ASAP; patch stats/listings without rebuilding dropdowns
+function paintSquadWalkthrough() {
+  const state = squadDesignationsState || demoDesignationState();
+  renderSquadCompliance(squadWalkthroughPlayers, state, []);
+  renderSquad(
+    squadWalkthroughPlayers,
+    transferStatusState || {},
+    new Map(),
+    state,
+    []
+  );
+  refreshSquadDesignationSelects(squadWalkthroughPlayers, state);
+}
+
+function applyWalkthroughDesignation(playerId, designation) {
+  const next = {
+    ...(squadDesignationsState || demoDesignationState()),
+    designations: {},
+    one_of_our_own_player_id: null,
+    fan_favourite_player_id: null,
+  };
+  const id = String(playerId || "");
+  if (designation === DESIGNATION_OOO) {
+    next.designations[id] = DESIGNATION_OOO;
+    next.one_of_our_own_player_id = id;
+  } else if (designation === DESIGNATION_FF) {
+    next.designations[id] = DESIGNATION_FF;
+    next.fan_favourite_player_id = id;
+  }
+  squadDesignationsState = next;
+  paintSquadWalkthrough();
+}
+
+function beginSquadRoleWalkthrough(kind) {
+  if (squadWalkthroughActive()) stopSquadWalkthrough();
+  squadWalkthroughOn = true;
+  squadWalkthroughPlayers = demoSquadPlayers(clubNation);
+  squadDesignationsState = demoDesignationState();
+  document.querySelector('[data-squad-tab="squad"]')?.click();
+  paintSquadWalkthrough();
+  startSquadWalkthrough(kind, {
+    onExit: () => endSquadRoleWalkthrough(),
+  });
+}
+
+function endSquadRoleWalkthrough() {
+  if (!squadWalkthroughOn) return;
+  squadWalkthroughOn = false;
+  squadWalkthroughPlayers = [];
+  void loadSquad();
+}
+
 async function loadSquad() {
+  if (squadWalkthroughOn) {
+    paintSquadWalkthrough();
+    return;
+  }
   const root = squadSectionsRoot();
   const hadSquad = !!root?.querySelector("tr[data-konami-id]");
 
@@ -2940,6 +3011,13 @@ async function refreshAfterDesignationChange() {
 
 // Blocks listing when transfer window is closed
 async function handlePlayerAction(playerId, action, selectEl) {
+  if (squadWalkthroughOn) {
+    resetActionSelect(selectEl);
+    if (String(action || "").startsWith("role:")) {
+      applyWalkthroughDesignation(playerId, action.slice("role:".length) || null);
+    }
+    return;
+  }
   if (staffPreview) {
     alert("Owner view — this action is not sent. You are looking at the same screen the owner sees.");
     resetActionSelect(selectEl);

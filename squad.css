@@ -1718,3 +1718,78 @@ body.squad-page .squad-section-row--ghost .squad-section-title {
     min-height: 36px;
   }
 }
+
+.squad-walk-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.squad-walk-head .section-header { margin: 0; }
+.squad-walk-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.squad-walk-buttons .button { margin: 0; }
+.sq-walk-banner {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding: 10px 14px;
+  border-bottom: 1px solid #665020;
+  background: #2a2208;
+  color: #e8c86a;
+  font-size: 13px;
+}
+.sq-walk-card {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 50;
+  width: min(380px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border: 1px solid #665020;
+  border-radius: 10px;
+  background: #1a160c;
+  color: #eee;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.sq-walk-kicker {
+  margin: 0 0 6px;
+  color: #ffcc66;
+  font-size: 12px;
+  font-weight: 700;
+}
+.sq-walk-text {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.sq-walk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sq-walk-actions .button { margin: 0; }
+.sq-walk-pointer {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  width: 18px;
+  height: 18px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50% 50% 50% 0;
+  background: #ff9900;
+  transform: rotate(-45deg);
+  pointer-events: none;
+  box-shadow: 0 0 0 4px rgba(255, 153, 0, 0.28);
+  transition: transform 0.35s ease;
+}
+.sq-walk-target {
+  outline: 2px solid #ff9900;
+  outline-offset: 3px;
+}
