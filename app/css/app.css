@@ -23,10 +23,12 @@
 html,
 body {
   margin: 0;
-  height: 100%;
+  min-height: 100%;
   background: var(--bg);
   color: var(--ink);
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: none;
 }
 
 body.app-mode {
@@ -34,15 +36,18 @@ body.app-mode {
 }
 
 #app-shell {
-  height: 100dvh;
-  height: 100svh;
+  min-height: 100dvh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  position: relative;
 }
 
 .app-top {
   flex: 0 0 auto;
+  position: sticky;
+  top: 0;
+  z-index: 35;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -97,10 +102,9 @@ body.app-mode {
 
 .screen-host,
 .login-host {
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   min-height: 0;
-  overflow: auto;
-  -webkit-overflow-scrolling: touch;
+  overflow: visible;
 }
 
 .login-host {
@@ -487,6 +491,9 @@ body.app-mode {
 .screen-inbox {
   padding: 0;
   min-height: 100%;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .ol-layout {
@@ -793,6 +800,7 @@ body.app-mode {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+  overscroll-behavior: contain;
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -1077,6 +1085,12 @@ body.app-mode {
   align-items: center;
   gap: 2px;
   width: 56px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
 }
 
 .md-slot-label {
@@ -1113,6 +1127,74 @@ body.app-mode {
   justify-content: center;
   font-size: 14px;
   background: rgba(0, 0, 0, 0.15);
+}
+
+.md-cycle,
+.md-pick-head,
+.md-bench {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.md-cycle span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.md-group {
+  margin: 14px 14px 6px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent-2);
+}
+
+.md-bench {
+  padding: 0 12px;
+}
+
+.md-bench-slot,
+.md-pick-row {
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.md-bench-slot.is-empty {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.md-pick {
+  margin: 10px 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.md-pick-row {
+  display: grid;
+  grid-template-columns: 44px 1fr 36px;
+  text-align: left;
+}
+
+.md-mark {
+  display: block;
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.md-player.is-out {
+  opacity: 0.72;
 }
 
 .md-avail-head {
@@ -1171,13 +1253,14 @@ body.app-mode {
 
 /* More sheet */
 .more-sheet {
-  position: absolute;
+  position: fixed;
   left: 0;
   right: 0;
   top: calc(var(--top-h) + var(--safe-top));
   bottom: calc(var(--tab-h) + var(--safe-bottom));
   z-index: 30;
   overflow: auto;
+  overscroll-behavior: contain;
   background: var(--bg);
   border-top: 1px solid var(--line);
   padding: 10px 12px 20px;
@@ -1259,6 +1342,8 @@ body.app-mode {
 /* Tab bar */
 #tabbar {
   flex: 0 0 auto;
+  position: sticky;
+  bottom: 0;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: 1px;
@@ -1343,6 +1428,23 @@ body.app-mode {
   color: #ffb347;
 }
 
+body:has(.screen-chat),
+body:has(.screen-inbox),
+body:has(.screen-natter),
+body:has(.screen-page) {
+  overflow: hidden;
+  height: 100%;
+}
+
+body:has(.screen-chat) #app-shell,
+body:has(.screen-inbox) #app-shell,
+body:has(.screen-natter) #app-shell,
+body:has(.screen-page) #app-shell {
+  height: 100dvh;
+  height: 100svh;
+  min-height: 0;
+}
+
 .screen-host:has(.screen-chat),
 .screen-host:has(.screen-inbox),
 .screen-host:has(.screen-natter),
@@ -1350,6 +1452,8 @@ body.app-mode {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .screen-host:has(.screen-chat) .screen-chat,

@@ -1,20 +1,22 @@
 /**
- * Match Mode (app): fixture command centre when a match is close / live.
- * Quiet state keeps pitch + available players for planning.
+ * Match Mode (app): next scheduled match, lineup, subs, and squad markers.
  */
 import {
   loadMe,
   loadClubSquadPlayers,
   loadMyFixtures,
-  loadMatchdayPitchAndSquad,
+  loadFixtureMatchdaySquad,
+  saveAppMatchdaySquad,
   loadUnavailableForFixture,
   loadMatchdaySynopsis,
   loadCheckinReady,
+  loadSquadMatchFitness,
+  loadSquadDiscipline,
   fixtureCheckIn,
   pickNextFixture,
   clubBadgeUrl,
   loadClubsNameMap,
-} from "../api.js?v=20261214-app-tabs";
+} from "../api.js?v=20261214-match-fix";
 import {
   competitionLabel,
   matchStatusLine,
@@ -25,6 +27,19 @@ import {
   minutesUntil,
 } from "../matchMode.js";
 import { escapeHtml, formatWhen, setStatus } from "../util.js";
+
+const MAX_BENCH = 12;
+const DEF = new Set(["CB", "LB", "RB"]);
+const MID = new Set(["DMF", "CMF", "AMF", "LMF", "RMF"]);
+const ATT = new Set(["LWF", "RWF", "SS", "CF"]);
+const GROUP_META = [
+  ["GK", "Goalkeepers"],
+  ["DEF", "Defenders"],
+  ["MID", "Midfielders"],
+  ["ATT", "Attackers"],
+  ["OTHER", "Other"],
+];
+const FITNESS_SHORT = { 1: "Fit", 2: "Ready", 3: "Load", 4: "Concern", 5: "Risk" };
 
 const DEFAULT_SLOTS = [
   { id: "gk", x: 50, y: 90, label: "GK" },
@@ -72,6 +87,51 @@ function checkDot(ok, label) {
   )}${ok ? "✓" : "·"}</span>`;
 }
 
+function upcomingFixtures(fixtures) {
+  const open = (Array.isArray(fixtures) ? fixtures : []).filter((f) => {
+    const st = String(f.status || "").toLowerCase();
+    return st !== "played" && st !== "void" && st !== "cancelled";
+  });
+  open.sort((a, b) => {
+    const ta = new Date(a.agreed_kickoff_at || a.kickoff_at || 0).getTime() || 1e15;
+    const tb = new Date(b.agreed_kickoff_at || b.kickoff_at || 0).getTime() || 1e15;
+    return ta - tb;
+  });
+  return open;
+}
+
+function posGroup(p) {
+  const pos = String(p.Position || "").toUpperCase();
+  if (pos === "GK") return "GK";
+  if (DEF.has(pos)) return "DEF";
+  if (MID.has(pos)) return "MID";
+  if (ATT.has(pos)) return "ATT";
+  return "OTHER";
+}
+
+function availabilityLabel(reason, disciplineId, suspensions, injuries) {
+  if (reason) return String(reason);
+  if ((suspensions.get(disciplineId) || []).length) return "Suspended";
+  const inj = (injuries.get(disciplineId) || [])[0];
+  if (inj) {
+    const outLeft = Number(inj.matches_out_remaining) || 0;
+    if (outLeft > 0 || String(inj.phase || "") === "out") return "Injured";
+    return "Building fitness";
+  }
+  return "Available";
+}
+
+function mapByPlayer(rows) {
+  const map = new Map();
+  for (const row of rows || []) {
+    const id = String(row.player_id || row.Konami_ID || "");
+    if (!id) continue;
+    if (!map.has(id)) map.set(id, []);
+    map.get(id).push(row);
+  }
+  return map;
+}
+
 export async function renderMatchday(root) {
   root.innerHTML = `
     <section class="screen screen-md">
@@ -93,12 +153,14 @@ export async function renderMatchday(root) {
   const sub = root.querySelector("#mdSub");
   let refreshTimer = null;
   let mdTab = "match";
+  let selectedFixtureId = null;
+  let pickTarget = null;
 
   function applyMatchTab() {
     const titles = {
       match: "Kick-off, check-in and result",
-      lineup: "Current starting lineup",
-      squad: "Players available for this match",
+      lineup: "Starters and substitutes",
+      squad: "Positions, fitness and availability",
     };
     sub.textContent = titles[mdTab] || "Match, lineup and squad";
     root.querySelectorAll("#mdTabs .app-tab").forEach((btn) => {
@@ -133,41 +195,64 @@ export async function renderMatchday(root) {
         return;
       }
 
-      const [synopsis, players, fixtures, pitchPack, nameMap] = await Promise.all([
+      const [synopsis, players, fixtures, nameMap, fitnessPack, discipline] = await Promise.all([
         loadMatchdaySynopsis(),
         loadClubSquadPlayers(club),
-        loadMyFixtures({ limit: 40 }),
-        loadMatchdayPitchAndSquad(),
+        loadMyFixtures({ limit: 80 }),
         loadClubsNameMap().catch(() => new Map()),
+        loadSquadMatchFitness(club),
+        loadSquadDiscipline(club),
       ]);
 
+      const open = upcomingFixtures(fixtures);
       const liveFx = (synopsis.fixtures || [])[0] || null;
       const nextFx = pickNextFixture(fixtures, club);
-      const focusFx = liveFx || nextFx;
-      const phase = matchPhase({ synopsisFx: liveFx, nextFx });
-      const focusId = liveFx?.fixture_id || liveFx?.id || nextFx?.id || null;
+      if (
+        selectedFixtureId == null ||
+        !open.some((f) => String(f.id) === String(selectedFixtureId))
+      ) {
+        selectedFixtureId = liveFx?.fixture_id || liveFx?.id || nextFx?.id || open[0]?.id || null;
+      }
+      const focusIndex = Math.max(
+        0,
+        open.findIndex((f) => String(f.id) === String(selectedFixtureId))
+      );
+      const focusFx = open[focusIndex] || liveFx || nextFx || null;
+      const liveId = liveFx?.fixture_id || liveFx?.id || null;
+      const selectedIsLive = liveFx && String(liveId) === String(focusFx?.id);
+      const phase = matchPhase({ synopsisFx: selectedIsLive ? liveFx : null, nextFx: focusFx });
+      const focusId = focusFx?.id || liveId || null;
 
-      const unavailable = await loadUnavailableForFixture(focusId, club);
-      const ready = liveFx ? await loadCheckinReady(liveFx.fixture_id || liveFx.id) : null;
+      const [pitchPack, unavailable, ready] = await Promise.all([
+        loadFixtureMatchdaySquad(club, focusId),
+        loadUnavailableForFixture(focusId, club),
+        selectedIsLive ? loadCheckinReady(liveId) : Promise.resolve(null),
+      ]);
 
       const byId = new Map(players.map((p) => [String(p.Konami_ID), p]));
-      const pitchRows = (pitchPack.squadRows || []).filter(
-        (r) => String(r.slot_kind || r.kind || "") !== "bench"
-      );
       const slots = slotsFromLayout(pitchPack.pitchLayout);
       const pitchPlayers = new Map();
-      for (const row of pitchRows) {
+      const bench = Array(MAX_BENCH).fill(null);
+      for (const row of pitchPack.squadRows || []) {
+        const pid = String(row.player_id || "");
+        if (!pid) continue;
+        const player = byId.get(pid) || { Konami_ID: pid, Name: pid };
+        if (String(row.slot_kind || "") === "bench") {
+          const idx = Math.min(Math.max(Number(row.sort_order) || 0, 0), MAX_BENCH - 1);
+          if (!bench[idx]) bench[idx] = player;
+          continue;
+        }
         const slot =
           row.pitch_slot != null
             ? String(row.pitch_slot)
             : row.slot_id != null
               ? String(row.slot_id)
               : null;
-        const pid = String(row.player_id || "");
-        if (slot != null && pid) pitchPlayers.set(slot, byId.get(pid) || { Name: pid });
+        if (slot != null) pitchPlayers.set(slot, player);
       }
-      if (!pitchPlayers.size && pitchRows.length) {
-        pitchRows
+      if (!pitchPlayers.size) {
+        (pitchPack.squadRows || [])
+          .filter((r) => String(r.slot_kind || "") !== "bench")
           .slice()
           .sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0))
           .slice(0, slots.length)
@@ -177,53 +262,81 @@ export async function renderMatchday(root) {
           });
       }
 
-      const available = players.filter((p) => !unavailable.has(String(p.Konami_ID)));
-      const outCount = players.length - available.length;
+      const suspensions = mapByPlayer(discipline.suspensions);
+      const injuries = mapByPlayer(discipline.injuries);
+      const starterIds = new Set(
+        [...pitchPlayers.values()].map((p) => String(p.Konami_ID || p.player_id || ""))
+      );
+      const benchIds = new Set(bench.filter(Boolean).map((p) => String(p.Konami_ID || "")));
+      const usedIds = new Set([...starterIds, ...benchIds]);
+
       const homeBadge = clubBadgeUrl(focusFx?.home_club_short_name || club);
       const awayBadge = clubBadgeUrl(focusFx?.away_club_short_name);
-
       setStatus(status, "");
 
-      let modeBanner = "";
-      if (liveFx) {
-        const fid = liveFx.fixture_id || liveFx.id;
-        const mins = minutesUntil(liveFx.agreed_kickoff_at);
-        const koLabel =
-          mins != null && mins > 0
-            ? `KO in ${mins} min`
-            : mins != null && mins > -90
-              ? "Match window"
-              : formatWhen(liveFx.agreed_kickoff_at) || "Kick-off";
-        const readyOk = ready?.ok === true || ready?.ready === true;
-        const readyMsg =
-          ready == null
-            ? ""
-            : readyOk
-              ? "Squad ready for check-in"
-              : Array.isArray(ready?.issues)
-                ? ready.issues[0]
-                : ready?.reason || "Squad not ready for check-in";
+      const kick = focusFx?.agreed_kickoff_at || focusFx?.kickoff_at || "";
+      const kickText = kick ? formatWhen(kick) : "Kick-off not arranged";
+      const comp = focusFx ? competitionLabel(focusFx) : "";
+      const cycle =
+        open.length > 1
+          ? `<div class="md-cycle">
+              <button type="button" class="md-btn" data-cycle="-1" ${focusIndex <= 0 ? "disabled" : ""}>Previous</button>
+              <span>${focusIndex + 1} of ${open.length}</span>
+              <button type="button" class="md-btn" data-cycle="1" ${
+                focusIndex >= open.length - 1 ? "disabled" : ""
+              }>Next</button>
+            </div>`
+          : "";
 
-        let actions = "";
+      let liveActions = "";
+      if (selectedIsLive) {
         if (liveFx.can_check_in) {
-          actions += `<button type="button" class="md-btn md-btn-primary" id="mdCheckIn">Check in</button>`;
+          liveActions += `<button type="button" class="md-btn md-btn-primary" id="mdCheckIn">Check in</button>`;
         }
         if (liveFx.can_enter_result) {
-          actions += `<a class="md-btn md-btn-primary" href="${escapeHtml(
-            siteMatchdayHref(fid)
+          liveActions += `<a class="md-btn md-btn-primary" href="${escapeHtml(
+            siteMatchdayHref(liveId)
           )}" target="_blank" rel="noopener">Enter result</a>`;
         }
-        actions += `<a class="md-btn" href="${escapeHtml(
-          siteMatchdayHref(fid)
-        )}" target="_blank" rel="noopener">Lineup / full Match Day</a>`;
+      }
+      if (focusId) {
+        liveActions += `<a class="md-btn" href="${escapeHtml(
+          siteMatchdayHref(focusId)
+        )}" target="_blank" rel="noopener">Full Match Day</a>`;
+      }
 
-        modeBanner = `
-          <div class="md-mode ${needsMatchAction(liveFx) ? "is-action" : "is-live"}">
+      const readyOk = ready?.ok === true || ready?.ready === true;
+      const readyMsg =
+        !selectedIsLive || ready == null
+          ? phase === "warmup"
+            ? "Confirm lineup before check-in opens (10 min before KO)."
+            : ""
+          : readyOk
+            ? "Squad ready for check-in"
+            : Array.isArray(ready?.issues)
+              ? ready.issues[0]
+              : ready?.reason || "Squad not ready for check-in";
+
+      const matchPanel = focusFx
+        ? `
+          <div class="md-mode ${
+            selectedIsLive && needsMatchAction(liveFx)
+              ? "is-action"
+              : selectedIsLive
+                ? "is-live"
+                : phase === "warmup"
+                  ? "is-warmup"
+                  : ""
+          }">
             <div class="md-mode-top">
               <span class="md-mode-pill">${escapeHtml(
-                needsMatchAction(liveFx) ? "Action needed" : "Match Mode"
+                selectedIsLive
+                  ? needsMatchAction(liveFx)
+                    ? "Action needed"
+                    : "Match window"
+                  : "Scheduled"
               )}</span>
-              <span class="md-mode-comp">${escapeHtml(competitionLabel(liveFx))}</span>
+              <span class="md-mode-comp">${escapeHtml(comp)}</span>
             </div>
             <div class="md-mode-vs">
               ${
@@ -232,10 +345,8 @@ export async function renderMatchday(root) {
                   : ""
               }
               <div>
-                <b>${escapeHtml(vsLine(liveFx, nameMap))}</b>
-                <em>${escapeHtml(formatWhen(liveFx.agreed_kickoff_at) || "KO TBC")} · ${escapeHtml(
-                  koLabel
-                )}</em>
+                <b>${escapeHtml(vsLine(focusFx, nameMap))}</b>
+                <em>${escapeHtml(kickText)}</em>
               </div>
               ${
                 awayBadge
@@ -243,118 +354,249 @@ export async function renderMatchday(root) {
                   : ""
               }
             </div>
-            <div class="md-mode-checks">
-              ${checkDot(liveFx.home_checked_in, "H")}
-              ${checkDot(liveFx.away_checked_in, "A")}
-              <span class="md-mode-status">${escapeHtml(matchStatusLine(liveFx))}</span>
-            </div>
             ${
-              readyMsg
-                ? `<p class="md-ready ${readyOk ? "is-ok" : "is-warn"}">${escapeHtml(readyMsg)}</p>`
+              selectedIsLive
+                ? `<div class="md-mode-checks">
+                    ${checkDot(liveFx.home_checked_in, "H")}
+                    ${checkDot(liveFx.away_checked_in, "A")}
+                    <span class="md-mode-status">${escapeHtml(matchStatusLine(liveFx))}</span>
+                  </div>`
                 : ""
             }
-            <div class="md-mode-actions">${actions}</div>
-          </div>
-        `;
-      } else if (phase === "warmup" && nextFx) {
-        modeBanner = `
-          <div class="md-mode is-warmup">
-            <div class="md-mode-top">
-              <span class="md-mode-pill">Warm-up</span>
-              <span class="md-mode-comp">Within 2 hours</span>
-            </div>
-            <div class="md-mode-vs">
-              <div>
-                <b>${escapeHtml(vsLine(nextFx, nameMap))}</b>
-                <em>${escapeHtml(
-                  formatWhen(nextFx.agreed_kickoff_at || nextFx.kickoff_at) || "KO TBC"
-                )}</em>
-              </div>
-            </div>
-            <p class="md-ready">Confirm lineup before check-in opens (10 min before KO).</p>
-            <div class="md-mode-actions">
-              <a class="md-btn md-btn-primary" href="${escapeHtml(
-                siteMatchdayHref(nextFx.id)
-              )}" target="_blank" rel="noopener">Edit lineup</a>
-            </div>
-          </div>
-        `;
-      }
+            ${
+              readyMsg
+                ? `<p class="md-ready ${readyOk ? "is-ok" : ""}">${escapeHtml(readyMsg)}</p>`
+                : ""
+            }
+            ${cycle}
+            <div class="md-mode-actions">${liveActions}</div>
+          </div>`
+        : `<p class="empty">No scheduled match.</p>`;
 
-      const fxLine = focusFx
-        ? `${vsLine(focusFx, nameMap)} · ${
-            formatWhen(focusFx.agreed_kickoff_at || focusFx.kickoff_at) || "TBC"
-          }`
-        : "No upcoming fixture";
+      const pickerPlayers = players.filter((p) => {
+        const id = String(p.Konami_ID);
+        if (unavailable.has(id)) return false;
+        if (!pickTarget) return false;
+        if (usedIds.has(id)) {
+          const current =
+            pickTarget.kind === "pitch"
+              ? pitchPlayers.get(String(pickTarget.slot))
+              : bench[Number(pickTarget.slot)];
+          return current && String(current.Konami_ID) === id;
+        }
+        return true;
+      });
+
+      const picker = pickTarget
+        ? `<div class="md-pick">
+            <div class="md-pick-head">
+              <b>${pickTarget.kind === "bench" ? "Choose a substitute" : "Choose a starter"}</b>
+              <button type="button" class="md-btn" data-pick-clear>Clear</button>
+              <button type="button" class="md-btn" data-pick-close>Close</button>
+            </div>
+            ${
+              pickerPlayers.length
+                ? pickerPlayers
+                    .map(
+                      (p) =>
+                        `<button type="button" class="md-pick-row" data-pick-player="${escapeHtml(
+                          String(p.Konami_ID)
+                        )}">` +
+                        `<span>${escapeHtml(p.Position || "—")}</span>` +
+                        `<span>${escapeHtml(p.Name || "Player")}</span>` +
+                        `<span>${escapeHtml(String(p.Rating ?? ""))}</span>` +
+                        `</button>`
+                    )
+                    .join("")
+                : `<p class="empty">No available player left for this place.</p>`
+            }
+          </div>`
+        : "";
+
+      const squadGroups = GROUP_META.map(([key, title]) => {
+        const rows = players.filter((p) => posGroup(p) === key);
+        if (!rows.length) return "";
+        return (
+          `<h2 class="md-group">${escapeHtml(title)}</h2>` +
+          `<ul class="md-avail-list">` +
+          rows
+            .map((p) => {
+              const id = String(p.Konami_ID);
+              const avail = availabilityLabel(
+                unavailable.get(id),
+                id,
+                suspensions,
+                injuries
+              );
+              const fit = fitnessPack.byPlayer.get(id);
+              const level = Math.max(1, Math.min(5, Number(fit?.level) || 1));
+              const fitLabel =
+                avail === "Injured" ? "Out" : avail === "Building fitness" ? "Rec" : FITNESS_SHORT[level];
+              const role = starterIds.has(id) ? "Starter" : benchIds.has(id) ? "Sub" : "";
+              return (
+                `<li class="md-player${avail === "Available" ? "" : " is-out"}">` +
+                `<span class="md-pos">${escapeHtml(p.Position || "—")}</span>` +
+                `<span class="md-name">${escapeHtml(p.Name || "Player")}` +
+                `<em class="md-mark">${escapeHtml(avail)} · ${escapeHtml(fitLabel)}${
+                  role ? ` · ${escapeHtml(role)}` : ""
+                }</em></span>` +
+                `<span class="md-rating">${escapeHtml(String(p.Rating ?? ""))}</span>` +
+                `</li>`
+              );
+            })
+            .join("") +
+          `</ul>`
+        );
+      }).join("");
 
       body.innerHTML = `
         <div data-md="match">
-        ${modeBanner || `<p class="empty">No live match window right now. The next fixture is listed with the lineup.</p>`}
+          ${matchPanel}
         </div>
         <div data-md="lineup" hidden>
-        <div class="md-pitch-wrap">
-          <div class="football-pitch" id="appPitch" aria-label="Matchday pitch">
-            <div class="pitch-center-circle"></div>
-            ${slots
-              .map((s) => {
-                const p = pitchPlayers.get(String(s.id));
-                const name = p ? p.Name || p.name || "" : "";
-                return (
-                  `<div class="md-slot" style="left:${Number(s.x)}%;top:${Number(s.y)}%">` +
-                  `<span class="md-slot-label">${escapeHtml(s.label || "")}</span>` +
-                  (name
-                    ? `<span class="md-slot-name">${escapeHtml(String(name).split(" ").pop())}</span>`
-                    : `<span class="md-slot-empty">+</span>`) +
-                  `</div>`
-                );
+          <div class="md-pitch-wrap">
+            <div class="football-pitch" id="appPitch" aria-label="Matchday pitch">
+              <div class="pitch-center-circle"></div>
+              ${slots
+                .map((s) => {
+                  const p = pitchPlayers.get(String(s.id));
+                  const name = p ? p.Name || p.name || "" : "";
+                  return (
+                    `<button type="button" class="md-slot" data-pick-kind="pitch" data-pick-slot="${escapeHtml(
+                      String(s.id)
+                    )}" style="left:${Number(s.x)}%;top:${Number(s.y)}%">` +
+                    `<span class="md-slot-label">${escapeHtml(s.label || "")}</span>` +
+                    (name
+                      ? `<span class="md-slot-name">${escapeHtml(String(name).split(" ").pop())}</span>`
+                      : `<span class="md-slot-empty">+</span>`) +
+                    `</button>`
+                  );
+                })
+                .join("")}
+            </div>
+          </div>
+          <h2 class="md-group">Substitutes</h2>
+          <div class="md-bench">
+            ${bench
+              .map((p, i) => {
+                const name = p ? p.Name || "Player" : "+";
+                return `<button type="button" class="md-bench-slot${p ? "" : " is-empty"}" data-pick-kind="bench" data-pick-slot="${i}">${escapeHtml(
+                  name
+                )}</button>`;
               })
               .join("")}
           </div>
-        </div>
+          ${picker}
         </div>
         <div data-md="squad" hidden>
-        <div class="md-avail-head">
-          <h2>Available</h2>
-          <p>${escapeHtml(fxLine)} · ${available.length}/${players.length} fit${
-            outCount ? ` · ${outCount} out` : ""
-          }</p>
-        </div>
-        <ul class="md-avail-list">
-          ${
-            available.length
-              ? available
-                  .map(
-                    (p) =>
-                      `<li class="md-player">` +
-                      `<span class="md-pos">${escapeHtml(p.Position || "—")}</span>` +
-                      `<span class="md-name">${escapeHtml(p.Name || "Player")}</span>` +
-                      `<span class="md-rating">${escapeHtml(String(p.Rating ?? ""))}</span>` +
-                      `</li>`
-                  )
-                  .join("")
-              : `<li class="empty">No available players found.</li>`
-          }
-        </ul>
+          <div class="md-avail-head">
+            <h2>Squad</h2>
+            <p>${escapeHtml(
+              focusFx ? `${vsLine(focusFx, nameMap)} · ${kickText}` : "No scheduled match"
+            )}</p>
+          </div>
+          ${squadGroups || `<p class="empty">No players found.</p>`}
         </div>
       `;
       applyMatchTab();
 
+      body.querySelectorAll("[data-cycle]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const next = open[focusIndex + Number(btn.dataset.cycle)];
+          if (!next) return;
+          selectedFixtureId = next.id;
+          pickTarget = null;
+          void paint();
+        });
+      });
+
+      async function persistSelection() {
+        const payload = [];
+        for (const slot of slots) {
+          const p = pitchPlayers.get(String(slot.id));
+          if (!p) continue;
+          payload.push({
+            player_id: String(p.Konami_ID),
+            slot_kind: "pitch",
+            pitch_slot: String(slot.id),
+            sort_order: slots.indexOf(slot),
+          });
+        }
+        bench.forEach((p, i) => {
+          if (!p) return;
+          payload.push({
+            player_id: String(p.Konami_ID),
+            slot_kind: "bench",
+            sort_order: i,
+          });
+        });
+        await saveAppMatchdaySquad({
+          fixtureId: focusId,
+          slots: payload,
+          pitchLayout: pitchPack.pitchLayout,
+        });
+      }
+
+      body.querySelectorAll("[data-pick-kind]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          pickTarget = { kind: btn.dataset.pickKind, slot: btn.dataset.pickSlot };
+          mdTab = "lineup";
+          void paint();
+        });
+      });
+      body.querySelector("[data-pick-close]")?.addEventListener("click", () => {
+        pickTarget = null;
+        void paint();
+      });
+      body.querySelector("[data-pick-clear]")?.addEventListener("click", async () => {
+        if (!pickTarget) return;
+        if (pickTarget.kind === "pitch") pitchPlayers.delete(String(pickTarget.slot));
+        else bench[Number(pickTarget.slot)] = null;
+        pickTarget = null;
+        try {
+          await persistSelection();
+          await paint();
+        } catch (err) {
+          setStatus(status, err?.message || "Could not save the lineup", true);
+        }
+      });
+      body.querySelectorAll("[data-pick-player]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!pickTarget) return;
+          const player = byId.get(String(btn.dataset.pickPlayer));
+          if (!player) return;
+          const id = String(player.Konami_ID);
+          for (const [slot, placed] of [...pitchPlayers.entries()]) {
+            if (String(placed?.Konami_ID) === id) pitchPlayers.delete(slot);
+          }
+          for (let i = 0; i < bench.length; i += 1) {
+            if (String(bench[i]?.Konami_ID) === id) bench[i] = null;
+          }
+          if (pickTarget.kind === "pitch") pitchPlayers.set(String(pickTarget.slot), player);
+          else bench[Number(pickTarget.slot)] = player;
+          pickTarget = null;
+          try {
+            await persistSelection();
+            mdTab = "lineup";
+            await paint();
+          } catch (err) {
+            setStatus(status, err?.message || "Could not save the lineup", true);
+          }
+        });
+      });
+
       const checkBtn = body.querySelector("#mdCheckIn");
-      if (checkBtn && liveFx) {
+      if (checkBtn && selectedIsLive) {
         checkBtn.addEventListener("click", async () => {
           checkBtn.disabled = true;
           checkBtn.textContent = "Checking in…";
           try {
-            await fixtureCheckIn(liveFx.fixture_id || liveFx.id);
+            await fixtureCheckIn(liveId);
             await paint();
           } catch (err) {
             const msg = err?.message || "Could not check in.";
             if (isSquadCheckinBlockMessage(msg)) {
-              window.open(
-                siteMatchdayHref(liveFx.fixture_id || liveFx.id, { checkinFix: true }),
-                "_blank",
-                "noopener"
-              );
+              window.open(siteMatchdayHref(liveId, { checkinFix: true }), "_blank", "noopener");
             }
             setStatus(status, msg, true);
             checkBtn.disabled = false;
@@ -364,7 +606,7 @@ export async function renderMatchday(root) {
       }
 
       clearRefresh();
-      if (liveFx) {
+      if (selectedIsLive && !pickTarget) {
         refreshTimer = setInterval(() => {
           void paint();
         }, 30_000);
@@ -374,15 +616,6 @@ export async function renderMatchday(root) {
     }
   }
 
-  root.addEventListener(
-    "remove",
-    () => {
-      clearRefresh();
-    },
-    { once: true }
-  );
-
-  // Clear refresh when navigating away (host replaces innerHTML)
   const obs = new MutationObserver(() => {
     if (!document.body.contains(body)) {
       clearRefresh();

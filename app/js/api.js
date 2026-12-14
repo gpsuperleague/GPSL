@@ -304,6 +304,48 @@ export async function loadMatchdayPitchAndSquad() {
   };
 }
 
+/** Lineup saved for one fixture, falling back to the club default. */
+export async function loadFixtureMatchdaySquad(club, fixtureId) {
+  const fallback = await loadMatchdayPitchAndSquad();
+  if (!club || fixtureId == null) return fallback;
+  const [rowsRes, layoutRes] = await Promise.all([
+    supabase.rpc("club_matchday_squad_for_fixture", {
+      p_club: club,
+      p_fixture_id: Number(fixtureId),
+    }),
+    supabase.rpc("club_matchday_pitch_layout_for_fixture", {
+      p_club: club,
+      p_fixture_id: Number(fixtureId),
+    }),
+  ]);
+  if (rowsRes.error || !Array.isArray(rowsRes.data) || !rowsRes.data.length) return fallback;
+  let layout = layoutRes.error ? null : layoutRes.data;
+  if (layout && typeof layout === "object" && !Array.isArray(layout) && layout.pitch_layout) {
+    layout = layout.pitch_layout;
+  }
+  return {
+    squadRows: rowsRes.data,
+    pitchLayout: layout || fallback.pitchLayout,
+  };
+}
+
+export async function saveAppMatchdaySquad({ fixtureId, slots, pitchLayout }) {
+  if (fixtureId != null) {
+    const { error } = await supabase.rpc("club_save_fixture_matchday_squad", {
+      p_fixture_id: Number(fixtureId),
+      p_slots: slots,
+      p_pitch_layout: pitchLayout || null,
+    });
+    if (error) throw error;
+    return;
+  }
+  const { error } = await supabase.rpc("club_save_matchday_squad", {
+    p_slots: slots,
+    p_pitch_layout: pitchLayout || null,
+  });
+  if (error) throw error;
+}
+
 /** Unavailable players for this club on one fixture, with the reason shown on match day. */
 export async function loadFixtureUnavailableList(fixtureId, clubShort) {
   if (fixtureId == null || !clubShort) return [];

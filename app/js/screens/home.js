@@ -437,7 +437,7 @@ export async function renderHome(root, { go } = {}) {
           ${fact("Balance")}
           ${fact(`Season end ${seasonEnd == null ? "—" : formatMoney(seasonEnd)}`)}
           ${fact(wages?.total != null ? `Wage bill ${formatMoney(wages.total)}` : "Wage bill —")}
-          ${fact(lastAmt ? `${lastLabel} ${lastAmt}` : lastLabel)}
+          ${fact(lastAmt ? `Recent ledger · ${lastLabel} ${lastAmt}` : `Recent ledger · ${lastLabel}`)}
         </div>
         <div class="home-panel home-squad-tile" data-go="squad" role="link" tabindex="0">
           <span>Squad</span>

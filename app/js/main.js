@@ -7,15 +7,15 @@
 import { supabase, getSessionUser, waitForSession } from "./supabase.js";
 import { PRIMARY_TABS, MORE_SECTIONS } from "./pages.js?v=20261214-menu-groups";
 import { renderLogin } from "./screens/login.js";
-import { renderHome } from "./screens/home.js?v=20261214-panel-facts";
+import { renderHome } from "./screens/home.js?v=20261214-match-fix";
 import { renderWire } from "./screens/wire.js?v=20261214-panel-facts";
 import { renderCalendar } from "./screens/calendar.js?v=20261214-app-tabs";
 import { renderInbox } from "./screens/inbox.js?v=20261214-app-tabs";
 import { renderChat } from "./screens/chat.js?v=20261214-panel-facts";
-import { renderMatchday } from "./screens/matchday.js?v=20261214-app-tabs";
+import { renderMatchday } from "./screens/matchday.js?v=20261214-match-fix";
 import { renderSquad } from "./screens/squad.js?v=20261214-app-tabs";
 import { renderFixtures } from "./screens/fixtures.js";
-import { renderFinances } from "./screens/finances.js?v=20261214-app-tabs";
+import { renderFinances } from "./screens/finances.js?v=20261214-match-fix";
 import { renderTransfers } from "./screens/transfers.js?v=20261214-app-tabs";
 import { renderTables } from "./screens/tables.js";
 import { renderClubs } from "./screens/clubs.js";

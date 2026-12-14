@@ -18,7 +18,7 @@ export async function renderFinances(root) {
         <button type="button" class="app-tab is-on" data-tab="balance">Balance</button>
         <button type="button" class="app-tab" data-tab="forecast">Forecast</button>
         <button type="button" class="app-tab" data-tab="wages">Wages</button>
-        <button type="button" class="app-tab" data-tab="ledger">Ledger</button>
+        <button type="button" class="app-tab" data-tab="ledger">Recent ledger</button>
       </div>
       <p class="status" id="finStatus">Loading…</p>
       <div id="finBody"></div>
