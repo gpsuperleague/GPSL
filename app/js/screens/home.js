@@ -15,6 +15,7 @@ import {
   loadTransferListings,
   loadOwnerWallet,
   loadNatterUnreadCount,
+  loadEosForecast,
 } from "../api.js";
 import { loadDraftSettings } from "../draft_bid.js";
 import {
@@ -117,7 +118,7 @@ export async function renderHome(root, { go } = {}) {
     const club = me?.club_short_name || null;
     const tag = me?.display_tag || me?.owner_tag || "owner";
 
-    const [profile, balanceRow, fixtures, nameMap, ticker, synopsis, pitchPack, nation, windowOpen, listings, draft, wallet, natterUnread] =
+    const [profile, balanceRow, fixtures, nameMap, ticker, synopsis, pitchPack, nation, windowOpen, listings, draft, wallet, natterUnread, eos] =
       await Promise.all([
         loadClubProfile(club),
         loadClubBalance(club).catch(() => null),
@@ -135,6 +136,7 @@ export async function renderHome(root, { go } = {}) {
         loadDraftSettings().catch(() => null),
         loadOwnerWallet().catch(() => null),
         loadNatterUnreadCount().catch(() => 0),
+        loadEosForecast(club, balanceRow?.balance).catch(() => null),
       ]);
 
     setStatus(status, "");
@@ -226,6 +228,7 @@ export async function renderHome(root, { go } = {}) {
     const ownerBal = wallet?.balance;
     const showTicker = windowOpen === true;
     const natterCount = Number(natterUnread) || 0;
+    const seasonEnd = eos?.projected;
 
     body.innerHTML = `
       <header class="home-hero">
@@ -270,6 +273,11 @@ export async function renderHome(root, { go } = {}) {
           <b id="homeSquadState">Checking</b>
           <em id="homeSquadNote">Who can play</em>
         </button>
+      </div>
+      <div class="home-bank-forecast">
+        <span>Season end ${escapeHtml(seasonEnd == null ? "—" : formatMoney(seasonEnd))}</span>
+      </div>
+      <div class="home-panels">
         <button type="button" class="home-panel" data-go="transfers">
           <span>Transfers</span>
           <b>${escapeHtml(transferState)}</b>
