@@ -881,6 +881,19 @@ body.app-mode {
   word-break: break-word;
 }
 
+.chat-send-note {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 6px 12px;
+  font-size: 13px;
+  color: var(--muted);
+  background: #0a0e13;
+}
+
+.chat-send-note.is-err {
+  color: var(--danger);
+}
+
 .chat-compose {
   flex: 0 0 auto;
   display: flex;

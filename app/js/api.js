@@ -136,7 +136,17 @@ export async function sendChat({ body, room = "league" } = {}) {
     p_room: room,
   });
   if (error) throw error;
-  if (data && data.ok === false) throw new Error(data.reason || "post_failed");
+  if (!data?.ok) {
+    const reasons = {
+      muted: "You are muted.",
+      empty: "Write something first.",
+      too_long: "That message is too long.",
+      rate: "Slow down — wait a few seconds.",
+      rate_burst: "Too many messages — wait a few minutes.",
+      auth: "Sign in again.",
+    };
+    throw new Error(reasons[data?.reason] || data?.reason || "Could not send.");
+  }
   return data;
 }
 

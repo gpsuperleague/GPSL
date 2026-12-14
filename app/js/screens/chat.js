@@ -1,4 +1,4 @@
-import { loadChatPage, sendChat } from "../api.js?v=20261214-mobile-fix";
+import { loadChatPage, sendChat } from "../api.js?v=20261214-chat-send";
 import { escapeHtml, formatWhen, setStatus } from "../util.js";
 import { getSessionUser } from "../supabase.js";
 
@@ -33,9 +33,10 @@ export async function renderChat(root) {
       </header>
       <p class="status" id="chatStatus">Loading…</p>
       <div id="chatFeed" class="chat-feed" aria-live="polite"></div>
+      <p class="chat-send-note" id="chatSendNote" hidden></p>
       <form class="chat-compose" id="chatForm">
-        <input id="chatInput" type="text" maxlength="500" placeholder="Message…" autocomplete="off" />
-        <button type="submit" class="btn btn-primary">Send</button>
+        <input id="chatInput" type="text" maxlength="500" placeholder="Message…" autocomplete="off" enterkeyhint="send" />
+        <button type="button" class="btn btn-primary" id="chatSendBtn">Send</button>
       </form>
     </section>
   `;
@@ -44,7 +45,17 @@ export async function renderChat(root) {
   const feed = root.querySelector("#chatFeed");
   const form = root.querySelector("#chatForm");
   const input = root.querySelector("#chatInput");
+  const sendBtn = root.querySelector("#chatSendBtn");
+  const sendNote = root.querySelector("#chatSendNote");
   const tabs = root.querySelector("#roomTabs");
+
+  function noteSend(text, isErr = false) {
+    if (!sendNote) return;
+    sendNote.hidden = !text;
+    sendNote.textContent = text || "";
+    sendNote.classList.toggle("is-err", Boolean(isErr && text));
+    setStatus(status, text, isErr);
+  }
 
   async function refresh() {
     setStatus(status, "Loading…");
@@ -98,19 +109,19 @@ export async function renderChat(root) {
     if (sending) return;
     const text = input.value.trim();
     if (!text) {
-      setStatus(status, "Write a message first.", true);
+      noteSend("Write a message first.", true);
       return;
     }
     sending = true;
-    const sendBtn = form.querySelector("button");
     if (sendBtn) sendBtn.disabled = true;
-    setStatus(status, "Sending…");
+    noteSend("Sending…");
     try {
       await sendChat({ body: text, room });
       input.value = "";
+      noteSend("");
       await refresh();
     } catch (err) {
-      setStatus(status, err?.message || "Send failed", true);
+      noteSend(err?.message || "Send failed", true);
     } finally {
       sending = false;
       if (sendBtn) sendBtn.disabled = false;
@@ -121,7 +132,16 @@ export async function renderChat(root) {
     e.preventDefault();
     void sendCurrent();
   });
-  form.querySelector("button")?.addEventListener("click", (e) => {
+  sendBtn?.addEventListener("click", (e) => {
+    e.preventDefault();
+    void sendCurrent();
+  });
+  sendBtn?.addEventListener("pointerup", (e) => {
+    e.preventDefault();
+    void sendCurrent();
+  });
+  input?.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
     e.preventDefault();
     void sendCurrent();
   });
