@@ -141,13 +141,15 @@ body.app-mode {
 
 .screen-host,
 .login-host {
-  flex: 1 1 auto;
+  flex: 1 1 0%;
+  height: 0;
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
+  position: relative;
 }
 
 .login-host {
@@ -533,10 +535,14 @@ body.app-mode {
 /* —— Inbox / Outlook —— */
 .screen-inbox {
   padding: 0;
-  min-height: 100%;
-  height: 100%;
-  overflow: auto;
+  flex: 1 1 0%;
+  min-height: 0;
+  height: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
+  touch-action: pan-y;
 }
 
 .ol-layout {
@@ -551,6 +557,7 @@ body.app-mode {
   border-bottom: 1px solid var(--line);
   background: #0e1319;
   overflow-x: auto;
+  touch-action: pan-x pan-y;
 }
 
 .ol-folder {
@@ -604,6 +611,61 @@ body.app-mode {
   background: #0c1117;
 }
 
+.ol-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.ol-bulk {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px calc(10px + var(--safe-bottom));
+  border-top: 1px solid var(--line);
+  background: #0c1117;
+}
+
+.ol-bulk span {
+  flex: 1 1 auto;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ol-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 44px;
+}
+
+.ol-check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+
+.ol-open {
+  display: grid;
+  grid-template-columns: 72px 1fr auto;
+  gap: 8px;
+  align-items: start;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 11px 12px 11px 0;
+  font: inherit;
+  cursor: pointer;
+}
+
 .ol-list-head {
   display: none;
 }
@@ -614,19 +676,22 @@ body.app-mode {
 
 .ol-row {
   display: grid;
-  grid-template-columns: 72px 1fr auto;
-  gap: 8px;
-  align-items: start;
+  grid-template-columns: 36px 1fr;
+  gap: 0;
+  align-items: stretch;
   width: 100%;
-  text-align: left;
-  border: 0;
   border-bottom: 1px solid var(--line);
   background: transparent;
   color: inherit;
-  padding: 11px 12px 11px 14px;
-  font: inherit;
-  cursor: pointer;
   position: relative;
+}
+
+.ol-row.is-selected {
+  background: rgba(255, 153, 0, 0.1);
+}
+
+.ol-row.is-favourite {
+  box-shadow: inset 3px 0 0 #ffcc00;
 }
 
 .ol-row.is-unread {
@@ -772,6 +837,7 @@ body.app-mode {
   display: flex;
   gap: 6px;
   overflow-x: auto;
+  touch-action: pan-x pan-y;
   padding: 0 0 8px;
 }
 
@@ -839,16 +905,73 @@ body.app-mode {
   color: var(--accent-2);
 }
 
-.chat-feed {
+.chat-pager {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: #0a0e13;
+}
+
+.chat-pager span {
   flex: 1 1 auto;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.chat-pager .btn {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.chat-pager .btn:disabled {
+  opacity: 0.4;
+}
+
+.chat-pager-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.chat-pager .btn {
+  min-height: 34px;
+  min-width: 34px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.chat-pager .btn.is-on {
+  border-color: var(--accent-2);
+  color: var(--accent-2);
+}
+
+.chat-pager-meta {
+  width: 100%;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.chat-feed {
+  flex: 1 1 0%;
   min-height: 0;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   overscroll-behavior: contain;
   padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
 
 .chat-bubble {
@@ -1273,6 +1396,7 @@ body.app-mode {
   max-height: 42vh;
   overflow: auto;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   z-index: 45;
   margin: 0;
   padding: 10px;
@@ -1369,7 +1493,9 @@ body.app-mode {
   bottom: calc(var(--tab-h) + var(--safe-bottom));
   z-index: 30;
   overflow: auto;
+  -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
+  touch-action: pan-y;
   background: var(--bg);
   border-top: 1px solid var(--line);
   padding: 10px 12px 20px;
@@ -1561,16 +1687,29 @@ body:has(.screen-page) #app-shell {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
+  flex: 1 1 0%;
+  height: 0;
   min-height: 0;
+}
+
+.screen-host:has(.screen-chat) .screen-chat {
+  height: auto;
+  max-height: none;
 }
 
 .screen-host:has(.screen-chat) .screen-chat,
 .screen-host:has(.screen-inbox) .screen-inbox,
 .screen-host:has(.screen-natter) .screen-natter,
 .screen-host:has(.screen-page) .screen-page {
-  flex: 1;
+  flex: 1 1 0%;
   min-height: 0;
+  height: auto;
+}
+
+.natter-frame,
+.page-frame {
+  min-height: 0;
+  height: 100%;
 }
 
 .screen-inbox .status {
@@ -1581,6 +1720,7 @@ body:has(.screen-page) #app-shell {
   display: flex;
   gap: 6px;
   overflow-x: auto;
+  touch-action: pan-x pan-y;
   padding: 0 0 10px;
   margin-bottom: 4px;
   -webkit-overflow-scrolling: touch;
@@ -1733,6 +1873,7 @@ body:has(.screen-page) #app-shell {
 
 .tb-wrap {
   overflow-x: auto;
+  touch-action: pan-x pan-y;
   -webkit-overflow-scrolling: touch;
   margin-bottom: 14px;
   border: 1px solid var(--line);

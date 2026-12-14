@@ -4,8 +4,9 @@ import {
   markInboxAllRead,
   archiveInbox,
   restoreInbox,
+  toggleInboxFavourite,
   sendOwnerDm,
-} from "../api.js?v=20261214-app-tabs";
+} from "../api.js?v=20261214-inbox-select";
 import { appPageHref, escapeHtml, formatWhen, setStatus } from "../util.js?v=20261214-app-pages";
 
 function typeLabel(t) {
@@ -82,11 +83,21 @@ export async function renderInbox(root) {
               <h1 id="olTitle">Inbox</h1>
               <p class="screen-sub" id="inboxCount"></p>
             </div>
-            <button type="button" class="btn-ghost" id="inboxMarkAll">Mark all read</button>
-            <button type="button" class="btn-ghost" id="inboxRestoreAll" hidden>Restore all</button>
+            <div class="ol-toolbar-actions">
+              <button type="button" class="btn-ghost" id="inboxSelectAll">Select all</button>
+              <button type="button" class="btn-ghost" id="inboxClearSel" hidden>Clear</button>
+              <button type="button" class="btn-ghost" id="inboxMarkAll">Mark all read</button>
+              <button type="button" class="btn-ghost" id="inboxRestoreAll" hidden>Restore all</button>
+            </div>
           </header>
           <p class="status" id="inboxStatus">Loading…</p>
           <div id="inboxList" class="ol-list"></div>
+          <div class="ol-bulk" id="inboxBulk" hidden>
+            <span id="inboxBulkCount">0 selected</span>
+            <button type="button" class="btn" id="inboxMarkSel">Mark read</button>
+            <button type="button" class="btn btn-primary" id="inboxArchiveSel">Archive</button>
+            <button type="button" class="btn btn-primary" id="inboxRestoreSel" hidden>Restore</button>
+          </div>
           <div id="inboxDetail" class="ol-reading" hidden></div>
         </div>
       </div>
@@ -100,9 +111,62 @@ export async function renderInbox(root) {
   const titleEl = root.querySelector("#olTitle");
   const markAllBtn = root.querySelector("#inboxMarkAll");
   const restoreAllBtn = root.querySelector("#inboxRestoreAll");
+  const selectAllBtn = root.querySelector("#inboxSelectAll");
+  const clearSelBtn = root.querySelector("#inboxClearSel");
+  const bulkEl = root.querySelector("#inboxBulk");
+  const bulkCount = root.querySelector("#inboxBulkCount");
+  const markSelBtn = root.querySelector("#inboxMarkSel");
+  const archiveSelBtn = root.querySelector("#inboxArchiveSel");
+  const restoreSelBtn = root.querySelector("#inboxRestoreSel");
   let inboxItems = [];
   let archivedItems = [];
   let filter = "all";
+  let meClub = "";
+  const selected = new Set();
+
+  function selectedIds() {
+    return [...selected].map(Number).filter((id) => Number.isFinite(id) && id > 0);
+  }
+
+  function isReadyForArchive(msg) {
+    if (!msg || filter === "archive") return false;
+    if (msg.is_favourite) return false;
+    const pendingConfirm =
+      msg.message_type === "result_to_confirm" &&
+      !msg.read_at &&
+      meClub &&
+      String(msg.recipient_club_short_name || "").toUpperCase() === String(meClub).toUpperCase();
+    return !pendingConfirm;
+  }
+
+  function paintBulk() {
+    const count = selected.size;
+    const archivedView = filter === "archive";
+    const listOpen = !listEl.hidden;
+    if (bulkEl) bulkEl.hidden = !listOpen || count === 0;
+    if (bulkCount) bulkCount.textContent = `${count} selected`;
+    if (clearSelBtn) clearSelBtn.hidden = count === 0;
+    if (markSelBtn) {
+      markSelBtn.hidden = archivedView;
+      markSelBtn.disabled = count === 0;
+    }
+    if (archiveSelBtn) {
+      archiveSelBtn.hidden = archivedView;
+      archiveSelBtn.disabled = count === 0;
+      archiveSelBtn.textContent = count ? `Archive (${count})` : "Archive";
+    }
+    if (restoreSelBtn) {
+      restoreSelBtn.hidden = !archivedView;
+      restoreSelBtn.disabled = count === 0;
+      restoreSelBtn.textContent = count ? `Restore (${count})` : "Restore";
+    }
+    if (selectAllBtn) {
+      const rows = visibleItems();
+      const selectable = archivedView ? rows : rows.filter(isReadyForArchive);
+      selectAllBtn.disabled = !selectable.length;
+      selectAllBtn.textContent = archivedView ? "Select all" : "Select all";
+    }
+  }
 
   function currentPool() {
     return filter === "archive" ? archivedItems : inboxItems;
@@ -135,6 +199,7 @@ export async function renderInbox(root) {
   function showList() {
     detailEl.hidden = true;
     listEl.hidden = false;
+    paintBulk();
   }
 
   function renderList() {
@@ -152,6 +217,11 @@ export async function renderInbox(root) {
         : `${rows.length} messages`;
     updateFolderCounts();
 
+    const visibleIds = new Set(rows.map((m) => String(m.id)));
+    for (const id of [...selected]) {
+      if (!visibleIds.has(String(id))) selected.delete(id);
+    }
+
     if (!rows.length) {
       listEl.innerHTML = `<p class="empty">${
         filter === "unread"
@@ -160,33 +230,46 @@ export async function renderInbox(root) {
             ? "No archived messages."
             : "No messages in this folder."
       }</p>`;
+      paintBulk();
       return;
     }
 
     listEl.innerHTML = `
       <div class="ol-list-head" aria-hidden="true">
-        <span>From</span><span>Subject</span><span>Received</span>
+        <span></span><span>From</span><span>Subject</span><span>Received</span>
       </div>
       ${rows
         .map((m) => {
+          const id = String(m.id);
           const unreadCls = m.read_at ? "" : " is-unread";
+          const on = selected.has(id) ? " is-selected" : "";
+          const fav = m.is_favourite ? " is-favourite" : "";
+          const ready = archivedView || isReadyForArchive(m) ? "1" : "0";
           const snip = String(m.body || "")
             .replace(/\s+/g, " ")
             .trim()
             .slice(0, 90);
           return (
-            `<button type="button" class="ol-row${unreadCls}" data-id="${escapeHtml(String(m.id))}">` +
+            `<div class="ol-row${unreadCls}${on}${fav}" data-id="${escapeHtml(id)}">` +
+            `<label class="ol-check">` +
+            `<input type="checkbox" data-select="${escapeHtml(id)}" data-ready-archive="${ready}" ${
+              selected.has(id) ? "checked" : ""
+            } aria-label="Select ${escapeHtml(m.title || "message")}" />` +
+            `</label>` +
+            `<button type="button" class="ol-open" data-open="${escapeHtml(id)}">` +
             `<span class="ol-from">${escapeHtml(fromLabel(m))}</span>` +
             `<span class="ol-subj">` +
             `<strong>${escapeHtml(m.title || "(no subject)")}</strong>` +
             `<em>${escapeHtml(snip)}</em>` +
             `</span>` +
             `<span class="ol-date">${escapeHtml(formatWhen(m.created_at))}</span>` +
-            `</button>`
+            `</button>` +
+            `</div>`
           );
         })
         .join("")}
     `;
+    paintBulk();
   }
 
   async function openMessage(id) {
@@ -194,6 +277,7 @@ export async function renderInbox(root) {
     if (!msg) return;
     listEl.hidden = true;
     detailEl.hidden = false;
+    paintBulk();
     const archived = filter === "archive" || !(msg.archived_at == null || msg.archived_at === "");
     const action = actionFor(msg);
     const canReply = msg.message_type === "owner_dm" && msg.from_owner_id;
@@ -211,6 +295,7 @@ export async function renderInbox(root) {
         </div>
         <div class="mail-actions">
           <button type="button" class="btn" id="mailRead">Mark read</button>
+          <button type="button" class="btn" id="mailFav">${msg.is_favourite ? "Unfavourite" : "Favourite"}</button>
           ${
             archived
               ? `<button type="button" class="btn btn-primary" id="mailRestore">Restore</button>`
@@ -247,6 +332,16 @@ export async function renderInbox(root) {
         setStatus(status, "Marked read.");
       } catch (err) {
         setStatus(status, err?.message || "Could not mark read", true);
+      }
+    });
+    detailEl.querySelector("#mailFav")?.addEventListener("click", async () => {
+      try {
+        msg.is_favourite = await toggleInboxFavourite(msg.id);
+        const favBtn = detailEl.querySelector("#mailFav");
+        if (favBtn) favBtn.textContent = msg.is_favourite ? "Unfavourite" : "Favourite";
+        setStatus(status, msg.is_favourite ? "Favourited." : "Favourite removed.");
+      } catch (err) {
+        setStatus(status, err?.message || "Could not update favourite", true);
       }
     });
     detailEl.querySelector("#mailArchive")?.addEventListener("click", async () => {
@@ -305,6 +400,8 @@ export async function renderInbox(root) {
       ]);
       inboxItems = live.items || [];
       archivedItems = archived.items || [];
+      meClub = live.me?.club_short_name || archived.me?.club_short_name || "";
+      selected.clear();
       setStatus(status, "");
       showList();
       renderList();
@@ -317,6 +414,7 @@ export async function renderInbox(root) {
     const btn = e.target.closest("[data-filter]");
     if (!btn) return;
     filter = btn.dataset.filter;
+    selected.clear();
     root.querySelectorAll(".ol-folder").forEach((c) => {
       c.classList.toggle("is-on", c.dataset.filter === filter);
     });
@@ -325,9 +423,76 @@ export async function renderInbox(root) {
   });
 
   listEl.addEventListener("click", (e) => {
-    const row = e.target.closest("[data-id]");
-    if (!row) return;
-    void openMessage(row.dataset.id);
+    const box = e.target.closest("input[data-select]");
+    if (box) return;
+    const open = e.target.closest("[data-open]");
+    if (!open) return;
+    void openMessage(open.dataset.open);
+  });
+
+  listEl.addEventListener("change", (e) => {
+    const box = e.target.closest("input[data-select]");
+    if (!box) return;
+    const id = String(box.dataset.select || "");
+    if (!id) return;
+    if (box.checked) selected.add(id);
+    else selected.delete(id);
+    box.closest(".ol-row")?.classList.toggle("is-selected", box.checked);
+    paintBulk();
+  });
+
+  selectAllBtn?.addEventListener("click", () => {
+    const rows = visibleItems();
+    const picks = filter === "archive" ? rows : rows.filter(isReadyForArchive);
+    picks.forEach((m) => selected.add(String(m.id)));
+    renderList();
+  });
+
+  clearSelBtn?.addEventListener("click", () => {
+    selected.clear();
+    renderList();
+  });
+
+  markSelBtn?.addEventListener("click", async () => {
+    const ids = selectedIds();
+    if (!ids.length) return;
+    try {
+      await markInboxRead(ids);
+      const now = new Date().toISOString();
+      inboxItems.forEach((m) => {
+        if (selected.has(String(m.id))) m.read_at = m.read_at || now;
+      });
+      selected.clear();
+      setStatus(status, `Marked ${ids.length} message${ids.length === 1 ? "" : "s"} read.`);
+      renderList();
+    } catch (err) {
+      setStatus(status, err?.message || "Could not mark read", true);
+    }
+  });
+
+  archiveSelBtn?.addEventListener("click", async () => {
+    const ids = selectedIds();
+    if (!ids.length) return;
+    if (!window.confirm(`Archive ${ids.length} selected message${ids.length === 1 ? "" : "s"}?`)) return;
+    try {
+      const n = await archiveInbox(ids);
+      setStatus(status, `Archived ${n ?? ids.length} message${(n ?? ids.length) === 1 ? "" : "s"}.`);
+      await refresh();
+    } catch (err) {
+      setStatus(status, err?.message || "Could not archive", true);
+    }
+  });
+
+  restoreSelBtn?.addEventListener("click", async () => {
+    const ids = selectedIds();
+    if (!ids.length) return;
+    try {
+      const n = await restoreInbox(ids);
+      setStatus(status, `Restored ${n ?? ids.length} message${(n ?? ids.length) === 1 ? "" : "s"}.`);
+      await refresh();
+    } catch (err) {
+      setStatus(status, err?.message || "Could not restore", true);
+    }
   });
 
   markAllBtn?.addEventListener("click", async () => {

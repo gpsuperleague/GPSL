@@ -1,4 +1,4 @@
-import { loadChatPage, sendChat } from "../api.js?v=20261214-chat-send";
+import { loadChatPage, sendChat } from "../api.js?v=20261214-chat-pages";
 import { escapeHtml, formatWhen, setStatus } from "../util.js";
 import { getSessionUser } from "../supabase.js";
 
@@ -32,6 +32,7 @@ export async function renderChat(root) {
         </div>
       </header>
       <p class="status" id="chatStatus">Loading…</p>
+      <div class="chat-pager" id="chatPager" hidden></div>
       <div id="chatFeed" class="chat-feed" aria-live="polite"></div>
       <p class="chat-send-note" id="chatSendNote" hidden></p>
       <form class="chat-compose" id="chatForm">
@@ -48,6 +49,51 @@ export async function renderChat(root) {
   const sendBtn = root.querySelector("#chatSendBtn");
   const sendNote = root.querySelector("#chatSendNote");
   const tabs = root.querySelector("#roomTabs");
+  const pager = root.querySelector("#chatPager");
+  let page = 1;
+  let totalPages = 1;
+  let totalCount = 0;
+
+  function paintPager() {
+    if (!pager) return;
+    pager.hidden = false;
+    const windowSize = 5;
+    let start = Math.max(1, page - Math.floor(windowSize / 2));
+    let end = Math.min(totalPages, start + windowSize - 1);
+    start = Math.max(1, end - windowSize + 1);
+    const parts = [];
+    parts.push(
+      `<button type="button" class="btn" data-chat-page="${page + 1}" ${
+        page >= totalPages ? "disabled" : ""
+      }>Older</button>`
+    );
+    if (start > 1) {
+      parts.push(`<button type="button" class="btn" data-chat-page="1">1</button>`);
+      if (start > 2) parts.push(`<span>…</span>`);
+    }
+    for (let p = start; p <= end; p += 1) {
+      parts.push(
+        `<button type="button" class="btn${p === page ? " is-on" : ""}" data-chat-page="${p}">${p}</button>`
+      );
+    }
+    if (end < totalPages) {
+      if (end < totalPages - 1) parts.push(`<span>…</span>`);
+      parts.push(
+        `<button type="button" class="btn" data-chat-page="${totalPages}">${totalPages}</button>`
+      );
+    }
+    parts.push(
+      `<button type="button" class="btn" data-chat-page="${page - 1}" ${
+        page <= 1 ? "disabled" : ""
+      }>Newer</button>`
+    );
+    if (page > 1) {
+      parts.push(`<button type="button" class="btn" data-chat-page="1">Latest</button>`);
+    }
+    pager.innerHTML =
+      `<div class="chat-pager-row">${parts.join("")}</div>` +
+      `<div class="chat-pager-meta">Page ${page} of ${totalPages} · ${totalCount} messages</div>`;
+  }
 
   function noteSend(text, isErr = false) {
     if (!sendNote) return;
@@ -57,11 +103,15 @@ export async function renderChat(root) {
     setStatus(status, text, isErr);
   }
 
-  async function refresh() {
+  async function refresh(nextPage = page) {
     setStatus(status, "Loading…");
-    const data = await loadChatPage({ room, page: 1, pageSize: 50 });
+    const data = await loadChatPage({ room, page: nextPage, pageSize: 40 });
     const me = await getSessionUser();
     const msgs = Array.isArray(data.messages) ? data.messages : [];
+    page = Number(data.page) || nextPage || 1;
+    totalPages = Math.max(1, Number(data.total_pages) || 1);
+    totalCount = Number(data.total_count) || msgs.length;
+    paintPager();
     setStatus(status, "");
 
     if (data.transfers_open === false && room === "transfers") {
@@ -91,13 +141,14 @@ export async function renderChat(root) {
         );
       })
       .join("");
-    feed.scrollTop = feed.scrollHeight;
+    feed.scrollTop = page === 1 ? feed.scrollHeight : 0;
   }
 
   tabs.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-room]");
     if (!btn) return;
     room = btn.dataset.room;
+    page = 1;
     tabs.querySelectorAll(".room-tab").forEach((t) => {
       t.classList.toggle("is-on", t.dataset.room === room);
     });
@@ -119,7 +170,7 @@ export async function renderChat(root) {
       await sendChat({ body: text, room });
       input.value = "";
       noteSend("");
-      await refresh();
+      await refresh(1);
     } catch (err) {
       noteSend(err?.message || "Send failed", true);
     } finally {
@@ -146,8 +197,16 @@ export async function renderChat(root) {
     void sendCurrent();
   });
 
+  pager?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-chat-page]");
+    if (!btn || btn.disabled) return;
+    const next = Number(btn.dataset.chatPage);
+    if (!Number.isFinite(next) || next < 1 || next > totalPages) return;
+    void refresh(next).catch((err) => setStatus(status, err?.message || "Could not load chat", true));
+  });
+
   try {
-    await refresh();
+    await refresh(1);
   } catch (err) {
     setStatus(status, err?.message || "Could not load chat", true);
   }
