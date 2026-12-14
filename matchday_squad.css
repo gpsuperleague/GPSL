@@ -7,6 +7,23 @@
   margin-bottom: 12px;
 }
 .squad-walk-head h2 { margin: 0; }
+.squad-walk-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #ddd;
+  font-size: 13px;
+  font-weight: 700;
+}
+.squad-walk-pick select {
+  min-width: 190px;
+  padding: 8px 10px;
+  background: #222;
+  color: #eee;
+  border: 1px solid #555;
+  border-radius: 6px;
+}
 .md-walk-banner {
   position: sticky;
   top: 0;

@@ -572,11 +572,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   await loadTransferWindowStatus();
   if (!staffPreview) applyNewOwnerReleaseOptionState();
   await loadSquad();
-  document.getElementById("squadOooWalkBtn")?.addEventListener("click", () => {
-    beginSquadRoleWalkthrough("ooo");
-  });
-  document.getElementById("squadFfWalkBtn")?.addEventListener("click", () => {
-    beginSquadRoleWalkthrough("ff");
+  document.getElementById("pageWalkthroughSelect")?.addEventListener("change", (e) => {
+    const choice = e.target.value;
+    if (choice === "ooo" || choice === "ff") beginSquadRoleWalkthrough(choice);
   });
   await refreshClubYouthPanel();
 
@@ -1836,6 +1834,8 @@ function beginSquadRoleWalkthrough(kind) {
   squadWalkthroughPlayers = demoSquadPlayers(clubNation);
   squadDesignationsState = demoDesignationState();
   document.querySelector('[data-squad-tab="squad"]')?.click();
+  const walkSelect = document.getElementById("pageWalkthroughSelect");
+  if (walkSelect) walkSelect.value = kind;
   paintSquadWalkthrough();
   startSquadWalkthrough(kind, {
     onExit: () => endSquadRoleWalkthrough(),
@@ -1846,6 +1846,8 @@ function endSquadRoleWalkthrough() {
   if (!squadWalkthroughOn) return;
   squadWalkthroughOn = false;
   squadWalkthroughPlayers = [];
+  const walkSelect = document.getElementById("pageWalkthroughSelect");
+  if (walkSelect) walkSelect.value = "";
   void loadSquad();
 }
 

@@ -2140,8 +2140,8 @@ function beginSquadWalkthrough() {
   if (nextCheck) nextCheck.hidden = true;
   const target = document.getElementById("squadTargetSelect");
   if (target) target.disabled = true;
-  const walkBtn = document.getElementById("squadWalkBtn");
-  if (walkBtn) walkBtn.textContent = "Exit walkthrough";
+  const walkSelect = document.getElementById("pageWalkthroughSelect");
+  if (walkSelect) walkSelect.value = "squad";
   initSquadPanel();
   startSquadWalkthrough({
     onExit: () => endSquadWalkthrough(),
@@ -2161,8 +2161,8 @@ function endSquadWalkthrough() {
   if (nextCheck) nextCheck.hidden = walkthroughNextCheckHidden;
   const target = document.getElementById("squadTargetSelect");
   if (target) target.disabled = false;
-  const walkBtn = document.getElementById("squadWalkBtn");
-  if (walkBtn) walkBtn.textContent = "Walkthrough";
+  const walkSelect = document.getElementById("pageWalkthroughSelect");
+  if (walkSelect) walkSelect.value = "";
   initSquadPanel();
   refreshSquadCardStatuses();
 }
@@ -3600,12 +3600,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.querySelectorAll(".matchday-tabs button").forEach((btn) => {
     btn.addEventListener("click", () => setMatchdayTab(btn.dataset.tab));
   });
-  document.getElementById("squadWalkBtn")?.addEventListener("click", () => {
-    if (squadWalkthroughActive()) {
-      stopSquadWalkthrough();
-      return;
-    }
-    beginSquadWalkthrough();
+  document.getElementById("pageWalkthroughSelect")?.addEventListener("change", (e) => {
+    const choice = e.target.value;
+    if (!choice) return;
+    if (choice === "squad") beginSquadWalkthrough();
   });
 
   const squadStatus = document.getElementById("squadPanelStatus");

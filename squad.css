@@ -1728,12 +1728,23 @@ body.squad-page .squad-section-row--ghost .squad-section-title {
   margin-bottom: 8px;
 }
 .squad-walk-head .section-header { margin: 0; }
-.squad-walk-buttons {
+.squad-walk-pick {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
+  margin: 0;
+  color: #ddd;
+  font-size: 13px;
+  font-weight: 700;
 }
-.squad-walk-buttons .button { margin: 0; }
+.squad-walk-pick select {
+  min-width: 190px;
+  padding: 8px 10px;
+  background: #1a1a1a;
+  color: #eee;
+  border: 1px solid #555;
+  border-radius: 6px;
+}
 .sq-walk-banner {
   position: sticky;
   top: 0;
