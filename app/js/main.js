@@ -12,7 +12,7 @@ import { renderWire } from "./screens/wire.js?v=20261214-app-pages";
 import { renderCalendar } from "./screens/calendar.js?v=20261214-app-pages";
 import { renderInbox } from "./screens/inbox.js?v=20261214-app-pages";
 import { renderChat } from "./screens/chat.js?v=20261214-mobile-fix";
-import { renderMatchday } from "./screens/matchday.js?v=20261214-mobile-fix";
+import { renderMatchday } from "./screens/matchday.js?v=20261214-formations-path";
 import { renderSquad } from "./screens/squad.js?v=20261214-mobile-fix";
 import { renderFixtures } from "./screens/fixtures.js";
 import { renderFinances } from "./screens/finances.js?v=20261214-match-fix";

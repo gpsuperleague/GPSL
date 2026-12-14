@@ -31,7 +31,7 @@ import {
   DEFAULT_FORMATION_ID,
   formationLayout,
   resolvePitchLayout,
-} from "../../matchday_formations.js";
+} from "../../../matchday_formations.js";
 import { escapeHtml, formatWhen, setStatus } from "../util.js";
 
 const MAX_BENCH = 12;
