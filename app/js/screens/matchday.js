@@ -33,6 +33,11 @@ import {
   resolvePitchLayout,
 } from "../../../matchday_formations.js";
 import { escapeHtml, formatWhen, setStatus } from "../util.js";
+import {
+  loadMatchdayRecordingTicks,
+  renderMatchdayRecordingBlock,
+  bindMatchdayRecordingTicks,
+} from "../../../matchday_checklist.js?v=20261210-delay-skip";
 
 const MAX_BENCH = 12;
 const DEF = new Set(["CB", "LB", "RB"]);
@@ -336,6 +341,9 @@ export async function renderMatchday(root) {
         }
       }
       if (focusId) {
+        liveActions += `<a class="md-btn md-btn-primary" href="#page/matchday_experience.html?fixture=${encodeURIComponent(
+          focusId
+        )}">Matchday Experience</a>`;
         liveActions += `<a class="md-btn" href="${escapeHtml(
           siteMatchdayHref(focusId)
         )}">Full Match Day</a>`;
@@ -406,6 +414,7 @@ export async function renderMatchday(root) {
             }
             ${cycle}
             <div class="md-mode-actions">${liveActions}</div>
+            <div id="mdChecklist" class="md-checklist" hidden></div>
           </div>`
         : `<p class="empty">No scheduled match.</p>`;
 
@@ -686,6 +695,33 @@ export async function renderMatchday(root) {
           }
         });
       });
+
+      const checklistHost = body.querySelector("#mdChecklist");
+      if (checklistHost && selectedIsLive && liveFx?.my_checked_in) {
+        const checklistFx = {
+          fixture_id: liveId,
+          agreed_kickoff_at: liveFx.agreed_kickoff_at || liveFx.kickoff_at || null,
+          gpsl_month: liveFx.gpsl_month,
+          competition_type: liveFx.competition_type,
+          cup_code: liveFx.cup_code,
+          cup_round: liveFx.cup_round,
+          cup_leg: liveFx.cup_leg,
+          steps: [{ key: "checkin", state: "done" }],
+        };
+        try {
+          await loadMatchdayRecordingTicks([checklistFx]);
+        } catch (err) {
+          console.warn("match checklist ticks", err);
+        }
+        const block = renderMatchdayRecordingBlock(checklistFx, { omitResultLink: true });
+        checklistHost.hidden = false;
+        checklistHost.innerHTML =
+          block ||
+          `<p class="md-ready">Pre-match checklist is closed for this kick-off.</p>`;
+        bindMatchdayRecordingTicks(checklistHost, () => {
+          void paint();
+        });
+      }
 
       const checkBtn = body.querySelector("#mdCheckIn");
       if (checkBtn && selectedIsLive) {

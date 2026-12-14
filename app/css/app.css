@@ -1177,6 +1177,62 @@ body.app-mode {
   color: #ffb347;
 }
 
+.md-checklist {
+  margin-top: 12px;
+}
+
+.md-checklist .mc-rec {
+  padding: 10px;
+  border-radius: 10px;
+  background: #2a1414;
+  border: 1px solid #6a2a2a;
+}
+
+.md-checklist .mc-rec-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  font-size: 13px;
+  color: #f99;
+  margin-bottom: 6px;
+}
+
+.md-checklist .mc-rec-head a {
+  margin-left: auto;
+  color: #ff9900;
+}
+
+.md-checklist .mc-rec-all,
+.md-checklist .mc-rec-item {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  color: #eee;
+  font-size: 14px;
+  padding: 6px 0;
+}
+
+.md-checklist .mc-rec-item.done span {
+  color: #8d8;
+}
+
+.md-checklist .mc-rec-group-h {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #f0a080;
+}
+
+.md-checklist .mc-rec-note,
+.md-checklist .mc-rec-facts {
+  margin: 4px 0 6px;
+  font-size: 12px;
+  color: #ccc;
+}
+
 .md-mode-actions {
   display: flex;
   flex-wrap: wrap;
