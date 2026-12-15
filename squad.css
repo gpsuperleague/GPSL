@@ -1768,6 +1768,16 @@ body.squad-page .squad-section-row--ghost .squad-section-title {
   color: #eee;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
+/* Stay above the list-player modal (z-index 9999) so Next / Exit still work. */
+body.sq-walk-on .sq-walk-banner {
+  z-index: 10040;
+}
+body.sq-walk-on .sq-walk-card {
+  z-index: 10050;
+}
+body.sq-walk-on .sq-walk-pointer {
+  z-index: 10060;
+}
 .sq-walk-kicker {
   margin: 0 0 6px;
   color: #ffcc66;

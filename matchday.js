@@ -3639,7 +3639,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (choice === "squad") beginSquadWalkthrough();
     if (choice === "process") beginProcessWalkthrough();
   });
-  resumeProcessWalkthrough();
+  const walkParam = new URLSearchParams(window.location.search).get("walk");
+  if (walkParam === "squad") beginSquadWalkthrough();
+  else if (walkParam === "process") beginProcessWalkthrough();
+  else resumeProcessWalkthrough();
 
   const squadStatus = document.getElementById("squadPanelStatus");
   if (squadStatus) {

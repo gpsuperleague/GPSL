@@ -180,6 +180,40 @@ body.app-mode {
   font-size: 12px;
 }
 
+.app-walk-bar {
+  margin: 10px 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #3a3424;
+  border-radius: 10px;
+  background: #1a160c;
+}
+
+.app-walk-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #e8c86a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.app-walk-pick select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #665020;
+  border-radius: 8px;
+  background: #12100c;
+  color: #eee;
+  font-size: 14px;
+}
+
+.app-walk-note {
+  margin: 8px 0 0;
+  color: #9a9488;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
 .status {
   margin: 8px 0;
   font-size: 13px;

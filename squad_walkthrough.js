@@ -84,10 +84,12 @@ export function createWalkDemoState(kind) {
     pendingWindowIds: new Set(),
     listingCanRemove: new Map(),
     listingHasBid: new Map(),
+    removedIds: new Set(),
     windowOpen: true,
     foreignSlots: 4,
     newOwnerSlots: 2,
     releaseCost: 40000,
+    lastReserve: null,
   };
   if (kind === "unlist") {
     base.listedIds.add(DEMO_LISTED_ID);
@@ -121,9 +123,15 @@ export function walkthroughActionOptionsHtml(player, demoState) {
   if (kind === "ooo" || kind === "ff") return "";
 
   if (kind === "list" && pid === DEMO_LIST_ID) {
+    if (demoState.listedIds?.has(pid)) {
+      return `<option value="noop:listed">Listed on transfer market</option>`;
+    }
     return `<option value="list">Transfer List</option>`;
   }
   if (kind === "preview" && pid === DEMO_LIST_ID) {
+    if (demoState.pendingWindowIds?.has(pid)) {
+      return `<option value="noop:pending">Listed — awaiting transfer window</option>`;
+    }
     return `<option value="list_preview">List for preview</option>`;
   }
   if (kind === "unlist" && pid === DEMO_LISTED_ID) {
@@ -145,9 +153,16 @@ export function walkthroughActionOptionsHtml(player, demoState) {
   if (kind === "foreign" && pid === DEMO_LIST_ID) {
     return `<option value="foreign">Sell to foreign club</option>`;
   }
-  if (kind === "newowner" && pid === DEMO_LIST_ID) {
-    return `<option value="new-owner-release">New Owner release (2/3 left — refund ₿ 8,000,000)</option>
-            <option value="new-owner-list">New Owner transfer list (2/3) — at market value</option>`;
+  if (kind === "newowner") {
+    if (pid === DEMO_FOREIGN_STAR_ID && !demoState.removedIds?.has(pid)) {
+      return `<option value="new-owner-release">New Owner release (${demoState.newOwnerSlots ?? 2}/3 left — refund ₿ 8,000,000)</option>`;
+    }
+    if (pid === DEMO_LIST_ID && !demoState.listedIds?.has(pid) && !demoState.removedIds?.has(pid)) {
+      return `<option value="new-owner-list">New Owner transfer list (${demoState.newOwnerSlots ?? 2}/3) — at market value</option>`;
+    }
+    if (pid === DEMO_LIST_ID && demoState.listedIds?.has(pid)) {
+      return `<option value="noop:listed">Listed on transfer market</option>`;
+    }
   }
   if (kind === "release" && pid === DEMO_LIST_ID) {
     return `<option value="release-contract">Release from contract (unlimited — pay ₿ 40,000)</option>`;
@@ -339,7 +354,7 @@ function stepsFor(walkKind) {
       {
         kicker: "1 of 7",
         text: "Transfer List puts a player on the GPSL market during an open window. This stand-in squad replaces yours. Nothing here is saved.",
-        target: "#windowClosedMessage, .squad-players-panel",
+        target: ".squad-players-panel",
       },
       {
         kicker: "2 of 7",
@@ -348,25 +363,25 @@ function stepsFor(walkKind) {
       },
       {
         kicker: "3 of 7",
-        text: "Open Action on E. Squad and choose Transfer List. Next opens the listing panel on this demo.",
+        text: "Open Action on E. Squad and choose Transfer List. Next opens the listing panel on this demo, with market value already filled as the reserve.",
         target: actionSelect(DEMO_LIST_ID),
         leaveForward: () => chooseAction(DEMO_LIST_ID, "list"),
       },
       {
         kicker: "4 of 7",
-        text: "The listing panel shows market value and the maximum reserve. Set a reserve at or below that maximum.",
+        text: "The panel shows market value and the maximum reserve. The reserve is already set to market value. On a real club you can change it, then press Confirm Listing. Next confirms on this demo.",
         target: "#list-player-modal",
+        leaveForward: () => applyHost("confirm_list", DEMO_LIST_ID),
       },
       {
         kicker: "5 of 7",
-        text: "Use Market Value or Max Allowed Reserve if you want a quick number, then Confirm Listing on a real club. On this demo, Cancel or Next closes the panel without saving.",
-        target: "#confirmListBtn",
-        leaveForward: () => applyHost("close_list_modal"),
+        text: "E. Squad is now Listed on market. That is the end result on Squad. The auction stays up at least 24 hours and ends at 19:00 UK.",
+        target: 'tr[data-konami-id="91000005"]',
       },
       {
         kicker: "6 of 7",
-        text: "Once listed for real, the auction stays up at least 24 hours and ends at 19:00 UK. Interested clubs that scouted the player also get an Inbox when you list.",
-        target: 'tr[data-konami-id="91000005"]',
+        text: "Clubs that scouted the player also get an Inbox when you list. You can still Remove the listing after 24 hours if nobody has bid.",
+        target: 'tr[data-konami-id="91000005"] .squad-col-status',
       },
       {
         kicker: "7 of 7",
@@ -395,8 +410,8 @@ function stepsFor(walkKind) {
       },
       {
         kicker: "4 of 6",
-        text: "The listing is gone on the demo. On a real club, that also frees the player to stay or be listed again later.",
-        target: 'tr[data-konami-id="91000006"]',
+        text: "Status is no longer Listed on market. On a real club that also frees the player to stay or be listed again later.",
+        target: 'tr[data-konami-id="91000006"] .squad-col-status',
       },
       {
         kicker: "5 of 6",
@@ -440,7 +455,7 @@ function stepsFor(walkKind) {
       },
       {
         kicker: "6 of 7",
-        text: "When you later Transfer List for real, those same scout clubs also get an automatic Inbox that he is listed. Clear sale mark removes the badge.",
+        text: "When you later Transfer List for real, those same scout clubs also get an automatic Inbox that he is listed. Clear sale mark removes the badge. The end result on Squad is the SELL mark until you list or clear it.",
         target: 'tr[data-konami-id="91000005"]',
       },
       {
@@ -453,34 +468,39 @@ function stepsFor(walkKind) {
   if (walkKind === "preview") {
     return [
       {
-        kicker: "1 of 6",
+        kicker: "1 of 7",
         text: "While the transfer window is shut, players who will be sellable in the next window can be listed for preview. This demo treats the window as closed.",
         target: "#windowClosedMessage",
       },
       {
-        kicker: "2 of 6",
+        kicker: "2 of 7",
         text: "Action shows List for preview instead of Transfer List. The card is view only until that window opens.",
         target: actionSelect(DEMO_LIST_ID),
       },
       {
-        kicker: "3 of 6",
-        text: "Next opens the preview listing panel. Other clubs can see him and may show interest. That is not a bid and does not reserve the player.",
+        kicker: "3 of 7",
+        text: "Next opens the preview listing panel, with market value filled as the reserve. Other clubs can see him and may show interest. That is not a bid.",
         target: actionSelect(DEMO_LIST_ID),
         leaveForward: () => chooseAction(DEMO_LIST_ID, "list_preview"),
       },
       {
-        kicker: "4 of 6",
-        text: "Set a reserve as usual. On a real club, Confirm lists him as Pending Window. Bidding starts when the window opens. You can take him off before then.",
+        kicker: "4 of 7",
+        text: "On a real club, Confirm Listing puts him as Pending Window. Next confirms on this demo.",
         target: "#list-player-modal",
-        leaveForward: () => applyHost("close_list_modal"),
+        leaveForward: () => applyHost("confirm_list_preview", DEMO_LIST_ID),
       },
       {
-        kicker: "5 of 6",
-        text: "Use preview to advertise early, gather interest, and line up the auction without waiting for June–August or January to open.",
+        kicker: "5 of 7",
+        text: "Status now reads Transfer listed — awaiting window. Bidding starts when the window opens. You can take him off before then.",
         target: 'tr[data-konami-id="91000005"]',
       },
       {
-        kicker: "6 of 6",
+        kicker: "6 of 7",
+        text: "Use preview to advertise early and gather interest without waiting for June–August or January to open.",
+        target: 'tr[data-konami-id="91000005"] .squad-col-status',
+      },
+      {
+        kicker: "7 of 7",
         text: "That is List for preview. Exit returns your own squad.",
         target: ".squad-players-panel",
       },
@@ -500,19 +520,19 @@ function stepsFor(walkKind) {
       },
       {
         kicker: "3 of 7",
-        text: "Use it to free a squad place without a voluntary buy-out, or when you are at 28 and need room for a signing. At 28 you can also nominate a foreign release that only leaves if you win the next draft or auction.",
+        text: "Use it to free a squad place without a voluntary buy-out, or when you are at 28 and need room for a signing.",
         target: 'tr[data-konami-id="91000005"]',
       },
       {
         kicker: "4 of 7",
-        text: "Open Action on E. Squad and choose Sell to foreign club. Next runs the confirm step on this demo only.",
+        text: "Open Action on E. Squad and choose Sell to foreign club. Next completes the sale on this demo.",
         target: actionSelect(DEMO_LIST_ID),
         leaveForward: () => chooseAction(DEMO_LIST_ID, "foreign"),
       },
       {
         kicker: "5 of 7",
-        text: "On a real club you confirm the payout and the player leaves. A summer-window sale can be signed from January. A later sale waits until the following summer.",
-        target: 'tr[data-konami-id="91000005"]',
+        text: "E. Squad has left the demo squad, and one foreign-sale slot is used. On a real club you confirm the payout first. A summer-window sale can be signed from January.",
+        target: "#foreignInterestBadge",
       },
       {
         kicker: "6 of 7",
@@ -540,30 +560,30 @@ function stepsFor(walkKind) {
       },
       {
         kicker: "3 of 8",
-        text: "New Owner release makes the player a free agent. Central Bank refunds the fee your club paid for him. If no purchase fee is on record, the refund is nothing.",
-        target: actionSelect(DEMO_LIST_ID),
+        text: "New Owner release makes the player a free agent. Central Bank refunds the fee your club paid for him. Action on B. Star shows that option.",
+        target: actionSelect(DEMO_FOREIGN_STAR_ID),
       },
       {
         kicker: "4 of 8",
-        text: "Next runs New Owner release on this demo only, so you can see the Action option. Nothing is saved.",
-        target: actionSelect(DEMO_LIST_ID),
-        leaveForward: () => chooseAction(DEMO_LIST_ID, "new-owner-release"),
+        text: "Next runs New Owner release on B. Star. He leaves the demo squad and one slot is used.",
+        target: actionSelect(DEMO_FOREIGN_STAR_ID),
+        leaveForward: () => chooseAction(DEMO_FOREIGN_STAR_ID, "new-owner-release"),
       },
       {
         kicker: "5 of 8",
-        text: "New Owner transfer list is the other option on the same slot. He goes on at market value. This can list a player who is still inside the half-season signing lock.",
+        text: "New Owner transfer list is the other use of a slot. E. Squad can be listed at market value, even inside the half-season signing lock.",
         target: actionSelect(DEMO_LIST_ID),
       },
       {
         kicker: "6 of 8",
-        text: "Next runs New Owner transfer list on this demo. If he does not sell for real, the slot comes back.",
+        text: "Next lists E. Squad on this demo. Status becomes Listed on market. If he does not sell for real, the slot comes back.",
         target: actionSelect(DEMO_LIST_ID),
         leaveForward: () => chooseAction(DEMO_LIST_ID, "new-owner-list"),
       },
       {
         kicker: "7 of 8",
-        text: "Ordinary contract release and foreign sale use their own allowances. They do not spend these 3 first-season slots.",
-        target: "#newOwnerReleaseBadge",
+        text: "E. Squad is Listed on market, B. Star is gone, and the New Owner badge shows slots used. Ordinary release and foreign sale do not spend these 3 first-season slots.",
+        target: 'tr[data-konami-id="91000005"] .squad-col-status',
       },
       {
         kicker: "8 of 8",
@@ -586,14 +606,14 @@ function stepsFor(walkKind) {
       },
       {
         kicker: "3 of 6",
-        text: "Open Action and choose Release from contract. The label shows the buy-out. Next runs that confirm on this demo only.",
+        text: "Open Action and choose Release from contract. The label shows the buy-out. Next completes that on this demo.",
         target: actionSelect(DEMO_LIST_ID),
         leaveForward: () => chooseAction(DEMO_LIST_ID, "release-contract"),
       },
       {
         kicker: "4 of 6",
-        text: "On a real club the player becomes a free agent. A summer-window release can be signed from January. A later release waits until the following summer.",
-        target: 'tr[data-konami-id="91000005"]',
+        text: "E. Squad has left the demo squad. On a real club he becomes a free agent. A summer-window release can be signed from January. A later release waits until the following summer.",
+        target: ".squad-players-panel",
       },
       {
         kicker: "5 of 6",

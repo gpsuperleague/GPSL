@@ -140,7 +140,7 @@ import {
   startSquadWalkthrough,
   stopSquadWalkthrough,
   walkthroughActionOptionsHtml,
-} from "./squad_walkthrough.js?v=20261215-squad-xfer";
+} from "./squad_walkthrough.js?v=20261215-list-fix";
 import {
   loadClubSaleMarks,
   setClubSaleMark,
@@ -586,6 +586,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!choice) return;
     if (SQUAD_WALK_KINDS.includes(choice)) beginSquadRoleWalkthrough(choice);
   });
+  const walkParam = new URLSearchParams(window.location.search).get("walk");
+  if (SQUAD_WALK_KINDS.includes(walkParam)) {
+    beginSquadRoleWalkthrough(walkParam);
+  }
   resumeMatchProcessWalkthrough();
   await refreshClubYouthPanel();
 
@@ -1871,16 +1875,14 @@ function paintSquadWalkthrough() {
   } else {
     squadScoutingInterestByPlayer = new Map();
   }
-  paintWalkthroughBadges();
-  renderSquadCompliance(squadWalkthroughPlayers, state, []);
-  renderSquad(
-    squadWalkthroughPlayers,
-    transferState,
-    new Map(),
-    state,
-    []
+  const removed = squadWalkDemo?.removedIds || new Set();
+  const visiblePlayers = (squadWalkthroughPlayers || []).filter(
+    (p) => !removed.has(String(p.Konami_ID))
   );
-  refreshSquadDesignationSelects(squadWalkthroughPlayers, state);
+  paintWalkthroughBadges();
+  renderSquadCompliance(visiblePlayers, state, []);
+  renderSquad(visiblePlayers, transferState, new Map(), state, []);
+  refreshSquadDesignationSelects(visiblePlayers, state);
 }
 
 function applyWalkthroughDesignation(playerId, designation) {
@@ -1916,6 +1918,31 @@ function openWalkthroughListModal(preview) {
   if (!player) return;
   listingAsPreview = !!preview;
   openListPlayerModal(player);
+  const reserveInput = document.getElementById("reserveInput");
+  if (reserveInput) {
+    reserveInput.value = formatNumeric(player.market_value);
+    validateReserveInput();
+  }
+  if (squadWalkDemo) squadWalkDemo.lastReserve = Number(player.market_value) || 0;
+}
+
+function confirmWalkthroughListing(asPreview) {
+  if (!squadWalkDemo) return;
+  const pid = DEMO_LIST_ID;
+  const reserveInput = document.getElementById("reserveInput");
+  const reserve = parseNumericInput(reserveInput?.value || "") || squadWalkDemo.lastReserve || 0;
+  squadWalkDemo.lastReserve = reserve;
+  if (asPreview) {
+    squadWalkDemo.pendingWindowIds.add(pid);
+    squadWalkDemo.listedIds.delete(pid);
+  } else {
+    squadWalkDemo.listedIds.add(pid);
+    squadWalkDemo.pendingWindowIds.delete(pid);
+    squadWalkDemo.listingCanRemove.set(pid, false);
+    squadWalkDemo.listingHasBid.set(pid, false);
+  }
+  closeWalkthroughListModal();
+  paintSquadWalkthrough();
 }
 
 function applyWalkthroughDemoAction(action, playerId) {
@@ -1923,6 +1950,14 @@ function applyWalkthroughDemoAction(action, playerId) {
   const pid = String(playerId || "");
   if (action === "close_list_modal") {
     closeWalkthroughListModal();
+    return;
+  }
+  if (action === "confirm_list") {
+    confirmWalkthroughListing(false);
+    return;
+  }
+  if (action === "confirm_list_preview") {
+    confirmWalkthroughListing(true);
     return;
   }
   if (action === "list" || action === "list_preview") {
@@ -1946,22 +1981,29 @@ function applyWalkthroughDemoAction(action, playerId) {
     paintSquadWalkthrough();
     return;
   }
-  if (action === "foreign" && pid === DEMO_LIST_ID) {
+  if (action === "foreign" && pid) {
     squadWalkDemo.foreignSlots = Math.max(0, (squadWalkDemo.foreignSlots || 1) - 1);
-    paintWalkthroughBadges();
-    return;
-  }
-  if (action === "new-owner-release" || action === "new-owner-list") {
-    squadWalkDemo.newOwnerSlots = Math.max(0, (squadWalkDemo.newOwnerSlots || 1) - 1);
-    if (action === "new-owner-list") {
-      squadWalkDemo.listedIds.add(pid);
-      squadWalkDemo.listingCanRemove.set(pid, false);
-    }
+    squadWalkDemo.removedIds.add(pid);
     paintSquadWalkthrough();
     return;
   }
-  if (action === "release-contract" && pid === DEMO_LIST_ID) {
-    paintWalkthroughBadges();
+  if (action === "new-owner-release" && pid) {
+    squadWalkDemo.newOwnerSlots = Math.max(0, (squadWalkDemo.newOwnerSlots || 1) - 1);
+    squadWalkDemo.removedIds.add(pid);
+    paintSquadWalkthrough();
+    return;
+  }
+  if (action === "new-owner-list" && pid) {
+    squadWalkDemo.newOwnerSlots = Math.max(0, (squadWalkDemo.newOwnerSlots || 1) - 1);
+    squadWalkDemo.listedIds.add(pid);
+    squadWalkDemo.listingCanRemove.set(pid, false);
+    squadWalkDemo.listingHasBid.set(pid, false);
+    paintSquadWalkthrough();
+    return;
+  }
+  if (action === "release-contract" && pid) {
+    squadWalkDemo.removedIds.add(pid);
+    paintSquadWalkthrough();
   }
 }
 
@@ -4446,7 +4488,7 @@ function wireButtons() {
   if (confirmBtn) {
     confirmBtn.onclick = () => {
       if (squadWalkthroughOn) {
-        alert("Walkthrough only — nothing is listed. Use Cancel or Next.");
+        confirmWalkthroughListing(!!listingAsPreview);
         return;
       }
       validateAndCreateListing();

@@ -34,6 +34,11 @@ import {
 } from "../../../matchday_formations.js";
 import { escapeHtml, formatWhen, setStatus } from "../util.js";
 import {
+  MATCHDAY_WALK_OPTIONS,
+  openPageWalkthrough,
+  walkthroughBarHtml,
+} from "../walkthroughs.js?v=20261215-app-walk";
+import {
   loadMatchdayRecordingTicks,
   renderMatchdayRecordingBlock,
   bindMatchdayRecordingTicks,
@@ -165,13 +170,16 @@ function mapByPlayer(rows) {
   return map;
 }
 
-export async function renderMatchday(root) {
+export async function renderMatchday(root, { go } = {}) {
   root.innerHTML = `
     <section class="screen screen-md">
       <header class="screen-head">
         <h1>Next match</h1>
         <p class="screen-sub" id="mdSub">Match, lineup and squad</p>
       </header>
+      <div class="app-walk-bar">
+        ${walkthroughBarHtml(MATCHDAY_WALK_OPTIONS, "appMatchdayWalkSelect")}
+      </div>
       <div class="app-tabs" id="mdTabs" role="tablist">
         <button type="button" class="app-tab is-on" data-tab="match">Match</button>
         <button type="button" class="app-tab" data-tab="lineup">Lineup</button>
@@ -184,6 +192,12 @@ export async function renderMatchday(root) {
   const status = root.querySelector("#mdStatus");
   const body = root.querySelector("#mdBody");
   const sub = root.querySelector("#mdSub");
+  root.querySelector("#appMatchdayWalkSelect")?.addEventListener("change", (e) => {
+    const choice = e.target.value;
+    if (!choice) return;
+    openPageWalkthrough(go, "matchday.html", choice);
+    e.target.value = "";
+  });
   let refreshTimer = null;
   let mdTab = "match";
   let selectedFixtureId = null;

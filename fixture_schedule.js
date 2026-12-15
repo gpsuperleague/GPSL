@@ -3374,6 +3374,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   wireScheduleWalkthrough();
+  const walkParam = new URLSearchParams(window.location.search).get("walk");
+  if (walkParam === "schedule") beginScheduleWalkthrough();
   resumeMatchProcessWalkthrough();
 
   if (!fixtureId) {

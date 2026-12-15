@@ -38,6 +38,11 @@ import {
   formatSquadStatusHtml,
 } from "../../../player_transfer_status.js";
 import { escapeHtml, setStatus } from "../util.js";
+import {
+  SQUAD_WALK_OPTIONS,
+  openPageWalkthrough,
+  walkthroughBarHtml,
+} from "../walkthroughs.js?v=20261215-app-walk";
 
 const MATCH_FITNESS_LABELS = {
   1: "Fully Fit",
@@ -124,13 +129,16 @@ function suspensionSummary(rows) {
   };
 }
 
-export async function renderSquad(root) {
+export async function renderSquad(root, { go } = {}) {
   root.innerHTML = `
     <section class="screen screen-list screen-squad">
       <header class="screen-head">
         <h1 id="sqTitle">Squad</h1>
         <p class="screen-sub" id="sqSub">Your players</p>
       </header>
+      <div class="app-walk-bar">
+        ${walkthroughBarHtml(SQUAD_WALK_OPTIONS, "appSquadWalkSelect")}
+      </div>
       <div class="app-tabs" id="sqTabs" role="tablist">
         <button type="button" class="app-tab is-on" data-tab="players">Players</button>
         <button type="button" class="app-tab" data-tab="compliance">Compliance</button>
@@ -157,6 +165,12 @@ export async function renderSquad(root) {
   const titleEl = root.querySelector("#sqTitle");
   const sub = root.querySelector("#sqSub");
   const complianceEl = root.querySelector("#sqCompliance");
+  root.querySelector("#appSquadWalkSelect")?.addEventListener("change", (e) => {
+    const choice = e.target.value;
+    if (!choice) return;
+    openPageWalkthrough(go, "squad.html", choice);
+    e.target.value = "";
+  });
 
   let players = [];
   let club = "";

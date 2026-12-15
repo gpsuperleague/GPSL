@@ -4,6 +4,11 @@
  */
 import { loadMyFixtures, loadMe, loadWireCutoffs, loadClubsNameMap } from "../api.js?v=20261214-cal-names";
 import { appPageHref, escapeHtml, setStatus } from "../util.js?v=20261214-app-pages";
+import {
+  SCHEDULE_WALK_OPTIONS,
+  openPageWalkthrough,
+  walkthroughBarHtml,
+} from "../walkthroughs.js?v=20261215-app-walk";
 
 const TZ = "Europe/London";
 const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -166,7 +171,7 @@ function buildEvents(fixtures, cutoffs, club, nameMap) {
   return map;
 }
 
-export async function renderCalendar(root) {
+export async function renderCalendar(root, { go } = {}) {
   const now = new Date();
   let viewYear = now.getFullYear();
   let viewMonth = now.getMonth() + 1;
@@ -179,6 +184,9 @@ export async function renderCalendar(root) {
         <h1>My Calendar</h1>
         <p class="screen-sub" id="calClub"></p>
       </header>
+      <div class="app-walk-bar">
+        ${walkthroughBarHtml(SCHEDULE_WALK_OPTIONS, "appScheduleWalkSelect")}
+      </div>
       <div class="cal-nav">
         <button type="button" class="btn-ghost" id="calPrev">‹</button>
         <div class="cal-month" id="calMonth"></div>
@@ -196,6 +204,12 @@ export async function renderCalendar(root) {
   const dayEl = root.querySelector("#calDay");
   const monthEl = root.querySelector("#calMonth");
   const clubEl = root.querySelector("#calClub");
+  root.querySelector("#appScheduleWalkSelect")?.addEventListener("change", (e) => {
+    const choice = e.target.value;
+    if (!choice) return;
+    openPageWalkthrough(go, "fixture_schedule.html", choice);
+    e.target.value = "";
+  });
 
   function renderDay() {
     const events = eventsByDay.get(selectedYmd) || [];
