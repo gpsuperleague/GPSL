@@ -20,30 +20,6 @@ function statusClass(s) {
   return "abs-status";
 }
 
-async function loadClubOptions() {
-  const sel = document.getElementById("absClub");
-  if (!sel) return;
-  const { data, error } = await supabase
-    .from("Clubs")
-    .select("ShortName, Club, owner_id, owner")
-    .not("owner_id", "is", null)
-    .order("Club");
-  if (error) {
-    sel.innerHTML = `<option value="">${error.message}</option>`;
-    return;
-  }
-  sel.innerHTML =
-    `<option value="">Select club…</option>` +
-    (data || [])
-      .map(
-        (c) =>
-          `<option value="${c.ShortName}">${c.Club || c.ShortName} (${c.ShortName})${
-            c.owner ? ` — ${c.owner}` : ""
-          }</option>`
-      )
-      .join("");
-}
-
 async function refreshList() {
   const body = document.getElementById("absBody");
   if (!body) return;
@@ -65,9 +41,6 @@ async function refreshList() {
     .map((r) => {
       const actions = [];
       if (r.status === "requested") {
-        actions.push(
-          `<button type="button" class="button" data-approve="${r.club_short_name}">Approve</button>`
-        );
         actions.push(
           `<button type="button" class="button danger" data-reject="${r.id}">Reject</button>`
         );
@@ -97,15 +70,6 @@ async function refreshList() {
     .join("");
 }
 
-async function activate(club, note) {
-  const { data, error } = await supabase.rpc("admin_club_season_absence_activate", {
-    p_club_short_name: club,
-    p_note: note || null,
-  });
-  if (error) throw error;
-  return data;
-}
-
 document.addEventListener("DOMContentLoaded", async () => {
   await initGlobal();
   await loadClubsMap();
@@ -117,63 +81,23 @@ document.addEventListener("DOMContentLoaded", async () => {
     window.location = "login.html";
     return;
   }
-  // isGpslAdminUser(user) needs the auth user — bare call always returns false
   if (!isGpslAdminUser(user)) {
     document.getElementById("adminMain").innerHTML =
       '<p class="note" style="color:#f88">Admin only.</p>';
     return;
   }
 
-  await loadClubOptions();
   await refreshList();
 
   document.getElementById("absRefreshBtn")?.addEventListener("click", () => {
     refreshList().catch((e) => setStatus(e.message, false));
   });
 
-  document.getElementById("absActivateBtn")?.addEventListener("click", async () => {
-    const club = document.getElementById("absClub")?.value;
-    const note = document.getElementById("absNote")?.value || "";
-    if (!club) {
-      setStatus("Pick a club.", false);
-      return;
-    }
-    if (
-      !confirm(
-        `Activate season absence for ${club}?\n\nManager will be released for MV into the club balance. Finances/loans freeze. Fixtures will be awarded.`
-      )
-    ) {
-      return;
-    }
-    try {
-      setStatus("Activating…");
-      const data = await activate(club, note);
-      setStatus(
-        `Active for ${data?.club || club}` +
-          (data?.ffp_at_risk ? " · FFP at risk (≤ −₿100m)" : "") +
-          (data?.manager_release?.ok === false
-            ? ` · manager release: ${data.manager_release.error || "failed"}`
-            : data?.manager_release?.ok
-              ? " · manager released"
-              : " · no manager")
-      );
-      await refreshList();
-    } catch (e) {
-      setStatus(e.message || String(e), false);
-    }
-  });
-
   document.getElementById("absBody")?.addEventListener("click", async (ev) => {
     const t = ev.target;
     if (!(t instanceof HTMLElement)) return;
     try {
-      if (t.dataset.approve) {
-        if (!confirm(`Approve & activate absence for ${t.dataset.approve}?`)) return;
-        setStatus("Approving…");
-        await activate(t.dataset.approve, null);
-        setStatus("Activated.");
-        await refreshList();
-      } else if (t.dataset.reject) {
+      if (t.dataset.reject) {
         const note = prompt("Reject note (optional)") || null;
         const { error } = await supabase.rpc("admin_club_season_absence_reject", {
           p_id: Number(t.dataset.reject),
