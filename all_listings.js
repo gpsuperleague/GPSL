@@ -50,6 +50,12 @@ import {
   wageFromMarketValue,
   formatWage,
 } from "./wages.js";
+import {
+  ensureWalkDemoListingRow,
+  readSquadListWalkStore,
+  resumeSquadListWalkthroughOnMarket,
+  squadWalkthroughActive,
+} from "./squad_walkthrough.js?v=20261215-list-market";
 
 // Use global Supabase client (created in all_listings.html)
 const supabase = window.supabase;
@@ -328,9 +334,27 @@ function parseMoneyInput(value) {
   await loadListingWageContext();
   await loadListings();
   applyListingsRefreshInterval();
+  resumeSquadListWalkthroughOnMarket({
+    seller: currentUserShort || "DEMO",
+  });
 
   console.log("all_listings.js initialized successfully");
 })();
+
+function reinjectWalkDemoListingIfNeeded() {
+  if (!squadWalkthroughActive()) {
+    const flagged = new URLSearchParams(location.search).get("walk");
+    const stored = readSquadListWalkStore();
+    if (flagged !== "list" && flagged !== "preview" && !stored) return;
+  }
+  const meta = readSquadListWalkStore() || {};
+  ensureWalkDemoListingRow({
+    seller: currentUserShort || meta.seller || "DEMO",
+    reserve: meta.reserve,
+    preview: meta.preview || meta.kind === "preview",
+    mv: meta.mv,
+  });
+}
 
 async function loadTransferWindowStatus() {
   // Owners cannot reliably SELECT global_settings (admin RLS); use the public view.
@@ -1567,6 +1591,7 @@ async function renderListings() {
     tr.innerHTML =
       `<td colspan="16" style="text-align:center;color:#888;">No listings to show.</td>`;
     tbody.appendChild(tr);
+    reinjectWalkDemoListingIfNeeded();
     return;
   }
 
@@ -1626,6 +1651,7 @@ async function renderListings() {
     tr.innerHTML =
       `<td colspan="16" style="text-align:center;color:#888;">No listings match these filters.</td>`;
     tbody.appendChild(tr);
+    reinjectWalkDemoListingIfNeeded();
     return;
   }
 
@@ -1780,6 +1806,7 @@ async function renderListings() {
   }
 
   focusLinkedListing();
+  reinjectWalkDemoListingIfNeeded();
 
   if (gen !== renderGeneration) return;
 

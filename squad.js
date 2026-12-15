@@ -135,12 +135,14 @@ import {
   demoDesignationState,
   demoSquadPlayers,
   demoTransferStatusState,
+  clearSquadListWalkStore,
   listingRemovalNoteForWalk,
+  readSquadListWalkStore,
   squadWalkthroughActive,
   startSquadWalkthrough,
   stopSquadWalkthrough,
   walkthroughActionOptionsHtml,
-} from "./squad_walkthrough.js?v=20261215-list-fix";
+} from "./squad_walkthrough.js?v=20261215-list-market";
 import {
   loadClubSaleMarks,
   setClubSaleMark,
@@ -584,11 +586,18 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("pageWalkthroughSelect")?.addEventListener("change", (e) => {
     const choice = e.target.value;
     if (!choice) return;
-    if (SQUAD_WALK_KINDS.includes(choice)) beginSquadRoleWalkthrough(choice);
+    if (SQUAD_WALK_KINDS.includes(choice)) {
+      beginSquadRoleWalkthrough(choice, { fresh: true });
+    }
   });
   const walkParam = new URLSearchParams(window.location.search).get("walk");
   if (SQUAD_WALK_KINDS.includes(walkParam)) {
-    beginSquadRoleWalkthrough(walkParam);
+    const stored = readSquadListWalkStore();
+    const resume =
+      stored?.kind === walkParam && Number.isInteger(stored.step)
+        ? { step: stored.step }
+        : { fresh: true };
+    beginSquadRoleWalkthrough(walkParam, resume);
   }
   resumeMatchProcessWalkthrough();
   await refreshClubYouthPanel();
@@ -2007,12 +2016,21 @@ function applyWalkthroughDemoAction(action, playerId) {
   }
 }
 
-function beginSquadRoleWalkthrough(kind) {
+function beginSquadRoleWalkthrough(kind, opts = {}) {
   if (!SQUAD_WALK_KINDS.includes(kind)) return;
   if (squadWalkthroughActive()) stopSquadWalkthrough();
   closeWalkthroughListModal();
+  if (opts.fresh) clearSquadListWalkStore();
   squadWalkthroughOn = true;
   squadWalkDemo = createWalkDemoState(kind);
+  const resumeAt = Number.isInteger(opts.step) ? opts.step : 0;
+  // Returning from Transfer Market mid-tour: keep the listed / preview end state.
+  if (kind === "list" && resumeAt >= 4) {
+    squadWalkDemo.listedIds.add(DEMO_LIST_ID);
+  }
+  if (kind === "preview" && resumeAt >= 4) {
+    squadWalkDemo.pendingWindowIds.add(DEMO_LIST_ID);
+  }
   squadWalkthroughPlayers = demoSquadPlayers(clubNation);
   squadDesignationsState = demoDesignationState();
   document.querySelector('[data-squad-tab="squad"]')?.click();
@@ -2020,8 +2038,16 @@ function beginSquadRoleWalkthrough(kind) {
   if (walkSelect) walkSelect.value = kind;
   paintSquadWalkthrough();
   startSquadWalkthrough(kind, {
+    step: resumeAt,
+    fresh: !!opts.fresh,
     onExit: () => endSquadRoleWalkthrough(),
     onApply: (action, playerId) => applyWalkthroughDemoAction(action, playerId),
+    getMeta: () => ({
+      reserve: squadWalkDemo?.lastReserve || 72000000,
+      seller: currentUserShort || "DEMO",
+      preview: kind === "preview",
+      mv: 72000000,
+    }),
   });
 }
 

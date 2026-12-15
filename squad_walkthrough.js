@@ -1,6 +1,7 @@
 /**
  * Squad page walkthroughs.
  * Demo players only. The host never writes listings, marks, or releases.
+ * Transfer List / preview continue onto Transfer Market (all_listings) to show the listing.
  */
 
 export const DEMO_OOO_ID = "91000001";
@@ -20,6 +21,138 @@ export const SQUAD_WALK_KINDS = [
   "newowner",
   "release",
 ];
+
+const LIST_MARKET_KINDS = new Set(["list", "preview"]);
+const STORE_KEY = "gpslSquadListWalk";
+
+const PAGE_HREF = {
+  squad: (walkKind) => `squad.html?walk=${encodeURIComponent(walkKind)}`,
+  market: (walkKind) => `all_listings.html?walk=${encodeURIComponent(walkKind)}`,
+};
+
+function currentWalkPage() {
+  const file = String(location.pathname.split("/").pop() || "").toLowerCase();
+  if (file === "all_listings.html") return "market";
+  return "squad";
+}
+
+function clearListWalkStore() {
+  try {
+    sessionStorage.removeItem(STORE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+function readListWalkStore() {
+  try {
+    const raw = sessionStorage.getItem(STORE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || !LIST_MARKET_KINDS.has(data.kind)) return null;
+    const step = Number(data.step);
+    if (!Number.isInteger(step) || step < 0) return null;
+    return {
+      kind: data.kind,
+      step,
+      reserve: Number(data.reserve) || 72000000,
+      seller: String(data.seller || "DEMO"),
+      preview: !!data.preview || data.kind === "preview",
+      mv: Number(data.mv) || 72000000,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeListWalkStore(payload) {
+  if (!payload || !LIST_MARKET_KINDS.has(payload.kind)) return;
+  try {
+    sessionStorage.setItem(
+      STORE_KEY,
+      JSON.stringify({
+        kind: payload.kind,
+        step: payload.step,
+        reserve: payload.reserve ?? 72000000,
+        seller: payload.seller || "DEMO",
+        preview: !!payload.preview || payload.kind === "preview",
+        mv: payload.mv ?? 72000000,
+      })
+    );
+  } catch {
+    /* ignore */
+  }
+}
+
+export function clearSquadListWalkStore() {
+  clearListWalkStore();
+}
+
+export function readSquadListWalkStore() {
+  return readListWalkStore();
+}
+
+function formatWalkMoney(amount) {
+  if (amount == null || Number.isNaN(Number(amount))) return "—";
+  return `₿\u00a0${Number(amount).toLocaleString("en-GB")}`;
+}
+
+/** Stand-in Transfer Market row for the list / preview walkthrough. */
+export function walkDemoListingRowHtml(meta = {}) {
+  const seller = String(meta.seller || "DEMO");
+  const mv = Number(meta.mv) || 72000000;
+  const reserve = Number(meta.reserve) || mv;
+  const preview = !!meta.preview;
+  const status = preview ? "Awaiting window" : "Active";
+  const countdown = preview
+    ? `<span class="locked-msg" title="Starts when the transfer window opens">—</span>`
+    : "≈ 26h";
+  const bidCell = preview
+    ? `<span class="locked-msg">Interest only until the window opens</span>`
+    : `<span class="locked-msg">Demo — no bids</span>`;
+  return `
+    <tr id="walkDemoListingRow" data-walk-demo="1" class="listing-row-linked">
+      <td class="fav-cell">☆</td>
+      <td>${seller}</td>
+      <td>—</td>
+      <td><strong>E. Squad</strong>${
+        preview
+          ? ` <span class="preview-interest-note">(preview)</span>`
+          : ""
+      }</td>
+      <td>LB</td>
+      <td>—</td>
+      <td>72</td>
+      <td class="money-cell">${formatWalkMoney(mv)}</td>
+      <td class="money-cell wage-cell">—</td>
+      <td class="money-cell wage-cell">—</td>
+      <td class="money-cell">${formatWalkMoney(reserve)}</td>
+      <td>${status}</td>
+      <td class="countdown-cell">${countdown}</td>
+      <td class="money-cell">—</td>
+      <td>—</td>
+      <td>${bidCell}</td>
+    </tr>`;
+}
+
+export function ensureWalkDemoListingRow(meta = {}) {
+  const tbody = document.getElementById("listings-body");
+  if (!tbody) return null;
+  let row = document.getElementById("walkDemoListingRow");
+  if (row) return row;
+  const empty = tbody.querySelector("td[colspan]");
+  if (empty) tbody.innerHTML = "";
+  tbody.insertAdjacentHTML("afterbegin", walkDemoListingRowHtml(meta));
+  row = document.getElementById("walkDemoListingRow");
+  if (row) {
+    row.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+  return row;
+}
+
+export function removeWalkDemoListingRow() {
+  document.getElementById("walkDemoListingRow")?.remove();
+}
 
 function otherNation(clubNation) {
   const nation = String(clubNation || "England").trim() || "England";
@@ -189,9 +322,30 @@ let card = null;
 let pointer = null;
 let onExit = null;
 let onApply = null;
+let getMeta = null;
 let steps = [];
+let exitToSquad = false;
 
 function ensureChrome() {
+  if (!document.getElementById("sqWalkStyles")) {
+    const style = document.createElement("style");
+    style.id = "sqWalkStyles";
+    style.textContent = `
+      .sq-walk-banner { position: sticky; top: 0; z-index: 40; padding: 10px 14px; border-bottom: 1px solid #665020; background: #2a2208; color: #e8c86a; font-size: 13px; }
+      .sq-walk-card { position: fixed; right: 16px; bottom: 16px; z-index: 50; width: min(380px, calc(100vw - 32px)); padding: 12px 14px; border: 1px solid #665020; border-radius: 10px; background: #1a160c; color: #eee; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+      body.sq-walk-on .sq-walk-banner { z-index: 10040; }
+      body.sq-walk-on .sq-walk-card { z-index: 10050; }
+      body.sq-walk-on .sq-walk-pointer { z-index: 10060; }
+      .sq-walk-kicker { margin: 0 0 6px; color: #ffcc66; font-size: 12px; font-weight: 700; }
+      .sq-walk-text { margin: 0 0 10px; font-size: 14px; line-height: 1.4; }
+      .sq-walk-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+      .sq-walk-actions .button { margin: 0; }
+      .sq-walk-pointer { position: fixed; left: 0; top: 0; z-index: 60; width: 18px; height: 18px; margin: -4px 0 0 -4px; border-radius: 50% 50% 50% 0; background: #ff9900; transform: rotate(-45deg); pointer-events: none; box-shadow: 0 0 0 4px rgba(255,153,0,.28); transition: transform .35s ease; }
+      .sq-walk-target { outline: 2px solid #ff9900; outline-offset: 3px; }
+      #walkDemoListingRow { background: rgba(255, 153, 0, 0.12); }
+    `;
+    document.head.appendChild(style);
+  }
   if (!document.getElementById("sqWalkBanner")) {
     const banner = document.createElement("div");
     banner.id = "sqWalkBanner";
@@ -217,7 +371,10 @@ function ensureChrome() {
     document.body.appendChild(card);
     card.querySelector("#sqWalkBack").addEventListener("click", () => go(stepIndex - 1));
     card.querySelector("#sqWalkNext").addEventListener("click", () => go(stepIndex + 1));
-    card.querySelector("#sqWalkExit").addEventListener("click", () => stopSquadWalkthrough());
+    card.querySelector("#sqWalkExit").addEventListener("click", () => {
+      exitToSquad = currentWalkPage() === "market";
+      stopSquadWalkthrough();
+    });
   }
   if (!pointer) {
     pointer = document.createElement("div");
@@ -227,6 +384,19 @@ function ensureChrome() {
     pointer.setAttribute("aria-hidden", "true");
     document.body.appendChild(pointer);
   }
+}
+
+function rememberCurrentStep(index) {
+  if (!LIST_MARKET_KINDS.has(kind)) return;
+  const meta = getMeta?.() || readListWalkStore() || {};
+  writeListWalkStore({
+    kind,
+    step: index,
+    reserve: meta.reserve,
+    seller: meta.seller,
+    preview: kind === "preview" || !!meta.preview,
+    mv: meta.mv,
+  });
 }
 
 function clearTargets() {
@@ -352,41 +522,54 @@ function stepsFor(walkKind) {
   if (walkKind === "list") {
     return [
       {
-        kicker: "1 of 7",
+        page: "squad",
+        kicker: "1 of 8",
         text: "Transfer List puts a player on the GPSL market during an open window. This stand-in squad replaces yours. Nothing here is saved.",
         target: ".squad-players-panel",
       },
       {
-        kicker: "2 of 7",
+        page: "squad",
+        kicker: "2 of 8",
         text: "A player past the half-season signing lock can be listed. First-half signings wait until GPSL January. January signings wait until the next summer.",
         target: 'tr[data-konami-id="91000005"]',
       },
       {
-        kicker: "3 of 7",
+        page: "squad",
+        kicker: "3 of 8",
         text: "Open Action on E. Squad and choose Transfer List. Next opens the listing panel on this demo, with market value already filled as the reserve.",
         target: actionSelect(DEMO_LIST_ID),
         leaveForward: () => chooseAction(DEMO_LIST_ID, "list"),
       },
       {
-        kicker: "4 of 7",
+        page: "squad",
+        kicker: "4 of 8",
         text: "The panel shows market value and the maximum reserve. The reserve is already set to market value. On a real club you can change it, then press Confirm Listing. Next confirms on this demo.",
         target: "#list-player-modal",
         leaveForward: () => applyHost("confirm_list", DEMO_LIST_ID),
       },
       {
-        kicker: "5 of 7",
-        text: "E. Squad is now Listed on market. That is the end result on Squad. The auction stays up at least 24 hours and ends at 19:00 UK.",
-        target: 'tr[data-konami-id="91000005"]',
-      },
-      {
-        kicker: "6 of 7",
-        text: "Clubs that scouted the player also get an Inbox when you list. You can still Remove the listing after 24 hours if nobody has bid.",
+        page: "squad",
+        kicker: "5 of 8",
+        text: "E. Squad is now Listed on market on Squad. Next opens the Transfer Market so you can see the same listing there.",
         target: 'tr[data-konami-id="91000005"] .squad-col-status',
       },
       {
-        kicker: "7 of 7",
-        text: "That is Transfer List. Exit returns your own squad.",
-        target: ".squad-players-panel",
+        page: "market",
+        kicker: "6 of 8",
+        text: "This is the Transfer Market. Live auctions for every club sit here. A stand-in row for E. Squad is pinned at the top for this walkthrough — your real listings are unchanged.",
+        target: "#walkDemoListingRow",
+      },
+      {
+        page: "market",
+        kicker: "7 of 8",
+        text: "E. Squad is Active on the market. Clubs can bid here. The auction stays up at least 24 hours and ends at 19:00 UK. Scouts of this player also get an Inbox when you list.",
+        target: "#walkDemoListingRow",
+      },
+      {
+        page: "market",
+        kicker: "8 of 8",
+        text: "That is Transfer List — listed on Squad and visible on the Transfer Market. Exit returns you to Squad.",
+        target: "#walkDemoListingRow",
       },
     ];
   }
@@ -468,41 +651,54 @@ function stepsFor(walkKind) {
   if (walkKind === "preview") {
     return [
       {
-        kicker: "1 of 7",
+        page: "squad",
+        kicker: "1 of 8",
         text: "While the transfer window is shut, players who will be sellable in the next window can be listed for preview. This demo treats the window as closed.",
         target: "#windowClosedMessage",
       },
       {
-        kicker: "2 of 7",
+        page: "squad",
+        kicker: "2 of 8",
         text: "Action shows List for preview instead of Transfer List. The card is view only until that window opens.",
         target: actionSelect(DEMO_LIST_ID),
       },
       {
-        kicker: "3 of 7",
+        page: "squad",
+        kicker: "3 of 8",
         text: "Next opens the preview listing panel, with market value filled as the reserve. Other clubs can see him and may show interest. That is not a bid.",
         target: actionSelect(DEMO_LIST_ID),
         leaveForward: () => chooseAction(DEMO_LIST_ID, "list_preview"),
       },
       {
-        kicker: "4 of 7",
+        page: "squad",
+        kicker: "4 of 8",
         text: "On a real club, Confirm Listing puts him as Pending Window. Next confirms on this demo.",
         target: "#list-player-modal",
         leaveForward: () => applyHost("confirm_list_preview", DEMO_LIST_ID),
       },
       {
-        kicker: "5 of 7",
-        text: "Status now reads Transfer listed — awaiting window. Bidding starts when the window opens. You can take him off before then.",
-        target: 'tr[data-konami-id="91000005"]',
-      },
-      {
-        kicker: "6 of 7",
-        text: "Use preview to advertise early and gather interest without waiting for June–August or January to open.",
+        page: "squad",
+        kicker: "5 of 8",
+        text: "Status now reads Transfer listed — awaiting window on Squad. Next opens the Transfer Market so you can see the preview listing there.",
         target: 'tr[data-konami-id="91000005"] .squad-col-status',
       },
       {
-        kicker: "7 of 7",
-        text: "That is List for preview. Exit returns your own squad.",
-        target: ".squad-players-panel",
+        page: "market",
+        kicker: "6 of 8",
+        text: "This is the Transfer Market. Preview listings show as Awaiting window. A stand-in row for E. Squad is pinned at the top for this walkthrough.",
+        target: "#walkDemoListingRow",
+      },
+      {
+        page: "market",
+        kicker: "7 of 8",
+        text: "Other clubs can see him and may show interest. That is not a bid. Bidding starts when the window opens.",
+        target: "#walkDemoListingRow",
+      },
+      {
+        page: "market",
+        kicker: "8 of 8",
+        text: "That is List for preview — pending on Squad and visible on the Transfer Market. Exit returns you to Squad.",
+        target: "#walkDemoListingRow",
       },
     ];
   }
@@ -633,33 +829,66 @@ function stepsFor(walkKind) {
 function paint() {
   const step = steps[stepIndex];
   if (!step || !card) return;
+  const banner = document.getElementById("sqWalkBanner");
+  if (banner) {
+    banner.textContent =
+      currentWalkPage() === "market"
+        ? "Walkthrough — a stand-in listing is on the Transfer Market. Nothing here is saved."
+        : "Walkthrough — a stand-in squad is on screen. Your own players are hidden, and nothing here is saved.";
+  }
   card.querySelector("#sqWalkKicker").textContent = step.kicker;
   card.querySelector("#sqWalkText").textContent = step.text;
   card.querySelector("#sqWalkBack").disabled = stepIndex === 0;
-  card.querySelector("#sqWalkNext").textContent = stepIndex === steps.length - 1 ? "Finish" : "Next";
-  const target = String(step.target || "");
-  if (target.includes(",")) {
-    const first = target
-      .split(",")
-      .map((s) => s.trim())
-      .find((sel) => {
-        const el = document.querySelector(sel);
-        return el && !el.hidden;
-      });
-    pointAt(first || "");
-    return;
+  card.querySelector("#sqWalkNext").textContent =
+    stepIndex === steps.length - 1 ? "Finish" : "Next";
+  rememberCurrentStep(stepIndex);
+  if (currentWalkPage() === "market") {
+    const meta = getMeta?.() || readListWalkStore() || {};
+    ensureWalkDemoListingRow({
+      seller: meta.seller,
+      reserve: meta.reserve,
+      preview: kind === "preview" || !!meta.preview,
+      mv: meta.mv,
+    });
   }
-  pointAt(target);
+  const target = String(step.target || "");
+  const aim = () => {
+    if (!active) return;
+    if (target.includes(",")) {
+      const first = target
+        .split(",")
+        .map((s) => s.trim())
+        .find((sel) => {
+          const el = document.querySelector(sel);
+          return el && !el.hidden;
+        });
+      pointAt(first || "");
+      return;
+    }
+    pointAt(target);
+  };
+  window.setTimeout(aim, 80);
+  window.setTimeout(aim, 700);
+  window.setTimeout(aim, 1800);
 }
 
 function go(next) {
   if (!active) return;
   if (next >= steps.length) {
+    exitToSquad = currentWalkPage() === "market";
     stopSquadWalkthrough();
     return;
   }
   if (next < 0) return;
   if (next > stepIndex) steps[stepIndex]?.leaveForward?.();
+  const dest = steps[next];
+  const destPage = dest?.page || "squad";
+  if (LIST_MARKET_KINDS.has(kind) && destPage !== currentWalkPage()) {
+    stepIndex = next;
+    rememberCurrentStep(next);
+    location.href = PAGE_HREF[destPage]?.(kind) || PAGE_HREF.squad(kind);
+    return;
+  }
   stepIndex = next;
   window.setTimeout(() => {
     if (active) paint();
@@ -676,12 +905,23 @@ export function squadWalkthroughKind() {
 
 export function startSquadWalkthrough(walkKind, handlers = {}) {
   ensureChrome();
+  if (handlers.fresh) clearListWalkStore();
   kind = SQUAD_WALK_KINDS.includes(walkKind) ? walkKind : "ooo";
   steps = stepsFor(kind);
   onExit = handlers.onExit || null;
   onApply = handlers.onApply || null;
+  getMeta = handlers.getMeta || null;
+  exitToSquad = false;
   active = true;
-  stepIndex = 0;
+  const resumeAt = Number.isInteger(handlers.step) ? handlers.step : 0;
+  stepIndex = Math.min(Math.max(resumeAt, 0), Math.max(steps.length - 1, 0));
+  const step = steps[stepIndex];
+  const page = step?.page || "squad";
+  if (LIST_MARKET_KINDS.has(kind) && page !== currentWalkPage()) {
+    rememberCurrentStep(stepIndex);
+    location.href = PAGE_HREF[page]?.(kind) || PAGE_HREF.squad(kind);
+    return;
+  }
   document.body.classList.add("sq-walk-on");
   document.getElementById("sqWalkBanner").hidden = false;
   card.hidden = false;
@@ -697,12 +937,47 @@ export function stopSquadWalkthrough() {
   if (banner) banner.hidden = true;
   if (card) card.hidden = true;
   if (pointer) pointer.hidden = true;
+  removeWalkDemoListingRow();
+  clearListWalkStore();
+  const shouldReturn = exitToSquad;
+  exitToSquad = false;
   const done = onExit;
   onExit = null;
   onApply = null;
+  getMeta = null;
   kind = "";
   steps = [];
   done?.();
+  if (shouldReturn && currentWalkPage() === "market") {
+    location.href = "squad.html";
+  }
+}
+
+/** Resume Transfer List / preview walk on the Transfer Market page. */
+export function resumeSquadListWalkthroughOnMarket(handlers = {}) {
+  const flagged = new URLSearchParams(location.search).get("walk");
+  const stored = readListWalkStore();
+  const walkKind =
+    LIST_MARKET_KINDS.has(flagged) ? flagged : stored?.kind || "";
+  if (!LIST_MARKET_KINDS.has(walkKind)) return false;
+  if (active) return true;
+  const step =
+    stored?.kind === walkKind && Number.isInteger(stored.step)
+      ? stored.step
+      : stepsFor(walkKind).findIndex((s) => s.page === "market");
+  const meta = {
+    seller: handlers.seller || stored?.seller || "DEMO",
+    reserve: handlers.reserve ?? stored?.reserve ?? 72000000,
+    preview: walkKind === "preview" || !!stored?.preview,
+    mv: handlers.mv ?? stored?.mv ?? 72000000,
+  };
+  ensureWalkDemoListingRow(meta);
+  startSquadWalkthrough(walkKind, {
+    step: step < 0 ? 0 : step,
+    onExit: handlers.onExit || null,
+    getMeta: () => meta,
+  });
+  return true;
 }
 
 export function squadWalkthroughApply() {
