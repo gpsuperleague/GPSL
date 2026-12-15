@@ -128,12 +128,19 @@ import {
   DESIGNATION_FF,
 } from "./squad_designations.js?v=20261211-nat-oooo";
 import {
+  DEMO_LIST_ID,
+  DEMO_LISTED_ID,
+  SQUAD_WALK_KINDS,
+  createWalkDemoState,
   demoDesignationState,
   demoSquadPlayers,
+  demoTransferStatusState,
+  listingRemovalNoteForWalk,
   squadWalkthroughActive,
   startSquadWalkthrough,
   stopSquadWalkthrough,
-} from "./squad_walkthrough.js?v=20261214-squad-roles";
+  walkthroughActionOptionsHtml,
+} from "./squad_walkthrough.js?v=20261215-squad-xfer";
 import {
   loadClubSaleMarks,
   setClubSaleMark,
@@ -393,6 +400,7 @@ let squadManagerState = {
 let playerPurchaseFeeById = new Map();
 let squadDesignationsState = null;
 let squadWalkthroughOn = false;
+let squadWalkDemo = null;
 let squadWalkthroughPlayers = [];
 /** @type {Map<string, object>} */
 let squadSaleMarksByPlayer = new Map();
@@ -575,7 +583,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   await loadSquad();
   document.getElementById("pageWalkthroughSelect")?.addEventListener("change", (e) => {
     const choice = e.target.value;
-    if (choice === "ooo" || choice === "ff") beginSquadRoleWalkthrough(choice);
+    if (!choice) return;
+    if (SQUAD_WALK_KINDS.includes(choice)) beginSquadRoleWalkthrough(choice);
   });
   resumeMatchProcessWalkthrough();
   await refreshClubYouthPanel();
@@ -961,6 +970,11 @@ function squadListingCanRemoveNow(row, now = new Date()) {
 }
 
 function squadListingRemovalNoteHtml(playerId) {
+  if (squadWalkthroughOn && squadWalkDemo) {
+    const walkNote = listingRemovalNoteForWalk(playerId, squadWalkDemo);
+    if (!walkNote) return "";
+    return `<span class="squad-status-sub squad-listing-remove">${walkNote}</span>`;
+  }
   const text = listingRemovalNoteText(squadListingRow(playerId));
   if (!text) return "";
   return `<span class="squad-status-sub squad-listing-remove">${text}</span>`;
@@ -1062,7 +1076,9 @@ function squadPlayerNameExtrasHtml(player) {
 }
 
 function squadActionOptionsHtml(player) {
-  if (squadWalkthroughOn) return "";
+  if (squadWalkthroughOn) {
+    return walkthroughActionOptionsHtml(player, squadWalkDemo);
+  }
   const pid = String(player?.Konami_ID ?? "");
   if (seasonLoanPlayerIds.has(pid)) {
     return seasonLoanTerminateOptionHtml(
@@ -1798,12 +1814,68 @@ async function loadFreshTransferStatusState() {
 }
 
 // LOAD SQUAD — render actions ASAP; patch stats/listings without rebuilding dropdowns
+function paintWalkthroughBadges() {
+  const kind = squadWalkDemo?.kind || "";
+  const foreign = document.getElementById("foreignInterestBadge");
+  if (foreign && (kind === "foreign" || kind === "list" || kind === "release")) {
+    foreign.hidden = false;
+    foreign.innerHTML =
+      `<span class="foreign-interest-main">${squadWalkDemo?.foreignSlots ?? 4} foreign sales left · base 6/season (+3 shop)</span>` +
+      `<span class="foreign-interest-hint"> · Sell via Action at market value</span>`;
+  }
+  const voluntary = document.getElementById("voluntaryReleaseBadge");
+  if (voluntary && (kind === "release" || kind === "newowner")) {
+    voluntary.hidden = false;
+    voluntary.innerHTML =
+      `<span class="foreign-interest-main">Unlimited voluntary contract releases</span>` +
+      `<span class="foreign-interest-hint"> · Wage × seasons buy-out · out until January, or the following summer</span>`;
+  }
+  const newOwner = document.getElementById("newOwnerReleaseBadge");
+  if (newOwner && kind === "newowner") {
+    newOwner.hidden = false;
+    newOwner.innerHTML =
+      `<span class="foreign-interest-main">${squadWalkDemo?.newOwnerSlots ?? 2} first-season slots left · max 3/season</span>` +
+      `<span class="foreign-interest-hint"> · Pre-season / June–Aug / January open · Release (fee refund) or transfer list (slot returns if unsold)</span>`;
+  }
+  const closed = document.getElementById("windowClosedMessage");
+  if (closed) {
+    if (squadWalkDemo && squadWalkDemo.windowOpen === false) {
+      closed.style.display = "block";
+      closed.textContent =
+        "Transfer window is currently CLOSED. List for preview is on players who can be sold in the next window. The listing is view only until that window opens.";
+    } else if (squadWalkthroughOn) {
+      closed.style.display = "none";
+    }
+  }
+}
+
 function paintSquadWalkthrough() {
   const state = squadDesignationsState || demoDesignationState();
+  const transferState = demoTransferStatusState(squadWalkDemo);
+  transferStatusState = transferState;
+  if (squadWalkDemo?.saleMarks) {
+    squadSaleMarksByPlayer = new Map(squadWalkDemo.saleMarks);
+  } else {
+    squadSaleMarksByPlayer = new Map();
+  }
+  if (squadWalkDemo?.kind === "sell" && squadWalkDemo.saleMarks.has(DEMO_LIST_ID)) {
+    squadScoutingInterestByPlayer = new Map([
+      [
+        DEMO_LIST_ID,
+        [
+          { club_short_name: "LIV", club_name: "Liverpool", owner_tag: "DemoA" },
+          { club_short_name: "ACM", club_name: "Milan", owner_tag: "DemoB" },
+        ],
+      ],
+    ]);
+  } else {
+    squadScoutingInterestByPlayer = new Map();
+  }
+  paintWalkthroughBadges();
   renderSquadCompliance(squadWalkthroughPlayers, state, []);
   renderSquad(
     squadWalkthroughPlayers,
-    transferStatusState || {},
+    transferState,
     new Map(),
     state,
     []
@@ -1830,9 +1902,75 @@ function applyWalkthroughDesignation(playerId, designation) {
   paintSquadWalkthrough();
 }
 
+function closeWalkthroughListModal() {
+  listingAsPreview = false;
+  selectedPlayerForListing = null;
+  const backdrop = document.getElementById("list-player-modal-backdrop");
+  if (backdrop) backdrop.style.display = "none";
+}
+
+function openWalkthroughListModal(preview) {
+  const player =
+    squadWalkthroughPlayers.find((p) => String(p.Konami_ID) === DEMO_LIST_ID) ||
+    demoSquadPlayers(clubNation).find((p) => String(p.Konami_ID) === DEMO_LIST_ID);
+  if (!player) return;
+  listingAsPreview = !!preview;
+  openListPlayerModal(player);
+}
+
+function applyWalkthroughDemoAction(action, playerId) {
+  if (!squadWalkDemo) return;
+  const pid = String(playerId || "");
+  if (action === "close_list_modal") {
+    closeWalkthroughListModal();
+    return;
+  }
+  if (action === "list" || action === "list_preview") {
+    openWalkthroughListModal(action === "list_preview");
+    return;
+  }
+  if (action === "unlist" && pid === DEMO_LISTED_ID) {
+    squadWalkDemo.listedIds.delete(pid);
+    squadWalkDemo.listingCanRemove.delete(pid);
+    squadWalkDemo.listingHasBid.delete(pid);
+    paintSquadWalkthrough();
+    return;
+  }
+  if (action === "mark_sale" && pid === DEMO_LIST_ID) {
+    squadWalkDemo.saleMarks.set(pid, { note: "Demo note — private" });
+    paintSquadWalkthrough();
+    return;
+  }
+  if (action === "clear_sale_mark" && pid === DEMO_LIST_ID) {
+    squadWalkDemo.saleMarks.delete(pid);
+    paintSquadWalkthrough();
+    return;
+  }
+  if (action === "foreign" && pid === DEMO_LIST_ID) {
+    squadWalkDemo.foreignSlots = Math.max(0, (squadWalkDemo.foreignSlots || 1) - 1);
+    paintWalkthroughBadges();
+    return;
+  }
+  if (action === "new-owner-release" || action === "new-owner-list") {
+    squadWalkDemo.newOwnerSlots = Math.max(0, (squadWalkDemo.newOwnerSlots || 1) - 1);
+    if (action === "new-owner-list") {
+      squadWalkDemo.listedIds.add(pid);
+      squadWalkDemo.listingCanRemove.set(pid, false);
+    }
+    paintSquadWalkthrough();
+    return;
+  }
+  if (action === "release-contract" && pid === DEMO_LIST_ID) {
+    paintWalkthroughBadges();
+  }
+}
+
 function beginSquadRoleWalkthrough(kind) {
+  if (!SQUAD_WALK_KINDS.includes(kind)) return;
   if (squadWalkthroughActive()) stopSquadWalkthrough();
+  closeWalkthroughListModal();
   squadWalkthroughOn = true;
+  squadWalkDemo = createWalkDemoState(kind);
   squadWalkthroughPlayers = demoSquadPlayers(clubNation);
   squadDesignationsState = demoDesignationState();
   document.querySelector('[data-squad-tab="squad"]')?.click();
@@ -1841,12 +1979,15 @@ function beginSquadRoleWalkthrough(kind) {
   paintSquadWalkthrough();
   startSquadWalkthrough(kind, {
     onExit: () => endSquadRoleWalkthrough(),
+    onApply: (action, playerId) => applyWalkthroughDemoAction(action, playerId),
   });
 }
 
 function endSquadRoleWalkthrough() {
   if (!squadWalkthroughOn) return;
+  closeWalkthroughListModal();
   squadWalkthroughOn = false;
+  squadWalkDemo = null;
   squadWalkthroughPlayers = [];
   const walkSelect = document.getElementById("pageWalkthroughSelect");
   if (walkSelect) walkSelect.value = "";
@@ -3019,7 +3160,10 @@ async function handlePlayerAction(playerId, action, selectEl) {
     resetActionSelect(selectEl);
     if (String(action || "").startsWith("role:")) {
       applyWalkthroughDesignation(playerId, action.slice("role:".length) || null);
+      return;
     }
+    if (String(action || "").startsWith("noop:")) return;
+    applyWalkthroughDemoAction(action, playerId);
     return;
   }
   if (staffPreview) {
@@ -4299,7 +4443,15 @@ function wireButtons() {
     document.getElementById("list-player-modal-backdrop").style.display = "none";
   };
 
-  if (confirmBtn) confirmBtn.onclick = validateAndCreateListing;
+  if (confirmBtn) {
+    confirmBtn.onclick = () => {
+      if (squadWalkthroughOn) {
+        alert("Walkthrough only — nothing is listed. Use Cancel or Next.");
+        return;
+      }
+      validateAndCreateListing();
+    };
+  }
 }
 
 function wireManagerListButton() {
