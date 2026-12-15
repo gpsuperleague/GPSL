@@ -372,21 +372,55 @@ export function countSetupDivisions(registrations) {
   return counts;
 }
 
-export function canDrawChampionshipAb(counts) {
+/** Season ruleset: s1 (current) | s2_ch10 (next Championship format). */
+export function seasonRuleset(seasonOrRuleset) {
+  if (seasonOrRuleset == null) return "s1";
+  if (typeof seasonOrRuleset === "string") {
+    return seasonOrRuleset === "s2_ch10" ? "s2_ch10" : "s1";
+  }
+  return seasonOrRuleset.ruleset === "s2_ch10" ? "s2_ch10" : "s1";
+}
+
+export function isSeason2Championship(seasonOrRuleset) {
+  return seasonRuleset(seasonOrRuleset) === "s2_ch10";
+}
+
+/** Clubs per league division for slot UI / activate checks. */
+export function divisionTeamCount(division, seasonOrRuleset) {
+  if (division === "superleague") return 20;
+  if (
+    (division === "championship_a" || division === "championship_b") &&
+    isSeason2Championship(seasonOrRuleset)
+  ) {
+    return 10;
+  }
+  return 20;
+}
+
+export function canDrawChampionshipAb(counts, seasonOrRuleset = "s1") {
+  if (isSeason2Championship(seasonOrRuleset)) {
+    // S2: pool can be smaller; A/B filled to 10 each from pool + standby — keep draw helper for 40 when used.
+    return counts.superleague === 20 && counts.championship_pool >= 10;
+  }
   return counts.superleague === 20 && counts.championship_pool === 40;
 }
 
-/** Championship divisions run with 0 or 10–20 clubs; B only once A is full. */
-export function championshipSizeOk(count) {
+/** Championship divisions: s1 = 0 or 10–20 (B only if A=20); s2 = 0 or exactly 10 (B only if A=10). */
+export function championshipSizeOk(count, seasonOrRuleset = "s1") {
+  if (isSeason2Championship(seasonOrRuleset)) {
+    return count === 0 || count === 10;
+  }
   return count === 0 || (count >= 10 && count <= 20);
 }
 
-export function canActivateSeason(counts) {
+export function canActivateSeason(counts, seasonOrRuleset = "s1") {
+  const s2 = isSeason2Championship(seasonOrRuleset);
+  const aFull = s2 ? 10 : 20;
   return (
     counts.superleague === 20 &&
-    championshipSizeOk(counts.championship_a) &&
-    championshipSizeOk(counts.championship_b) &&
-    (counts.championship_b === 0 || counts.championship_a === 20) &&
+    championshipSizeOk(counts.championship_a, seasonOrRuleset) &&
+    championshipSizeOk(counts.championship_b, seasonOrRuleset) &&
+    (counts.championship_b === 0 || counts.championship_a === aFull) &&
     counts.championship_pool === 0
   );
 }
@@ -944,15 +978,16 @@ export function clubsInDivision(registrations, division) {
     );
 }
 
-export function slotsFromRegistrations(registrations, division) {
+export function slotsFromRegistrations(registrations, division, seasonOrRuleset = "s1") {
   const clubs = clubsInDivision(registrations, division);
   const byPos = new Map();
   for (const row of clubs) {
     if (row.league_position) byPos.set(row.league_position, row);
   }
 
+  const n = divisionTeamCount(division, seasonOrRuleset);
   const slots = [];
-  for (let pos = 1; pos <= 20; pos += 1) {
+  for (let pos = 1; pos <= n; pos += 1) {
     const row = byPos.get(pos);
     slots.push({
       position: pos,
@@ -1705,11 +1740,17 @@ export async function loadLiveStandingsWithPrizes(supabase, division = null) {
 }
 
 /** Prestige cup qualification from final league position. */
-export function prestigeCupForPosition(division, position) {
+export function prestigeCupForPosition(division, position, seasonOrRuleset = "s1") {
   if (division === "superleague") {
     if (position <= 8) return "Super8";
     if (position <= 16) return "Plate";
     if (position <= 20) return "Shield";
+    return null;
+  }
+  if (isSeason2Championship(seasonOrRuleset)) {
+    if (position <= 2) return "Plate";
+    if (position >= 3 && position <= 7) return "Shield";
+    if (position >= 8 && position <= 10) return "Bowl";
     return null;
   }
   if (position <= 4) return "Plate";
@@ -1752,15 +1793,18 @@ export async function loadShieldSpoonPlayoffQualifiers(supabase, seasonId) {
   return parseShieldSpoonPlayoffQualifiers(data);
 }
 
-/** Prestige cup for one club — uses CH 16v17 playoff result when table position alone is ambiguous. */
+/** Prestige cup for one club — uses CH 16v17 playoff result when table position alone is ambiguous (s1 only). */
 export function prestigeCupForStanding(
   division,
   position,
   clubShortName,
-  playoffQualifiers = null
+  playoffQualifiers = null,
+  seasonOrRuleset = "s1"
 ) {
-  const fromTable = prestigeCupForPosition(division, position);
+  const fromTable = prestigeCupForPosition(division, position, seasonOrRuleset);
   if (fromTable) return fromTable;
+
+  if (isSeason2Championship(seasonOrRuleset)) return null;
 
   if (
     !CH_PLAYOFF_DIVISIONS.includes(division) ||
@@ -1790,7 +1834,8 @@ export function statusForStanding(
   division,
   position,
   clubShortName,
-  playoffQualifiers = null
+  playoffQualifiers = null,
+  seasonOrRuleset = "s1"
 ) {
   const tags = [];
   if (position === 1) tags.push("Champion");
@@ -1798,14 +1843,27 @@ export function statusForStanding(
 
   const playoffCup =
     clubShortName && playoffQualifiers
-      ? prestigeCupForStanding(division, position, clubShortName, playoffQualifiers)
+      ? prestigeCupForStanding(
+          division,
+          position,
+          clubShortName,
+          playoffQualifiers,
+          seasonOrRuleset
+        )
       : null;
-  const cup = playoffCup || prestigeCupForPosition(division, position);
+  const cup =
+    playoffCup || prestigeCupForPosition(division, position, seasonOrRuleset);
   if (cup) tags.push(cup);
 
   if (division === "superleague") {
     if (position >= 16 && position <= 17) tags.push("SL playoff");
     if (position >= 18) tags.push("Relegation");
+    return tags;
+  }
+
+  if (isSeason2Championship(seasonOrRuleset)) {
+    if (position === 1) tags.push("Promotion");
+    if (position >= 2 && position <= 5) tags.push("Playoffs");
     return tags;
   }
 
@@ -1841,12 +1899,18 @@ export function prestigeBarKeyForStanding(
 }
 
 /** Row background tint: league outcome (champion, promotion, relegation, etc.). */
-export function leagueTintKey(division, position) {
+export function leagueTintKey(division, position, seasonOrRuleset = "s1") {
   if (position === 1) return "champion";
   if (position === 2) return "runner_up";
   if (division === "superleague") {
     if (position >= 18) return "relegation";
     if (position >= 16) return "playoff";
+    return "safe";
+  }
+  if (isSeason2Championship(seasonOrRuleset)) {
+    if (position === 1) return "promotion";
+    if (position >= 2 && position <= 5) return "playoffs";
+    if (position >= 8) return "bowl";
     return "safe";
   }
   if (position >= 18) return "bowl";

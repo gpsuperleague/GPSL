@@ -17,6 +17,8 @@ import {
   championshipSizeOk,
   loadCurrentSeason,
   DIVISION_LABELS,
+  seasonRuleset,
+  isSeason2Championship,
 } from "./competition.js";
 import {
   loadSeasonCalendarMonths,
@@ -26,6 +28,8 @@ import {
 
 let compRegistrations = [];
 let compSelectedSeasonId = null;
+/** Ruleset for the season currently shown in Divisions / Start gates (s1 | s2_ch10). */
+let compSelectedRuleset = "s1";
 /** Live season shown read-only in the Divisions table when no pre-season exists. */
 let compLiveViewSeasonId = null;
 
@@ -889,12 +893,27 @@ async function onCompSeasonSelected() {
   }
 }
 
+async function loadSeasonRuleset(seasonId) {
+  if (!seasonId) {
+    compSelectedRuleset = "s1";
+    return "s1";
+  }
+  const { data } = await supabase
+    .from("competition_seasons")
+    .select("ruleset")
+    .eq("id", seasonId)
+    .maybeSingle();
+  compSelectedRuleset = seasonRuleset(data?.ruleset || "s1");
+  return compSelectedRuleset;
+}
+
 async function loadCompSeasonData(seasonId) {
   compLiveViewSeasonId = null;
   for (const id of ["compAssignOwnersBtn", "compAssignPrestigeBtn", "compSeedMovementsBtn", "compSaveAssignBtn"]) {
     const btn = document.getElementById(id);
     if (btn) btn.disabled = false;
   }
+  await loadSeasonRuleset(seasonId);
   compRegistrations = await loadSeasonRegistrations(supabase, seasonId);
   renderCompAssignTable();
   updateCompSetupCounts();
@@ -911,6 +930,7 @@ const LIVE_VIEW_DIVISION_ORDER = [
 
 async function loadCompLiveView(seasonId) {
   compLiveViewSeasonId = seasonId;
+  await loadSeasonRuleset(seasonId);
   compRegistrations = await loadSeasonRegistrations(supabase, seasonId);
   renderCompAssignTable();
   updateCompSetupCounts();
@@ -1014,8 +1034,14 @@ function formatDivisionCount(label, current, target) {
 }
 
 function formatChampionshipCount(label, current) {
-  const color = current === 20 ? "#66cc66" : championshipSizeOk(current) ? "#aaaaaa" : "#ff6666";
-  const note = current === 0 ? " (off)" : "";
+  const target = isSeason2Championship(compSelectedRuleset) ? 10 : 20;
+  const color =
+    current === target
+      ? "#66cc66"
+      : championshipSizeOk(current, compSelectedRuleset)
+        ? "#aaaaaa"
+        : "#ff6666";
+  const note = current === 0 ? " (off)" : target === 10 ? ` /${target}` : "";
   return `<span style="color:${color};">${label} ${current}${note}</span>`;
 }
 
@@ -1039,10 +1065,16 @@ function updateCompSetupCounts() {
   el.title = hasPending
     ? "Live counts — includes unsaved dropdown picks (save to apply)"
     : "";
-  document.getElementById("compDrawBtn").disabled = !canDrawChampionshipAb(counts);
-  const ready = canActivateSeason(counts);
+  document.getElementById("compDrawBtn").disabled = !canDrawChampionshipAb(
+    counts,
+    compSelectedRuleset
+  );
+  const ready = canActivateSeason(counts, compSelectedRuleset);
   const startBtn = document.getElementById("compStartSeasonBtn");
   const startStatus = document.getElementById("compStartStatus");
+  const chNeed = isSeason2Championship(compSelectedRuleset)
+    ? "each Championship 0 or exactly 10"
+    : "each Championship 0 or 10–20";
   if (!compSelectedSeasonId) {
     startBtn.style.display = "none";
     startBtn.disabled = true;
@@ -1052,13 +1084,13 @@ function updateCompSetupCounts() {
     if (!ready && startStatus && !/Starting season|✅|❌/.test(startStatus.textContent || "")) {
       setStatus(
         "compStartStatus",
-        `Not ready yet — need SL 20 and each Championship 0 or 10–20, nothing left in the pool (now SL ${counts.superleague}, A ${counts.championship_a}, B ${counts.championship_b}, pool ${counts.championship_pool}). Assign from owners after the club auction, set the calendar, then Start.`,
+        `Not ready yet — need SL 20 and ${chNeed}, nothing left in the pool (ruleset ${compSelectedRuleset}; now SL ${counts.superleague}, A ${counts.championship_a}, B ${counts.championship_b}, pool ${counts.championship_pool}). Assign from owners after the club auction, set the calendar, then Start.`,
         false
       );
     } else if (ready && startStatus && /Not ready yet/.test(startStatus.textContent || "")) {
       setStatus(
         "compStartStatus",
-        `Divisions look ready (SL ${counts.superleague}, CH A ${counts.championship_a}, CH B ${counts.championship_b}, standby ${counts.standby}). Set the GPSL calendar if needed, then Start season (go live).`,
+        `Divisions look ready (ruleset ${compSelectedRuleset}; SL ${counts.superleague}, CH A ${counts.championship_a}, CH B ${counts.championship_b}, standby ${counts.standby}). Set the GPSL calendar if needed, then Start season (go live).`,
         true
       );
     }

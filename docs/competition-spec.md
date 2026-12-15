@@ -2,7 +2,16 @@
 
 Authoritative design notes from league owner (2026). Implementation should follow this document unless superseded.
 
-## Pyramid (60 clubs)
+**Season rulesets:** each `competition_seasons` row has `ruleset`.
+
+| Ruleset | When | Championship |
+|---------|------|----------------|
+| **`s1`** | Season 1 (current) | 20 clubs / 38 MDs — **sections below through “Table zone labels” describe s1** |
+| **`s2_ch10`** | Next season onward (stamped on `competition_create_season`) | 10 clubs / 27+split — see **Season 2 Championship** |
+
+Do **not** change a season’s ruleset after fixtures are live. Season 1 stays `s1` for the rest of its life.
+
+## Pyramid — Season 1 (`s1`, 60 clubs)
 
 | Tier | Name | Teams | League games |
 |------|------|-------|----------------|
@@ -13,6 +22,56 @@ Authoritative design notes from league owner (2026). Implementation should follo
 **Total:** 60 clubs.
 
 At **season start** (or end — confirm operational preference), all Championship clubs are **randomly assigned** to Championship A or Championship B (not fixed year-to-year).
+
+---
+
+## Season 2 Championship (`s2_ch10`)
+
+Prepared in repo/SQL while Season 1 runs. **Activates only for seasons created after this ruleset patch** (create stamps `s2_ch10`). Super League stays **20 / 38**.
+
+### Pyramid (starts with A/B; C/D later when the pool allows)
+
+| Tier | Name | Teams | League games |
+|------|------|-------|----------------|
+| 1 | **SuperLeague** | 20 | 38 (unchanged) |
+| 2 | **Championship A** | **10** | **31** played (27 + 4) |
+| 2 | **Championship B** | **10** (optional until A is full) | same |
+
+Extra owned clubs sit in **standby** / unassigned until more Championship divisions open.
+
+### League programme (each Championship division)
+
+1. **Phase 1 — 27 matchdays:** everyone plays everyone **3 times**. Fixture draw balances home counts as evenly as possible across the season (phase 2 finishes equalisation).
+2. **Split lock after MD27:** table freezes into **top 5** and **bottom 5**. Clubs **cannot** move from top half ↔ bottom half for the rest of the season (places 1–5 and 6–10 are closed bands).
+3. **Phase 2 — 5 calendar matchdays (28–32):** each half plays a single round-robin (odd group → one bye per round). Each club plays **4** more league games (only vs its half).
+
+### Promotion & playoffs (2 Championship divisions)
+
+| Movement | Rule |
+|----------|------|
+| **Direct promotion** | **1st** in each Championship division |
+| **Championship playoffs** | Places **2–5** per division: semis **2v5** / **3v4** → division final |
+| **Championships playoff final** | Division winners (A vs B) |
+| **SuperLeague playoff final** | CH final winner vs SuperLeague **16v17** winner (SL side unchanged) |
+
+With only two Championship divisions, direct promotions are **2** (not 4). SL relegation bands stay as Season 1 until a later ruleset revises them or Championship C/D open. Expand to four ×10 later for four direct promotions.
+
+### Prestige cups (Championship, per division)
+
+| Cup | Places |
+|-----|--------|
+| **Plate** | **1–2** |
+| **Shield** | **3–7** |
+| **Bowl** | **8–10** |
+
+No Championship **16v17** Shield/Bowl playoff under `s2_ch10`. Super8 / SL Plate bands unchanged.
+
+### Admin ops (Season 2 Championship)
+
+1. Assign **exactly 10** clubs per active Championship division; shuffle/slots use 1–10.
+2. **Generate league fixtures** → phase 1 only (27 MDs).
+3. After MD27 all played: `competition_lock_championship_split` then `competition_generate_championship_s2_phase2`.
+4. Playoffs week uses S2 seeds (direct 1st; PO 2–5).
 
 ---
 
@@ -272,6 +331,8 @@ Formula inputs (to detail in finance spec):
 1. **Championship draw timing:** Start of season only, or re-draw when clubs are promoted/relegated?
 2. **Result reject:** Deadline / admin override if opposition never confirms?
 3. **SL place 15:** Confirm no playoff involvement (between Plate zone and 16v17 playoff).
+4. **Season 2:** When Championship C/D open, confirm four direct promotions and whether SL direct relegation stays at 3.
+5. **Season 2 calendar:** Whether Championship MD 28–32 share Super League May/playoffs pacing or use a dedicated CH calendar.
 
 ---
 

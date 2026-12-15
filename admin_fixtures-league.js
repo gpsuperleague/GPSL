@@ -9,11 +9,15 @@ import {
   clubsInDivision,
   slotsFromRegistrations,
   loadFixtureCountsForSeason,
+  divisionTeamCount,
+  seasonRuleset,
+  isSeason2Championship,
 } from "./competition.js";
 
 let compFixtureSeasonId = null;
 let compFixtureRegs = [];
 let compFixtureBusy = false;
+let compFixtureRuleset = "s1";
 
 document.addEventListener("DOMContentLoaded", async () => {
   if (!(await initAdminPage())) return;
@@ -52,9 +56,10 @@ function setCompFixtureBusy(busy, statusMsg = "") {
 
 function divisionSlotSummary(division) {
   const clubs = clubsInDivision(compFixtureRegs, division);
-  const slots = slotsFromRegistrations(compFixtureRegs, division);
+  const slots = slotsFromRegistrations(compFixtureRegs, division, compFixtureRuleset);
   const assigned = slots.filter((s) => s.club_short_name).length;
-  return { clubs: clubs.length, assigned };
+  const target = divisionTeamCount(division, compFixtureRuleset);
+  return { clubs: clubs.length, assigned, target };
 }
 
 function updateCompFixtureSlotNote() {
@@ -67,19 +72,26 @@ function updateCompFixtureSlotNote() {
   }
 
   const division = getCompFixtureDivision();
-  const { clubs, assigned } = divisionSlotSummary(division);
+  const { clubs, assigned, target } = divisionSlotSummary(division);
   const label = DIVISION_LABELS[division] || division;
+  const chHint = isSeason2Championship(compFixtureRuleset)
+    ? "20 SL / 10 CH A / 10 CH B"
+    : "20 SL / 20 CH A / 20 CH B";
 
   if (clubs === 0) {
-    note.textContent = `No ${label} clubs on the active season — assign divisions (20 SL / 20 CH A / 20 CH B) before fixtures.`;
+    note.textContent = `No ${label} clubs on the active season — assign divisions (${chHint}) before fixtures.`;
     note.style.color = "#ff8888";
     return;
   }
 
-  note.style.color = assigned === 20 ? "#9cdc9c" : "#ffcc00";
+  note.style.color = assigned === target ? "#9cdc9c" : "#ffcc00";
   note.textContent =
-    `${label}: ${clubs} clubs · slots assigned ${assigned}/20` +
-    (assigned < 20
+    `${label}: ${clubs} clubs · slots assigned ${assigned}/${target}` +
+    (isSeason2Championship(compFixtureRuleset) &&
+    (division === "championship_a" || division === "championship_b")
+      ? " · S2 phase 1 = 27 MDs (lock split + phase 2 after MD27)"
+      : "") +
+    (assigned < target
       ? " — use Shuffle slots or pick a club in each row, then Save slots (or Generate with shuffle checked)."
       : " — ready to generate fixtures.");
 }
@@ -99,13 +111,17 @@ async function refreshCompetitionFixturesAdmin() {
   }
 
   compFixtureSeasonId = active.id;
-  note.textContent = `Active season: ${active.label} (id ${active.id})`;
+  compFixtureRuleset = seasonRuleset(active);
+  note.textContent = `Active season: ${active.label} (id ${active.id}) · ruleset ${compFixtureRuleset}`;
   compFixtureRegs = await loadSeasonRegistrations(supabase, compFixtureSeasonId);
 
   const counts = await loadFixtureCountsForSeason(supabase, compFixtureSeasonId);
-  document.getElementById("compFixtureCounts").textContent = LEAGUE_DIVISIONS.map(
-    (d) => `${DIVISION_LABELS[d]}: ${counts[d] || 0}/380 fixtures`
-  ).join(" · ");
+  document.getElementById("compFixtureCounts").textContent = LEAGUE_DIVISIONS.map((d) => {
+    const target =
+      isSeason2Championship(compFixtureRuleset) && d !== "superleague" ? 135 : 380;
+    // S2 CH phase1 = 27×5 = 135; phase2 adds more later
+    return `${DIVISION_LABELS[d]}: ${counts[d] || 0}/${target} fixtures`;
+  }).join(" · ");
 
   updateCompFixtureSlotNote();
   renderCompSlotTable();
@@ -127,7 +143,7 @@ function renderCompSlotTable() {
 
   const division = getCompFixtureDivision();
   const clubs = clubsInDivision(compFixtureRegs, division);
-  const slots = slotsFromRegistrations(compFixtureRegs, division);
+  const slots = slotsFromRegistrations(compFixtureRegs, division, compFixtureRuleset);
   const label = DIVISION_LABELS[division] || division;
 
   if (clubs.length === 0) {
