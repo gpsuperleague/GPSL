@@ -176,11 +176,14 @@
           been in charge of a club in the last 3 weeks. Great Hall is not posted.
           Preview first. Send repeats the pack even if they had an older one.
           If a send already landed in Great Hall, remove those posts from the last 3 days. The DMs stay.
+          <b>Rewrite Great Hall</b> edits the last 10 tracked Great Hall welcomes in place to the current pack (DMs unchanged).
           The <code>discord-welcome-pack</code> function must be deployed for this to run.
         </p>
         <div class="discord-filters">
           <button type="button" id="welcomePreviewBtn" class="button secondary">Preview</button>
           <button type="button" id="welcomeSendBtn" class="button" disabled>Send</button>
+          <button type="button" id="hallRefreshPreviewBtn" class="button secondary">Preview Great Hall rewrite</button>
+          <button type="button" id="hallRefreshBtn" class="button" disabled>Rewrite last 10 Great Hall</button>
           <button type="button" id="hallRemovePreviewBtn" class="button secondary">Preview Great Hall removals</button>
           <button type="button" id="hallRemoveBtn" class="button" disabled>Remove Great Hall posts</button>
         </div>
@@ -189,6 +192,6 @@
       </div>
     </div>
   </div>
-  <script type="module" src="admin_owners_discord.js?v=20261124-discord-filters"></script>
+  <script type="module" src="admin_owners_discord.js?v=20261215-hall-refresh"></script>
 </body>
 </html>

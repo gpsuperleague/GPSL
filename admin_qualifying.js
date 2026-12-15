@@ -1,4 +1,5 @@
 import { initAdminPage, primeAdminPageChrome, setStatus, supabase } from "./admin_common.js";
+import { startAdminQualifyingWalkthrough } from "./admin_qualifying_walkthrough.js?v=20261215-qual-walk";
 
 primeAdminPageChrome();
 
@@ -299,4 +300,10 @@ async function clearFromQueue(videoId) {
 document.addEventListener("DOMContentLoaded", async () => {
   if (!(await initAdminPage({ allowMod: true }))) return;
   await loadQueue();
+  document.getElementById("pageWalkthroughSelect")?.addEventListener("change", (e) => {
+    if (e.target.value === "admin_qualify") startAdminQualifyingWalkthrough();
+  });
+  if (new URLSearchParams(location.search).get("walk") === "admin_qualify") {
+    startAdminQualifyingWalkthrough();
+  }
 });

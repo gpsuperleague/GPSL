@@ -3553,10 +3553,16 @@ async function main() {
   });
 }
 
-main().catch((err) => {
-  console.error(err);
-  setError(err?.message || "Chat failed to start.");
-});
+main()
+  .then(() =>
+    import("./qualifying_walkthrough.js?v=20261215-qual-walk")
+      .then((m) => m.resumeQualifyingWalkthrough())
+      .catch(() => {})
+  )
+  .catch((err) => {
+    console.error(err);
+    setError(err?.message || "Chat failed to start.");
+  });
 
 // Keep GLOBAL_JS_VERSION referenced so bundlers / audits see the import used.
 void GLOBAL_JS_VERSION;

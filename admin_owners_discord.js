@@ -778,6 +778,83 @@ async function sendQualifyingWelcome() {
   }
 }
 
+async function previewGreatHallRewrite() {
+  if (!allowCreateLogin) return;
+  const previewBtn = document.getElementById("hallRefreshPreviewBtn");
+  const runBtn = document.getElementById("hallRefreshBtn");
+  if (previewBtn) previewBtn.disabled = true;
+  if (runBtn) runBtn.disabled = true;
+  setStatus("welcomeStatus", "Listing recent Great Hall welcomes…");
+  try {
+    const { data, error } = await invokeEdgeFunction("discord-welcome-pack", {
+      action: "refresh_great_hall",
+      dry_run: true,
+      limit: 10,
+    });
+    if (error || data?.ok === false) {
+      setStatus(
+        "welcomeStatus",
+        error?.message || data?.error || data?.reason || "Could not list Great Hall posts",
+        false
+      );
+      return;
+    }
+    const listed = Number(data?.listed || 0);
+    const box = document.getElementById("welcomePreview");
+    if (box) {
+      box.innerHTML = listed
+        ? `<p class="note">${listed} recent Great Hall welcome${listed === 1 ? "" : "s"} would be rewritten to the current pack. DMs stay.</p>`
+        : `<p class="note">No tracked Great Hall welcomes found.</p>`;
+    }
+    setStatus(
+      "welcomeStatus",
+      listed
+        ? `${listed} Great Hall post${listed === 1 ? "" : "s"} ready to rewrite. Nothing edited yet.`
+        : "Nothing in Great Hall to rewrite.",
+      true
+    );
+    if (runBtn) runBtn.disabled = listed < 1;
+  } finally {
+    if (previewBtn) previewBtn.disabled = false;
+  }
+}
+
+async function rewriteGreatHallPosts() {
+  if (!allowCreateLogin) return;
+  const previewBtn = document.getElementById("hallRefreshPreviewBtn");
+  const runBtn = document.getElementById("hallRefreshBtn");
+  if (previewBtn) previewBtn.disabled = true;
+  if (runBtn) runBtn.disabled = true;
+  setStatus("welcomeStatus", "Rewriting Great Hall welcomes…");
+  try {
+    const { data, error } = await invokeEdgeFunction("discord-welcome-pack", {
+      action: "refresh_great_hall",
+      dry_run: false,
+      limit: 10,
+    });
+    if (error || data?.ok === false) {
+      setStatus(
+        "welcomeStatus",
+        error?.message || data?.error || "Rewrite failed",
+        false
+      );
+      return;
+    }
+    const updated = Number(data?.updated || 0);
+    const failed = Number(data?.errors || 0);
+    setStatus(
+      "welcomeStatus",
+      `Great Hall rewritten: ${updated}` +
+        (failed ? ` · ${failed} failed` : "") +
+        ". DMs were left in place.",
+      failed === 0
+    );
+  } finally {
+    if (previewBtn) previewBtn.disabled = false;
+    if (runBtn) runBtn.disabled = true;
+  }
+}
+
 async function previewGreatHallRemovals() {
   if (!allowCreateLogin) return;
   const previewBtn = document.getElementById("hallRemovePreviewBtn");
@@ -900,6 +977,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   document
     .getElementById("welcomeSendBtn")
     ?.addEventListener("click", sendQualifyingWelcome);
+  document
+    .getElementById("hallRefreshPreviewBtn")
+    ?.addEventListener("click", previewGreatHallRewrite);
+  document
+    .getElementById("hallRefreshBtn")
+    ?.addEventListener("click", rewriteGreatHallPosts);
   document
     .getElementById("hallRemovePreviewBtn")
     ?.addEventListener("click", previewGreatHallRemovals);

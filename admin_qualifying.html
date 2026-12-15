@@ -64,6 +64,13 @@
 <body class="admin-page">
   <div id="nav"></div>
   <h1 class="admin-title">Qualifying</h1>
+  <label class="page-walk-pick" for="pageWalkthroughSelect" style="display:inline-flex;gap:8px;align-items:center;margin:0 0 12px;color:#ccc;font-size:13px;">
+    Walkthrough
+    <select id="pageWalkthroughSelect">
+      <option value="">Choose a walkthrough</option>
+      <option value="admin_qualify">Staff Qualifying board</option>
+    </select>
+  </label>
   <div class="card">
     <p class="note">
       Same yellow chip as Handpick while anyone is still in the pipeline. <b>Where they are</b> is the five-step journey each member sees on
@@ -78,6 +85,6 @@
     <div id="list" class="q-list"></div>
     <div id="status"></div>
   </div>
-  <script type="module" src="admin_qualifying.js?v=20261210-film-checklist"></script>
+  <script type="module" src="admin_qualifying.js?v=20261215-qual-walk"></script>
 </body>
 </html>

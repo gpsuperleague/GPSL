@@ -25,7 +25,8 @@ import {
   loadWageBill,
   loadClubSquadPlayers,
   loadFinanceLedgerRecent,
-} from "../api.js?v=20261214-gpsl-month";
+  loadQualifyingState,
+} from "../api.js?v=20261215-qual-home";
 import { loadDraftSettings } from "../draft_bid.js";
 import {
   competitionLabel,
@@ -222,6 +223,10 @@ export async function renderHome(root, { go } = {}) {
     const me = await loadMe();
     const club = me?.club_short_name || null;
     const tag = me?.display_tag || me?.owner_tag || "owner";
+    const qualifying = !club
+      ? await loadQualifyingState().catch(() => null)
+      : null;
+    const inQualifying = Boolean(qualifying?.subject);
 
     const balanceRow = await loadClubBalance(club).catch(() => null);
     const [profile, fixtures, nameMap, ticker, synopsis, pitchPack, nation, windowOpen, listings, draft, wallet, eos, directory, ownerTz, wages, squadPlayers, ledger, manager, tablePlace, calendar] =
@@ -411,6 +416,32 @@ export async function renderHome(root, { go } = {}) {
         showTicker
           ? renderTicker(ticker.stories || [], ticker.brandMode || "league")
           : `<div class="home-ticker is-empty" hidden></div>`
+      }
+
+      ${
+        inQualifying
+          ? `<div class="home-panels">
+        <div class="home-panel home-qualifying is-action" data-go="page:qualifying.html" role="link" tabindex="0">
+          <span>Qualifying</span>
+          <b>Become an owner</b>
+          ${fact("Four stages before a club unlocks")}
+          ${fact("Tag · friendlies · film · waiting list")}
+          <em class="home-panel-go">Open Qualifying</em>
+        </div>
+        <div class="home-panel" data-go="page:qualifying.html?walk=qualify" role="link" tabindex="0">
+          <span>Tour</span>
+          <b>Qualifying essentials</b>
+          ${fact("Walkthrough — Getting started, Chat, handbook")}
+          <em class="home-panel-go">Start walkthrough</em>
+        </div>
+        <div class="home-panel" data-go="page:getting_started.html" role="link" tabindex="0">
+          <span>Guide</span>
+          <b>Getting started</b>
+          ${fact("Short version before you take a club")}
+          <em class="home-panel-go">Open guide</em>
+        </div>
+      </div>`
+          : ""
       }
 
       <div class="home-panels">

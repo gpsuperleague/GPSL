@@ -437,4 +437,7 @@ document.addEventListener("DOMContentLoaded", () => {
   renderLearningGpslGuide();
   initGlobal();
   fillLiveSettings(document.getElementById("learningGuide")).catch(() => {});
+  import("./qualifying_walkthrough.js?v=20261215-qual-walk")
+    .then((m) => m.resumeQualifyingWalkthrough())
+    .catch(() => {});
 });

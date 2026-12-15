@@ -505,6 +505,13 @@
   <main>
     <h1>Become an owner</h1>
     <div id="staffBanner" hidden></div>
+    <label class="page-walk-pick" for="pageWalkthroughSelect" style="display:inline-flex;gap:8px;align-items:center;margin:0 0 12px;color:#ccc;font-size:13px;">
+      Walkthrough
+      <select id="pageWalkthroughSelect">
+        <option value="">Choose a walkthrough</option>
+        <option value="qualify">Qualifying essentials</option>
+      </select>
+    </label>
     <p class="lead" id="lead">Five steps. Each one unlocks the next. A club stays closed until the video is approved. During the season you then pick an empty club. Between seasons you join the next auction.</p>
     <aside class="qual-access-callout" aria-label="Chat and browse while you qualify">
       <strong>While you qualify you already have site access.</strong>
@@ -552,7 +559,7 @@
     </section>
     <div id="status"></div>
   </main>
-  <script type="module" src="../../qualifying.js?v=20261211-qual-browse"></script>
+  <script type="module" src="../../qualifying.js?v=20261215-qual-walk"></script>
   <script src="_app_scroll.js?v=20261214-tap"></script>
 </body>
 </html>

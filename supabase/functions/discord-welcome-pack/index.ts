@@ -10,6 +10,7 @@ import {
   resolveGreatHallChannelId,
   sendWelcomeChannel,
   sendWelcomeDm,
+  editWelcomeMessage,
   type WelcomePackAudience,
   type WelcomeIntakeMode,
   type WelcomePackContext,
@@ -703,6 +704,7 @@ Deno.serve(async (req) => {
       Deno.env.get("CRON_API_KEY") ||
       Deno.env.get("DISCORD_MATCH_VIDEOS_INVOKE_KEY") ||
       "";
+    const refreshKey = (Deno.env.get("DISCORD_WELCOME_REFRESH_KEY") || "").trim();
 
     if (!supabaseUrl || !serviceRoleKey || !anonKey) {
       return jsonResponse({ error: "Server misconfigured" }, 500);
@@ -721,6 +723,11 @@ Deno.serve(async (req) => {
     let authorized = false;
     let isAdminJwt = false;
     if (feedKey && (invokeHeader === feedKey || authBearer === feedKey)) {
+      authorized = true;
+    } else if (
+      refreshKey &&
+      (invokeHeader === refreshKey || authBearer === refreshKey)
+    ) {
       authorized = true;
     } else if (authBearer && authBearer === serviceRoleKey) {
       authorized = true;
@@ -1413,6 +1420,168 @@ Deno.serve(async (req) => {
       }
     }
 
+    if (action === "refresh_great_hall") {
+      const dryRun = body.dry_run === true || body.preview === true;
+      const viaFilter = String(body.via || "").trim();
+      const limitRaw = Number(body.limit);
+      const limit = Math.min(
+        Math.max(Number.isFinite(limitRaw) ? limitRaw : 10, 1),
+        25
+      );
+      const welcomeCtx: WelcomePackContext = {
+        audience: body.audience === "member" ? "member" : "visitor",
+        intakeMode: intake.intakeMode,
+        seasonLabel: intake.seasonLabel,
+      };
+
+      let query = admin
+        .from("gpsl_discord_welcome_sent")
+        .select("discord_user_id, hall_channel_id, hall_message_id, sent_at, via")
+        .not("hall_message_id", "is", null)
+        .order("sent_at", { ascending: false })
+        .limit(limit);
+      if (viaFilter) query = query.eq("via", viaFilter);
+
+      const { data: rows, error: listError } = await query;
+      if (listError) {
+        return jsonResponse({ ok: false, error: listError.message }, 500);
+      }
+
+      const posts = (rows || []) as Array<{
+        discord_user_id?: string;
+        hall_channel_id?: string | null;
+        hall_message_id?: string | null;
+        sent_at?: string | null;
+        via?: string | null;
+      }>;
+
+      if (dryRun) {
+        return jsonResponse({
+          ok: true,
+          dry_run: true,
+          action: "refresh_great_hall",
+          via: viaFilter || "any",
+          listed: posts.length,
+          posts: posts.map((row) => ({
+            discord_user_id: row.discord_user_id || null,
+            hall_channel_id: row.hall_channel_id || null,
+            hall_message_id: row.hall_message_id || null,
+            sent_at: row.sent_at || null,
+            via: row.via || null,
+          })),
+          note: "Dry run — Great Hall posts not edited.",
+        });
+      }
+
+      let hallChannel = "";
+      try {
+        hallChannel = (await resolveGreatHallChannelId(botToken, guildId)) || "";
+      } catch {
+        hallChannel = "";
+      }
+
+      let updated = 0;
+      let errors = 0;
+      const results: Record<string, unknown>[] = [];
+      for (const row of posts) {
+        const messageId = String(row.hall_message_id || "").trim();
+        const channelId = String(row.hall_channel_id || hallChannel || "").trim();
+        const discordUserIdRow = String(row.discord_user_id || "").trim();
+        if (!messageId || !channelId || !discordUserIdRow) {
+          errors += 1;
+          results.push({
+            discord_user_id: discordUserIdRow || null,
+            ok: false,
+            error: "missing_channel_or_message",
+          });
+          continue;
+        }
+        let edited = await editWelcomeMessage(
+          botToken,
+          channelId,
+          messageId,
+          discordUserIdRow,
+          welcomeCtx
+        );
+        // Discord caps edits on messages older than 1 hour — delete + repost instead.
+        const editBlocked =
+          !edited.ok &&
+          /30046|older than 1 hour|Maximum number of edits/i.test(
+            String(edited.error || "")
+          );
+        if (editBlocked) {
+          await discordApi(
+            botToken,
+            `/channels/${channelId}/messages/${messageId}`,
+            { method: "DELETE" }
+          );
+          await new Promise((res) => setTimeout(res, 600));
+          const posted = await sendWelcomeChannel(
+            botToken,
+            guildId,
+            discordUserIdRow,
+            channelId,
+            welcomeCtx
+          );
+          if (posted.ok && posted.message_id) {
+            edited = { ok: true };
+            await admin
+              .from("gpsl_discord_welcome_sent")
+              .update({
+                hall_channel_id: posted.channel_id || channelId,
+                hall_message_id: posted.message_id,
+                updated_at: new Date().toISOString(),
+              })
+              .eq("discord_user_id", discordUserIdRow);
+            updated += 1;
+            results.push({
+              discord_user_id: discordUserIdRow,
+              ok: true,
+              replaced: true,
+              hall_message_id: posted.message_id,
+            });
+            await new Promise((res) => setTimeout(res, 800));
+            continue;
+          }
+          edited = {
+            ok: false,
+            error: posted.error || "replace_failed",
+          };
+        }
+        if (!edited.ok) {
+          errors += 1;
+          results.push({
+            discord_user_id: discordUserIdRow,
+            ok: false,
+            error: edited.error || "edit_failed",
+          });
+        } else {
+          updated += 1;
+          await admin
+            .from("gpsl_discord_welcome_sent")
+            .update({ updated_at: new Date().toISOString() })
+            .eq("discord_user_id", discordUserIdRow);
+          results.push({
+            discord_user_id: discordUserIdRow,
+            ok: true,
+            hall_message_id: messageId,
+          });
+        }
+        await new Promise((res) => setTimeout(res, 800));
+      }
+
+      return jsonResponse({
+        ok: true,
+        action: "refresh_great_hall",
+        via: viaFilter || "any",
+        processed: posts.length,
+        updated,
+        errors,
+        note: "Great Hall posts rewritten with the current welcome pack. DMs unchanged.",
+        results,
+      });
+    }
+
     if (action === "remove_great_hall") {
       const dryRun = body.dry_run === true || body.preview === true;
       const via = String(body.via || "welcome_members").trim() || "welcome_members";
@@ -1557,7 +1726,7 @@ Deno.serve(async (req) => {
       return jsonResponse(
         {
           error:
-            "Unknown action — use welcome_newcomers, welcome_members, remove_great_hall, diagnose_pending, resolve_great_hall, welcome_by_username, on_join, or welcome_one",
+            "Unknown action — use welcome_newcomers, welcome_members, refresh_great_hall, remove_great_hall, diagnose_pending, resolve_great_hall, welcome_by_username, on_join, or welcome_one",
         },
         400
       );

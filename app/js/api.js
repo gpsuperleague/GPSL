@@ -29,6 +29,13 @@ export async function loadMe() {
   };
 }
 
+/** Qualifying pipeline for members without a club (same RPC as the site). */
+export async function loadQualifyingState() {
+  const { data, error } = await supabase.rpc("owner_qualifying_state");
+  if (error) throw error;
+  return data || null;
+}
+
 function buildInboxOrFilter(ownerId, club) {
   const parts = [];
   if (ownerId) parts.push(`owner_id.eq.${ownerId}`);

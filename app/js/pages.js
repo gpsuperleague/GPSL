@@ -122,6 +122,7 @@ export const MORE_SECTIONS = [
     label: "Owners",
     items: [
       { heading: true, label: "Knowledge" },
+      { id: page("qualifying.html"), label: "Qualifying" },
       { id: page("getting_started.html"), label: "Getting started" },
       { id: "handbook", label: "Learning GPSL" },
       { id: page("video_tutorials.html"), label: "Video tutorials" },

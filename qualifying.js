@@ -12,6 +12,10 @@ import {
   saveOnboardingWeeklyAvailability,
   setOnboardingTimezone,
 } from "./match_scheduling.js";
+import {
+  resumeQualifyingWalkthrough,
+  startQualifyingWalkthrough,
+} from "./qualifying_walkthrough.js?v=20261215-qual-walk";
 
 function escapeHtml(s) {
   return String(s ?? "")
@@ -930,4 +934,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
   staffMode = isGpslAdminUser(user) || (await fetchIsGpslModUser());
   await refresh();
+  const walkSelect = document.getElementById("pageWalkthroughSelect");
+  walkSelect?.addEventListener("change", (e) => {
+    const choice = e.target.value;
+    if (choice !== "qualify") return;
+    startQualifyingWalkthrough({ fresh: true });
+  });
+  const walkParam = new URLSearchParams(window.location.search).get("walk");
+  if (walkParam === "qualify") {
+    resumeQualifyingWalkthrough();
+  }
 });
