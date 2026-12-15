@@ -1757,10 +1757,16 @@ body.squad-page .squad-section-row--ghost .squad-section-title {
 }
 .sq-walk-card {
   position: fixed;
+  left: 16px;
   right: 16px;
   bottom: 16px;
   z-index: 50;
-  width: min(380px, calc(100vw - 32px));
+  width: auto;
+  max-width: 380px;
+  margin-inline: auto;
+  box-sizing: border-box;
+  max-height: min(42vh, 280px);
+  overflow: auto;
   padding: 12px 14px;
   border: 1px solid #665020;
   border-radius: 10px;

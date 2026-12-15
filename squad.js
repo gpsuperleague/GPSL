@@ -142,7 +142,7 @@ import {
   startSquadWalkthrough,
   stopSquadWalkthrough,
   walkthroughActionOptionsHtml,
-} from "./squad_walkthrough.js?v=20261215-list-market";
+} from "./squad_walkthrough.js?v=20261215-walk-card";
 import {
   loadClubSaleMarks,
   setClubSaleMark,

@@ -145,7 +145,7 @@ export function ensureWalkDemoListingRow(meta = {}) {
   tbody.insertAdjacentHTML("afterbegin", walkDemoListingRowHtml(meta));
   row = document.getElementById("walkDemoListingRow");
   if (row) {
-    row.scrollIntoView({ block: "center", behavior: "smooth" });
+    row.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
   }
   return row;
 }
@@ -332,7 +332,25 @@ function ensureChrome() {
     style.id = "sqWalkStyles";
     style.textContent = `
       .sq-walk-banner { position: sticky; top: 0; z-index: 40; padding: 10px 14px; border-bottom: 1px solid #665020; background: #2a2208; color: #e8c86a; font-size: 13px; }
-      .sq-walk-card { position: fixed; right: 16px; bottom: 16px; z-index: 50; width: min(380px, calc(100vw - 32px)); padding: 12px 14px; border: 1px solid #665020; border-radius: 10px; background: #1a160c; color: #eee; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+      .sq-walk-card {
+        position: fixed;
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+        z-index: 50;
+        width: auto;
+        max-width: 380px;
+        margin-inline: auto;
+        box-sizing: border-box;
+        max-height: min(42vh, 280px);
+        overflow: auto;
+        padding: 12px 14px;
+        border: 1px solid #665020;
+        border-radius: 10px;
+        background: #1a160c;
+        color: #eee;
+        box-shadow: 0 8px 24px rgba(0,0,0,.45);
+      }
       body.sq-walk-on .sq-walk-banner { z-index: 10040; }
       body.sq-walk-on .sq-walk-card { z-index: 10050; }
       body.sq-walk-on .sq-walk-pointer { z-index: 10060; }
@@ -411,12 +429,17 @@ function pointAt(selector) {
     return;
   }
   el.classList.add("sq-walk-target");
-  el.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
+  // Prefer vertical only — market tables are wide and horizontal scroll hides the card.
+  el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
   window.setTimeout(() => {
     if (!active) return;
     const r = el.getBoundingClientRect();
+    const viewW = window.innerWidth || document.documentElement.clientWidth || 0;
+    const viewH = window.innerHeight || document.documentElement.clientHeight || 0;
+    const x = Math.max(12, Math.min(r.left + Math.min(36, r.width / 2), viewW - 24));
+    const y = Math.max(12, Math.min(r.top + Math.min(22, r.height / 2), viewH - 24));
     pointer.hidden = false;
-    pointer.style.transform = `translate(${Math.round(r.left + Math.min(36, r.width / 2))}px, ${Math.round(r.top + Math.min(22, r.height / 2))}px)`;
+    pointer.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   }, 280);
 }
 

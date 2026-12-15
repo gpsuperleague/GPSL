@@ -55,7 +55,7 @@ import {
   readSquadListWalkStore,
   resumeSquadListWalkthroughOnMarket,
   squadWalkthroughActive,
-} from "./squad_walkthrough.js?v=20261215-list-market";
+} from "./squad_walkthrough.js?v=20261215-walk-card";
 
 // Use global Supabase client (created in all_listings.html)
 const supabase = window.supabase;
