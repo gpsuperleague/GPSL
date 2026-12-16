@@ -10,16 +10,24 @@ import {
   submitDraftBid,
 } from "../draft_bid.js";
 import { escapeHtml, formatMoney, setStatus } from "../util.js";
+import {
+  DRAFT_WALK_OPTIONS,
+  openPageWalkthrough,
+  walkthroughBarHtml,
+} from "../walkthroughs.js?v=20261216-draft-walk";
 
 const PAGE = 15;
 
-export async function renderDraft(root) {
+export async function renderDraft(root, { go } = {}) {
   root.innerHTML = `
     <section class="screen screen-list">
       <header class="screen-head">
         <h1>Player draft</h1>
         <p class="screen-sub" id="drSub">Free-agent auction</p>
       </header>
+      <div class="app-walk-bar">
+        ${walkthroughBarHtml(DRAFT_WALK_OPTIONS, "appDraftWalkSelect")}
+      </div>
       <p class="gp-draft" id="drStatusLine">Loading…</p>
       <div class="search-row">
         <input id="drSearch" type="search" placeholder="Player name…" autocomplete="off" />
@@ -40,6 +48,13 @@ export async function renderDraft(root) {
       <div id="drBid" hidden></div>
     </section>
   `;
+
+  root.querySelector("#appDraftWalkSelect")?.addEventListener("change", (e) => {
+    const choice = e.target.value;
+    if (!choice) return;
+    openPageWalkthrough(go, "draftauction.html", choice);
+    e.target.value = "";
+  });
 
   const status = root.querySelector("#drStatus");
   const body = root.querySelector("#drBody");

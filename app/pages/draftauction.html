@@ -587,6 +587,12 @@
   <div id="nav"></div>
 
   <h1 class="gpsl-has-tip" data-gpsl-tip="Free-agent player draft. Bid while the auction window is open. Leading bids show as ghosts on Squad until settled — watch max 28, star cap, HG and U21. Check eFootball before you bid. GPSL can still list a player who is no longer in the game." tabindex="0">Draft Auction</h1>
+  <label class="page-walk-pick" for="pageWalkthroughSelect">Walkthrough
+    <select id="pageWalkthroughSelect">
+      <option value="">Choose a walkthrough</option>
+      <option value="draft">Player draft auction</option>
+    </select>
+  </label>
   <p class="hint" style="margin-top:0;">Check eFootball before you bid. GPSL can still list a player who is no longer in the game.</p>
 
   <div class="draft-header-row">
@@ -1955,6 +1961,10 @@ Fair play: do not min-step probe just to inflate prices against someone’s max 
   </script>
 
   <script type="module" src="../../transfers_chat_float.js?v=20261211-mention-discard"></script>
+  <script type="module">
+    import { bootPlayerDraftWalkthrough } from "../../player_draft_walkthrough.js?v=20261216-draft-walk";
+    bootPlayerDraftWalkthrough();
+  </script>
   <script src="_app_scroll.js?v=20261214-tap"></script>
 </body>
 </html>

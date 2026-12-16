@@ -24,6 +24,10 @@ export const SCHEDULE_WALK_OPTIONS = [
   { value: "schedule", label: "Match scheduling" },
 ];
 
+export const DRAFT_WALK_OPTIONS = [
+  { value: "draft", label: "Player draft auction" },
+];
+
 export function walkthroughBarHtml(options, selectId = "appWalkthroughSelect") {
   const opts = [
     `<option value="">Choose a walkthrough</option>`,

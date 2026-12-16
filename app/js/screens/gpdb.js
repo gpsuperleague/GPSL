@@ -11,6 +11,11 @@ import {
   submitDraftBid,
 } from "../draft_bid.js";
 import { escapeHtml, formatMoney, setStatus } from "../util.js";
+import {
+  DRAFT_WALK_OPTIONS,
+  openPageWalkthrough,
+  walkthroughBarHtml,
+} from "../walkthroughs.js?v=20261216-draft-walk";
 
 const POSITIONS = ["", "GK", "CB", "LB", "RB", "DMF", "CMF", "AMF", "LMF", "RMF", "LWF", "RWF", "SS", "CF"];
 const COLS = "Konami_ID, Name, Position, Nation, Age, Rating, Contracted_Team, market_value, Playstyle";
@@ -30,13 +35,16 @@ function numOrNull(value) {
   return Number.isFinite(n) && String(value ?? "").trim() !== "" ? n : null;
 }
 
-export async function renderGpdb(root) {
+export async function renderGpdb(root, { go } = {}) {
   root.innerHTML = `
     <section class="screen screen-list">
       <header class="screen-head">
         <h1>Player database</h1>
         <p class="screen-sub" id="gpSub">Players</p>
       </header>
+      <div class="app-walk-bar">
+        ${walkthroughBarHtml(DRAFT_WALK_OPTIONS, "appGpdbWalkSelect")}
+      </div>
       <p class="gp-draft" id="gpDraft">Loading draft…</p>
       <div class="search-row">
         <input id="gpSearch" type="search" placeholder="Player name…" autocomplete="off" />
@@ -82,6 +90,13 @@ export async function renderGpdb(root) {
       <div id="gpBid" hidden></div>
     </section>
   `;
+
+  root.querySelector("#appGpdbWalkSelect")?.addEventListener("change", (e) => {
+    const choice = e.target.value;
+    if (!choice) return;
+    openPageWalkthrough(go, "GPDB.html", choice);
+    e.target.value = "";
+  });
 
   const status = root.querySelector("#gpStatus");
   const body = root.querySelector("#gpBody");
