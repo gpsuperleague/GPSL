@@ -207,9 +207,12 @@ function paintGpdb() {
   const body = document.getElementById("tableBody");
   if (!body) return;
   const html = gpdbDemoRowsHtml();
-  if (body.dataset.pdWalkHtml !== html) {
+  const openRow = body.querySelector("#pdWalkOpenRow");
+  const rivalRow = body.querySelector("#pdWalkRivalRow");
+  const offerStillOpen = !!openRow?.querySelector(".draft-offer-btn");
+  const wantOffer = !walkState().opened;
+  if (!openRow || !rivalRow || offerStillOpen !== wantOffer || body.querySelectorAll("tr").length !== 2) {
     body.innerHTML = html;
-    body.dataset.pdWalkHtml = html;
   }
   setText(document.getElementById("gpdbPlayerCount"), "Walkthrough stand-ins: 2 free agents");
 }
@@ -254,9 +257,16 @@ function paintDraftList() {
       </td>
     </tr>`);
   const html = rows.join("");
-  if (body.dataset.pdWalkHtml !== html) {
+  const hasRival = !!body.querySelector("#pdWalkRivalThread");
+  const hasOpen = !!body.querySelector("#pdWalkOpenThread");
+  const joinedNow = body.querySelector("#pdWalkRivalThread")?.classList.contains("draft-row-my-bid") === true;
+  if (
+    !hasRival ||
+    hasOpen !== state.opened ||
+    joinedNow !== state.joined ||
+    body.querySelectorAll("tr[data-walk-demo='1']").length !== (state.opened ? 2 : 1)
+  ) {
     body.innerHTML = html;
-    body.dataset.pdWalkHtml = html;
   }
 }
 
@@ -665,7 +675,9 @@ export function startPlayerDraftWalkthrough(handlers = {}) {
   watchDom();
   if (tickTimer) clearInterval(tickTimer);
   tickTimer = window.setInterval(() => {
-    if (active) paintTimers();
+    if (!active) return;
+    paintTimers();
+    paintDemo();
   }, 1000);
   paint();
 }
