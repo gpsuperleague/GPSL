@@ -580,6 +580,17 @@ async function refreshDelayedTracker() {
   });
 }
 
+function delayRpcErrorMessage(error, data) {
+  const raw = String(error?.message || data?.message || data?.reason || "Failed");
+  if (
+    data?.reason === "busy" ||
+    /lock timeout|canceling statement|statement timeout|57014|55P03/i.test(raw)
+  ) {
+    return "Fixture rows are busy. Wait a few seconds and try again.";
+  }
+  return raw;
+}
+
 async function clearDelayForClub(club) {
   const key = String(club || "")
     .trim()
@@ -602,7 +613,7 @@ async function clearDelayForClub(club) {
   if (error || !data?.ok) {
     setStatus(
       "bulkDelayStatus",
-      "⚠ " + (error?.message || data?.reason || "Failed"),
+      "⚠ " + delayRpcErrorMessage(error, data),
       false
     );
     return;
@@ -631,10 +642,7 @@ async function setDisciplineDelay(delayed) {
   if (error || !data?.ok) {
     setStatus(
       "delayActionStatus",
-      "⚠ " +
-        (error?.message ||
-          data?.reason ||
-          "Failed — run fixture_discipline_delay_20261209.sql then fixture_discipline_delay_expose_20261209.sql"),
+      "⚠ " + delayRpcErrorMessage(error, data),
       false
     );
     return;
@@ -888,7 +896,7 @@ whenDomReady(async () => {
     if (error || !data?.ok) {
       setStatus(
         "bulkDelayStatus",
-        "⚠ " + (error?.message || data?.reason || "Failed"),
+        "⚠ " + delayRpcErrorMessage(error, data),
         false
       );
       return;
@@ -926,7 +934,7 @@ whenDomReady(async () => {
     if (error || !data?.ok) {
       setStatus(
         "bulkDelayStatus",
-        "⚠ " + (error?.message || data?.reason || "Failed"),
+        "⚠ " + delayRpcErrorMessage(error, data),
         false
       );
       return;
