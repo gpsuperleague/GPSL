@@ -184,14 +184,21 @@ function appendSeed(row) {
   );
 }
 
+function fixtureSide(club, name) {
+  const seed = byClub.get(club);
+  const clubName = name || club || "";
+  const owner = seed?.owner_tag;
+  return owner ? `${clubName} (${owner})` : clubName;
+}
+
 function appendFixture(row, index) {
   document.getElementById("resultsList").insertAdjacentHTML(
     "beforeend",
     `<div class="cl-draw-tie">
       <span class="match-no">R${escapeHtml(row.round)}.${escapeHtml(row.match)}</span>
-      <span><b>${escapeHtml(row.home_name || row.home)}</b></span>
+      <span><b>${escapeHtml(fixtureSide(row.home, row.home_name))}</b></span>
       <span class="vs">v</span>
-      <span><b>${escapeHtml(row.away_name || row.away)}</b></span>
+      <span><b>${escapeHtml(fixtureSide(row.away, row.away_name))}</b></span>
     </div>`
   );
   document.getElementById("resultsList").scrollTop =
@@ -257,7 +264,7 @@ async function runCeremony() {
     const away = byClub.get(row.away);
     setAnnounce(
       `Tie ${i} of ${drawData.fixtures.length}`,
-      `${row.home_name || row.home}  v  ${row.away_name || row.away}`,
+      `${fixtureSide(row.home, row.home_name)}  v  ${fixtureSide(row.away, row.away_name)}`,
       home && away
         ? `Seed ${home.seed}${home.pot ? ` · Pot ${home.pot}` : ""}  vs  Seed ${away.seed}${
             away.pot ? ` · Pot ${away.pot}` : ""

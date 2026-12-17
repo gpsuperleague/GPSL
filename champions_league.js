@@ -59,14 +59,21 @@ function scoreText(tie) {
   return "";
 }
 
+function sideLabel(club, owner) {
+  const name = club || "";
+  return owner ? `${name} (${owner})` : name;
+}
+
 function tieHtml(tie) {
   const href = tie.fixture_id ? `fixture_schedule.html?fixture=${tie.fixture_id}` : "";
   const score = scoreText(tie);
   const scoreHtml = href
     ? `<a href="${href}">${escapeHtml(score)}</a>`
     : escapeHtml(score);
+  const home = sideLabel(tie.home_name || tie.home, tie.home_owner_tag);
+  const away = sideLabel(tie.away_name || tie.away, tie.away_owner_tag);
   return `<div class="cl-tie">
-    <span>${escapeHtml(tie.home_name || tie.home)} v ${escapeHtml(tie.away_name || tie.away)}</span>
+    <span>${escapeHtml(home)} v ${escapeHtml(away)}</span>
     <span class="cl-score">${scoreHtml}</span>
   </div>`;
 }
@@ -172,7 +179,7 @@ function renderRoundTabs(host, groups, example) {
         (group) =>
           `<div class="cl-round" data-round-panel="${escapeHtml(group.id)}"${
             group.id === active ? "" : " hidden"
-          }>${group.html}</div>`
+          }>${stageDeadlineHtml(host.id, group.label)}${group.html}</div>`
       )
       .join("")}${example ? "</div>" : ""}`;
   host.querySelectorAll(".cl-round-tab").forEach((btn) => {
@@ -299,6 +306,27 @@ function renderTable() {
       </tr>${zoneNote(Number(row.rank), cuts)}`;
     }).join("")}
   </tbody></table>`;
+}
+
+function deadlineLine(iso) {
+  const when = ukWhen(iso);
+  return when ? `Deadline: ${when} UK` : "";
+}
+
+function stageDeadlineHtml(hostId, stageLabel) {
+  if (hostId !== "clKnock" && hostId !== "elKnock") return "";
+  const line = deadlineLine(board?.knock_until);
+  if (!line) return "";
+  return `<p class="cl-deadline">${escapeHtml(stageLabel)} · ${escapeHtml(line)}</p>`;
+}
+
+function renderDeadlines() {
+  const swiss = document.getElementById("swissDeadline");
+  const cl = document.getElementById("clKnockDeadline");
+  const el = document.getElementById("elKnockDeadline");
+  if (swiss) swiss.textContent = deadlineLine(board?.swiss_until);
+  if (cl) cl.textContent = deadlineLine(board?.knock_until);
+  if (el) el.textContent = deadlineLine(board?.knock_until);
 }
 
 function renderHow() {
@@ -534,6 +562,7 @@ function renderVideo() {
 
 function render() {
   renderHow();
+  renderDeadlines();
   renderActions();
   renderPicker();
   renderVideo();

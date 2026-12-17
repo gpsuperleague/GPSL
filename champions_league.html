@@ -69,6 +69,16 @@
     .cl-panel.europa { border-color: #c56a2a; background: rgba(42, 22, 10, 0.55); }
     .cl-panel.europa h2 { color: #ffd0a8; }
     .cl-note { font-family: Arial, sans-serif; color: #b7c7dc; font-size: 13px; line-height: 1.5; margin: 0 0 12px; }
+    .cl-how-toggle { margin: 0; }
+    .cl-how-toggle summary {
+      cursor: pointer; list-style: none; font-size: 22px; color: #f4f7fb;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .cl-how-toggle summary::-webkit-details-marker { display: none; }
+    .cl-how-toggle summary::after { content: "Show"; font-family: Arial, sans-serif; font-size: 13px; color: #f0d79a; }
+    .cl-how-toggle[open] summary { margin-bottom: 12px; }
+    .cl-how-toggle[open] summary::after { content: "Hide"; }
+    .cl-deadline { margin: 0 0 10px; font-family: Arial, sans-serif; color: #f0d79a; font-size: 13px; }
     .cl-how { display: grid; gap: 12px; }
     .cl-how-block {
       padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(36, 84, 58, 0.75);
@@ -245,7 +255,7 @@
       .cl-sleigh { left: 55%; }
     }
   </style>
-  <link rel="stylesheet" href="champions_league_mobile.css?v=20261212-cl-rounds">
+  <link rel="stylesheet" href="champions_league_mobile.css?v=20261217-cl-how">
 </head>
 <body class="page-champions-league">
   <div id="nav"></div>
@@ -365,8 +375,10 @@
       <p class="cl-note" id="videoOpen" hidden><a id="videoOpenLink" href="#" target="_blank" rel="noopener">Open the video in a new tab</a> if it does not start here.</p>
     </section>
     <section class="cl-panel">
-      <h2>How it works</h2>
-      <div id="howCopy" class="cl-how"></div>
+      <details class="cl-how-toggle">
+        <summary>How it works</summary>
+        <div id="howCopy" class="cl-how"></div>
+      </details>
     </section>
     <div class="cl-grid">
       <section class="cl-panel">
@@ -379,15 +391,18 @@
       </section>
     </div>
     <section class="cl-panel">
-      <h2>Six matches</h2>
+      <h2>Group Matches (6 per club)</h2>
+      <p class="cl-deadline" id="swissDeadline"></p>
       <div id="swiss"></div>
     </section>
     <section class="cl-panel">
       <h2>Champions League knockout</h2>
+      <p class="cl-deadline" id="clKnockDeadline"></p>
       <div id="clKnock"></div>
     </section>
     <section class="cl-panel europa">
       <h2>Europa League knockout</h2>
+      <p class="cl-deadline" id="elKnockDeadline"></p>
       <p class="cl-note">With 8 to 14 clubs, 5th to 8th play the semi-finals. With 16 or more, 9th to 16th play the quarter-finals.</p>
       <div id="elKnock"></div>
     </section>
@@ -480,6 +495,6 @@
       </svg>
     </div>
   </div>
-  <script type="module" src="champions_league.js?v=20261212-cl-rounds"></script>
+  <script type="module" src="champions_league.js?v=20261217-cl-how"></script>
 </body>
 </html>
