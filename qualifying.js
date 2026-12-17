@@ -15,7 +15,7 @@ import {
 import {
   resumeQualifyingWalkthrough,
   startQualifyingWalkthrough,
-} from "./qualifying_walkthrough.js?v=20261215-qual-walk";
+} from "./qualifying_walkthrough.js?v=20261217-qual-held";
 
 function escapeHtml(s) {
   return String(s ?? "")
@@ -452,6 +452,11 @@ function render(s) {
           <li>Both of you post the same line: <span class="code">@${escapeHtml(tagShown)} 2-1 @THEIRTAG</span>.</li>
           <li>Their matching post is what registers it.</li>
           <li>Friendly 5 is the one you film.</li>
+          ${
+            step1 || s.staff_preview
+              ? ""
+              : "<li>Results stay hidden until the tag and the times are saved. Games already played still count, and they appear here after that.</li>"
+          }
         </ul>
         ${friendlyDeadline}
         ${
@@ -532,7 +537,7 @@ function render(s) {
     }
     <section class="qual-avail">
       <h2>When you can play</h2>
-      <p>Same step as the tag. Save both before the friendlies unlock.</p>
+      <p>Same step as the tag. Save both, then the friendlies already played appear on this page.</p>
       <div id="availRoot"></div>
     </section>`;
 

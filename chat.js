@@ -3555,7 +3555,7 @@ async function main() {
 
 main()
   .then(() =>
-    import("./qualifying_walkthrough.js?v=20261215-qual-walk")
+    import("./qualifying_walkthrough.js?v=20261217-qual-held")
       .then((m) => m.resumeQualifyingWalkthrough())
       .catch(() => {})
   )

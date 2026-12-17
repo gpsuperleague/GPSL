@@ -65,7 +65,7 @@ const STEPS = [
   },
   {
     page: "qualifying",
-    text: "Stage 2 — play 5 friendlies (PA3/PA4). Arrange them in Discord or GPSL Chat. Friendly 5 is the one you film.",
+    text: "Stage 2 — play 5 friendlies (PA3/PA4). Arrange them in Discord or GPSL Chat. Friendly 5 is the one you film. Games played before the tag and times are saved still count, and the tally appears after that.",
     target: ".qual-steps .step:nth-child(2), .friendly-tally",
   },
   {

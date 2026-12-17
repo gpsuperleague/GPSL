@@ -2970,6 +2970,7 @@ function qualifyingBoardWhere(r) {
   if (stage === "who_you_are") {
     if (!r.tag_done) bits.push("Tag not set");
     if (!Number(r.availability_slots)) bits.push("Times not set");
+    if (Number(r.friendly_count) > 0) bits.push(`${Number(r.friendly_count)} friendlies held`);
   } else if (stage === "friendlies") {
     const due = qualifyingWhen(r.friendly_deadline);
     if (due) bits.push(`Friendlies by ${due}`);
