@@ -73,12 +73,14 @@
     .cl-how-toggle summary {
       cursor: pointer; list-style: none; font-size: 22px; color: #f4f7fb;
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding-right: 56px;
     }
     .cl-how-toggle summary::-webkit-details-marker { display: none; }
     .cl-how-toggle summary::after { content: "Show"; font-family: Arial, sans-serif; font-size: 13px; color: #f0d79a; }
     .cl-how-toggle[open] summary { margin-bottom: 12px; }
     .cl-how-toggle[open] summary::after { content: "Hide"; }
     .cl-deadline { margin: 0 0 10px; font-family: Arial, sans-serif; color: #f0d79a; font-size: 13px; }
+    .cl-deadline:empty { display: none; }
     .cl-how { display: grid; gap: 12px; }
     .cl-how-block {
       padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(36, 84, 58, 0.75);
