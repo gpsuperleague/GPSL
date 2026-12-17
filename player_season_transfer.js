@@ -25,7 +25,7 @@ import {
   playerBlockedFromTransferMarket,
   sellLockMessage,
   FINAL_YEAR_TRANSFER_MESSAGE,
-} from "./player_contracts.js?v=20261130-half-label";
+} from "./player_contracts.js?v=20261217-jan-contract-label";
 
 /** True while the half-season signing lock (or other sell lock) is active. */
 export function playerBlockedSameSeasonTransfer(player, currentSeasonLabel) {

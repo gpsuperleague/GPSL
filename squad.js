@@ -83,7 +83,7 @@ import {
   signingSellLockBadgeHtml,
   nextTransferWindowPhase,
   playerPreviewListable,
-} from "./player_contracts.js?v=20261130-half-label";
+} from "./player_contracts.js?v=20261217-jan-contract-label";
 import { loadCalendarStatus } from "./competition_calendar.js";
 import { formatWage, oooRenewUpliftPct } from "./wages.js";
 import {
@@ -3197,7 +3197,7 @@ function roleBadgeForPlayer(player, state) {
 async function refreshAfterDesignationChange() {
   const { data: squadRows } = await supabase
     .from("Players")
-    .select(SQUAD_PLAYER_COLUMNS)
+    .select(`${SQUAD_PLAYER_COLUMNS}, ${SQUAD_CONTRACT_WINDOW_COLUMNS}`)
     .eq("Contracted_Team", currentUserShort);
   const rows = squadRows || [];
   renderSquadCompliance(rows, squadDesignationsState, squadGhostPlayers);

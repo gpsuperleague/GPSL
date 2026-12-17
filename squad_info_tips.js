@@ -8,7 +8,7 @@ import {
   isContractFinalHalf,
   isContractFinalYear,
   isPesdbLegacyCard,
-} from "./player_contracts.js?v=20261130-half-label";
+} from "./player_contracts.js?v=20261217-jan-contract-label";
 import {
   isExpiryAuctionExempt,
   isOooOWageUpliftRenew,

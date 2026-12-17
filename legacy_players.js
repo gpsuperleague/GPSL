@@ -1,6 +1,6 @@
 import { initGlobal, supabase } from "./global.js";
 import { loadClubsMap, displayClubName } from "./clubs_lookup.js";
-import { contractYearsLabel } from "./player_contracts.js?v=20261130-half-label";
+import { contractYearsLabel } from "./player_contracts.js?v=20261217-jan-contract-label";
 import {
   playerThumbLinkHtml,
   playerNameLinkHtml,
@@ -119,7 +119,10 @@ function renderLegacyTable(rows) {
   tbody.innerHTML = rows
     .map((r) => {
       const club = clubLabel(r);
-      const contract = contractYearsLabel(r.contract_seasons_remaining);
+      const contract = contractYearsLabel(
+        r.contract_seasons_remaining,
+        r.contract_end_window
+      );
       const contractNote =
         Number(r.contract_seasons_remaining) === 1
           ? `${contract} · renew 1 yr from Squad`
