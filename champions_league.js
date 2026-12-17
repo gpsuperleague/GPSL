@@ -89,6 +89,86 @@ function exampleBadge() {
 
 const roundTab = { swiss: "", clKnock: "", elKnock: "" };
 
+function previewTie(a, b) {
+  return `<div class="cl-tie cl-preview-tie"><span>${escapeHtml(a)}</span><span class="cl-preview-v">v</span><span>${escapeHtml(b)}</span></div>`;
+}
+
+function ordinalPlace(rank) {
+  const n = Number(rank);
+  const mod100 = n % 100;
+  const suffix = mod100 >= 11 && mod100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th");
+  return `${n}${suffix}`;
+}
+
+function placeSide(rank) {
+  const row = tableRows().find((item) => Number(item.rank) === Number(rank));
+  if (!row) return ordinalPlace(rank);
+  const entry = (board?.entries || []).find((item) => item.club === row.club);
+  return `${sideLabel(row.name || row.club, entry?.owner_tag || row.owner_tag)} · ${ordinalPlace(rank)}`;
+}
+
+function winnerSide(ranks) {
+  return `Winner: ${ranks.map((rank) => placeSide(rank)).join(" / ")}`;
+}
+
+function knockoutPreviewGroups(hostId) {
+  const count = tableRows().length || (board?.entries || []).length || 0;
+  const cuts = knockoutCuts(count);
+  const europa = hostId === "elKnock";
+  if (europa && !cuts.el) return [];
+  const first = europa ? cuts.cl + 1 : 1;
+  const size = europa ? cuts.el : cuts.cl;
+  if (size >= 8) {
+    const qf = [
+      [first, first + 7],
+      [first + 1, first + 6],
+      [first + 2, first + 5],
+      [first + 3, first + 4],
+    ];
+    return [
+      {
+        id: "qf",
+        label: "Quarter-final",
+        html: qf.map(([home, away]) => previewTie(placeSide(home), placeSide(away))).join(""),
+        open: true,
+      },
+      {
+        id: "sf",
+        label: "Semi-final",
+        html: `${previewTie(winnerSide(qf[0]), winnerSide(qf[3]))}${previewTie(winnerSide(qf[1]), winnerSide(qf[2]))}`,
+        open: true,
+      },
+      {
+        id: "final",
+        label: "Final",
+        html: previewTie(
+          winnerSide([...qf[0], ...qf[3]]),
+          winnerSide([...qf[1], ...qf[2]])
+        ),
+        open: true,
+      },
+    ];
+  }
+  const sf = [
+    [first, first + 3],
+    [first + 1, first + 2],
+  ];
+  return [
+    {
+      id: "sf",
+      label: "Semi-final",
+      html: sf.map(([home, away]) => previewTie(placeSide(home), placeSide(away))).join(""),
+      open: true,
+    },
+    {
+      id: "final",
+      label: "Final",
+      html: previewTie(winnerSide(sf[0]), winnerSide(sf[1])),
+      open: true,
+    },
+  ];
+}
+
 function exampleRoundGroups(hostId) {
   const s = EXAMPLE_SEEDS;
   const tie = (a, b, score) =>
@@ -109,36 +189,7 @@ function exampleRoundGroups(hostId) {
       },
     ];
   }
-  if (hostId === "clKnock") {
-    return [
-      {
-        id: "sf",
-        label: "Semi-final",
-        html: `${tie("Table 1st", "Table 4th", "Arrange")}${tie("Table 2nd", "Table 3rd", "Arrange")}`,
-        open: true,
-      },
-      {
-        id: "final",
-        label: "Final",
-        html: tie("Winner of semi-final 1", "Winner of semi-final 2", "Arrange"),
-        open: true,
-      },
-    ];
-  }
-  return [
-    {
-      id: "sf",
-      label: "Semi-final",
-      html: `${tie("Table 5th", "Table 8th", "Arrange")}${tie("Table 6th", "Table 7th", "Arrange")}`,
-      open: true,
-    },
-    {
-      id: "final",
-      label: "Final",
-      html: tie("Winner of semi-final 1", "Winner of semi-final 2", "Arrange"),
-      open: true,
-    },
-  ];
+  return knockoutPreviewGroups(hostId);
 }
 
 function liveRoundGroups(list) {
@@ -157,13 +208,20 @@ function liveRoundGroups(list) {
 }
 
 function renderRoundTabs(host, groups, example) {
+  if (!groups.length) {
+    host.innerHTML = `<p class="cl-note">No clubs from the current table reach this knockout.</p>`;
+    return;
+  }
   const ids = groups.map((group) => group.id);
   let active = roundTab[host.id];
   if (!ids.includes(active)) {
     active = (groups.find((group) => group.open) || groups[0]).id;
     roundTab[host.id] = active;
   }
-  host.innerHTML = `${example ? `<div class="cl-example">${exampleBadge()}` : ""}
+  const badge = example === "preview"
+    ? `<p class="cl-example-tag">Current table · pairings follow these places until the group matches finish</p>`
+    : exampleBadge();
+  host.innerHTML = `${example ? `<div class="cl-example">${badge}` : ""}
     <div class="cl-round-tabs" role="tablist">
       ${groups
         .map(
@@ -200,7 +258,7 @@ function renderRoundTabs(host, groups, example) {
 function renderTies(list, hostId) {
   const host = document.getElementById(hostId);
   if (!list.length) {
-    renderRoundTabs(host, exampleRoundGroups(hostId), true);
+    renderRoundTabs(host, exampleRoundGroups(hostId), hostId === "swiss" ? true : "preview");
     return;
   }
   renderRoundTabs(host, liveRoundGroups(list), false);
@@ -495,12 +553,77 @@ function startVideo(player) {
   });
 }
 
+const VIDEO_HIDE_KEY = "gpsl_cl_video_hidden";
+
+function videoHidden() {
+  try {
+    return localStorage.getItem(VIDEO_HIDE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function setVideoHidden(hidden) {
+  try {
+    if (hidden) localStorage.setItem(VIDEO_HIDE_KEY, "1");
+    else localStorage.removeItem(VIDEO_HIDE_KEY);
+  } catch {
+    /* private mode can refuse storage */
+  }
+}
+
+function stopVideoPlayback() {
+  const player = document.getElementById("clVideo");
+  const frame = document.getElementById("clFrame");
+  if (player) {
+    player.pause();
+    if (player.getAttribute("src")) {
+      player.removeAttribute("src");
+      player.load();
+    }
+  }
+  if (frame && frame.getAttribute("src")) frame.removeAttribute("src");
+}
+
+function applyVideoHidden(panel) {
+  const body = document.getElementById("videoBody");
+  const button = document.getElementById("videoHideBtn");
+  const hidden = videoHidden();
+  panel.classList.toggle("cl-video-min", hidden);
+  if (body) body.hidden = hidden;
+  if (button) button.textContent = hidden ? "Show" : "Hide";
+  if (hidden) stopVideoPlayback();
+}
+
+function wireVideoHide() {
+  const button = document.getElementById("videoHideBtn");
+  if (!button || button.dataset.wired) return;
+  button.dataset.wired = "1";
+  button.addEventListener("click", () => {
+    setVideoHidden(!videoHidden());
+    renderVideo();
+  });
+}
+
 function renderVideo() {
   const panel = document.getElementById("videoPanel");
   const player = document.getElementById("clVideo");
   const open = document.getElementById("videoOpen");
   const openLink = document.getElementById("videoOpenLink");
   if (!panel || !player) return;
+  wireVideoHide();
+  if (videoHidden()) {
+    const shared = String(board?.video_url || "").trim();
+    const playable = shared ? oneDrivePlayUrl(shared) || youtubeId(shared) : mediaUrl(board?.video_path);
+    if (!playable && !shared) {
+      panel.hidden = true;
+      return;
+    }
+    applyVideoHidden(panel);
+    panel.hidden = false;
+    return;
+  }
+  applyVideoHidden(panel);
   const shared = String(board?.video_url || "").trim();
   const frame = document.getElementById("clFrame");
   const ytId = youtubeId(shared);

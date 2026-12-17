@@ -7,6 +7,8 @@
   .page-champions-league .cl-mistle { width: 62px; height: 82px; right: 14px; }
   .page-champions-league .cl-how { gap: 10px; }
   .page-champions-league .cl-how-toggle summary { min-height: 44px; }
+  .page-champions-league .cl-video-toggle { min-height: 44px; }
+  .page-champions-league .cl-preview-tie { flex-direction: column; align-items: flex-start; gap: 2px; }
   .page-champions-league .cl-picker { grid-template-columns: 1fr 1fr; }
   .page-champions-league .cl-picker button { min-height: 44px; }
   .page-champions-league .cl-scene { height: 200px; }

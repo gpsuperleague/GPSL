@@ -48,6 +48,14 @@
     .cl-hero h1 { margin: 4px 0; font-size: 34px; color: #f4f7fb; font-weight: normal; }
     .cl-tag { margin: 0; color: #d5e2d4; font-family: Arial, sans-serif; font-size: 14px; line-height: 1.45; }
     #videoPanel { max-width: 760px; margin-left: auto; margin-right: auto; }
+    .cl-video-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-right: 56px; }
+    .cl-video-head h2 { margin: 0; }
+    .cl-video-toggle {
+      border: 0; background: transparent; color: #f0d79a; font-family: Arial, sans-serif;
+      font-size: 13px; cursor: pointer; padding: 8px 0;
+    }
+    #videoPanel.cl-video-min .cl-video-head { margin: 0; }
+    #videoBody[hidden] { display: none !important; }
     .cl-video { display: block; width: 100%; height: min(78vh, 680px); background: #06110e; border-radius: 8px; object-fit: contain; }
     .cl-panel[hidden], .cl-video[hidden] { display: none !important; }
     .cl-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; }
@@ -100,7 +108,26 @@
     table.cl-table a { color: #9ec4ef; }
     .cl-round { margin: 0 0 12px; }
     .cl-round h3 { margin: 0 0 6px; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: #c5a46a; font-family: Arial, sans-serif; font-weight: normal; }
+    .cl-round-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+    .cl-round-tab {
+      border: 1px solid #23466f;
+      background: #0c1c16;
+      color: #d5e2d4;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-family: Arial, sans-serif;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .cl-round-tab.is-on {
+      border-color: #c5a46a;
+      color: #f4e2b4;
+      background: #1a2418;
+    }
     .cl-tie { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(35, 70, 111, 0.45); font-family: Arial, sans-serif; font-size: 14px; }
+    .cl-preview-tie { flex-wrap: wrap; justify-content: flex-start; }
+    .cl-preview-tie span { min-width: 0; }
+    .cl-preview-v { color: #c5a46a; }
     .cl-score { color: #f4f7fb; }
     .cl-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
     .cl-picker button {
@@ -232,7 +259,7 @@
       .cl-sleigh { left: 55%; }
     }
   </style>
-  <link rel="stylesheet" href="../../champions_league_mobile.css?v=20261217-cl-how">
+  <link rel="stylesheet" href="../../champions_league_mobile.css?v=20261217-cl-video">
   <link rel="stylesheet" href="_app_overlay.css?v=20261214-no-ptr">
 </head>
 <body class="page-champions-league" data-gpsl-app-copy="1">
@@ -347,10 +374,15 @@
       <div id="clubPicker" class="cl-picker"></div>
     </section>
     <section class="cl-panel" id="videoPanel" hidden>
-      <h2>From the break</h2>
-      <video id="clVideo" class="cl-video" controls playsinline preload="metadata"></video>
-      <iframe id="clFrame" class="cl-video" title="Champions League video" hidden allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="border:0"></iframe>
-      <p class="cl-note" id="videoOpen" hidden><a id="videoOpenLink" href="#" target="_blank" rel="noopener">Open the video in a new tab</a> if it does not start here.</p>
+      <div class="cl-video-head">
+        <h2>From the break</h2>
+        <button type="button" id="videoHideBtn" class="cl-video-toggle">Hide</button>
+      </div>
+      <div id="videoBody">
+        <video id="clVideo" class="cl-video" controls playsinline preload="metadata"></video>
+        <iframe id="clFrame" class="cl-video" title="Champions League video" hidden allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="border:0"></iframe>
+        <p class="cl-note" id="videoOpen" hidden><a id="videoOpenLink" href="#" target="_blank" rel="noopener">Open the video in a new tab</a> if it does not start here.</p>
+      </div>
     </section>
     <section class="cl-panel">
       <details class="cl-how-toggle">
@@ -473,7 +505,7 @@
       </svg>
     </div>
   </div>
-  <script type="module" src="../../champions_league.js?v=20261217-cl-how"></script>
+  <script type="module" src="../../champions_league.js?v=20261217-cl-video"></script>
   <script src="_app_scroll.js?v=20261214-tap"></script>
 </body>
 </html>
