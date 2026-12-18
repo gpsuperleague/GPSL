@@ -2,10 +2,10 @@ import { supabase, initGlobal, getAuthUserFast, refreshNatterNavBadge, isGpslAdm
 import { formatNatterBody } from "./natter_format.js?v=20261214-app-badges";
 
 const MAX_CHARS = 1000;
-const ADMIN_CLUB_CHARS = 1500;
+const ADMIN_CHARS = 1500;
 
 function composeCharLimit() {
-  if (isAdmin && postAs === "club") return ADMIN_CLUB_CHARS;
+  if (isAdmin) return ADMIN_CHARS;
   return MAX_CHARS;
 }
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;

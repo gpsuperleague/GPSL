@@ -189,8 +189,8 @@ BEGIN
   IF v_body IS NULL THEN
     RETURN jsonb_build_object('ok', false, 'reason', 'empty');
   END IF;
-  IF char_length(v_body) > 1000 THEN
-    RETURN jsonb_build_object('ok', false, 'reason', 'too_long', 'max_chars', 1000);
+  IF char_length(v_body) > 1500 THEN
+    RETURN jsonb_build_object('ok', false, 'reason', 'too_long', 'max_chars', 1500);
   END IF;
 
   v_image := nullif(btrim(coalesce(p_image_path, '')), '');
@@ -213,7 +213,7 @@ BEGIN
     PERFORM public.gpsl_discord_feed_enqueue(
       'natter',
       format('📣 NATTER — %s', v_label),
-      coalesce(v_month_label, initcap(v_month)) || E'\n\n' || left(v_body, 900),
+      coalesce(v_month_label, initcap(v_month)) || E'\n\n' || v_body,
       5763839,
       'natter:' || v_id::text,
       jsonb_build_object('post_id', v_id, 'author_kind', v_kind, 'image_path', v_image)
