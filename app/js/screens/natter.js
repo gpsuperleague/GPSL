@@ -5,7 +5,7 @@ export function renderNatter(root) {
       <iframe
         class="natter-frame"
         title="Natter"
-        src="pages/natter.html?v=20261214-natter-badges"
+        src="pages/natter.html?v=20261218-natter-admin-gap"
       ></iframe>
     </section>
   `;

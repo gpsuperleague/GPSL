@@ -29,7 +29,7 @@ import { renderGpdb } from "./screens/gpdb.js";
 import { renderDraft } from "./screens/draft.js";
 import { renderMedical } from "./screens/medical.js";
 import { renderHandbook } from "./screens/handbook.js";
-import { renderNatter } from "./screens/natter.js?v=20261214-natter-badges";
+import { renderNatter } from "./screens/natter.js?v=20261218-natter-admin-gap";
 import { renderSitePage } from "./screens/site_page.js?v=20261214-menu-groups";
 import { renderCups } from "./screens/cups.js?v=20261214-menu-groups";
 const loginHost = document.getElementById("loginHost");

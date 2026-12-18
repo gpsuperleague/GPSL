@@ -104,7 +104,7 @@ function ensurePostAsSelect() {
   const wrap = document.createElement("div");
   wrap.className = "natter-compose-meta";
   wrap.style.marginTop = "4px";
-  const hasClub = Boolean(composeState?.club_short_name);
+  const hasClub = Boolean(composeState?.club_short_name && composeState?.can_compose);
   wrap.innerHTML =
     `<label>Post as <select id="natterPostAs">` +
     (hasClub ? `<option value="club">My club</option>` : "") +
@@ -540,6 +540,17 @@ function natterWindowLabel(ctx) {
   return `${ctx?.month_label || "this"} GPSL month`;
 }
 
+function adminPostWindowLabel(state) {
+  const key = String(state?.admin_gpsl_month || state?.context?.gpsl_month || "");
+  const label = state?.admin_month_label || state?.context?.month_label || "";
+  if (key === "preseason" || key === "summer_break") return label || key;
+  return `${label || "this"} GPSL month`;
+}
+
+function adminCanPostNow(state) {
+  return isAdmin && Boolean(state?.admin_can_compose || state?.context?.gpsl_month);
+}
+
 function renderComposeUi(state) {
   composeState = state;
   const compose = document.getElementById("natterCompose");
@@ -548,13 +559,16 @@ function renderComposeUi(state) {
   const ctx = state?.context || {};
 
   if (ctxEl) {
+    const gapLabel = !ctx.month_label && isAdmin && state?.admin_month_label
+      ? `${state.admin_month_label} GPSL · admin posts open`
+      : "";
     const parts = [
       ctx.season_label || "",
       ctx.month_label
         ? ctx.gpsl_month === "preseason" || ctx.gpsl_month === "summer_break"
           ? ctx.month_label
           : `${ctx.month_label} GPSL`
-        : "",
+        : gapLabel,
     ].filter(Boolean);
     ctxEl.textContent = parts.join(" · ") || "—";
   }
@@ -586,13 +600,16 @@ function renderComposeUi(state) {
 
   setComposeAvatar(clubShort, clubName);
 
-  const adminCanPost = isAdmin && Boolean(ctx.gpsl_month);
+  const adminCanPost = adminCanPostNow(state);
+  if (adminCanPost && !state?.can_compose) postAs = postAs === "club" ? "ADMIN" : postAs;
   if (adminCanPost) ensurePostAsSelect();
   const league = postAs !== "club" ? LEAGUE_AUTHORS[postAs] : null;
   if (league) {
     if (composeClub) composeClub.textContent = league.label;
     if (composeMeta) {
-      composeMeta.textContent = `League post for ${natterWindowLabel(ctx)} — separate from your club's posts`;
+      composeMeta.textContent = state?.admin_between_months
+        ? `League post for ${adminPostWindowLabel(state)} — club posting opens with the next month`
+        : `League post for ${adminPostWindowLabel(state)} — separate from your club's posts`;
     }
     setComposeAvatar("", league.label, league.badge);
   }
@@ -1062,6 +1079,7 @@ async function submitPost() {
         ? `Posted as ${LEAGUE_AUTHORS[postAs]?.label || postAs}.`
         : "Posted — appears in next month’s GPSL Sport Club news."
     );
+    if (data?.gpsl_month) viewMonth = data.gpsl_month;
     await loadComposeState();
     await loadMonths();
     await loadFeed();
