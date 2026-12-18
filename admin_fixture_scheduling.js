@@ -597,7 +597,7 @@ async function clearDelayForClub(club) {
     .toUpperCase();
   if (!key) return;
   const ok = window.confirm(
-    `Clear delay for all matching fixtures for ${key}?\n\nEach will reanchor to the current GPSL month.`
+    `Clear delay for ${key}?\n\nUnplayed fixtures reanchor to the current GPSL month. Played fixtures keep the month they were played in.`
   );
   if (!ok) return;
   setStatus("bulkDelayStatus", `Clearing delays for ${key}…`);
@@ -918,7 +918,7 @@ whenDomReady(async () => {
       return;
     }
     const ok = window.confirm(
-      `Clear delay for all matching fixtures for ${club}?\n\nEach will reanchor to the current GPSL month.`
+      `Clear delay for ${club}?\n\nUnplayed fixtures reanchor to the current GPSL month. Played fixtures keep the month they were played in.`
     );
     if (!ok) return;
     setStatus("bulkDelayStatus", `Clearing delays for ${club}…`);
@@ -942,6 +942,28 @@ whenDomReady(async () => {
     setStatus(
       "bulkDelayStatus",
       `Cleared ${data.updated || 0} fixture(s) for ${club}.`,
+      true
+    );
+    await refreshDelayedTracker();
+  });
+  document.getElementById("clearAllDelayBtn")?.addEventListener("click", async () => {
+    const ok = window.confirm(
+      "Clear delay on every delayed fixture?\n\nUnplayed fixtures reanchor to the current GPSL month. Played fixtures keep the month they were played in."
+    );
+    if (!ok) return;
+    setStatus("bulkDelayStatus", "Clearing every delay…");
+    const { data, error } = await supabase.rpc("admin_fixture_clear_all_discipline_delay");
+    if (error || !data?.ok) {
+      setStatus(
+        "bulkDelayStatus",
+        "⚠ " + delayRpcErrorMessage(error, data),
+        false
+      );
+      return;
+    }
+    setStatus(
+      "bulkDelayStatus",
+      `Cleared ${data.updated || 0} delayed fixture(s).`,
       true
     );
     await refreshDelayedTracker();
