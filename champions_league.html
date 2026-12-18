@@ -67,6 +67,7 @@
     .cl-bar button.primary { background: #c5a46a; color: #10233d; font-weight: bold; }
     .cl-status { font-family: Arial, sans-serif; color: #9fd0a4; min-height: 1.2em; }
     .cl-status.err { color: #f0a0a0; }
+    #scoreNote { margin: 0 0 10px; }
     .cl-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px; }
     .cl-panel {
       background: rgba(8, 24, 20, 0.92); border: 1px solid #24543a; border-radius: 12px;
@@ -411,6 +412,7 @@
     <section class="cl-panel" id="scorePanel" hidden>
       <h2>Your matches</h2>
       <p class="cl-note">Played a match? Enter the score here. The other player confirms it. This cup does not use GPSL Match Day.</p>
+      <p class="cl-status" id="scoreNote" hidden></p>
       <div id="scoreList"></div>
     </section>
     <section class="cl-panel">
@@ -534,6 +536,6 @@
       </svg>
     </div>
   </div>
-  <script type="module" src="champions_league.js?v=20261218-cl-score"></script>
+  <script type="module" src="champions_league.js?v=20261218-cl-confirm"></script>
 </body>
 </html>

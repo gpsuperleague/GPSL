@@ -5,6 +5,9 @@ let board = null;
 let scoreDesk = null;
 let playedScores = [];
 let scoreOpenId = null;
+let scoreBusy = false;
+let scoreNote = "";
+let scoreNoteOk = true;
 let audio = null;
 let track = null;
 let trackSrc = "";
@@ -789,11 +792,22 @@ function renderScorePanel() {
     list.innerHTML = "";
     return;
   }
+  const note = document.getElementById("scoreNote");
+  if (note) {
+    note.hidden = !scoreNote;
+    note.textContent = scoreNote;
+    note.classList.toggle("err", scoreNoteOk === false);
+  }
   if (scoreDesk?.missing) {
     list.innerHTML = `<p class="cl-note">Score entry is not switched on yet.</p>`;
     return;
   }
   list.innerHTML = mine.map(scoreMatchHtml).join("");
+  if (scoreBusy) {
+    list.querySelectorAll("button").forEach((btn) => {
+      btn.disabled = true;
+    });
+  }
   list.querySelectorAll("[data-score-form]").forEach((form) => {
     const syncPen = () => {
       const wrap = form.querySelector("[data-pen-wrap]");
@@ -812,7 +826,14 @@ async function refreshScores(message) {
   if (message) setStatus(message);
 }
 
+function setScoreNote(message, ok = true) {
+  scoreNote = message || "";
+  scoreNoteOk = ok;
+  setStatus(scoreNote, ok);
+}
+
 async function sendScore(fixtureId) {
+  if (scoreBusy) return;
   const form = document.querySelector(`[data-score-form="${fixtureId}"]`);
   const homeRaw = form?.querySelector("[data-home-goals]")?.value ?? "";
   const awayRaw = form?.querySelector("[data-away-goals]")?.value ?? "";
@@ -821,30 +842,44 @@ async function sendScore(fixtureId) {
   const knockout = form?.dataset.knockout === "1";
   const pen = knockout && home === away ? form.querySelector("[data-pen]")?.value || null : null;
   if (homeRaw === "" || awayRaw === "" || !Number.isInteger(home) || !Number.isInteger(away)) {
-    setStatus("Enter both scores.", false);
+    setScoreNote("Enter both scores.", false);
+    renderScorePanel();
     return;
   }
+  scoreBusy = true;
+  setScoreNote("Sending score…");
+  renderScorePanel();
   const { error } = await supabase.rpc("champions_league_report_score", {
     p_fixture_id: Number(fixtureId),
     p_home_goals: home,
     p_away_goals: away,
     p_pen_winner: pen,
   });
+  scoreBusy = false;
   if (error) {
-    setStatus(error.message || "That score did not save.", false);
+    setScoreNote(error.message || "That score did not save.", false);
+    renderScorePanel();
     return;
   }
   scoreOpenId = null;
+  setScoreNote("Score sent. Waiting for the other player to confirm.");
   await refreshScores("Score sent. Waiting for the other player to confirm.");
 }
 
 async function answerScore(rpc, fixtureId, message) {
+  if (scoreBusy) return;
+  scoreBusy = true;
+  setScoreNote("Saving…");
+  renderScorePanel();
   const { error } = await supabase.rpc(rpc, { p_fixture_id: Number(fixtureId) });
+  scoreBusy = false;
   if (error) {
-    setStatus(error.message || "That did not save.", false);
+    setScoreNote(error.message || "That did not save.", false);
+    renderScorePanel();
     return;
   }
   scoreOpenId = null;
+  setScoreNote(message);
   await refreshScores(message);
 }
 
@@ -865,6 +900,7 @@ function bindScorePanel() {
       renderScorePanel();
       return;
     }
+    if (scoreBusy) return;
     if (btn.dataset.scoreSend) void sendScore(btn.dataset.scoreSend);
     if (btn.dataset.scoreConfirm) void answerScore("champions_league_confirm_score", btn.dataset.scoreConfirm, "Score confirmed.");
     if (btn.dataset.scoreReject) void answerScore("champions_league_reject_score", btn.dataset.scoreReject, "Score sent back. Enter the correct score.");
