@@ -292,6 +292,13 @@ document.addEventListener("DOMContentLoaded", () => {
   let usePhysicalDbColumns = true;
   /** Guard against concurrent loadPage retries looping on missing Height. */
   let physicalFallbackRetries = 0;
+  /** Dropped when gpdb_players_view is stale (run gpdb_view_contract_end_window_20261217.sql). */
+  const CONTRACT_WINDOW_DB_COLS = [
+    "contract_end_window",
+    "contract_join_second_half",
+  ];
+  let useContractWindowDbColumns = true;
+  let contractWindowFallbackRetries = 0;
 
   function playerSelectList() {
     let cols = COLUMNS;
@@ -301,7 +308,27 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!usePhysicalDbColumns) {
       cols = cols.filter((c) => !PHYSICAL_DB_COLS.includes(c));
     }
+    if (!useContractWindowDbColumns) {
+      cols = cols.filter((c) => !CONTRACT_WINDOW_DB_COLS.includes(c));
+    }
     return cols.join(",");
+  }
+
+  function isMissingContractWindowColumnError(error) {
+    const msg = String(
+      error?.message || error?.details || error?.hint || error?.code || ""
+    ).toLowerCase();
+    if (!msg) return false;
+    return CONTRACT_WINDOW_DB_COLS.some((c) => msg.includes(c.toLowerCase()));
+  }
+
+  function disableContractWindowDbColumns(reason) {
+    if (!useContractWindowDbColumns) return;
+    useContractWindowDbColumns = false;
+    console.warn(
+      "GPDB contract_end_window not on gpdb_players_view yet. Run supabase/sql/patches/gpdb_view_contract_end_window_20261217.sql then refresh.",
+      reason || ""
+    );
   }
 
   function isMissingEconomicsColumnError(error) {
@@ -1598,6 +1625,16 @@ document.addEventListener("DOMContentLoaded", () => {
       return loadPage(page);
     }
 
+    if (error && isMissingContractWindowColumnError(error) && useContractWindowDbColumns) {
+      disableContractWindowDbColumns(error);
+      if (contractWindowFallbackRetries < 2) {
+        contractWindowFallbackRetries += 1;
+        return loadPage(page);
+      }
+      console.error(error);
+      return;
+    }
+
     if (error && isMissingPhysicalColumnError(error)) {
       disablePhysicalDbColumns(error);
       if (physicalFallbackRetries < 2) {
@@ -1664,6 +1701,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     physicalFallbackRetries = 0;
+    contractWindowFallbackRetries = 0;
 
     let filtered = data || [];
 
