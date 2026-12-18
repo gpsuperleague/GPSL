@@ -150,6 +150,7 @@ function render() {
   });
 
   renderAdminTable();
+  void renderAdminScores();
 
   const clubs = board?.entries || [];
   document.getElementById("clubs").innerHTML = clubs.length
@@ -196,6 +197,68 @@ async function removeEntry(ownerId) {
     return;
   }
   await loadBoard("Entrant removed.");
+}
+
+async function renderAdminScores() {
+  const host = document.getElementById("adminScores");
+  if (!host) return;
+  const { data, error } = await supabase.rpc("champions_league_score_desk");
+  if (error) {
+    host.innerHTML = `<p class="cl-lead">Score entry is not switched on yet. Run the winter cup score SQL patch first.</p>`;
+    return;
+  }
+  const matches = (data?.matches || []).filter((match) => match.status !== "played");
+  if (!matches.length) {
+    host.innerHTML = `<p class="cl-lead">No unplayed matches.</p>`;
+    return;
+  }
+  host.innerHTML = matches.map((match) => {
+    const pending = match.pending_home_goals != null
+      ? ` · waiting: ${match.pending_home_goals}–${match.pending_away_goals}`
+      : "";
+    const knockout = match.phase && match.phase !== "swiss";
+    const pen = knockout
+      ? `<select data-admin-pen="${match.fixture_id}">
+          <option value="">Pens if level</option>
+          <option value="${escapeHtml(match.home)}">${escapeHtml(match.home_name || match.home)}</option>
+          <option value="${escapeHtml(match.away)}">${escapeHtml(match.away_name || match.away)}</option>
+        </select>`
+      : "";
+    return `<div class="cl-row" style="margin-top:8px">
+      <span>${escapeHtml(match.home_name || match.home)} v ${escapeHtml(match.away_name || match.away)}${escapeHtml(pending)}</span>
+      <input data-admin-home="${match.fixture_id}" type="number" min="0" max="30" style="width:4em" aria-label="Home goals">
+      <input data-admin-away="${match.fixture_id}" type="number" min="0" max="30" style="width:4em" aria-label="Away goals">
+      ${pen}
+      <button type="button" data-admin-save="${match.fixture_id}">Set score</button>
+    </div>`;
+  }).join("");
+  host.querySelectorAll("[data-admin-save]").forEach((btn) => {
+    btn.addEventListener("click", () => saveAdminScore(btn.dataset.adminSave));
+  });
+}
+
+async function saveAdminScore(fixtureId) {
+  const homeRaw = document.querySelector(`[data-admin-home="${fixtureId}"]`)?.value ?? "";
+  const awayRaw = document.querySelector(`[data-admin-away="${fixtureId}"]`)?.value ?? "";
+  const home = Number(homeRaw);
+  const away = Number(awayRaw);
+  const penEl = document.querySelector(`[data-admin-pen="${fixtureId}"]`);
+  const pen = penEl && home === away ? penEl.value || null : null;
+  if (homeRaw === "" || awayRaw === "" || !Number.isInteger(home) || !Number.isInteger(away)) {
+    setStatus("Enter both scores.", false);
+    return;
+  }
+  const { error } = await supabase.rpc("champions_league_admin_set_score", {
+    p_fixture_id: Number(fixtureId),
+    p_home_goals: home,
+    p_away_goals: away,
+    p_pen_winner: pen,
+  });
+  if (error) {
+    setStatus(error.message || "That score did not save.", false);
+    return;
+  }
+  await loadBoard("Score saved.");
 }
 
 async function loadBoard(message) {

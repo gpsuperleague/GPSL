@@ -138,6 +138,22 @@
     .cl-preview-tie span { min-width: 0; }
     .cl-preview-v { color: #c5a46a; }
     .cl-score { color: #f4f7fb; }
+    .cl-score-match { padding: 10px 0; border-bottom: 1px solid rgba(35, 70, 111, 0.45); font-family: Arial, sans-serif; }
+    .cl-score-match:last-child { border-bottom: 0; }
+    .cl-score-match p { margin: 0 0 8px; color: #f4f7fb; font-size: 14px; }
+    .cl-score-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+    .cl-score-form label { color: #d5e2d4; font-size: 12px; display: grid; gap: 4px; }
+    .cl-score-form input, .cl-score-form select {
+      width: 4.5em; padding: 8px; border-radius: 8px; border: 1px solid #24543a;
+      background: #0c1c16; color: #f4f7fb; font-size: 16px;
+    }
+    .cl-score-form select { width: auto; min-width: 10em; }
+    .cl-score-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .cl-score-actions button, .cl-score-form button {
+      font-family: Arial, sans-serif; font-size: 13px; padding: 8px 12px;
+      border-radius: 999px; border: 1px solid #c5a46a; background: #10233d; color: #f4f7fb; cursor: pointer;
+    }
+    .cl-score-actions button.primary, .cl-score-form button.primary { background: #c5a46a; color: #10233d; font-weight: bold; }
     .cl-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
     .cl-picker button {
       font-family: Arial, sans-serif; font-size: 13px; text-align: left;
@@ -268,7 +284,7 @@
       .cl-sleigh { left: 55%; }
     }
   </style>
-  <link rel="stylesheet" href="champions_league_mobile.css?v=20261217-cl-video">
+  <link rel="stylesheet" href="champions_league_mobile.css?v=20261218-cl-score">
 </head>
 <body class="page-champions-league">
   <div id="nav"></div>
@@ -392,6 +408,11 @@
         <p class="cl-note" id="videoOpen" hidden><a id="videoOpenLink" href="#" target="_blank" rel="noopener">Open the video in a new tab</a> if it does not start here.</p>
       </div>
     </section>
+    <section class="cl-panel" id="scorePanel" hidden>
+      <h2>Your matches</h2>
+      <p class="cl-note">Played a match? Enter the score here. The other player confirms it. This cup does not use GPSL Match Day.</p>
+      <div id="scoreList"></div>
+    </section>
     <section class="cl-panel">
       <details class="cl-how-toggle">
         <summary>How it works</summary>
@@ -513,6 +534,6 @@
       </svg>
     </div>
   </div>
-  <script type="module" src="champions_league.js?v=20261217-cl-video"></script>
+  <script type="module" src="champions_league.js?v=20261218-cl-score"></script>
 </body>
 </html>

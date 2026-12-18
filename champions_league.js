@@ -2,6 +2,9 @@ import { supabase, initGlobal } from "./global.js?v=20261204-cl-member";
 
 const UK = "Europe/London";
 let board = null;
+let scoreDesk = null;
+let playedScores = [];
+let scoreOpenId = null;
 let audio = null;
 let track = null;
 let trackSrc = "";
@@ -53,9 +56,10 @@ function phaseLabel(phase) {
 
 function scoreText(tie) {
   if (tie.status === "played" && tie.home_goals != null && tie.away_goals != null) {
-    return `${tie.home_goals}–${tie.away_goals}`;
+    const pens = tie.pen_winner ? " pens" : "";
+    return `${tie.home_goals}–${tie.away_goals}${pens}`;
   }
-  if (tie.fixture_id) return "Arrange";
+  if (tie.fixture_id) return "Not played";
   return "";
 }
 
@@ -65,11 +69,8 @@ function sideLabel(club, owner) {
 }
 
 function tieHtml(tie) {
-  const href = tie.fixture_id ? `fixture_schedule.html?fixture=${tie.fixture_id}` : "";
   const score = scoreText(tie);
-  const scoreHtml = href
-    ? `<a href="${href}">${escapeHtml(score)}</a>`
-    : escapeHtml(score);
+  const scoreHtml = escapeHtml(score);
   const home = sideLabel(tie.home_name || tie.home, tie.home_owner_tag);
   const away = sideLabel(tie.away_name || tie.away, tie.away_owner_tag);
   return `<div class="cl-tie">
@@ -178,13 +179,13 @@ function exampleRoundGroups(hostId) {
       {
         id: "swiss-1",
         label: "Round 1",
-        html: `${tie(s[0], s[7], "2–1")}${tie(s[1], s[6], "Arrange")}${tie(s[2], s[5], "Arrange")}`,
+        html: `${tie(s[0], s[7], "2–1")}${tie(s[1], s[6], "Not played")}${tie(s[2], s[5], "Not played")}`,
         open: true,
       },
       {
         id: "swiss-2",
         label: "Round 2",
-        html: `${tie(s[3], s[0], "Arrange")}${tie(s[4], s[1], "Arrange")}`,
+        html: `${tie(s[3], s[0], "Not played")}${tie(s[4], s[1], "Not played")}`,
         open: true,
       },
     ];
@@ -404,13 +405,13 @@ function renderHow() {
     </div>
     <div class="cl-how-block">
       <h3>Arranging and Match Day</h3>
-      <p>Same arranging and Match Day rules as the GPSL league: either club can propose a kick-off on the fixture schedule page, accept or counter, check in, and enter the result. For <b>this winter cup only</b>, match video is not required — it runs on trust. GPSL league and the other cups still need recordings as usual.</p>
+      <p>This cup is separate from GPSL Match Day. Arrange the kick-off between yourselves. After you play, open <b>Your matches</b> on this page, enter the score, and the other player confirms it. No squad stats and no match video. GPSL league and the other cups still use Match Day and recordings as usual.</p>
     </div>
     <div class="cl-how-block">
       <h3>Dates · two-week window</h3>
       <p>Entry closes <b>Wed 16 Dec, 19:00 UK</b>. Draw after that on the 16th.</p>
       <ul>
-        <li><b>League phase</b> ${escapeHtml(from)} → ${escapeHtml(swissEnd)} UK — every league fixture unlocks in this window. Arrange freely (propose / accept / counter). With 8+ clubs you play six games: aim to clear about three by ~22 Dec and the rest before the 26 Dec lock.</li>
+        <li><b>League phase</b> ${escapeHtml(from)} → ${escapeHtml(swissEnd)} UK — play these matches in this window, then enter each score under Your matches. With 8+ clubs you play six games: aim to clear about three by ~22 Dec and the rest before the 26 Dec lock.</li>
         <li><b>Knockout</b> through ${escapeHtml(knockEnd)} UK — higher table place at home; a draw goes to penalties.</li>
       </ul>
     </div>
@@ -683,12 +684,201 @@ function renderVideo() {
   panel.hidden = false;
 }
 
+function clubName(match, side) {
+  return side === "home" ? match.home_name || match.home : match.away_name || match.away;
+}
+
+function pendingLine(match) {
+  const pens = match.pending_pen_winner
+    ? ` · ${match.pending_pen_winner === match.home ? clubName(match, "home") : clubName(match, "away")} won on penalties`
+    : "";
+  return `${match.pending_home_goals}–${match.pending_away_goals}${pens}`;
+}
+
+function mergePlayedScores() {
+  if (!board?.ties || !playedScores.length) return;
+  const byId = new Map(playedScores.map((match) => [Number(match.fixture_id), match]));
+  board.ties = board.ties.map((tie) => {
+    const match = byId.get(Number(tie.fixture_id));
+    if (!match) return tie;
+    return {
+      ...tie,
+      status: "played",
+      home_goals: match.home_goals,
+      away_goals: match.away_goals,
+      pen_winner: match.pen_winner,
+    };
+  });
+}
+
+async function loadPlayedScores() {
+  const { data, error } = await supabase.rpc("champions_league_played_scores");
+  playedScores = error ? [] : data || [];
+}
+
+async function loadScoreDesk() {
+  const { data, error } = await supabase.rpc("champions_league_score_desk");
+  if (error) {
+    scoreDesk = { missing: true, matches: [] };
+    return;
+  }
+  scoreDesk = data || { matches: [] };
+}
+
+function scoreMatchHtml(match) {
+  const title = `${clubName(match, "home")} v ${clubName(match, "away")}`;
+  const knockout = match.phase && match.phase !== "swiss";
+  if (match.status === "played") {
+    const pens = match.pen_winner
+      ? ` · ${match.pen_winner === match.home ? clubName(match, "home") : clubName(match, "away")} won on penalties`
+      : "";
+    return `<div class="cl-score-match"><p>${escapeHtml(title)}</p><p>${escapeHtml(`${match.home_goals}–${match.away_goals}${pens}`)}</p></div>`;
+  }
+  if (match.pending_home_goals != null && match.pending_by_me) {
+    return `<div class="cl-score-match">
+      <p>${escapeHtml(title)}</p>
+      <p>You entered ${escapeHtml(pendingLine(match))}. Waiting for the other player to confirm.</p>
+      <div class="cl-score-actions"><button type="button" data-score-cancel="${match.fixture_id}">Cancel</button></div>
+    </div>`;
+  }
+  if (match.pending_home_goals != null) {
+    return `<div class="cl-score-match">
+      <p>${escapeHtml(title)}</p>
+      <p>They entered ${escapeHtml(pendingLine(match))}.</p>
+      <div class="cl-score-actions">
+        <button type="button" class="primary" data-score-confirm="${match.fixture_id}">Confirm</button>
+        <button type="button" data-score-reject="${match.fixture_id}">Wrong score</button>
+      </div>
+    </div>`;
+  }
+  if (Number(scoreOpenId) !== Number(match.fixture_id)) {
+    return `<div class="cl-score-match">
+      <p>${escapeHtml(title)}</p>
+      <div class="cl-score-actions"><button type="button" class="primary" data-score-open="${match.fixture_id}">We played</button></div>
+    </div>`;
+  }
+  const pen = knockout
+    ? `<label data-pen-wrap hidden>Penalty winner
+        <select data-pen>
+          <option value="">Choose</option>
+          <option value="${escapeHtml(match.home)}">${escapeHtml(clubName(match, "home"))}</option>
+          <option value="${escapeHtml(match.away)}">${escapeHtml(clubName(match, "away"))}</option>
+        </select>
+      </label>`
+    : "";
+  return `<div class="cl-score-match" data-score-form="${match.fixture_id}" data-knockout="${knockout ? "1" : "0"}">
+    <p>${escapeHtml(title)}</p>
+    <div class="cl-score-form">
+      <label>${escapeHtml(clubName(match, "home"))} goals <input data-home-goals type="number" min="0" max="30" inputmode="numeric"></label>
+      <label>${escapeHtml(clubName(match, "away"))} goals <input data-away-goals type="number" min="0" max="30" inputmode="numeric"></label>
+      ${pen}
+      <button type="button" class="primary" data-score-send="${match.fixture_id}">Send score</button>
+      <button type="button" data-score-close>Close</button>
+    </div>
+  </div>`;
+}
+
+function renderScorePanel() {
+  const panel = document.getElementById("scorePanel");
+  const list = document.getElementById("scoreList");
+  if (!panel || !list) return;
+  const mine = (scoreDesk?.matches || []).filter((match) => match.mine);
+  const show = Boolean(board?.my_joined && mine.length);
+  panel.hidden = !show;
+  if (!show) {
+    list.innerHTML = "";
+    return;
+  }
+  if (scoreDesk?.missing) {
+    list.innerHTML = `<p class="cl-note">Score entry is not switched on yet.</p>`;
+    return;
+  }
+  list.innerHTML = mine.map(scoreMatchHtml).join("");
+  list.querySelectorAll("[data-score-form]").forEach((form) => {
+    const syncPen = () => {
+      const wrap = form.querySelector("[data-pen-wrap]");
+      if (!wrap) return;
+      const home = form.querySelector("[data-home-goals]")?.value;
+      const away = form.querySelector("[data-away-goals]")?.value;
+      wrap.hidden = !(home !== "" && away !== "" && Number(home) === Number(away));
+    };
+    form.querySelector("[data-home-goals]")?.addEventListener("input", syncPen);
+    form.querySelector("[data-away-goals]")?.addEventListener("input", syncPen);
+  });
+}
+
+async function refreshScores(message) {
+  await loadBoard();
+  if (message) setStatus(message);
+}
+
+async function sendScore(fixtureId) {
+  const form = document.querySelector(`[data-score-form="${fixtureId}"]`);
+  const homeRaw = form?.querySelector("[data-home-goals]")?.value ?? "";
+  const awayRaw = form?.querySelector("[data-away-goals]")?.value ?? "";
+  const home = Number(homeRaw);
+  const away = Number(awayRaw);
+  const knockout = form?.dataset.knockout === "1";
+  const pen = knockout && home === away ? form.querySelector("[data-pen]")?.value || null : null;
+  if (homeRaw === "" || awayRaw === "" || !Number.isInteger(home) || !Number.isInteger(away)) {
+    setStatus("Enter both scores.", false);
+    return;
+  }
+  const { error } = await supabase.rpc("champions_league_report_score", {
+    p_fixture_id: Number(fixtureId),
+    p_home_goals: home,
+    p_away_goals: away,
+    p_pen_winner: pen,
+  });
+  if (error) {
+    setStatus(error.message || "That score did not save.", false);
+    return;
+  }
+  scoreOpenId = null;
+  await refreshScores("Score sent. Waiting for the other player to confirm.");
+}
+
+async function answerScore(rpc, fixtureId, message) {
+  const { error } = await supabase.rpc(rpc, { p_fixture_id: Number(fixtureId) });
+  if (error) {
+    setStatus(error.message || "That did not save.", false);
+    return;
+  }
+  scoreOpenId = null;
+  await refreshScores(message);
+}
+
+function bindScorePanel() {
+  const list = document.getElementById("scoreList");
+  if (!list || list.dataset.wired) return;
+  list.dataset.wired = "1";
+  list.addEventListener("click", (event) => {
+    const btn = event.target.closest("button");
+    if (!btn) return;
+    if (btn.dataset.scoreOpen) {
+      scoreOpenId = Number(btn.dataset.scoreOpen);
+      renderScorePanel();
+      return;
+    }
+    if (btn.dataset.scoreClose != null) {
+      scoreOpenId = null;
+      renderScorePanel();
+      return;
+    }
+    if (btn.dataset.scoreSend) void sendScore(btn.dataset.scoreSend);
+    if (btn.dataset.scoreConfirm) void answerScore("champions_league_confirm_score", btn.dataset.scoreConfirm, "Score confirmed.");
+    if (btn.dataset.scoreReject) void answerScore("champions_league_reject_score", btn.dataset.scoreReject, "Score sent back. Enter the correct score.");
+    if (btn.dataset.scoreCancel) void answerScore("champions_league_cancel_score", btn.dataset.scoreCancel, "Score cancelled.");
+  });
+}
+
 function render() {
   renderHow();
   renderDeadlines();
   renderActions();
   renderPicker();
   renderVideo();
+  renderScorePanel();
   renderField();
   renderTable();
   const ties = board.ties || [];
@@ -704,6 +894,9 @@ async function loadBoard() {
     return;
   }
   board = data || {};
+  render();
+  await Promise.all([loadScoreDesk(), loadPlayedScores()]);
+  mergePlayedScores();
   render();
 }
 
@@ -888,4 +1081,5 @@ document.getElementById("withdrawBtn")?.addEventListener("click", withdrawApplic
 document.getElementById("leaveBtn").addEventListener("click", leave);
 document.getElementById("soundBtn").addEventListener("click", toggleSound);
 
+bindScorePanel();
 initGlobal().then(loadBoard);
