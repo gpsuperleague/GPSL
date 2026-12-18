@@ -1,7 +1,8 @@
 -- Allow Google Drive share links for match videos and qualifying videos.
 -- Hosts: drive.google.com, docs.google.com, drive.usercontent.google.com.
 -- The file must be shared as anyone with the link.
--- Safe re-run. Open fresh from disk.
+-- Safe re-run. Open fresh from disk. Do not reuse the earlier paste:
+-- that copy failed because the host-list check kept Windows line endings.
 -- Must be run in the Supabase SQL editor. A commit alone does not apply it.
 -- Discord ingest also needs:
 --   supabase functions deploy discord-match-videos-ingest
@@ -75,13 +76,15 @@ COMMENT ON FUNCTION public.match_video_url_allowed(text) IS
 DO $hosts$
 DECLARE
   def text;
-  old_hosts text :=
+  old_hosts text := replace(replace(
     $old$'youtu.be', 'youtube.com', 'm.youtube.com', 'youtube-nocookie.com',
-    'mega.nz', 'mega.co.nz'$old$;
-  new_hosts text :=
+    'mega.nz', 'mega.co.nz'$old$,
+    E'\r\n', E'\n'), E'\r', E'\n');
+  new_hosts text := replace(replace(
     $new$'youtu.be', 'youtube.com', 'm.youtube.com', 'youtube-nocookie.com',
     'mega.nz', 'mega.co.nz',
-    'drive.google.com', 'docs.google.com', 'drive.usercontent.google.com'$new$;
+    'drive.google.com', 'docs.google.com', 'drive.usercontent.google.com'$new$,
+    E'\r\n', E'\n'), E'\r', E'\n');
   fn text;
 BEGIN
   FOREACH fn IN ARRAY ARRAY[
