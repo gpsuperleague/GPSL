@@ -1,5 +1,5 @@
 import { supabase, initGlobal } from "./global.js?v=20261111-strike-pop";
-import { resumeMatchProcessWalkthrough } from "./matchday_process_walkthrough.js?v=20261214-site-tour";
+import { resumeMatchProcessWalkthrough } from "./matchday_process_walkthrough.js?v=20261218-drive-video";
 import {
   fetchMatchdayChecklist,
   loadMatchdayRecordingTicks,
@@ -7,7 +7,7 @@ import {
   bindMatchdayRecordingTicks,
   matchdayRecordingWindowOpen,
   matchdayRecordingProgress,
-} from "./matchday_checklist.js?v=20261210-delay-skip";
+} from "./matchday_checklist.js?v=20261218-drive-video";
 import { ownerPreviewClub, withPreviewClub, loadOwnerPreviewBundle } from "./admin_owner_preview.js?v=20261113-admin-view";
 import { fullClubName } from "./clubs_lookup.js";
 import {
@@ -446,7 +446,7 @@ function renderVideoPanel(fx) {
     <div class="video-note" data-xp-video-panel="${fx.fixture_id}">
       <div><b>Match video link</b></div>
       <div style="margin-top:6px;color:#ccc;">
-        Paste the YouTube or MEGA link. Saving it records this match video (same as posting in Discord).
+        Paste the YouTube, MEGA, or Google Drive link. Saving it records this match video (same as posting in Discord).
       </div>
       ${line ? `<div style="margin-top:8px;color:#aaa;">${escapeHtml(line)}</div>` : ""}
       <div class="field">
@@ -454,7 +454,7 @@ function renderVideoPanel(fx) {
         <input
           id="xpVideoUrl-${escapeHtml(fx.fixture_id)}"
           type="url"
-          placeholder="https://youtu.be/… or https://mega.nz/…"
+          placeholder="https://youtu.be/…, https://mega.nz/…, or https://drive.google.com/…"
           autocomplete="off"
           value="${escapeHtml(prefill)}"
         />

@@ -66,7 +66,7 @@ import {
   fixtureKickoffFilename,
 } from "./calendar_ics.js?v=20261020-ics-teams";
 import { startScheduleWalkthrough, stopScheduleWalkthrough, scheduleWalkthroughActive } from "./fixture_schedule_walkthrough.js?v=20261214-sched-fine";
-import { resumeMatchProcessWalkthrough } from "./matchday_process_walkthrough.js?v=20261214-site-tour";
+import { resumeMatchProcessWalkthrough } from "./matchday_process_walkthrough.js?v=20261218-drive-video";
 
 function replayResetConfirmMessage(allowances) {
   if (allowances?.can_replay_reset) {
@@ -1330,7 +1330,7 @@ function playReportPanelHtml(f) {
           ? `<p class="meta">Winter Champions League / Europa only — match video is not required (trust). GPSL league and other cups still need a recording. You can enter the result without waiting for admin. If neither club played, skip this and pick a new time.</p>`
           : `<p class="meta">If the match was still played, add the video link. You can enter the result without waiting for admin. If neither club played, skip this and pick a new time.</p>
       <label class="already-played-video">Match video link, if you played
-        <input type="url" id="playReportVideo" placeholder="https://youtube.com/… or https://mega.nz/…" />
+        <input type="url" id="playReportVideo" placeholder="https://youtube.com/…, https://mega.nz/…, or https://drive.google.com/…" />
       </label>`
       }
       <div class="actions">
@@ -1416,7 +1416,7 @@ function alreadyPlayedPanelHtml() {
       ${
         ap.can_press && !trustCup
           ? `<label class="already-played-video">Match video link
-              <input type="url" id="alreadyPlayedVideo" placeholder="https://youtube.com/… or https://mega.nz/…" />
+              <input type="url" id="alreadyPlayedVideo" placeholder="https://youtube.com/…, https://mega.nz/…, or https://drive.google.com/…" />
             </label>`
           : trustCup && ap.can_press
             ? `<p class="meta">Winter Champions League / Europa only — match video is not required (trust). Not GPSL league or other cups.</p>`

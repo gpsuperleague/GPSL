@@ -1,5 +1,5 @@
 import { supabase, initGlobal, isGpslAdminUser, fetchIsGpslModUser } from "./global.js";
-import { resumeMatchProcessWalkthrough } from "./matchday_process_walkthrough.js?v=20261214-site-tour";
+import { resumeMatchProcessWalkthrough } from "./matchday_process_walkthrough.js?v=20261218-drive-video";
 import { initGpslInfoTips } from "./gpsl_info_tips.js";
 import {
   loadCurrentSeason,

@@ -1,7 +1,7 @@
 // squad.js — CLEAN, FIXED, MODERN VERSION WITH TRANSFER WINDOW LOGIC
 
 import { fullClubName } from "./clubs_lookup.js";
-import { resumeMatchProcessWalkthrough } from "./matchday_process_walkthrough.js?v=20261214-site-tour";
+import { resumeMatchProcessWalkthrough } from "./matchday_process_walkthrough.js?v=20261218-drive-video";
 import {
   computeStandardListingEndTime,
   TRANSFER_LISTING_CUTOFF_MESSAGE,

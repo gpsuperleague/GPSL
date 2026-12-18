@@ -237,7 +237,7 @@ function render(s) {
   const code = escapeHtml(s.upload_code || "");
   const videoSubmitFields = `
     <label>Film URL
-      <input id="qualVideoUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/… or https://mega.nz/…" ${
+      <input id="qualVideoUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…, https://mega.nz/…, or https://drive.google.com/…" ${
         step2 ? "" : "disabled"
       }>
     </label>
@@ -278,14 +278,14 @@ function render(s) {
            <ul class="step-todo">
              ${
                step2
-                 ? `<li>Paste a YouTube or MEGA link below.</li>
+                 ? `<li>Paste a YouTube, MEGA, or Google Drive link below.</li>
                     <li>Staff get an alert with the film link.</li>
                     <li>Or post in ${channelLink(
                       s.video_channel,
                       VIDEOS_CHANNEL_URL
                     )} as <span class="code">[${code}] (film link)</span> from the Discord on your profile.</li>`
                  : `<li>Unlocks when all five friendlies are registered.</li>
-                    <li>Then paste a YouTube or MEGA link here.</li>
+                    <li>Then paste a YouTube, MEGA, or Google Drive link here.</li>
                     <li>Discord backup: ${channelLink(
                       s.video_channel,
                       VIDEOS_CHANNEL_URL
@@ -761,7 +761,7 @@ function setQualVideoStatus(msg, isError = false) {
 async function submitQualVideo() {
   const url = document.getElementById("qualVideoUrl")?.value?.trim() || "";
   if (!url) {
-    setQualVideoStatus("Paste a YouTube or MEGA link.", true);
+    setQualVideoStatus("Paste a YouTube, MEGA, or Google Drive link.", true);
     return;
   }
   const btn = document.getElementById("submitQualVideoBtn");

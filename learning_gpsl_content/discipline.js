@@ -32,7 +32,7 @@ export const SECTION_DISCIPLINE = {
         `<b>Propose</b> — either club can propose a kick-off. If nobody has by the end of the play month (cups: end of the play window), both clubs take a no-proposal strike.`,
         `<b>Reply / counter</b> — <b>48 hours</b>. That clock can cross a GPSL month. A missed league reply is a strike (<b>₿500k</b>).`,
         `<b>Check-in</b> — from <b>10 minutes before</b> agreed kick-off until <b>10 minutes after</b>.`,
-        `<b>Match video</b> — post your YouTube link after the match; missing-video money fine + points ladder start after <b>the month you played in locks + grace</b> (default <b>72 hours</b>). Catch-up / holiday-delayed games use that later month, not the original fixture month.`,
+        `<b>Match video</b> — post your YouTube, MEGA, or Google Drive link after the match; missing-video money fine + points ladder start after <b>the month you played in locks + grace</b> (default <b>72 hours</b>). Catch-up / holiday-delayed games use that later month, not the original fixture month.`,
         `<b>New owners</b> — appointed mid-month get a scheduling-fine pass until their first full GPSL month. Arranging waits, and the catch-up window is longer: <a href="#match-scheduling--new-owners">New owners</a>.`,
       ],
     },

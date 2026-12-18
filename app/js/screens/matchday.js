@@ -42,7 +42,7 @@ import {
   loadMatchdayRecordingTicks,
   renderMatchdayRecordingBlock,
   bindMatchdayRecordingTicks,
-} from "../../../matchday_checklist.js?v=20261210-delay-skip";
+} from "../../../matchday_checklist.js?v=20261218-drive-video";
 
 const MAX_BENCH = 12;
 const DEF = new Set(["CB", "LB", "RB"]);

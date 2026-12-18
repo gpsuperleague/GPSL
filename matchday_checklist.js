@@ -781,9 +781,9 @@ function renderFixture(fx) {
       ${fixtureMetaHtml(fx)}
       <div class="mc-steps">${steps.map(renderStepPill).join("")}</div>
       ${status}
-      ${showFilename ? `<div class="mc-filename"><span class="mc-video-note">Paste the YouTube or MEGA link. Saving it records this match video, the same as posting the file in Discord.</span><code data-mc-discord-line>${escapeHtml(video.filename)}</code>
+      ${showFilename ? `<div class="mc-filename"><span class="mc-video-note">Paste the YouTube, MEGA, or Google Drive link. Saving it records this match video, the same as posting the file in Discord.</span><code data-mc-discord-line>${escapeHtml(video.filename)}</code>
         <div class="mc-video-url">
-          <input type="url" data-mc-video-url="${fid}" value="${escapeHtml(discordUrlFromLine(video.filename))}" placeholder="https://youtu.be/… or https://mega.nz/…" autocomplete="off" />
+          <input type="url" data-mc-video-url="${fid}" value="${escapeHtml(discordUrlFromLine(video.filename))}" placeholder="https://youtu.be/…, https://mega.nz/…, or https://drive.google.com/…" autocomplete="off" />
           <button type="button" class="mc-btn" data-mc-save-video="${fid}">Save video link</button>
         </div>
       </div>` : ""}

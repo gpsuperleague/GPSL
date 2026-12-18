@@ -176,7 +176,7 @@ const BOARDS = {
     "Post the recording after the result",
     "Each club posts its own video in the Discord Matchday videos channel for that GPSL month. Prefer confirming the result first. An early post is held until the result is confirmed.",
     tiles([
-      ["Link", "YouTube or MEGA"],
+      ["Link", "YouTube, MEGA, or Google Drive"],
       ["Line", "Home score Away, then the tag"],
       ["Tags", "SL, CA, CB, or the cup code"],
       ["Fixtures", "H and A tick when each video matches"],

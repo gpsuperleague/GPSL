@@ -363,7 +363,7 @@ function competitionCodesMessageBody() {
   return {
     content:
       "**Cup video tags** (add-on to the club / league list above)\n" +
-      "`[HomeShort 2-0 AwayShort [CUP-ROUND]](https://youtu.be/… or https://mega.nz/…)`\n" +
+      "`[HomeShort 2-0 AwayShort [CUP-ROUND]](https://youtu.be/…, https://mega.nz/…, or https://drive.google.com/…)`\n" +
       "The round is that cup’s round number, not how many clubs are left. " +
       "League Cup last 64 is round 1, so the tag is `LC-R1`. `LC-R64` does not match.",
     embeds: [
@@ -527,7 +527,7 @@ function clubCodesMessageBody(roster: {
   return {
     content:
       "**Club codes**\n" +
-      "`[HomeShort 2-0 AwayShort [SL-MD5]](https://youtu.be/… or https://mega.nz/…)`\n" +
+      "`[HomeShort 2-0 AwayShort [SL-MD5]](https://youtu.be/…, https://mega.nz/…, or https://drive.google.com/…)`\n" +
       "Occupied clubs are listed first, by league. Empty clubs (no owner) are underneath, still by league.",
     embeds: [
       {
@@ -791,6 +791,9 @@ function isAllowedVideoUrl(raw: string): boolean {
     host === "youtube-nocookie.com" ||
     host === "mega.nz" ||
     host === "mega.co.nz" ||
+    host === "drive.google.com" ||
+    host === "docs.google.com" ||
+    host === "drive.usercontent.google.com" ||
     host === "cdn.discordapp.com" ||
     host === "media.discordapp.net"
   );
