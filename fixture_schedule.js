@@ -131,6 +131,9 @@ let ctx = null;
 /** match_schedule_fixture_deadlines(): propose-by / last play lock */
 let deadlines = null;
 let fixtureId = null;
+let checkinWindowTimer = null;
+let scheduleReloadBusy = false;
+let checkinVisibilityWired = false;
 /** Ranked kick-offs for the offer being built. At most three. */
 let selectedKickoffs = [];
 let choicePreviewTz = { homeTz: UK_TZ, awayTz: UK_TZ };
@@ -1768,6 +1771,11 @@ function renderAgreedPanel(root, f, sch) {
       <p class="meta">Check-in opens <b>10 minutes before</b> kick-off and stays open until <b>10 minutes after</b>. Both must check in before Match Day unlocks for the 30-minute block.</p>
       ${noShowLadderBannerHtml(f)}
       <div class="actions ko-actions">
+        ${
+          (pnActive && pn.can_check_in) || ci.can_check_in
+            ? '<button type="button" id="checkInBtn" class="button">Check in now</button>'
+            : ""
+        }
         <button type="button" id="addKickoffCalendarBtn" class="button secondary">Add to calendar</button>
         <button type="button" id="${canPlayNowPress ? "playNowReadyBtn" : "koPlayNowBtn"}" class="button${canPlayNowPress || playNowBusy ? "" : " ko-off"}"${canPlayNowPress || playNowBusy ? "" : ` disabled title="${escapeHtmlLite(playNowBlockedReason || "Play now is not available on this fixture right now")}"`}>Play now</button>
         <button type="button" id="koChangeBtn"${off(!canChangeKo, "Change kick-off is available while the agreed kick-off is still in the future")}>Change kick-off</button>
@@ -1834,7 +1842,7 @@ function renderAgreedPanel(root, f, sch) {
       ${playReportPanelHtml(f)}
       ${missChoicePanelHtml(f, ci, al)}
       <div class="actions">
-        ${ci.can_check_in ? '<button type="button" id="checkInBtn" class="button">Check in now</button>' : ""}
+        ${ci.can_check_in ? '<button type="button" id="checkInBtnLower" class="button">Check in now</button>' : ""}
         ${
           !ci.miss_choice_mode && !ci.result_pending && (ci.can_play || ci.can_enter_result)
             ? `<a href="matchday.html?fixture=${f.id}" class="button" style="text-decoration:none;display:inline-block;">Enter result on Match Day</a>`
@@ -1862,6 +1870,7 @@ function renderAgreedPanel(root, f, sch) {
   fillAgreedConditions(f);
   wirePlayReportButtons();
   const checkInBtn = document.getElementById("checkInBtn");
+  const checkInBtnLower = document.getElementById("checkInBtnLower");
   const scheduleConsoleMount = document.getElementById("scheduleConsoleMount");
   if (scheduleConsoleMount) wirePitchAck(scheduleConsoleMount);
   const showKoTab = (key) => {
@@ -1924,28 +1933,36 @@ function renderAgreedPanel(root, f, sch) {
       }
     };
   }
-  if (checkInBtn) {
-    checkInBtn.onclick = async () => {
-      checkInBtn.disabled = true;
-      setStatus("Checking in…");
-      const res = await checkInToFixture(fixtureId);
-      if (!res.ok) {
-        const msg = res.msg || "Check-in did not register.";
-        setStatus(msg, true);
-        if (isSquadCheckinBlockMessage(msg)) {
-          await alertInPage(
-            `Check-in did not register.\n\n${msg}\n\nOpening Match Day so you can fix the squad, then check in again.`
-          );
-          window.location = matchdayFixHref(fixtureId);
-          return;
-        }
-        await alertInPage(`Check-in did not register.\n\n${msg}`);
-        checkInBtn.disabled = false;
+  const runRegularCheckIn = async (btn) => {
+    if (!btn || btn.disabled) return;
+    btn.disabled = true;
+    if (checkInBtn) checkInBtn.disabled = true;
+    if (checkInBtnLower) checkInBtnLower.disabled = true;
+    setStatus("Checking in…");
+    const res = await checkInToFixture(fixtureId);
+    if (!res.ok) {
+      const msg = res.msg || "Check-in did not register.";
+      setStatus(msg, true);
+      if (isSquadCheckinBlockMessage(msg)) {
+        await alertInPage(
+          `Check-in did not register.\n\n${msg}\n\nOpening Match Day so you can fix the squad, then check in again.`
+        );
+        window.location = matchdayFixHref(fixtureId);
         return;
       }
-      setStatus("Checked in.");
-      await reload();
-    };
+      await alertInPage(`Check-in did not register.\n\n${msg}`);
+      if (checkInBtn) checkInBtn.disabled = false;
+      if (checkInBtnLower) checkInBtnLower.disabled = false;
+      return;
+    }
+    setStatus("Checked in.");
+    await reload();
+  };
+  if (checkInBtn && !(pnActive && pn.can_check_in)) {
+    checkInBtn.onclick = () => void runRegularCheckIn(checkInBtn);
+  }
+  if (checkInBtnLower) {
+    checkInBtnLower.onclick = () => void runRegularCheckIn(checkInBtnLower);
   }
 
   applyCheckinSquadGate(f.id);
@@ -2142,43 +2159,54 @@ function renderAgreedPanel(root, f, sch) {
   }
 
   const playNowCheckInBtn = document.getElementById("playNowCheckInBtn");
+  const runPlayNowCheckIn = async (btn) => {
+    if (!btn || btn.disabled) return;
+    if (
+      !(await confirmInPage(
+        "Check in for Play now?\n\nThis says you are here inside the 20-minute window. If you do not check in before it ends, that is a missed Play now.",
+        { confirmLabel: "Check in" }
+      ))
+    ) {
+      return;
+    }
+    const ready = await loadMatchdayCheckinReadiness(fixtureId);
+    const readyIssues = Array.isArray(ready.data?.issues) ? ready.data.issues.filter(Boolean) : [];
+    if (ready.ok && ready.data && ready.data.ok !== true && readyIssues.length) {
+      showPlayNowSquadBlock(fixtureId, readyIssues[0]);
+      btn.disabled = true;
+      if (playNowCheckInBtn) playNowCheckInBtn.disabled = true;
+      if (checkInBtn) checkInBtn.disabled = true;
+      setStatus(readyIssues[0], true);
+      await alertInPage(
+        `Play now check-in is blocked.\n\n${readyIssues[0]}\n\nFix the matchday squad, then check in again before the window ends.`
+      );
+      return;
+    }
+    btn.disabled = true;
+    if (playNowCheckInBtn) playNowCheckInBtn.disabled = true;
+    if (checkInBtn) checkInBtn.disabled = true;
+    setStatus("Checking in…");
+    const res = await checkInToFixture(fixtureId);
+    if (!res.ok) {
+      const msg = res.msg || "Play now check-in did not register.";
+      setStatus(msg, true);
+      showPlayNowSquadBlock(fixtureId, msg);
+      btn.disabled = false;
+      if (playNowCheckInBtn) playNowCheckInBtn.disabled = false;
+      if (checkInBtn) checkInBtn.disabled = false;
+      await alertInPage(
+        `Play now check-in did not register.\n\n${msg}\n\nIf a player is unavailable, injured, or suspended, fix the matchday squad and check in again before the window ends.`
+      );
+      return;
+    }
+    setStatus("Checked in.");
+    await reload();
+  };
   if (playNowCheckInBtn) {
-    playNowCheckInBtn.onclick = async () => {
-      if (
-        !(await confirmInPage(
-          "Check in for Play now?\n\nThis says you are here inside the 20-minute window. If you do not check in before it ends, that is a missed Play now.",
-          { confirmLabel: "Check in" }
-        ))
-      ) {
-        return;
-      }
-      const ready = await loadMatchdayCheckinReadiness(fixtureId);
-      const readyIssues = Array.isArray(ready.data?.issues) ? ready.data.issues.filter(Boolean) : [];
-      if (ready.ok && ready.data && ready.data.ok !== true && readyIssues.length) {
-        showPlayNowSquadBlock(fixtureId, readyIssues[0]);
-        playNowCheckInBtn.disabled = true;
-        setStatus(readyIssues[0], true);
-        await alertInPage(
-          `Play now check-in is blocked.\n\n${readyIssues[0]}\n\nFix the matchday squad, then check in again before the window ends.`
-        );
-        return;
-      }
-      playNowCheckInBtn.disabled = true;
-      setStatus("Checking in…");
-      const res = await checkInToFixture(fixtureId);
-      if (!res.ok) {
-        const msg = res.msg || "Play now check-in did not register.";
-        setStatus(msg, true);
-        showPlayNowSquadBlock(fixtureId, msg);
-        playNowCheckInBtn.disabled = false;
-        await alertInPage(
-          `Play now check-in did not register.\n\n${msg}\n\nIf a player is unavailable, injured, or suspended, fix the matchday squad and check in again before the window ends.`
-        );
-        return;
-      }
-      setStatus("Checked in.");
-      await reload();
-    };
+    playNowCheckInBtn.onclick = () => void runPlayNowCheckIn(playNowCheckInBtn);
+  }
+  if (checkInBtn && pnActive && pn.can_check_in) {
+    checkInBtn.onclick = () => void runPlayNowCheckIn(checkInBtn);
   }
 
   const playNowResetBtn = document.getElementById("playNowResetBtn");
@@ -2308,6 +2336,7 @@ async function applyCheckinSquadGate(fixtureId) {
   const gate = document.getElementById("checkInSquadGate");
   const playGate = document.getElementById("playNowSquadGate");
   const checkInBtn = document.getElementById("checkInBtn");
+  const checkInBtnLower = document.getElementById("checkInBtnLower");
   const playNowCheckInBtn = document.getElementById("playNowCheckInBtn");
   if (!gate && !playGate) return;
 
@@ -2327,11 +2356,51 @@ async function applyCheckinSquadGate(fixtureId) {
     gate.innerHTML = `<b>Matchday squad not ready for check-in.</b> ${escapeHtmlLite(issue)} <a href="${matchdayFixHref(fixtureId)}" style="color:var(--gpsl-accent, #ff9900);">Open Match Day and fix squad</a>.`;
   }
   if (playGate) showPlayNowSquadBlock(fixtureId, issue);
-  for (const btn of [checkInBtn, playNowCheckInBtn]) {
+  for (const btn of [checkInBtn, checkInBtnLower, playNowCheckInBtn]) {
     if (!btn) continue;
     btn.disabled = true;
     btn.title = issue;
   }
+}
+
+function clearCheckinWindowTimer() {
+  if (!checkinWindowTimer) return;
+  clearTimeout(checkinWindowTimer);
+  checkinWindowTimer = null;
+}
+
+function armCheckinWindowRefresh() {
+  clearCheckinWindowTimer();
+  if (scheduleWalkOn || !fixtureId) return;
+  const sch = ctx?.schedule;
+  const ko = sch?.agreed_kickoff_at;
+  if (!ko || sch?.status !== "agreed") return;
+  const koMs = new Date(ko).getTime();
+  if (!Number.isFinite(koMs)) return;
+  const openAt = koMs - 10 * 60 * 1000;
+  const closeAt = koMs + 10 * 60 * 1000;
+  const now = Date.now();
+  let nextAt = null;
+  if (now < openAt) nextAt = openAt;
+  else if (now <= closeAt) nextAt = closeAt;
+  if (nextAt == null) return;
+  const wait = Math.max(300, nextAt - now + 500);
+  checkinWindowTimer = setTimeout(() => {
+    checkinWindowTimer = null;
+    void reload().catch(() => {});
+  }, wait);
+}
+
+function wireCheckinVisibilityRefresh() {
+  if (checkinVisibilityWired) return;
+  checkinVisibilityWired = true;
+  const refreshIfVisible = () => {
+    if (document.visibilityState && document.visibilityState !== "visible") return;
+    if (scheduleWalkOn || !fixtureId) return;
+    void reload().catch(() => {});
+  };
+  document.addEventListener("visibilitychange", refreshIfVisible);
+  window.addEventListener("focus", refreshIfVisible);
 }
 
 function render() {
@@ -2946,6 +3015,17 @@ async function reload() {
     paintScheduleDemoScene(scheduleWalkScene);
     return;
   }
+  if (scheduleReloadBusy) return;
+  scheduleReloadBusy = true;
+  try {
+    await reloadScheduleContext();
+  } finally {
+    scheduleReloadBusy = false;
+    armCheckinWindowRefresh();
+  }
+}
+
+async function reloadScheduleContext() {
   const next = await loadScheduleContext(fixtureId, adminPreview ? previewShort : null);
   if (scheduleWalkOn) {
     paintScheduleDemoScene(scheduleWalkScene);
@@ -2983,6 +3063,7 @@ async function reload() {
   selectedKickoffs = [];
   render();
   lockPreviewSchedule();
+  armCheckinWindowRefresh();
 }
 
 function showSchedulePickFixture() {
@@ -3340,6 +3421,7 @@ function lockPreviewSchedule() {
 
 document.addEventListener("DOMContentLoaded", async () => {
   fixtureId = parseFixtureId();
+  wireCheckinVisibilityRefresh();
 
   await initGlobal();
   await loadClubsMap();
