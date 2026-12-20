@@ -31,7 +31,7 @@ import {
 } from "./club_theme_common.js?v=20261026-theme-vars";
 import { startDashboardMatchday } from "./dashboard_matchday.js?v=20261212-checkin-reason";
 import { renderSupportBanner } from "./support_banner.js";
-import { startMatchdayChecklist } from "./matchday_checklist.js?v=20261218-drive-video";
+import { startMatchdayChecklist } from "./matchday_checklist.js?v=20261220-break-april";
 import { startOwnerReadyChecklist } from "./owner_ready_checklist.js?v=20261113-admin-view";
 import {
   leagueBadgeSrc,

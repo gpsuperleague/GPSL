@@ -7,7 +7,7 @@ import {
   bindMatchdayRecordingTicks,
   matchdayRecordingWindowOpen,
   matchdayRecordingProgress,
-} from "./matchday_checklist.js?v=20261218-drive-video";
+} from "./matchday_checklist.js?v=20261220-break-april";
 import { ownerPreviewClub, withPreviewClub, loadOwnerPreviewBundle } from "./admin_owner_preview.js?v=20261113-admin-view";
 import { fullClubName } from "./clubs_lookup.js";
 import {

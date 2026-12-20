@@ -917,7 +917,12 @@ function render() {
   const data = lastData;
   const fixtures = Array.isArray(data?.fixtures) ? data.fixtures : [];
   const clubFlags = Array.isArray(data?.flags) ? data.flags : [];
-  const arrange = Array.isArray(lastArrange?.fixtures) ? lastArrange.fixtures : [];
+  const listedIds = new Set(
+    fixtures.map((f) => Number(f?.fixture_id ?? f?.id)).filter((id) => Number.isFinite(id))
+  );
+  const arrange = (Array.isArray(lastArrange?.fixtures) ? lastArrange.fixtures : []).filter(
+    (row) => !listedIds.has(Number(row?.fixture_id ?? row?.id))
+  );
 
   if ((!data?.ok || (!fixtures.length && !clubFlags.length)) && !arrange.length) {
     section.hidden = true;

@@ -66,7 +66,7 @@ import {
 } from "./matchday_console_rules.js?v=20261204-ingame";
 import { playerNameLinkHtml } from "./player_links.js";
 import { fullClubName } from "./clubs_lookup.js";
-import { fetchMatchdayChecklist } from "./matchday_checklist.js?v=20261218-drive-video";
+import { fetchMatchdayChecklist } from "./matchday_checklist.js?v=20261220-break-april";
 import {
   DEMO_SQUAD_PLAYERS,
   demoSquadFitness,
@@ -2604,7 +2604,18 @@ function showNoFixturesHelp() {
       (${mine.length} total for your club.)
     `;
   } else if (calendarStatus?.calendar_configured && !calendarStatus.active_gpsl_month) {
-    el.innerHTML = `
+    const breakOpen = Boolean(
+      calendarStatus.break_play_month &&
+        calendarStatus.break_starts_at &&
+        calendarStatus.break_ends_at
+    );
+    el.innerHTML = breakOpen
+      ? `
+      <b>No agreed fixtures ready on Match Day.</b> ${calendarStatusBanner(calendarStatus)}
+      April and earlier matches can still be arranged and played during the break.
+      See <a href="fixtures.html" style="color:var(--gpsl-accent, #ff9900);">Fixtures</a> for the full schedule.
+    `
+      : `
       <b>No fixtures open this GPSL month.</b> ${calendarStatusBanner(calendarStatus)}
       See <a href="fixtures.html" style="color:var(--gpsl-accent, #ff9900);">Fixtures</a> for the full schedule.
     `;
