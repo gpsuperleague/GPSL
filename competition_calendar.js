@@ -210,7 +210,7 @@ export function calendarStatusBanner(status) {
         GPSL_MONTH_LABELS[status.break_play_month] ||
         status.break_play_month ||
         next;
-      return `Season break until ${formatUkDateTime(status.break_ends_at)} UK. Matches can still be arranged and played. ${play} opens then.`;
+      return `Season break until ${formatUkDateTime(status.break_ends_at)} UK. Matches can still be arranged and played. ${play} opens then. A match played in the break uses the ${play} lock, plus 72 hours, for the video and the result.`;
     }
     return `Between GPSL months — next (${next}) unlocks ${formatUkDateTime(status.next_unlock_at)} UK.`;
   }

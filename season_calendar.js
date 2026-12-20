@@ -8,7 +8,7 @@ import {
   formatUkDateTime,
   navGpslMonthDisplay,
   isPreSeasonPhase,
-} from "./competition_calendar.js";
+} from "./competition_calendar.js?v=20261220-break-april";
 import { GPSL_MONTH_LABELS, CUP_LABELS } from "./competition.js";
 import { formatSeasonStripLabel } from "./season_transfer_schedule.js";
 import { formatKickoff, UK_TZ } from "./match_scheduling.js";
@@ -1219,6 +1219,8 @@ function renderBreakCard(br, ctx) {
       detail:
         `${weeks} off the GPSL clock, ${formatUkDateTime(br.starts_at)} UK until ${formatUkDateTime(br.ends_at)} UK. ` +
         `Matches can still be arranged and played. ${playLabel} opens when the break ends. ` +
+        `A match played in the break uses the ${playLabel} lock, plus 72 hours, for the video and the result. ` +
+        `A match played before the break keeps its existing deadline. ` +
         `Holidays booked across these days are cancelled and the days go back.`,
       links: [
         { href: "fixtures.html", label: "Fixtures" },

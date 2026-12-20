@@ -11,7 +11,7 @@ import { GPSL_MONTH_LABELS, CUP_LABELS, DIVISION_LABELS } from "./competition.js
 import {
   loadSeasonCalendarMonths,
   formatUkDateTime,
-} from "./competition_calendar.js";
+} from "./competition_calendar.js?v=20261220-break-april";
 import {
   loadAvailabilityContext,
   UK_TZ,
@@ -1767,7 +1767,39 @@ async function resolveVideoGraceHours() {
 /**
  * Video grace month: later of fixture GPSL month and month of play (kick-off).
  * Catch-up / holiday-delayed → month played in; early holiday keeps fixture month.
+ * A match played in a 1 or 2 week break uses the month that opens when the break ends,
+ * unless the fixture month is already later.
  */
+function gpslMonthSort(monthKey) {
+  const key = String(monthKey || "")
+    .trim()
+    .toLowerCase();
+  if (!key || !Array.isArray(seasonMonths)) return null;
+  for (const m of seasonMonths) {
+    if (String(m.gpsl_month || "").trim().toLowerCase() !== key) continue;
+    const sort = Number(m.sort_order);
+    return Number.isFinite(sort) ? sort : null;
+  }
+  return null;
+}
+
+function breakPlayMonthAt(playMs) {
+  if (!Number.isFinite(playMs)) return null;
+  for (const br of seasonBreaks || []) {
+    const weeks = Number(br.weeks);
+    if (weeks !== 1 && weeks !== 2) continue;
+    const start = new Date(br.starts_at).getTime();
+    const end = new Date(br.ends_at).getTime();
+    if (!Number.isFinite(start) || !Number.isFinite(end)) continue;
+    if (playMs < start || playMs >= end) continue;
+    const month = String(br.play_gpsl_month || "")
+      .trim()
+      .toLowerCase();
+    if (month) return month;
+  }
+  return null;
+}
+
 function videoDueMonthKey(fixture) {
   const fixMonth = String(fixture?.gpsl_month || "")
     .trim()
@@ -1797,10 +1829,17 @@ function videoDueMonthKey(fixture) {
       playMonth = key;
     }
   }
+  let dueMonth = fixMonth || playMonth;
   if (playMonth && Number.isFinite(playSort) && Number.isFinite(fixSort) && playSort > fixSort) {
-    return playMonth;
+    dueMonth = playMonth;
   }
-  return fixMonth || playMonth;
+  const breakMonth = breakPlayMonthAt(t);
+  const breakSort = gpslMonthSort(breakMonth);
+  const dueSort = gpslMonthSort(dueMonth);
+  if (breakMonth && breakSort != null && (dueSort == null || breakSort > dueSort)) {
+    return breakMonth;
+  }
+  return dueMonth;
 }
 
 /**
@@ -1902,7 +1941,7 @@ async function loadVideoDeadlines() {
       kind: "video",
       at: dueIso,
       title: `Match videos due · GPSL ${monthLabel}`,
-      detail: `${videoGraceHours}h after GPSL ${monthLabel} lock (${formatUkDateTime(lockAt)} UK + ${videoGraceHours}h). Catch-up / delayed games use the month you played in. Upload via Discord with the Match Day filename (+₿200k).`,
+      detail: `${videoGraceHours}h after GPSL ${monthLabel} lock (${formatUkDateTime(lockAt)} UK + ${videoGraceHours}h). Catch-up / delayed games use the month you played in. A match played in a season break uses the month that opens when the break ends. Upload via Discord with the Match Day filename (+₿200k).`,
       href: "dashboard.html",
       chip: `${dueHhmm} Videos due`,
     });
@@ -2055,7 +2094,7 @@ async function loadResultDeadlines() {
       kind: "result_guide",
       at: new Date(dueMs).toISOString(),
       title: `Match results due · GPSL ${monthLabel}`,
-      detail: `${videoGraceHours}h after the GPSL ${monthLabel} lock (${formatUkDateTime(lockAt)} UK + ${videoGraceHours}h), then ${RESULT_RECOVER_HOURS}h. A club that has not entered is charged ₿500,000. One submitted score is confirmed after that extra time. If nobody submitted, it stays open. Catch-up games use the month you played in.`,
+      detail: `${videoGraceHours}h after the GPSL ${monthLabel} lock (${formatUkDateTime(lockAt)} UK + ${videoGraceHours}h), then ${RESULT_RECOVER_HOURS}h. A club that has not entered is charged ₿500,000. One submitted score is confirmed after that extra time. If nobody submitted, it stays open. Catch-up games use the month you played in. A match played in a season break uses the month that opens when the break ends.`,
       href: "dashboard.html",
       chip: `${dueHhmm} Results due`,
     });
