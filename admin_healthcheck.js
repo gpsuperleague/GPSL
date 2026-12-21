@@ -65,7 +65,9 @@ const CHECK_ABOUT = {
     "Confirming a result is what rolls for a new injury. Wired means that call is still in place. Last call means a roll was recorded in the last 3 days. A quiet spell with no new injury can still be green.",
 };
 
-let schedulingLoaded = false;
+let pageReady = false;
+let healthRunning = false;
+let schedRunning = false;
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -218,9 +220,26 @@ function renderSchedulingBoard(payload) {
   }
 }
 
+function formatCheckedAt(value) {
+  if (!value) return "just now";
+  const when = new Date(value);
+  if (Number.isNaN(when.getTime())) return "just now";
+  return `${when.toLocaleString()} (${when.toISOString()})`;
+}
+
+function setRunEnabled(id, enabled) {
+  const button = document.getElementById(id);
+  if (button) button.disabled = !enabled;
+}
+
 async function runTest() {
+  if (!pageReady || healthRunning) return;
+  healthRunning = true;
+  setRunEnabled("runHealth", false);
   setStatus("healthStatus", "Reading schedules and the last stamps…", "warn");
   const { data, error } = await supabase.rpc("admin_mechanism_health");
+  healthRunning = false;
+  setRunEnabled("runHealth", pageReady);
   if (error) {
     setStatus(
       "healthStatus",
@@ -230,13 +249,17 @@ async function runTest() {
     return;
   }
   renderBoard(data || {});
-  const when = data?.checked_at ? new Date(data.checked_at).toLocaleString() : "just now";
-  setStatus("healthStatus", `Read completed ${when}. Nothing was started.`, true);
+  setStatus("healthStatus", `Read completed ${formatCheckedAt(data?.checked_at)}. Nothing was started.`, true);
 }
 
 async function runSchedulingTest() {
+  if (!pageReady || schedRunning) return;
+  schedRunning = true;
+  setRunEnabled("runSchedHealth", false);
   setStatus("schedStatus", "Reading the matchday scheduling journey…", "warn");
   const { data, error } = await supabase.rpc("admin_match_scheduling_health");
+  schedRunning = false;
+  setRunEnabled("runSchedHealth", pageReady);
   if (error) {
     setStatus(
       "schedStatus",
@@ -245,10 +268,12 @@ async function runSchedulingTest() {
     );
     return;
   }
-  schedulingLoaded = true;
   renderSchedulingBoard(data || {});
-  const when = data?.checked_at ? new Date(data.checked_at).toLocaleString() : "just now";
-  setStatus("schedStatus", `Read completed ${when}. Nothing was proposed, checked in, fined, or sent.`, true);
+  setStatus(
+    "schedStatus",
+    `Read completed ${formatCheckedAt(data?.checked_at)}. Nothing was proposed, checked in, fined, or sent.`,
+    true
+  );
 }
 
 function showTab(which) {
@@ -261,22 +286,29 @@ function showTab(which) {
   if (tabScheduling) tabScheduling.setAttribute("aria-selected", mechanisms ? "false" : "true");
   if (panelMechanisms) panelMechanisms.hidden = !mechanisms;
   if (panelScheduling) panelScheduling.hidden = mechanisms;
-  if (!mechanisms && !schedulingLoaded) {
-    runSchedulingTest();
-  }
 }
 
 document.getElementById("tabMechanisms")?.addEventListener("click", () => showTab("mechanisms"));
 document.getElementById("tabScheduling")?.addEventListener("click", () => showTab("scheduling"));
+document.getElementById("runHealth")?.addEventListener("click", () => {
+  runTest();
+});
+document.getElementById("runSchedHealth")?.addEventListener("click", () => {
+  runSchedulingTest();
+});
 
 renderReasons();
-setStatus("healthStatus", "Reading schedules and the last stamps…", "warn");
+setStatus("healthStatus", "Press Run health check after this page has loaded.", "");
+setStatus("schedStatus", "Press Run health check after this page has loaded.", "");
 
 initAdminPage()
   .then((user) => {
     if (!user) return;
-    return runTest();
+    pageReady = true;
+    setRunEnabled("runHealth", true);
+    setRunEnabled("runSchedHealth", true);
   })
   .catch((err) => {
     setStatus("healthStatus", err?.message || "Admin sign-in failed.", false);
+    setStatus("schedStatus", err?.message || "Admin sign-in failed.", false);
   });

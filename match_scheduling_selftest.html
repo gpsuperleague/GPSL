@@ -46,10 +46,11 @@
     .health-about { margin: 0; color: #ddd; font-size: 12px; line-height: 1.4; }
     .health-detail { margin: 0; color: #888; font-size: 11px; line-height: 1.4; }
     .health-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
-    .health-tabs button, .run-btn {
+    .health-tabs button,     .run-btn {
       background: #1a1a1a; color: #ddd; border: 1px solid #444; border-radius: 8px;
       padding: 8px 14px; font-size: 14px; font-weight: 700; cursor: pointer;
     }
+    .run-btn:disabled { opacity: 0.55; cursor: default; }
     .health-tabs button[aria-selected="true"] { border-color: #ff9900; color: #ff9900; }
     .health-panel[hidden] { display: none; }
     .card {
@@ -64,7 +65,7 @@
     <p class="note"><a href="fixtures.html" style="color:#ff9900;">Fixtures</a> · No login required</p>
     <h1>Match scheduling self-test</h1>
     <p class="note">
-      No login. These tests run the live scheduling helpers for handbook stages 1 to 3.
+      No login. Press a run button after this page has loaded. The tests call the live scheduling helpers for handbook stages 1 to 3.
       They do not propose a kick-off, check a club in, post a fine, or send Discord.
     </p>
 
@@ -85,8 +86,8 @@
         <span class="tone-amber">Not due</span>
         <span class="tone-red">Failed</span>
       </div>
-      <p><button type="button" class="run-btn" id="runSelftest">Run function tests</button></p>
-      <p id="selftestStatus" class="status-line"></p>
+      <p><button type="button" class="run-btn" id="runSelftest" disabled>Run function tests</button></p>
+      <p id="selftestStatus" class="status-line">Press Run function tests after this page has loaded.</p>
       <p id="selftestContext" class="note"></p>
       <div id="selftestSummary" class="health-summary"></div>
       <div id="selftestBoard"></div>
@@ -96,15 +97,15 @@
       <h2>Live records</h2>
       <p class="note">
         Looks at what already happened: inbox rows, fines, strikes, Discord queue, and clocks.
-        A case that has not happened yet stays amber.
+        A case that has not happened yet stays amber. Each press reads the live records again.
       </p>
       <div class="health-legend" aria-hidden="true">
         <span class="tone-green">Holds</span>
         <span class="tone-amber">Not seen yet</span>
         <span class="tone-red">Failed</span>
       </div>
-      <p><button type="button" class="run-btn" id="runHealth">Run live-record checks</button></p>
-      <p id="healthStatus" class="status-line"></p>
+      <p><button type="button" class="run-btn" id="runHealth" disabled>Run health check</button></p>
+      <p id="healthStatus" class="status-line">Press Run health check after this page has loaded.</p>
       <p id="healthContext" class="note"></p>
       <div id="healthSummary" class="health-summary"></div>
       <div id="healthBoard"></div>
@@ -116,6 +117,6 @@
       <p class="note">Live records, run once: <a href="supabase/sql/patches/admin_match_scheduling_health_20261221.sql" style="color:#ff9900;">supabase/sql/patches/admin_match_scheduling_health_20261221.sql</a></p>
     </div>
   </main>
-  <script type="module" src="match_scheduling_selftest.js?v=20261221-nologin2"></script>
+  <script type="module" src="match_scheduling_selftest.js?v=20261221-runbtn"></script>
 </body>
 </html>

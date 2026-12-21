@@ -68,16 +68,35 @@ function renderBoard(payload, ids) {
   }
 }
 
+let pageReady = false;
+const running = new Set();
+
+function formatCheckedAt(value) {
+  if (!value) return "just now";
+  const when = new Date(value);
+  if (Number.isNaN(when.getTime())) return "just now";
+  return `${when.toLocaleString()} (${when.toISOString()})`;
+}
+
+function setRunEnabled(id, enabled) {
+  const button = document.getElementById(id);
+  if (button) button.disabled = !enabled;
+}
+
 async function runRpc(rpcName, ids, missingSql) {
+  if (!pageReady || running.has(rpcName)) return;
+  running.add(rpcName);
+  setRunEnabled(ids.button, false);
   setStatus(ids.status, "Running…", "warn");
   const { data, error } = await supabase.rpc(rpcName);
+  running.delete(rpcName);
+  setRunEnabled(ids.button, pageReady);
   if (error) {
     setStatus(ids.status, error.message || `The read failed. Run ${missingSql} once.`, false);
     return;
   }
   renderBoard(data || {}, ids);
-  const when = data?.checked_at ? new Date(data.checked_at).toLocaleString() : "just now";
-  setStatus(ids.status, `Finished ${when}. Nothing was proposed, checked in, fined, or sent.`, true);
+  setStatus(ids.status, `Finished ${formatCheckedAt(data?.checked_at)}. Nothing was proposed, checked in, fined, or sent.`, true);
 }
 
 function showTab(which) {
@@ -91,17 +110,10 @@ function showTab(which) {
 }
 
 document.getElementById("tabSelftest")?.addEventListener("click", () => showTab("selftest"));
-document.getElementById("tabHealth")?.addEventListener("click", () => {
-  showTab("health");
-  runRpc("admin_match_scheduling_health", {
-    status: "healthStatus",
-    board: "healthBoard",
-    summary: "healthSummary",
-    context: "healthContext",
-  }, "supabase/sql/patches/admin_match_scheduling_health_20261221.sql");
-});
+document.getElementById("tabHealth")?.addEventListener("click", () => showTab("health"));
 document.getElementById("runSelftest")?.addEventListener("click", () => {
   runRpc("match_scheduling_selftest", {
+    button: "runSelftest",
     status: "selftestStatus",
     board: "selftestBoard",
     summary: "selftestSummary",
@@ -110,6 +122,7 @@ document.getElementById("runSelftest")?.addEventListener("click", () => {
 });
 document.getElementById("runHealth")?.addEventListener("click", () => {
   runRpc("admin_match_scheduling_health", {
+    button: "runHealth",
     status: "healthStatus",
     board: "healthBoard",
     summary: "healthSummary",
@@ -117,9 +130,6 @@ document.getElementById("runHealth")?.addEventListener("click", () => {
   }, "supabase/sql/patches/admin_match_scheduling_health_20261221.sql");
 });
 
-runRpc("match_scheduling_selftest", {
-  status: "selftestStatus",
-  board: "selftestBoard",
-  summary: "selftestSummary",
-  context: "selftestContext",
-}, "supabase/sql/patches/match_scheduling_selftest_20261221.sql");
+pageReady = true;
+setRunEnabled("runSelftest", true);
+setRunEnabled("runHealth", true);
