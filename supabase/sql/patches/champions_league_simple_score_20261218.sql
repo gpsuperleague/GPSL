@@ -100,6 +100,19 @@ BEGIN
 END;
 $function$;
 
+CREATE TABLE IF NOT EXISTS public.champions_league_results (
+  fixture_id bigint PRIMARY KEY REFERENCES public.competition_fixtures (id) ON DELETE CASCADE,
+  home_goals smallint NOT NULL,
+  away_goals smallint NOT NULL,
+  pen_winner text,
+  confirmed_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT champions_league_results_goals_chk
+    CHECK (home_goals >= 0 AND home_goals <= 30 AND away_goals >= 0 AND away_goals <= 30)
+);
+
+ALTER TABLE public.champions_league_results ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.champions_league_results FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.champions_league_apply_score(
   p_fixture_id bigint,
   p_home_goals integer,
@@ -113,22 +126,19 @@ SET search_path = public
 AS $function$
 DECLARE
   v_pen text;
-  v_updated integer;
 BEGIN
   v_pen := public.champions_league_score_check(p_fixture_id, p_home_goals, p_away_goals, p_pen_winner);
 
-  UPDATE public.competition_fixtures
-  SET status = 'played',
-      home_goals = p_home_goals,
-      away_goals = p_away_goals,
-      cup_pen_winner_club_short_name = v_pen
-  WHERE id = p_fixture_id
-    AND status IS DISTINCT FROM 'played';
-
-  GET DIAGNOSTICS v_updated = ROW_COUNT;
-  IF v_updated <> 1 THEN
+  IF EXISTS (SELECT 1 FROM public.champions_league_results r WHERE r.fixture_id = p_fixture_id)
+     OR EXISTS (
+       SELECT 1 FROM public.competition_fixtures f
+       WHERE f.id = p_fixture_id AND f.status = 'played'
+     ) THEN
     RAISE EXCEPTION 'That match already has a score';
   END IF;
+
+  INSERT INTO public.champions_league_results (fixture_id, home_goals, away_goals, pen_winner)
+  VALUES (p_fixture_id, p_home_goals, p_away_goals, v_pen);
 
   DELETE FROM public.champions_league_score_reports
   WHERE fixture_id = p_fixture_id;
@@ -169,7 +179,8 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'That match is not a winter cup fixture';
   END IF;
-  IF v_fixture.status = 'played' THEN
+  IF v_fixture.status = 'played'
+     OR EXISTS (SELECT 1 FROM public.champions_league_results r WHERE r.fixture_id = p_fixture_id) THEN
     RAISE EXCEPTION 'That match already has a score';
   END IF;
   IF upper(v_club) NOT IN (upper(v_fixture.home_club_short_name), upper(v_fixture.away_club_short_name)) THEN
@@ -232,7 +243,8 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'There is no score waiting to be confirmed';
   END IF;
-  IF v_fixture.status = 'played' THEN
+  IF v_fixture.status = 'played'
+     OR EXISTS (SELECT 1 FROM public.champions_league_results r WHERE r.fixture_id = p_fixture_id) THEN
     RAISE EXCEPTION 'That match already has a score';
   END IF;
 
@@ -365,15 +377,16 @@ SET search_path = public
 AS $function$
   SELECT coalesce(jsonb_agg(jsonb_build_object(
     'fixture_id', t.fixture_id,
-    'status', f.status,
-    'home_goals', f.home_goals,
-    'away_goals', f.away_goals,
-    'pen_winner', f.cup_pen_winner_club_short_name
+    'status', 'played',
+    'home_goals', coalesce(res.home_goals, f.home_goals),
+    'away_goals', coalesce(res.away_goals, f.away_goals),
+    'pen_winner', coalesce(nullif(btrim(res.pen_winner), ''), f.cup_pen_winner_club_short_name)
   ) ORDER BY t.fixture_id), '[]'::jsonb)
   FROM public.champions_league_ties t
   JOIN public.competition_fixtures f ON f.id = t.fixture_id
+  LEFT JOIN public.champions_league_results res ON res.fixture_id = t.fixture_id
   WHERE t.edition_id = 1
-    AND f.status = 'played';
+    AND (res.fixture_id IS NOT NULL OR f.status = 'played');
 $function$;
 
 CREATE OR REPLACE FUNCTION public.champions_league_score_desk()
@@ -404,10 +417,10 @@ BEGIN
         'away', t.away_club,
         'home_name', coalesce(hc.name, t.home_club),
         'away_name', coalesce(ac.name, t.away_club),
-        'status', f.status,
-        'home_goals', f.home_goals,
-        'away_goals', f.away_goals,
-        'pen_winner', f.cup_pen_winner_club_short_name,
+        'status', CASE WHEN res.fixture_id IS NOT NULL OR f.status = 'played' THEN 'played' ELSE f.status END,
+        'home_goals', coalesce(res.home_goals, f.home_goals),
+        'away_goals', coalesce(res.away_goals, f.away_goals),
+        'pen_winner', coalesce(nullif(btrim(res.pen_winner), ''), f.cup_pen_winner_club_short_name),
         'pending_home_goals', r.home_goals,
         'pending_away_goals', r.away_goals,
         'pending_pen_winner', r.pen_winner,
@@ -415,12 +428,13 @@ BEGIN
         'i_am_home', v_club IS NOT NULL AND upper(v_club) = upper(t.home_club),
         'mine', v_club IS NOT NULL AND upper(v_club) IN (upper(t.home_club), upper(t.away_club))
       ) ORDER BY
-        CASE WHEN f.status = 'played' THEN 1 ELSE 0 END,
+        CASE WHEN res.fixture_id IS NOT NULL OR f.status = 'played' THEN 1 ELSE 0 END,
         t.cup,
         t.round_no,
         t.match_no)
       FROM public.champions_league_ties t
       JOIN public.competition_fixtures f ON f.id = t.fixture_id
+      LEFT JOIN public.champions_league_results res ON res.fixture_id = t.fixture_id
       LEFT JOIN public.champions_league_auth_clubs hc ON upper(hc.short_name) = upper(t.home_club)
       LEFT JOIN public.champions_league_auth_clubs ac ON upper(ac.short_name) = upper(t.away_club)
       LEFT JOIN public.champions_league_score_reports r ON r.fixture_id = t.fixture_id
