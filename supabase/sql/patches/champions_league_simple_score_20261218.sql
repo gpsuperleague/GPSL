@@ -110,16 +110,11 @@ RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
-SET statement_timeout TO '120s'
 AS $function$
 DECLARE
   v_pen text;
   v_updated integer;
 BEGIN
-  PERFORM set_config('statement_timeout', '120s', true);
-  PERFORM set_config('gpsl.skip_clinch_scan', 'on', true);
-  PERFORM set_config('gpsl.skip_bookies_reprice', 'on', true);
-
   v_pen := public.champions_league_score_check(p_fixture_id, p_home_goals, p_away_goals, p_pen_winner);
 
   UPDATE public.competition_fixtures
@@ -137,6 +132,8 @@ BEGIN
 
   DELETE FROM public.champions_league_score_reports
   WHERE fixture_id = p_fixture_id;
+
+  PERFORM public.champions_league_advance();
 END;
 $function$;
 
@@ -211,7 +208,6 @@ RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
-SET statement_timeout TO '120s'
 AS $function$
 DECLARE
   v_club text := public.champions_league_my_winter_club();
@@ -219,10 +215,6 @@ DECLARE
   v_report public.champions_league_score_reports;
   v_admin boolean := public.is_gpsl_admin();
 BEGIN
-  PERFORM set_config('statement_timeout', '120s', true);
-  PERFORM set_config('gpsl.skip_clinch_scan', 'on', true);
-  PERFORM set_config('gpsl.skip_bookies_reprice', 'on', true);
-
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'Sign in to confirm a winter cup score';
   END IF;
@@ -353,13 +345,8 @@ RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
-SET statement_timeout TO '120s'
 AS $function$
 BEGIN
-  PERFORM set_config('statement_timeout', '120s', true);
-  PERFORM set_config('gpsl.skip_clinch_scan', 'on', true);
-  PERFORM set_config('gpsl.skip_bookies_reprice', 'on', true);
-
   IF NOT public.is_gpsl_admin() THEN
     RAISE EXCEPTION 'Admin only';
   END IF;
