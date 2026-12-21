@@ -832,6 +832,13 @@ function setScoreNote(message, ok = true) {
   setStatus(scoreNote, ok);
 }
 
+function scoreSaveError(error, fallback) {
+  const text = [error?.message, error?.details, error?.hint]
+    .map((part) => String(part || "").trim())
+    .find(Boolean);
+  return text || fallback;
+}
+
 async function sendScore(fixtureId) {
   if (scoreBusy) return;
   const form = document.querySelector(`[data-score-form="${fixtureId}"]`);
@@ -849,15 +856,22 @@ async function sendScore(fixtureId) {
   scoreBusy = true;
   setScoreNote("Sending score…");
   renderScorePanel();
-  const { error } = await supabase.rpc("champions_league_report_score", {
-    p_fixture_id: Number(fixtureId),
-    p_home_goals: home,
-    p_away_goals: away,
-    p_pen_winner: pen,
-  });
-  scoreBusy = false;
-  if (error) {
-    setScoreNote(error.message || "That score did not save.", false);
+  try {
+    const { error } = await supabase.rpc("champions_league_report_score", {
+      p_fixture_id: Number(fixtureId),
+      p_home_goals: home,
+      p_away_goals: away,
+      p_pen_winner: pen,
+    });
+    scoreBusy = false;
+    if (error) {
+      setScoreNote(scoreSaveError(error, "That score did not save."), false);
+      renderScorePanel();
+      return;
+    }
+  } catch (error) {
+    scoreBusy = false;
+    setScoreNote(scoreSaveError(error, "That score did not save."), false);
     renderScorePanel();
     return;
   }
@@ -871,10 +885,17 @@ async function answerScore(rpc, fixtureId, message) {
   scoreBusy = true;
   setScoreNote("Saving…");
   renderScorePanel();
-  const { error } = await supabase.rpc(rpc, { p_fixture_id: Number(fixtureId) });
-  scoreBusy = false;
-  if (error) {
-    setScoreNote(error.message || "That did not save.", false);
+  try {
+    const { error } = await supabase.rpc(rpc, { p_fixture_id: Number(fixtureId) });
+    scoreBusy = false;
+    if (error) {
+      setScoreNote(scoreSaveError(error, "That did not save."), false);
+      renderScorePanel();
+      return;
+    }
+  } catch (error) {
+    scoreBusy = false;
+    setScoreNote(scoreSaveError(error, "That did not save."), false);
     renderScorePanel();
     return;
   }

@@ -248,14 +248,19 @@ async function saveAdminScore(fixtureId) {
     setStatus("Enter both scores.", false);
     return;
   }
-  const { error } = await supabase.rpc("champions_league_admin_set_score", {
-    p_fixture_id: Number(fixtureId),
-    p_home_goals: home,
-    p_away_goals: away,
-    p_pen_winner: pen,
-  });
-  if (error) {
-    setStatus(error.message || "That score did not save.", false);
+  try {
+    const { error } = await supabase.rpc("champions_league_admin_set_score", {
+      p_fixture_id: Number(fixtureId),
+      p_home_goals: home,
+      p_away_goals: away,
+      p_pen_winner: pen,
+    });
+    if (error) {
+      setStatus(error.message || error.details || "That score did not save.", false);
+      return;
+    }
+  } catch (error) {
+    setStatus(error?.message || "That score did not save.", false);
     return;
   }
   await loadBoard("Score saved.");
