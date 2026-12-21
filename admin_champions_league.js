@@ -207,14 +207,14 @@ async function renderAdminScores() {
     host.innerHTML = `<p class="cl-lead">Score entry is not switched on yet. Run the winter cup score SQL patch first.</p>`;
     return;
   }
-  const matches = (data?.matches || []).filter((match) => match.status !== "played");
+  const matches = data?.matches || [];
   if (!matches.length) {
-    host.innerHTML = `<p class="cl-lead">No unplayed matches.</p>`;
+    host.innerHTML = `<p class="cl-lead">No matches yet.</p>`;
     return;
   }
   host.innerHTML = matches.map((match) => {
-    const pending = match.pending_home_goals != null
-      ? ` · waiting: ${match.pending_home_goals}–${match.pending_away_goals}`
+    const played = match.status === "played"
+      ? ` · ${match.home_goals}–${match.away_goals}`
       : "";
     const knockout = match.phase && match.phase !== "swiss";
     const pen = knockout
@@ -225,7 +225,7 @@ async function renderAdminScores() {
         </select>`
       : "";
     return `<div class="cl-row" style="margin-top:8px">
-      <span>${escapeHtml(match.home_name || match.home)} v ${escapeHtml(match.away_name || match.away)}${escapeHtml(pending)}</span>
+      <span>${escapeHtml(match.home_name || match.home)} v ${escapeHtml(match.away_name || match.away)}${escapeHtml(played)}</span>
       <input data-admin-home="${match.fixture_id}" type="number" min="0" max="30" style="width:4em" aria-label="Home goals">
       <input data-admin-away="${match.fixture_id}" type="number" min="0" max="30" style="width:4em" aria-label="Away goals">
       ${pen}

@@ -72,11 +72,12 @@ function sideLabel(club, owner) {
 }
 
 function tieHtml(tie) {
+  const played = tie.status === "played" && tie.home_goals != null && tie.away_goals != null;
   const score = scoreText(tie);
-  const scoreHtml = escapeHtml(score);
+  const scoreHtml = `${played ? `<span class="cl-tick" aria-hidden="true">✓</span>` : ""}${escapeHtml(score)}`;
   const home = sideLabel(tie.home_name || tie.home, tie.home_owner_tag);
   const away = sideLabel(tie.away_name || tie.away, tie.away_owner_tag);
-  return `<div class="cl-tie">
+  return `<div class="cl-tie${played ? " is-played" : ""}">
     <span>${escapeHtml(home)} v ${escapeHtml(away)}</span>
     <span class="cl-score">${scoreHtml}</span>
   </div>`;
@@ -408,7 +409,7 @@ function renderHow() {
     </div>
     <div class="cl-how-block">
       <h3>Arranging and Match Day</h3>
-      <p>This cup is separate from GPSL Match Day. Arrange the kick-off between yourselves. After you play, open <b>Your matches</b> on this page, enter the score, and the other player confirms it. No squad stats and no match video. GPSL league and the other cups still use Match Day and recordings as usual.</p>
+      <p>This cup is separate from GPSL Match Day. Arrange the kick-off between yourselves. After you play, open <b>Your matches</b> on this page and enter the score. It goes on the table at once. If the score is wrong, the other player flags it and the result is removed. No squad stats and no match video. GPSL league and the other cups still use Match Day and recordings as usual.</p>
     </div>
     <div class="cl-how-block">
       <h3>Dates · two-week window</h3>
@@ -735,24 +736,10 @@ function scoreMatchHtml(match) {
     const pens = match.pen_winner
       ? ` · ${match.pen_winner === match.home ? clubName(match, "home") : clubName(match, "away")} won on penalties`
       : "";
-    return `<div class="cl-score-match"><p>${escapeHtml(title)}</p><p>${escapeHtml(`${match.home_goals}–${match.away_goals}${pens}`)}</p></div>`;
-  }
-  if (match.pending_home_goals != null && match.pending_by_me) {
-    return `<div class="cl-score-match">
-      <p>${escapeHtml(title)}</p>
-      <p>You entered ${escapeHtml(pendingLine(match))}. Waiting for the other player to confirm.</p>
-      <div class="cl-score-actions"><button type="button" data-score-cancel="${match.fixture_id}">Cancel</button></div>
-    </div>`;
-  }
-  if (match.pending_home_goals != null) {
-    return `<div class="cl-score-match">
-      <p>${escapeHtml(title)}</p>
-      <p>They entered ${escapeHtml(pendingLine(match))}.</p>
-      <div class="cl-score-actions">
-        <button type="button" class="primary" data-score-confirm="${match.fixture_id}">Confirm</button>
-        <button type="button" data-score-reject="${match.fixture_id}">Wrong score</button>
-      </div>
-    </div>`;
+    const flag = match.can_flag
+      ? `<div class="cl-score-actions"><button type="button" data-score-flag="${match.fixture_id}">Flag discrepancy</button></div>`
+      : "";
+    return `<div class="cl-score-match is-played"><p><span class="cl-tick" aria-hidden="true">✓</span>${escapeHtml(title)}</p><p>${escapeHtml(`${match.home_goals}–${match.away_goals}${pens}`)}</p>${flag}</div>`;
   }
   if (Number(scoreOpenId) !== Number(match.fixture_id)) {
     return `<div class="cl-score-match">
@@ -775,7 +762,7 @@ function scoreMatchHtml(match) {
       <label>${escapeHtml(clubName(match, "home"))} goals <input data-home-goals type="number" min="0" max="30" inputmode="numeric"></label>
       <label>${escapeHtml(clubName(match, "away"))} goals <input data-away-goals type="number" min="0" max="30" inputmode="numeric"></label>
       ${pen}
-      <button type="button" class="primary" data-score-send="${match.fixture_id}">Send score</button>
+      <button type="button" class="primary" data-score-send="${match.fixture_id}">Save score</button>
       <button type="button" data-score-close>Close</button>
     </div>
   </div>`;
@@ -854,7 +841,7 @@ async function sendScore(fixtureId) {
     return;
   }
   scoreBusy = true;
-  setScoreNote("Sending score…");
+  setScoreNote("Saving score…");
   renderScorePanel();
   try {
     const { error } = await supabase.rpc("champions_league_report_score", {
@@ -876,8 +863,8 @@ async function sendScore(fixtureId) {
     return;
   }
   scoreOpenId = null;
-  setScoreNote("Score sent. Waiting for the other player to confirm.");
-  await refreshScores("Score sent. Waiting for the other player to confirm.");
+  setScoreNote("Score saved. It is on the table.");
+  await refreshScores("Score saved. It is on the table.");
 }
 
 async function answerScore(rpc, fixtureId, message) {
@@ -923,9 +910,18 @@ function bindScorePanel() {
     }
     if (scoreBusy) return;
     if (btn.dataset.scoreSend) void sendScore(btn.dataset.scoreSend);
-    if (btn.dataset.scoreConfirm) void answerScore("champions_league_confirm_score", btn.dataset.scoreConfirm, "Score confirmed.");
-    if (btn.dataset.scoreReject) void answerScore("champions_league_reject_score", btn.dataset.scoreReject, "Score sent back. Enter the correct score.");
-    if (btn.dataset.scoreCancel) void answerScore("champions_league_cancel_score", btn.dataset.scoreCancel, "Score cancelled.");
+    if (btn.dataset.scoreFlag) void answerScore("champions_league_flag_score", btn.dataset.scoreFlag, "Result removed. Enter the correct score.");
+  });
+}
+
+function bindRefreshButtons() {
+  ["scoreRefreshBtn", "tableRefreshBtn"].forEach((id) => {
+    const btn = document.getElementById(id);
+    if (!btn || btn.dataset.wired) return;
+    btn.dataset.wired = "1";
+    btn.addEventListener("click", () => {
+      void refreshScores("Table and results refreshed.");
+    });
   });
 }
 
@@ -1139,4 +1135,5 @@ document.getElementById("leaveBtn").addEventListener("click", leave);
 document.getElementById("soundBtn").addEventListener("click", toggleSound);
 
 bindScorePanel();
+bindRefreshButtons();
 initGlobal().then(loadBoard);

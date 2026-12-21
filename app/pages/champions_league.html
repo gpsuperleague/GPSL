@@ -125,7 +125,22 @@
       color: #f4e2b4;
       background: #1a2418;
     }
+    .cl-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 8px; }
+    .cl-panel-head h2 { margin: 0; }
+    .cl-refresh {
+      font-family: Arial, sans-serif; font-size: 13px; padding: 6px 12px;
+      border-radius: 999px; border: 1px solid #c5a46a; background: #10233d; color: #f4f7fb; cursor: pointer;
+    }
     .cl-tie { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(35, 70, 111, 0.45); font-family: Arial, sans-serif; font-size: 14px; }
+    .cl-tie.is-played {
+      background: rgba(46, 150, 82, 0.28); border: 1px solid #3d9a5c; border-radius: 8px;
+      padding: 8px 10px; margin: 4px 0; border-bottom-color: #3d9a5c;
+    }
+    .cl-tick { color: #8fe7b6; font-weight: bold; margin-right: 6px; }
+    .cl-score-match.is-played {
+      background: rgba(46, 150, 82, 0.22); border: 1px solid #3d9a5c; border-radius: 8px;
+      padding: 10px; margin: 6px 0;
+    }
     .cl-preview-tie { flex-wrap: wrap; justify-content: flex-start; }
     .cl-preview-tie span { min-width: 0; }
     .cl-preview-v { color: #c5a46a; }
@@ -276,7 +291,7 @@
       .cl-sleigh { left: 55%; }
     }
   </style>
-  <link rel="stylesheet" href="../../champions_league_mobile.css?v=20261218-cl-score">
+  <link rel="stylesheet" href="../../champions_league_mobile.css?v=20261221-cl-single">
   <link rel="stylesheet" href="_app_overlay.css?v=20261214-no-ptr">
 </head>
 <body class="page-champions-league" data-gpsl-app-copy="1">
@@ -402,8 +417,11 @@
       </div>
     </section>
     <section class="cl-panel" id="scorePanel" hidden>
-      <h2>Your matches</h2>
-      <p class="cl-note">Played a match? Enter the score here. The other player confirms it. This cup does not use GPSL Match Day.</p>
+      <div class="cl-panel-head">
+        <h2>Your matches</h2>
+        <button type="button" class="cl-refresh" id="scoreRefreshBtn">Refresh</button>
+      </div>
+      <p class="cl-note">Played a match? Enter the score here. It goes on the table at once. If the score is wrong, the other player flags it and the result is removed. This cup does not use GPSL Match Day.</p>
       <p class="cl-status" id="scoreNote" hidden></p>
       <div id="scoreList"></div>
     </section>
@@ -419,7 +437,10 @@
         <div id="field"></div>
       </section>
       <section class="cl-panel">
-        <h2>Table</h2>
+        <div class="cl-panel-head">
+          <h2>Table</h2>
+          <button type="button" class="cl-refresh" id="tableRefreshBtn">Refresh</button>
+        </div>
         <div id="table"></div>
       </section>
     </div>
@@ -528,7 +549,7 @@
       </svg>
     </div>
   </div>
-  <script type="module" src="../../champions_league.js?v=20261218-cl-confirm"></script>
+  <script type="module" src="../../champions_league.js?v=20261221-cl-single"></script>
   <script src="_app_scroll.js?v=20261214-tap"></script>
 </body>
 </html>
