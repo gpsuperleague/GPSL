@@ -167,6 +167,8 @@ function tileHtml({ label, about, detail, tone, facts }) {
   </article>`;
 }
 
+const COG_MS = 1500;
+
 function checkingTileHtml({ label, about }) {
   return `<article class="health-tile" data-label="${escapeHtml(label)}">
     <h4 class="health-tile-title">${escapeHtml(label)}</h4>
@@ -176,6 +178,31 @@ function checkingTileHtml({ label, about }) {
     </div>
     ${about ? `<p class="health-about">${escapeHtml(about)}</p>` : ""}
   </article>`;
+}
+
+function waitingTileHtml({ label, about }) {
+  return `<article class="health-tile" data-label="${escapeHtml(label)}">
+    <h4 class="health-tile-title">${escapeHtml(label)}</h4>
+    <div class="health-square waiting" role="status" aria-label="Waiting ${escapeHtml(label)}">Waiting</div>
+    ${about ? `<p class="health-about">${escapeHtml(about)}</p>` : ""}
+  </article>`;
+}
+
+function findTile(board, label) {
+  return [...board.querySelectorAll(".health-tile")].find((el) => el.dataset.label === label);
+}
+
+function markTileChecking(tile, label) {
+  if (!tile) return;
+  const square = tile.querySelector(".health-square");
+  const title = tile.querySelector(".health-tile-title");
+  if (title) title.className = "health-tile-title";
+  if (square) {
+    square.className = "health-square checking";
+    square.setAttribute("aria-label", `Checking ${label}`);
+    square.innerHTML = `${cogSvg()}<span>Checking</span>`;
+  }
+  tile.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
 function groupedHtml(checks, tileFn) {
@@ -199,11 +226,11 @@ function groupedHtml(checks, tileFn) {
     .join("");
 }
 
-function renderChecking(boardId, checks, tileFn) {
+function renderWaiting(boardId, checks) {
   const board = document.getElementById(boardId);
   if (!board) return;
   board.setAttribute("aria-busy", "true");
-  board.innerHTML = groupedHtml(checks, tileFn || checkingTileHtml);
+  board.innerHTML = groupedHtml(checks, waitingTileHtml);
 }
 
 function renderReasons() {
@@ -215,12 +242,12 @@ function renderReasons() {
   board.innerHTML = `<div class="health-row">${tiles}</div>`;
 }
 
-function markMechanismsChecking() {
+function markMechanismsWaiting() {
   const board = document.getElementById("healthBoard");
   if (!board) return;
   board.setAttribute("aria-busy", "true");
   const tiles = Object.entries(CHECK_ABOUT)
-    .map(([label, about]) => checkingTileHtml({ label, about }))
+    .map(([label, about]) => waitingTileHtml({ label, about }))
     .join("");
   board.innerHTML = `<div class="health-row">${tiles}</div>`;
 }
@@ -301,18 +328,25 @@ function mechanismTileFromRow(row) {
   });
 }
 
-async function revealMechanisms(payload) {
+async function revealMechanisms(payload, firstAlreadySpinning) {
   const board = document.getElementById("healthBoard");
   const checks = Array.isArray(payload?.checks) ? payload.checks : [];
   if (!board || prefersReducedMotion()) {
     renderBoard(payload);
     return;
   }
-  markMechanismsChecking();
-  for (const row of checks) {
-    const tile = [...board.querySelectorAll(".health-tile")].find((el) => el.dataset.label === row.label);
+  const firstLabel = checks[0]?.label;
+  const keepFirst = firstAlreadySpinning && findTile(board, firstLabel)?.querySelector(".health-square.checking");
+  if (!keepFirst) markMechanismsWaiting();
+  for (let i = 0; i < checks.length; i += 1) {
+    const row = checks[i];
+    setStatus("healthStatus", `Checking ${i + 1} of ${checks.length}…`, "warn");
+    if (!(keepFirst && i === 0)) {
+      markTileChecking(findTile(board, row.label), row.label);
+      await sleep(COG_MS);
+    }
+    const tile = findTile(board, row.label);
     if (tile) tile.outerHTML = mechanismTileFromRow(row);
-    await sleep(30);
   }
   renderBoard(payload);
 }
@@ -391,18 +425,25 @@ function schedulingTileFromRow(row) {
   });
 }
 
-async function revealScheduling(payload) {
+async function revealScheduling(payload, firstAlreadySpinning) {
   const board = document.getElementById("schedBoard");
   const checks = Array.isArray(payload?.checks) ? payload.checks : [];
   if (!board || prefersReducedMotion()) {
     renderSchedulingBoard(payload);
     return;
   }
-  renderChecking("schedBoard", checks);
-  for (const row of checks) {
-    const tile = [...board.querySelectorAll(".health-tile")].find((el) => el.dataset.label === row.label);
+  const firstLabel = checks[0]?.label;
+  const keepFirst = firstAlreadySpinning && findTile(board, firstLabel)?.querySelector(".health-square.checking");
+  if (!keepFirst) renderWaiting("schedBoard", checks);
+  for (let i = 0; i < checks.length; i += 1) {
+    const row = checks[i];
+    setStatus("schedStatus", `Checking ${i + 1} of ${checks.length}…`, "warn");
+    if (!(keepFirst && i === 0)) {
+      markTileChecking(findTile(board, row.label), row.label);
+      await sleep(COG_MS);
+    }
+    const tile = findTile(board, row.label);
     if (tile) tile.outerHTML = schedulingTileFromRow(row);
-    await sleep(30);
   }
   renderSchedulingBoard(payload);
 }
@@ -428,16 +469,21 @@ async function runTest() {
   const context = document.getElementById("healthContext");
   if (summary) summary.innerHTML = "";
   if (context) context.textContent = "";
-  markMechanismsChecking();
+  markMechanismsWaiting();
+  const firstMechanism = Object.keys(CHECK_ABOUT)[0];
+  if (firstMechanism && !prefersReducedMotion()) {
+    setStatus("healthStatus", `Checking 1 of ${Object.keys(CHECK_ABOUT).length}…`, "warn");
+    markTileChecking(findTile(document.getElementById("healthBoard"), firstMechanism), firstMechanism);
+  }
   const started = Date.now();
   const { data, error } = await supabase.rpc("admin_mechanism_health");
-  if (!prefersReducedMotion()) {
-    const wait = Math.max(0, 900 - (Date.now() - started));
+  if (!error && !prefersReducedMotion()) {
+    const wait = Math.max(0, COG_MS - (Date.now() - started));
     if (wait) await sleep(wait);
   }
-  healthRunning = false;
-  setRunEnabled("runHealth", pageReady);
   if (error) {
+    healthRunning = false;
+    setRunEnabled("runHealth", pageReady);
     const board = document.getElementById("healthBoard");
     if (board) board.removeAttribute("aria-busy");
     renderReasons();
@@ -448,7 +494,9 @@ async function runTest() {
     );
     return;
   }
-  await revealMechanisms(data || {});
+  await revealMechanisms(data || {}, !prefersReducedMotion());
+  healthRunning = false;
+  setRunEnabled("runHealth", pageReady);
   setStatus("healthStatus", `Read completed ${formatCheckedAt(data?.checked_at)}. Nothing was started.`, true);
 }
 
@@ -461,16 +509,20 @@ async function runSchedulingTest() {
   const context = document.getElementById("schedContext");
   if (summary) summary.innerHTML = "";
   if (context) context.textContent = "";
-  renderChecking("schedBoard", lastSchedChecks);
+  renderWaiting("schedBoard", lastSchedChecks);
+  if (lastSchedChecks[0] && !prefersReducedMotion()) {
+    setStatus("schedStatus", `Checking 1 of ${lastSchedChecks.length}…`, "warn");
+    markTileChecking(findTile(document.getElementById("schedBoard"), lastSchedChecks[0].label), lastSchedChecks[0].label);
+  }
   const started = Date.now();
   const { data, error } = await supabase.rpc("admin_match_scheduling_health");
-  if (!prefersReducedMotion()) {
-    const wait = Math.max(0, 900 - (Date.now() - started));
+  if (!error && !prefersReducedMotion()) {
+    const wait = Math.max(0, COG_MS - (Date.now() - started));
     if (wait) await sleep(wait);
   }
-  schedRunning = false;
-  setRunEnabled("runSchedHealth", pageReady);
   if (error) {
+    schedRunning = false;
+    setRunEnabled("runSchedHealth", pageReady);
     const board = document.getElementById("schedBoard");
     if (board) {
       board.removeAttribute("aria-busy");
@@ -486,7 +538,9 @@ async function runSchedulingTest() {
   if (Array.isArray(data?.checks) && data.checks.length) {
     lastSchedChecks = data.checks.map((row) => ({ group: row.group, label: row.label, about: row.about }));
   }
-  await revealScheduling(data || {});
+  await revealScheduling(data || {}, !prefersReducedMotion());
+  schedRunning = false;
+  setRunEnabled("runSchedHealth", pageReady);
   setStatus(
     "schedStatus",
     `Read completed ${formatCheckedAt(data?.checked_at)}. Nothing was proposed, checked in, fined, or sent.`,

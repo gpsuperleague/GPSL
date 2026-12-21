@@ -121,6 +121,8 @@ function tileHtml(row) {
   </article>`;
 }
 
+const COG_MS = 1500;
+
 function checkingTileHtml(row) {
   return `<article class="health-tile" data-label="${escapeHtml(row.label)}">
     <h4 class="health-tile-title">${escapeHtml(row.label)}</h4>
@@ -129,6 +131,30 @@ function checkingTileHtml(row) {
       <span>Checking</span>
     </div>
   </article>`;
+}
+
+function waitingTileHtml(row) {
+  return `<article class="health-tile" data-label="${escapeHtml(row.label)}">
+    <h4 class="health-tile-title">${escapeHtml(row.label)}</h4>
+    <div class="health-square waiting" role="status" aria-label="Waiting ${escapeHtml(row.label)}">Waiting</div>
+  </article>`;
+}
+
+function findTile(board, label) {
+  return [...board.querySelectorAll(".health-tile")].find((el) => el.dataset.label === label);
+}
+
+function markTileChecking(tile, label) {
+  if (!tile) return;
+  const square = tile.querySelector(".health-square");
+  const title = tile.querySelector(".health-tile-title");
+  if (title) title.className = "health-tile-title";
+  if (square) {
+    square.className = "health-square checking";
+    square.setAttribute("aria-label", `Checking ${label}`);
+    square.innerHTML = `${cogSvg()}<span>Checking</span>`;
+  }
+  tile.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
 function groupedHtml(checks, tileFn) {
@@ -152,11 +178,11 @@ function groupedHtml(checks, tileFn) {
     .join("");
 }
 
-function renderChecking(boardId, checks) {
+function renderWaiting(boardId, checks) {
   const board = document.getElementById(boardId);
   if (!board) return;
   board.setAttribute("aria-busy", "true");
-  board.innerHTML = groupedHtml(checks, checkingTileHtml) || `<p class="note">Checking…</p>`;
+  board.innerHTML = groupedHtml(checks, waitingTileHtml) || `<p class="note">Checking…</p>`;
 }
 
 function renderBoard(payload, ids) {
@@ -188,18 +214,36 @@ function renderBoard(payload, ids) {
   }
 }
 
-async function revealBoard(payload, ids) {
+async function revealBoard(payload, ids, firstAlreadySpinning) {
   const board = document.getElementById(ids.board);
   const checks = Array.isArray(payload?.checks) ? payload.checks : [];
   if (!board || prefersReducedMotion()) {
     renderBoard(payload, ids);
     return;
   }
-  renderChecking(ids.board, checks);
-  for (const row of checks) {
-    const tile = [...board.querySelectorAll(".health-tile")].find((el) => el.dataset.label === row.label);
+  const firstLabel = checks[0]?.label;
+  const firstTile = firstLabel ? findTile(board, firstLabel) : null;
+  const keepFirst = firstAlreadySpinning && firstTile?.querySelector(".health-square.checking");
+  if (!keepFirst) renderWaiting(ids.board, checks);
+  else {
+    for (const row of checks.slice(1)) {
+      const tile = findTile(board, row.label);
+      if (!tile) {
+        renderWaiting(ids.board, checks);
+        markTileChecking(findTile(board, firstLabel), firstLabel);
+        break;
+      }
+    }
+  }
+  for (let i = 0; i < checks.length; i += 1) {
+    const row = checks[i];
+    setStatus(ids.status, `Checking ${i + 1} of ${checks.length}…`, "warn");
+    if (!(keepFirst && i === 0)) {
+      markTileChecking(findTile(board, row.label), row.label);
+      await sleep(COG_MS);
+    }
+    const tile = findTile(board, row.label);
     if (tile) tile.outerHTML = tileHtml(row);
-    await sleep(30);
   }
   renderBoard(payload, ids);
 }
@@ -232,16 +276,21 @@ async function runRpc(rpcName, ids, missingSql) {
   const context = document.getElementById(ids.context);
   if (summary) summary.innerHTML = "";
   if (context) context.textContent = "";
-  renderChecking(ids.board, lastChecks[rpcName] || []);
+  const preview = lastChecks[rpcName] || [];
+  renderWaiting(ids.board, preview);
+  if (preview[0] && !prefersReducedMotion()) {
+    setStatus(ids.status, `Checking 1 of ${preview.length}…`, "warn");
+    markTileChecking(findTile(document.getElementById(ids.board), preview[0].label), preview[0].label);
+  }
   const started = Date.now();
   const { data, error } = await supabase.rpc(rpcName);
-  if (!prefersReducedMotion()) {
-    const wait = Math.max(0, 900 - (Date.now() - started));
+  if (!error && !prefersReducedMotion()) {
+    const wait = Math.max(0, COG_MS - (Date.now() - started));
     if (wait) await sleep(wait);
   }
-  running.delete(rpcName);
-  setRunEnabled(ids.button, pageReady);
   if (error) {
+    running.delete(rpcName);
+    setRunEnabled(ids.button, pageReady);
     const board = document.getElementById(ids.board);
     if (board) {
       board.removeAttribute("aria-busy");
@@ -253,7 +302,9 @@ async function runRpc(rpcName, ids, missingSql) {
   if (Array.isArray(data?.checks) && data.checks.length) {
     lastChecks[rpcName] = data.checks.map((row) => ({ group: row.group, label: row.label }));
   }
-  await revealBoard(data || {}, ids);
+  await revealBoard(data || {}, ids, !prefersReducedMotion());
+  running.delete(rpcName);
+  setRunEnabled(ids.button, pageReady);
   setStatus(ids.status, `Finished ${formatCheckedAt(data?.checked_at)}. Nothing was proposed, checked in, fined, or sent.`, true);
 }
 

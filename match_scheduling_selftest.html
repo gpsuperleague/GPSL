@@ -43,9 +43,12 @@
     .health-square.tone-green { background: #14301f; border-color: #2f8f55; color: #d7ffe6; }
     .health-square.tone-amber { background: #33280f; border-color: #c4922a; color: #ffe7b0; }
     .health-square.tone-red { background: #331414; border-color: #c45050; color: #ffd0d0; }
-    .health-square.checking {
+    .health-square.checking, .health-square.waiting {
       align-items: center; text-align: center;
-      background: #1c1c1c; border-color: #ff9900; color: #ffd27a;
+      background: #1c1c1c; border-color: #444; color: #888;
+    }
+    .health-square.checking {
+      border-color: #ff9900; color: #ffd27a;
     }
     .health-cog {
       width: 34px; height: 34px; color: #ff9900;
@@ -131,6 +134,6 @@
       <p class="note">Live records, run once: <a href="supabase/sql/patches/admin_match_scheduling_health_20261221.sql" style="color:#ff9900;">supabase/sql/patches/admin_match_scheduling_health_20261221.sql</a></p>
     </div>
   </main>
-  <script type="module" src="match_scheduling_selftest.js?v=20261221-cogs"></script>
+  <script type="module" src="match_scheduling_selftest.js?v=20261221-cogs2"></script>
 </body>
 </html>
