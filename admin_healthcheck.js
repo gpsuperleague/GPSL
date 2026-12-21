@@ -9,6 +9,12 @@ const FIRE_LABEL = {
   miss: "Missed",
 };
 
+const LAYER_LABEL = {
+  wired: "Wired",
+  rule: "Rule",
+  outcome: "Outcome",
+};
+
 /** What each light is looking at. Keyed by the label the health read returns. */
 const CHECK_ABOUT = {
   "End of month watcher":
@@ -58,6 +64,8 @@ const CHECK_ABOUT = {
   "Injury rolls":
     "Confirming a result is what rolls for a new injury. Wired means that call is still in place. Last call means a roll was recorded in the last 3 days. A quiet spell with no new injury can still be green.",
 };
+
+let schedulingLoaded = false;
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -153,6 +161,63 @@ function renderBoard(payload) {
   }
 }
 
+function renderSchedulingBoard(payload) {
+  const board = document.getElementById("schedBoard");
+  const summary = document.getElementById("schedSummary");
+  const context = document.getElementById("schedContext");
+  const checks = Array.isArray(payload?.checks) ? payload.checks : [];
+  const counts = { green: 0, amber: 0, red: 0 };
+
+  const bits = [];
+  if (payload?.season_label) bits.push(payload.season_label);
+  if (payload?.season_status) bits.push(payload.season_status);
+  if (payload?.calendar_phase) bits.push(payload.calendar_phase.replace(/_/g, " "));
+  if (payload?.active_gpsl_month) bits.push(`month: ${payload.active_gpsl_month}`);
+  else if (payload?.next_gpsl_month) bits.push(`next month: ${payload.next_gpsl_month}`);
+  if (payload?.due_month) bits.push(`last month due: ${payload.due_month}`);
+  if (context) context.textContent = bits.join(" · ");
+
+  const groups = [];
+  const byName = new Map();
+  for (const row of checks) {
+    const tone = row?.tone === "green" || row?.tone === "amber" || row?.tone === "red" ? row.tone : "red";
+    counts[tone] += 1;
+    const name = row.group || "Other";
+    if (!byName.has(name)) {
+      byName.set(name, []);
+      groups.push(name);
+    }
+    const layer = LAYER_LABEL[row.layer] || "Rule";
+    const seenOn = row.seen === true;
+    const facts = `<span>${escapeHtml(layer)}</span><span class="${seenOn ? "" : "fact-off"}">${seenOn ? "Seen" : "Not seen"}</span>`;
+    byName.get(name).push(
+      tileHtml({
+        label: row.label,
+        about: row.about,
+        detail: row.detail,
+        tone,
+        facts,
+      })
+    );
+  }
+  const html = groups
+    .map(
+      (name) => `<section class="health-group">
+      <h3 class="health-group-title">${escapeHtml(name)}</h3>
+      <div class="health-row">${byName.get(name).join("")}</div>
+    </section>`
+    )
+    .join("");
+
+  if (board) board.innerHTML = html || `<p class="note">The read returned no scheduling checks.</p>`;
+  if (summary) {
+    summary.innerHTML = `
+      <span class="tone-green">${counts.green} green</span>
+      <span class="tone-amber">${counts.amber} amber</span>
+      <span class="tone-red">${counts.red} red</span>`;
+  }
+}
+
 async function runTest() {
   setStatus("healthStatus", "Reading schedules and the last stamps…", "warn");
   const { data, error } = await supabase.rpc("admin_mechanism_health");
@@ -168,6 +233,41 @@ async function runTest() {
   const when = data?.checked_at ? new Date(data.checked_at).toLocaleString() : "just now";
   setStatus("healthStatus", `Read completed ${when}. Nothing was started.`, true);
 }
+
+async function runSchedulingTest() {
+  setStatus("schedStatus", "Reading the matchday scheduling journey…", "warn");
+  const { data, error } = await supabase.rpc("admin_match_scheduling_health");
+  if (error) {
+    setStatus(
+      "schedStatus",
+      error.message || "The scheduling health read failed. Run supabase/sql/patches/admin_match_scheduling_health_20261221.sql once.",
+      false
+    );
+    return;
+  }
+  schedulingLoaded = true;
+  renderSchedulingBoard(data || {});
+  const when = data?.checked_at ? new Date(data.checked_at).toLocaleString() : "just now";
+  setStatus("schedStatus", `Read completed ${when}. Nothing was proposed, checked in, fined, or sent.`, true);
+}
+
+function showTab(which) {
+  const mechanisms = which === "mechanisms";
+  const tabMechanisms = document.getElementById("tabMechanisms");
+  const tabScheduling = document.getElementById("tabScheduling");
+  const panelMechanisms = document.getElementById("panelMechanisms");
+  const panelScheduling = document.getElementById("panelScheduling");
+  if (tabMechanisms) tabMechanisms.setAttribute("aria-selected", mechanisms ? "true" : "false");
+  if (tabScheduling) tabScheduling.setAttribute("aria-selected", mechanisms ? "false" : "true");
+  if (panelMechanisms) panelMechanisms.hidden = !mechanisms;
+  if (panelScheduling) panelScheduling.hidden = mechanisms;
+  if (!mechanisms && !schedulingLoaded) {
+    runSchedulingTest();
+  }
+}
+
+document.getElementById("tabMechanisms")?.addEventListener("click", () => showTab("mechanisms"));
+document.getElementById("tabScheduling")?.addEventListener("click", () => showTab("scheduling"));
 
 renderReasons();
 setStatus("healthStatus", "Reading schedules and the last stamps…", "warn");

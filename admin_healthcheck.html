@@ -47,6 +47,15 @@
     .health-about { margin: 0; color: #ddd; font-size: 12px; line-height: 1.4; }
     .health-detail { margin: 0; color: #888; font-size: 11px; line-height: 1.4; }
     .health-summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+    .health-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+    .health-tabs button {
+      background: #1a1a1a; color: #ddd; border: 1px solid #444; border-radius: 8px;
+      padding: 8px 14px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .health-tabs button[aria-selected="true"] {
+      border-color: #ff9900; color: #ff9900;
+    }
+    .health-panel[hidden] { display: none; }
   </style>
 </head>
 <body class="admin-page">
@@ -56,10 +65,15 @@
     <div class="admin-main" id="adminMain">
       <p class="note">
         <a href="admin.html" style="color:#ff9900;">← Admin hub</a>
-        · Read only. Opening this page looks up each mechanism. It does not start a month, end a season, run transfers, or post a fine.
+        · Read only. Opening this page looks up each mechanism. It does not start a month, end a season, run transfers, propose a kick-off, check a club in, send Discord, or post a fine.
       </p>
 
-      <div class="card">
+      <div class="health-tabs" role="tablist" aria-label="Health check tabs">
+        <button type="button" role="tab" id="tabMechanisms" aria-controls="panelMechanisms" aria-selected="true">Mechanisms</button>
+        <button type="button" role="tab" id="tabScheduling" aria-controls="panelScheduling" aria-selected="false">Match scheduling</button>
+      </div>
+
+      <div class="card health-panel" id="panelMechanisms" role="tabpanel" aria-labelledby="tabMechanisms">
         <h2>Mechanisms</h2>
         <p class="note">
           Green means it is wired and the last time it was due, it succeeded. Not due yet still counts as a pass.
@@ -77,12 +91,33 @@
         <div id="healthBoard"></div>
       </div>
 
+      <div class="card health-panel" id="panelScheduling" role="tabpanel" aria-labelledby="tabScheduling" hidden>
+        <h2>Match scheduling</h2>
+        <p class="note">
+          Handbook stages 1 to 3: Availability, Agree a time, Check in and play.
+          Green means the rule holds, or the outcome happened and the record is there.
+          Amber means the case has not been seen yet, or Discord delivery is unconfirmed.
+          Red means a live rule or a required record failed.
+          Opening this tab does not propose, check in, fine, or send a message.
+        </p>
+        <div class="health-legend" aria-hidden="true">
+          <span class="tone-green">Holds</span>
+          <span class="tone-amber">Not seen yet</span>
+          <span class="tone-red">Failed</span>
+        </div>
+        <p id="schedStatus" class="status-line"></p>
+        <p id="schedContext" class="note"></p>
+        <div id="schedSummary" class="health-summary"></div>
+        <div id="schedBoard"></div>
+      </div>
+
       <div class="card">
         <h2>SQL</h2>
-        <p class="note">Run once: <code>supabase/sql/patches/admin_mechanism_health_20261108.sql</code></p>
+        <p class="note">Mechanisms, run once: <code>supabase/sql/patches/admin_mechanism_health_20261108.sql</code></p>
+        <p class="note">Match scheduling, run once: <code>supabase/sql/patches/admin_match_scheduling_health_20261221.sql</code></p>
       </div>
     </div>
   </div>
-  <script type="module" src="admin_healthcheck.js?v=20261112-health-tiles"></script>
+  <script type="module" src="admin_healthcheck.js?v=20261221-sched-health"></script>
 </body>
 </html>
