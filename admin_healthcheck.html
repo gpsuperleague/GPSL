@@ -39,6 +39,20 @@
     .health-square.tone-green { background: #14301f; border-color: #2f8f55; color: #d7ffe6; }
     .health-square.tone-amber { background: #33280f; border-color: #c4922a; color: #ffe7b0; }
     .health-square.tone-red { background: #331414; border-color: #c45050; color: #ffd0d0; }
+    .health-square.checking {
+      align-items: center; text-align: center;
+      background: #1c1c1c; border-color: #ff9900; color: #ffd27a;
+    }
+    .health-cog {
+      width: 34px; height: 34px; color: #ff9900;
+      animation: health-cog-spin 1.15s linear infinite;
+    }
+    .health-tile:nth-child(3n+2) .health-cog { animation-duration: 1.45s; animation-direction: reverse; }
+    .health-tile:nth-child(3n) .health-cog { animation-duration: 0.95s; }
+    @keyframes health-cog-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .health-cog { animation: none; }
+    }
     .health-facts { display: flex; flex-wrap: wrap; gap: 6px; }
     .health-facts span {
       border: 1px solid currentColor; border-radius: 999px; padding: 2px 8px;
@@ -128,6 +142,6 @@
       </div>
     </div>
   </div>
-  <script type="module" src="admin_healthcheck.js?v=20261221-runbtn"></script>
+  <script type="module" src="admin_healthcheck.js?v=20261221-cogs"></script>
 </body>
 </html>

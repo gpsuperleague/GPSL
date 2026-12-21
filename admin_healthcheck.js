@@ -65,9 +65,67 @@ const CHECK_ABOUT = {
     "Confirming a result is what rolls for a new injury. Wired means that call is still in place. Last call means a roll was recorded in the last 3 days. A quiet spell with no new injury can still be green.",
 };
 
+const SCHED_CHECKS = [
+  { group: "Wiring", label: "Core scheduling tables and calls" },
+  { group: "Wiring", label: "Availability, timezone, and holiday helpers" },
+  { group: "Wiring", label: "Propose, reply, double-book, and Discord lock" },
+  { group: "Wiring", label: "Check-in gates" },
+  { group: "Wiring", label: "Play now, drops, and mutual override" },
+  { group: "Wiring", label: "Inbox and Discord paths" },
+  { group: "Stage 1 — Availability", label: "Owned clubs have a timezone" },
+  { group: "Stage 1 — Availability", label: "Timezone names are valid" },
+  { group: "Stage 1 — Availability", label: "Owned clubs have weekly slots" },
+  { group: "Stage 1 — Availability", label: "Slots stay on the 30-minute grid" },
+  { group: "Stage 1 — Availability", label: "Kick-off converts in both clubs’ timezones" },
+  { group: "Stage 1 — Availability", label: "Shared free slots can be listed" },
+  { group: "Stage 1 — Availability", label: "Holidays and the holiday corridor" },
+  { group: "Stage 2 — Agree a time", label: "Agreed fixtures have a kick-off" },
+  { group: "Stage 2 — Agree a time", label: "Pending proposals reached the inbox" },
+  { group: "Stage 2 — Agree a time", label: "48-hour reply strike" },
+  { group: "Stage 2 — Agree a time", label: "No double-booked agreed kick-off" },
+  { group: "Stage 2 — Agree a time", label: "Discord lock needs both clubs" },
+  { group: "Stage 2 — Agree a time", label: "Agreed time reached the inbox" },
+  { group: "Stage 3 — Check in & play", label: "Check-in window is 10 minutes either side" },
+  { group: "Stage 3 — Check in & play", label: "Check-in still asks the live gates" },
+  { group: "Stage 3 — Check in & play", label: "Check-in follows may-play" },
+  { group: "Stage 3 — Check in & play", label: "Recorded check-ins sit inside a window" },
+  { group: "Stage 3 — Check in & play", label: "Play-window helpers do not overflow" },
+  { group: "Stage 3 — Check in & play", label: "Break play: February to April open, May closed" },
+  { group: "Stage 3 — Check in & play", label: "Break kick-off uses the April deadline" },
+  { group: "Play now and drops", label: "Play now window is 20 minutes" },
+  { group: "Play now and drops", label: "Play now sessions close on time" },
+  { group: "Play now and drops", label: "Play now press is gated" },
+  { group: "Play now and drops", label: "Emergency drop allowance is 2 a season" },
+  { group: "Play now and drops", label: "Voluntary drop is not used on catch-up" },
+  { group: "Play now and drops", label: "Mutual override expires in 24 hours" },
+  { group: "Fines and strikes", label: "Missed check-in writes a strike fine" },
+  { group: "Fines and strikes", label: "Third fixture strike forfeits the match" },
+  { group: "Fines and strikes", label: "Every 5th season strike adds ₿1m" },
+  { group: "Fines and strikes", label: "No-proposal strike at month lock" },
+  { group: "Fines and strikes", label: "Month-lock reply and check-in fines" },
+  { group: "Fines and strikes", label: "Manual black box at month lock" },
+  { group: "Inbox", label: "Scheduling inbox types are being written" },
+  { group: "Inbox", label: "Check-in open writes an inbox note" },
+  { group: "Discord", label: "Owned clubs have a Discord id" },
+  { group: "Discord", label: "Scheduling inbox also queues a DM" },
+  { group: "Discord", label: "Scheduling DMs reach the feed queue" },
+  { group: "Discord", label: "Agreed kick-off posts to the scheduled channel" },
+  { group: "Discord", label: "Check-in open posts to the scheduled channel" },
+  { group: "Discord", label: "Scheduling Discord queue has no errors" },
+  { group: "Clocks", label: "Check-in notices clock" },
+  { group: "Clocks", label: "Closed check-in processor" },
+  { group: "Clocks", label: "Holiday kick-off guard" },
+  { group: "Clocks", label: "Vacant club walkovers" },
+  { group: "Other gates", label: "Ready for August lock" },
+  { group: "Other gates", label: "Discipline delay" },
+  { group: "Other gates", label: "Dashboard checklist and deadlines" },
+  { group: "Other gates", label: "Deadline helper returns for a live fixture" },
+];
+
 let pageReady = false;
 let healthRunning = false;
 let schedRunning = false;
+let lastSchedChecks = SCHED_CHECKS;
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -81,13 +139,25 @@ function firePassed(state) {
   return state === "ok" || state === "not_due";
 }
 
+function cogSvg() {
+  return `<svg class="health-cog" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.55-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.83 14.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.23.4.32.64.22l2.39-.96c.5.39 1.04.7 1.63.94l.36 2.54c.05.24.25.42.49.42h3.8c.24 0 .44-.18.49-.42l.36-2.54c.59-.24 1.13-.55 1.63-.94l2.39.96c.24.1.51 0 .64-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>`;
+}
+
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 function tileHtml({ label, about, detail, tone, facts }) {
   const toneClass = tone ? ` tone-${tone}` : "";
   const titleTone = tone ? ` tone-${tone}` : "";
   const factHtml = facts
     ? `<div class="health-facts">${facts}</div>`
     : "";
-  return `<article class="health-tile">
+  return `<article class="health-tile" data-label="${escapeHtml(label)}">
     <h4 class="health-tile-title${titleTone}">${escapeHtml(label)}</h4>
     <div class="health-square${toneClass}" role="status" aria-label="${escapeHtml(label)}${tone ? ` ${tone}` : ""}">
       ${factHtml}
@@ -97,11 +167,60 @@ function tileHtml({ label, about, detail, tone, facts }) {
   </article>`;
 }
 
+function checkingTileHtml({ label, about }) {
+  return `<article class="health-tile" data-label="${escapeHtml(label)}">
+    <h4 class="health-tile-title">${escapeHtml(label)}</h4>
+    <div class="health-square checking" role="status" aria-label="Checking ${escapeHtml(label)}">
+      ${cogSvg()}
+      <span>Checking</span>
+    </div>
+    ${about ? `<p class="health-about">${escapeHtml(about)}</p>` : ""}
+  </article>`;
+}
+
+function groupedHtml(checks, tileFn) {
+  const groups = [];
+  const byName = new Map();
+  for (const row of checks) {
+    const name = row.group || "Other";
+    if (!byName.has(name)) {
+      byName.set(name, []);
+      groups.push(name);
+    }
+    byName.get(name).push(tileFn(row));
+  }
+  return groups
+    .map(
+      (name) => `<section class="health-group">
+      <h3 class="health-group-title">${escapeHtml(name)}</h3>
+      <div class="health-row">${byName.get(name).join("")}</div>
+    </section>`
+    )
+    .join("");
+}
+
+function renderChecking(boardId, checks, tileFn) {
+  const board = document.getElementById(boardId);
+  if (!board) return;
+  board.setAttribute("aria-busy", "true");
+  board.innerHTML = groupedHtml(checks, tileFn || checkingTileHtml);
+}
+
 function renderReasons() {
   const board = document.getElementById("healthBoard");
   if (!board) return;
   const tiles = Object.entries(CHECK_ABOUT)
     .map(([label, about]) => tileHtml({ label, about }))
+    .join("");
+  board.innerHTML = `<div class="health-row">${tiles}</div>`;
+}
+
+function markMechanismsChecking() {
+  const board = document.getElementById("healthBoard");
+  if (!board) return;
+  board.setAttribute("aria-busy", "true");
+  const tiles = Object.entries(CHECK_ABOUT)
+    .map(([label, about]) => checkingTileHtml({ label, about }))
     .join("");
   board.innerHTML = `<div class="health-row">${tiles}</div>`;
 }
@@ -154,13 +273,48 @@ function renderBoard(payload) {
     )
     .join("");
 
-  if (board) board.innerHTML = html || `<p class="note">The read returned no mechanisms.</p>`;
+  if (board) {
+    board.removeAttribute("aria-busy");
+    board.innerHTML = html || `<p class="note">The read returned no mechanisms.</p>`;
+  }
   if (summary) {
     summary.innerHTML = `
       <span class="tone-green">${counts.green} green</span>
       <span class="tone-amber">${counts.amber} amber</span>
       <span class="tone-red">${counts.red} red</span>`;
   }
+}
+
+function mechanismTileFromRow(row) {
+  const tone = row?.tone === "green" || row?.tone === "amber" || row?.tone === "red" ? row.tone : "red";
+  const wiredOn = row.wired === true;
+  const firedOn = firePassed(row.fire_state);
+  const fireLabel = FIRE_LABEL[row.fire_state] || "Missed";
+  const about = CHECK_ABOUT[String(row.label || "").trim()] || "";
+  const facts = `<span class="${wiredOn ? "" : "fact-off"}">${wiredOn ? "Wired" : "Not wired"}</span><span class="${firedOn ? "" : "fact-off"}">${escapeHtml(fireLabel)}</span>`;
+  return tileHtml({
+    label: row.label,
+    about,
+    detail: row.detail,
+    tone,
+    facts,
+  });
+}
+
+async function revealMechanisms(payload) {
+  const board = document.getElementById("healthBoard");
+  const checks = Array.isArray(payload?.checks) ? payload.checks : [];
+  if (!board || prefersReducedMotion()) {
+    renderBoard(payload);
+    return;
+  }
+  markMechanismsChecking();
+  for (const row of checks) {
+    const tile = [...board.querySelectorAll(".health-tile")].find((el) => el.dataset.label === row.label);
+    if (tile) tile.outerHTML = mechanismTileFromRow(row);
+    await sleep(30);
+  }
+  renderBoard(payload);
 }
 
 function renderSchedulingBoard(payload) {
@@ -211,13 +365,46 @@ function renderSchedulingBoard(payload) {
     )
     .join("");
 
-  if (board) board.innerHTML = html || `<p class="note">The read returned no scheduling checks.</p>`;
+  if (board) {
+    board.removeAttribute("aria-busy");
+    board.innerHTML = html || `<p class="note">The read returned no scheduling checks.</p>`;
+  }
   if (summary) {
     summary.innerHTML = `
       <span class="tone-green">${counts.green} green</span>
       <span class="tone-amber">${counts.amber} amber</span>
       <span class="tone-red">${counts.red} red</span>`;
   }
+}
+
+function schedulingTileFromRow(row) {
+  const tone = row?.tone === "green" || row?.tone === "amber" || row?.tone === "red" ? row.tone : "red";
+  const layer = LAYER_LABEL[row.layer] || "Rule";
+  const seenOn = row.seen === true;
+  const facts = `<span>${escapeHtml(layer)}</span><span class="${seenOn ? "" : "fact-off"}">${seenOn ? "Seen" : "Not seen"}</span>`;
+  return tileHtml({
+    label: row.label,
+    about: row.about,
+    detail: row.detail,
+    tone,
+    facts,
+  });
+}
+
+async function revealScheduling(payload) {
+  const board = document.getElementById("schedBoard");
+  const checks = Array.isArray(payload?.checks) ? payload.checks : [];
+  if (!board || prefersReducedMotion()) {
+    renderSchedulingBoard(payload);
+    return;
+  }
+  renderChecking("schedBoard", checks);
+  for (const row of checks) {
+    const tile = [...board.querySelectorAll(".health-tile")].find((el) => el.dataset.label === row.label);
+    if (tile) tile.outerHTML = schedulingTileFromRow(row);
+    await sleep(30);
+  }
+  renderSchedulingBoard(payload);
 }
 
 function formatCheckedAt(value) {
@@ -236,11 +423,24 @@ async function runTest() {
   if (!pageReady || healthRunning) return;
   healthRunning = true;
   setRunEnabled("runHealth", false);
-  setStatus("healthStatus", "Reading schedules and the last stamps…", "warn");
+  setStatus("healthStatus", "Checking…", "warn");
+  const summary = document.getElementById("healthSummary");
+  const context = document.getElementById("healthContext");
+  if (summary) summary.innerHTML = "";
+  if (context) context.textContent = "";
+  markMechanismsChecking();
+  const started = Date.now();
   const { data, error } = await supabase.rpc("admin_mechanism_health");
+  if (!prefersReducedMotion()) {
+    const wait = Math.max(0, 900 - (Date.now() - started));
+    if (wait) await sleep(wait);
+  }
   healthRunning = false;
   setRunEnabled("runHealth", pageReady);
   if (error) {
+    const board = document.getElementById("healthBoard");
+    if (board) board.removeAttribute("aria-busy");
+    renderReasons();
     setStatus(
       "healthStatus",
       error.message || "The health read failed. Run supabase/sql/patches/admin_mechanism_health_20261108.sql once.",
@@ -248,7 +448,7 @@ async function runTest() {
     );
     return;
   }
-  renderBoard(data || {});
+  await revealMechanisms(data || {});
   setStatus("healthStatus", `Read completed ${formatCheckedAt(data?.checked_at)}. Nothing was started.`, true);
 }
 
@@ -256,11 +456,26 @@ async function runSchedulingTest() {
   if (!pageReady || schedRunning) return;
   schedRunning = true;
   setRunEnabled("runSchedHealth", false);
-  setStatus("schedStatus", "Reading the matchday scheduling journey…", "warn");
+  setStatus("schedStatus", "Checking…", "warn");
+  const summary = document.getElementById("schedSummary");
+  const context = document.getElementById("schedContext");
+  if (summary) summary.innerHTML = "";
+  if (context) context.textContent = "";
+  renderChecking("schedBoard", lastSchedChecks);
+  const started = Date.now();
   const { data, error } = await supabase.rpc("admin_match_scheduling_health");
+  if (!prefersReducedMotion()) {
+    const wait = Math.max(0, 900 - (Date.now() - started));
+    if (wait) await sleep(wait);
+  }
   schedRunning = false;
   setRunEnabled("runSchedHealth", pageReady);
   if (error) {
+    const board = document.getElementById("schedBoard");
+    if (board) {
+      board.removeAttribute("aria-busy");
+      board.innerHTML = "";
+    }
     setStatus(
       "schedStatus",
       error.message || "The scheduling health read failed. Run supabase/sql/patches/admin_match_scheduling_health_20261221.sql once.",
@@ -268,7 +483,10 @@ async function runSchedulingTest() {
     );
     return;
   }
-  renderSchedulingBoard(data || {});
+  if (Array.isArray(data?.checks) && data.checks.length) {
+    lastSchedChecks = data.checks.map((row) => ({ group: row.group, label: row.label, about: row.about }));
+  }
+  await revealScheduling(data || {});
   setStatus(
     "schedStatus",
     `Read completed ${formatCheckedAt(data?.checked_at)}. Nothing was proposed, checked in, fined, or sent.`,
