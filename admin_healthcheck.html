@@ -99,6 +99,8 @@
           Amber means the case has not been seen yet, or Discord delivery is unconfirmed.
           Red means a live rule or a required record failed.
           Opening this tab does not propose, check in, fine, or send a message.
+          The same checks, plus function tests that call the live helpers, also run with no login on
+          <a href="match_scheduling_selftest.html" style="color:#ff9900;">match_scheduling_selftest.html</a>.
         </p>
         <div class="health-legend" aria-hidden="true">
           <span class="tone-green">Holds</span>
@@ -114,7 +116,8 @@
       <div class="card">
         <h2>SQL</h2>
         <p class="note">Mechanisms, run once: <code>supabase/sql/patches/admin_mechanism_health_20261108.sql</code></p>
-        <p class="note">Match scheduling, run once: <code>supabase/sql/patches/admin_match_scheduling_health_20261221.sql</code></p>
+        <p class="note">Match scheduling live records, run once: <code>supabase/sql/patches/admin_match_scheduling_health_20261221.sql</code></p>
+        <p class="note">Match scheduling function tests, run once: <code>supabase/sql/patches/match_scheduling_selftest_20261221.sql</code></p>
       </div>
     </div>
   </div>

@@ -1,8 +1,8 @@
 -- =============================================================================
 -- Admin match-scheduling health — read only
 --
--- Installs admin_match_scheduling_health(). The Match scheduling tab on
--- admin_healthcheck.html calls this and nothing else.
+-- Installs admin_match_scheduling_health(). The Match scheduling tab and the
+-- standalone page match_scheduling_selftest.html both call this. No login.
 --
 -- It walks handbook stages 1–3: Availability, Agree a time, Check in & play.
 -- Each check is one of:
@@ -152,9 +152,8 @@ DECLARE
   v_block int;
   v_play_now int;
 BEGIN
-  IF NOT public.is_gpsl_admin() THEN
-    RAISE EXCEPTION 'Admin only';
-  END IF;
+  -- Read only. SQL editor, the admin tab, and the standalone page can all call this.
+  -- No website login is required.
 
   BEGIN
     SELECT s.id, s.label, s.status
@@ -1861,11 +1860,11 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.admin_match_scheduling_health() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.admin_match_scheduling_health() TO authenticated;
+REVOKE ALL ON FUNCTION public.admin_match_scheduling_health() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.admin_match_scheduling_health() TO anon, authenticated;
 
 COMMENT ON FUNCTION public.admin_match_scheduling_health() IS
-  'Admin read-only match scheduling health for handbook stages 1 to 3. Does not propose, check in, fine, or send Discord.';
+  'Read-only match scheduling health for handbook stages 1 to 3. No login required. Does not propose, check in, fine, or send Discord.';
 
 NOTIFY pgrst, 'reload schema';
 

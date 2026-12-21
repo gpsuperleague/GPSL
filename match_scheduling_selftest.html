@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Match scheduling self-test — GPSL</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <style>
+    body { background: #111; color: #ddd; font-family: Arial, sans-serif; margin: 0; }
+    .page-container { width: 100%; max-width: none; margin: 16px 0 40px; padding: 0 20px; box-sizing: border-box; }
+    h1 { color: #ff9900; margin-bottom: 8px; }
+    .note { color: #aaa; line-height: 1.45; }
+    .status-line { min-height: 1.4em; }
+    .status-line.error { color: #ff9b9b; }
+    .status-line.warn { color: #ffd27a; }
+    .status-line.ok { color: #8fe7b6; }
+    .health-legend, .health-summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+    .health-legend span, .health-summary span {
+      display: inline-flex; align-items: center; gap: 8px;
+      border-radius: 8px; padding: 8px 12px; border: 1px solid #444;
+      font-size: 13px; font-weight: 700;
+    }
+    .tone-green { background: #14301f; border-color: #2f8f55; color: #d7ffe6; }
+    .tone-amber { background: #33280f; border-color: #c4922a; color: #ffe7b0; }
+    .tone-red { background: #331414; border-color: #c45050; color: #ffd0d0; }
+    .health-group { margin: 0 0 22px; }
+    .health-group-title {
+      margin: 0 0 10px; font-size: 13px; letter-spacing: 0.08em;
+      text-transform: uppercase; color: #aaa; font-weight: 700;
+    }
+    .health-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+    .health-tile { width: 210px; display: flex; flex-direction: column; gap: 8px; }
+    .health-tile-title { margin: 0; min-height: 2.5em; font-size: 14px; line-height: 1.25; font-weight: 700; }
+    .health-tile-title.tone-green { background: none; border: 0; color: #8fe7b6; padding: 0; }
+    .health-tile-title.tone-amber { background: none; border: 0; color: #ffd27a; padding: 0; }
+    .health-tile-title.tone-red { background: none; border: 0; color: #ff9b9b; padding: 0; }
+    .health-square {
+      border-radius: 14px; border: 1px solid #444; min-height: 92px;
+      padding: 12px; display: flex; flex-direction: column; justify-content: center; gap: 6px;
+      font-size: 12px; font-weight: 700;
+    }
+    .health-square.tone-green { background: #14301f; border-color: #2f8f55; color: #d7ffe6; }
+    .health-square.tone-amber { background: #33280f; border-color: #c4922a; color: #ffe7b0; }
+    .health-square.tone-red { background: #331414; border-color: #c45050; color: #ffd0d0; }
+    .health-about { margin: 0; color: #ddd; font-size: 12px; line-height: 1.4; }
+    .health-detail { margin: 0; color: #888; font-size: 11px; line-height: 1.4; }
+    .health-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+    .health-tabs button, .run-btn {
+      background: #1a1a1a; color: #ddd; border: 1px solid #444; border-radius: 8px;
+      padding: 8px 14px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .health-tabs button[aria-selected="true"] { border-color: #ff9900; color: #ff9900; }
+    .health-panel[hidden] { display: none; }
+    .card {
+      background: #1a1a1a; padding: 20px; border-radius: 8px;
+      border: 1px solid #333; margin-bottom: 24px;
+    }
+    .card h2 { color: #ff9900; margin: 0 0 12px; font-size: 20px; }
+  </style>
+</head>
+<body>
+  <main class="page-container">
+    <p class="note"><a href="fixtures.html" style="color:#ff9900;">Fixtures</a> · No login required</p>
+    <h1>Match scheduling self-test</h1>
+    <p class="note">
+      No login. These tests run the live scheduling helpers for handbook stages 1 to 3.
+      They do not propose a kick-off, check a club in, post a fine, or send Discord.
+    </p>
+
+    <div class="health-tabs" role="tablist" aria-label="Self-test tabs">
+      <button type="button" role="tab" id="tabSelftest" aria-controls="panelSelftest" aria-selected="true">Function tests</button>
+      <button type="button" role="tab" id="tabHealth" aria-controls="panelHealth" aria-selected="false">Live records</button>
+    </div>
+
+    <div class="card health-panel" id="panelSelftest" role="tabpanel" aria-labelledby="tabSelftest">
+      <h2>Function tests</h2>
+      <p class="note">
+        Each light calls the live helper and compares the result with the handbook.
+        Green means the helper ran and the rule held. Amber means the case is not due right now.
+        Red means the helper failed or the rule broke.
+      </p>
+      <div class="health-legend" aria-hidden="true">
+        <span class="tone-green">Holds</span>
+        <span class="tone-amber">Not due</span>
+        <span class="tone-red">Failed</span>
+      </div>
+      <p><button type="button" class="run-btn" id="runSelftest">Run function tests</button></p>
+      <p id="selftestStatus" class="status-line"></p>
+      <p id="selftestContext" class="note"></p>
+      <div id="selftestSummary" class="health-summary"></div>
+      <div id="selftestBoard"></div>
+    </div>
+
+    <div class="card health-panel" id="panelHealth" role="tabpanel" aria-labelledby="tabHealth" hidden>
+      <h2>Live records</h2>
+      <p class="note">
+        Looks at what already happened: inbox rows, fines, strikes, Discord queue, and clocks.
+        A case that has not happened yet stays amber.
+      </p>
+      <div class="health-legend" aria-hidden="true">
+        <span class="tone-green">Holds</span>
+        <span class="tone-amber">Not seen yet</span>
+        <span class="tone-red">Failed</span>
+      </div>
+      <p><button type="button" class="run-btn" id="runHealth">Run live-record checks</button></p>
+      <p id="healthStatus" class="status-line"></p>
+      <p id="healthContext" class="note"></p>
+      <div id="healthSummary" class="health-summary"></div>
+      <div id="healthBoard"></div>
+    </div>
+  </main>
+  <script type="module" src="match_scheduling_selftest.js?v=20261221-nologin2"></script>
+</body>
+</html>
