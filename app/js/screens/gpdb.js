@@ -15,9 +15,19 @@ import {
 import { escapeHtml, formatMoney, setStatus } from "../util.js";
 import {
   DRAFT_WALK_OPTIONS,
-  openPageWalkthrough,
   walkthroughBarHtml,
-} from "../walkthroughs.js?v=20261216-draft-walk";
+} from "../walkthroughs.js?v=20261222-app-draft-walk";
+import {
+  APP_DRAFT_WALK_OPEN_ID,
+  appDraftWalkClockLine,
+  appDraftWalkPlayers,
+  appDraftWalkState,
+  clearAppDraftWalk,
+  markAppDraftWalkOpened,
+  readAppDraftWalk,
+  resumeAppDraftWalkthrough,
+  startAppDraftWalkthrough,
+} from "../draft_walkthrough.js?v=20261222-app-draft-walk";
 
 const POSITIONS = ["", "GK", "CB", "LB", "RB", "DMF", "CMF", "AMF", "LMF", "RMF", "LWF", "RWF", "SS", "CF"];
 const COLS =
@@ -177,10 +187,12 @@ export async function renderGpdb(root, { go } = {}) {
     </section>
   `;
 
+  const walkNote = root.querySelector(".app-walk-note");
+  if (walkNote) walkNote.textContent = "Runs on the app Player database and Player draft. Nothing is saved.";
   root.querySelector("#appGpdbWalkSelect")?.addEventListener("change", (e) => {
     const choice = e.target.value;
     if (!choice) return;
-    openPageWalkthrough(go, "GPDB.html", choice);
+    beginDraftWalk(false);
     e.target.value = "";
   });
 
@@ -192,6 +204,7 @@ export async function renderGpdb(root, { go } = {}) {
   const club = me?.club_short_name || "";
   let settings = await loadDraftSettings();
   let locks = await loadGpdbBidLocks().catch(() => null);
+  let walkOn = false;
   root.querySelector("#gpDraft").textContent = `${draftStatusLabel(settings)} · ${await draftCreditSummary(club, settings).catch(() => "Credits unavailable")}`;
 
   let page = 1;
@@ -310,7 +323,106 @@ export async function renderGpdb(root, { go } = {}) {
     return query;
   }
 
+  function paintWalkGpdb() {
+    const state = appDraftWalkState();
+    rows = appDraftWalkPlayers();
+    sub.textContent = "Walkthrough stand-ins: 2 free agents";
+    root.querySelector("#gpDraft").textContent = appDraftWalkClockLine();
+    root.querySelector("#gpPageLabel").textContent = "Walkthrough";
+    root.querySelector("#gpPrev").disabled = true;
+    root.querySelector("#gpNext").disabled = true;
+    setStatus(status, "Walkthrough — nothing is saved.");
+    body.innerHTML = `<ul class="list">${rows
+      .map((p) => {
+        const opened = String(p.Konami_ID) === APP_DRAFT_WALK_OPEN_ID && state.opened;
+        const rival = String(p.Konami_ID) !== APP_DRAFT_WALK_OPEN_ID;
+        const action =
+          opened || rival
+            ? `<span class="muted gp-lock">In Draft Auction</span>`
+            : `<button type="button" class="btn gp-bid-btn" id="gpWalkOpenBid" data-bid="${escapeHtml(String(p.Konami_ID))}">Bid</button>`;
+        return `<li class="list-row card gp-row">
+          <div class="list-main">
+            <div class="list-title">${escapeHtml(p.Name || "Player")}</div>
+            <div class="list-snip">${escapeHtml(p.Position || "—")} · ${escapeHtml(String(p.Rating ?? "—"))} · ${escapeHtml(
+              p.Nation || "—"
+            )} · age ${escapeHtml(String(p.Age ?? "—"))}${p.Playstyle ? ` · ${escapeHtml(p.Playstyle)}` : ""}</div>
+            <div class="muted">Free agent · ${escapeHtml(formatMoney(p.market_value))}</div>
+          </div>
+          ${action}
+        </li>`;
+      })
+      .join("")}</ul>`;
+  }
+
+  function openWalkBid(player) {
+    const opening = String(player.Konami_ID) === APP_DRAFT_WALK_OPEN_ID;
+    const minimum = Number(player.market_value) || 0;
+    bidHost.hidden = false;
+    bidHost.innerHTML = `
+      <section class="gp-bid-panel" id="gpWalkBidPanel">
+        <h2>${escapeHtml(player.Name || "Player")}</h2>
+        <p>${escapeHtml(player.Position || "")} · ${escapeHtml(String(player.Rating ?? ""))} · ${escapeHtml(formatMoney(player.market_value))}</p>
+        <p>High bid: <b>None yet</b></p>
+        <p>Minimum bid: <b>${escapeHtml(formatMoney(minimum))}</b></p>
+        <p class="muted">Walkthrough — this opening bid is not saved. A first bid earns 2 draft credits.</p>
+        <label>Bid amount <input id="gpBidAmount" type="text" inputmode="numeric" value="${escapeHtml(String(minimum))}" /></label>
+        <button type="button" class="btn btn-primary" id="gpBidGo">Submit draft bid</button>
+        <button type="button" class="btn" id="gpBidClose">Close</button>
+        <p class="ow-msg" id="gpBidMsg"></p>
+      </section>`;
+    bidHost.querySelector("#gpBidClose").onclick = () => {
+      bidHost.hidden = true;
+    };
+    bidHost.querySelector("#gpBidGo").onclick = () => {
+      const msg = bidHost.querySelector("#gpBidMsg");
+      if (!opening) {
+        msg.textContent = "Walkthrough — R. Rival is already in the draft. Join that thread from Player draft.";
+        msg.classList.add("is-err");
+        return;
+      }
+      markAppDraftWalkOpened();
+      msg.textContent = "Walkthrough opening bid recorded. No live bid was saved.";
+      msg.classList.remove("is-err");
+      paintWalkGpdb();
+    };
+  }
+
+  function draftWalkHandlers(from) {
+    return {
+      from,
+      paint: () => paintWalkGpdb(),
+      openBid: (id) => {
+        const player = appDraftWalkPlayers().find((p) => String(p.Konami_ID) === String(id));
+        if (player) openWalkBid(player);
+      },
+      closeBid: () => {
+        bidHost.hidden = true;
+      },
+      markOpened: () => {
+        markAppDraftWalkOpened();
+        paintWalkGpdb();
+      },
+      goPage: (page) => go?.(page),
+      onExit: (dest) => go?.(dest || "gpdb"),
+    };
+  }
+
+  function beginDraftWalk(resume) {
+    walkOn = true;
+    if (!resume) {
+      clearAppDraftWalk();
+      startAppDraftWalkthrough({ ...draftWalkHandlers("gpdb"), step: 0, from: "gpdb" });
+    } else {
+      resumeAppDraftWalkthrough(draftWalkHandlers(readAppDraftWalk()?.from || "gpdb"));
+    }
+    paintWalkGpdb();
+  }
+
   async function loadPage() {
+    if (walkOn) {
+      paintWalkGpdb();
+      return;
+    }
     const f = filters();
     const from = (page - 1) * f.size;
     const to = from + f.size - 1;
@@ -377,6 +489,10 @@ export async function renderGpdb(root, { go } = {}) {
 
   async function openBid(player) {
     bidHost.hidden = false;
+    if (walkOn) {
+      openWalkBid(player);
+      return;
+    }
     if (!isFreeAgent(player)) {
       bidHost.innerHTML = `<section class="gp-bid-panel"><h2>${escapeHtml(player.Name || "Player")}</h2><p>This player is contracted to ${escapeHtml(
         player.Contracted_Team
@@ -585,6 +701,11 @@ export async function renderGpdb(root, { go } = {}) {
     const player = rows.find((p) => String(p.Konami_ID) === btn.dataset.bid);
     if (player) void openBid(player);
   });
+
+  if (readAppDraftWalk()) {
+    beginDraftWalk(true);
+    return;
+  }
 
   await loadPage();
 

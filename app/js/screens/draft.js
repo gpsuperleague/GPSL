@@ -13,9 +13,20 @@ import {
 import { escapeHtml, formatMoney, setStatus } from "../util.js";
 import {
   DRAFT_WALK_OPTIONS,
-  openPageWalkthrough,
   walkthroughBarHtml,
-} from "../walkthroughs.js?v=20261216-draft-walk";
+} from "../walkthroughs.js?v=20261222-app-draft-walk";
+import {
+  APP_DRAFT_WALK_OPEN_ID,
+  APP_DRAFT_WALK_RIVAL_ID,
+  appDraftWalkClockLine,
+  appDraftWalkPlayers,
+  appDraftWalkState,
+  clearAppDraftWalk,
+  markAppDraftWalkJoined,
+  readAppDraftWalk,
+  resumeAppDraftWalkthrough,
+  startAppDraftWalkthrough,
+} from "../draft_walkthrough.js?v=20261222-app-draft-walk";
 
 const PAGE = 15;
 
@@ -50,10 +61,12 @@ export async function renderDraft(root, { go } = {}) {
     </section>
   `;
 
+  const walkNote = root.querySelector(".app-walk-note");
+  if (walkNote) walkNote.textContent = "Runs on the app Player database and Player draft. Nothing is saved.";
   root.querySelector("#appDraftWalkSelect")?.addEventListener("change", (e) => {
     const choice = e.target.value;
     if (!choice) return;
-    openPageWalkthrough(go, "draftauction.html", choice);
+    beginDraftWalk(false);
     e.target.value = "";
   });
 
@@ -68,8 +81,14 @@ export async function renderDraft(root, { go } = {}) {
   let page = 1;
   let mode = "all";
   let query = "";
+  let walkOn = false;
 
   async function paintStatus() {
+    if (walkOn) {
+      root.querySelector("#drStatusLine").textContent = appDraftWalkClockLine();
+      root.querySelector("#drSub").textContent = "Walkthrough threads";
+      return;
+    }
     settings = await loadDraftSettings();
     root.querySelector("#drStatusLine").textContent = `${draftStatusLabel(settings)} · ${await draftCreditSummary(
       club,
@@ -78,7 +97,125 @@ export async function renderDraft(root, { go } = {}) {
     root.querySelector("#drSub").textContent = settings.enabled ? "Open threads" : "Auction closed";
   }
 
+  function paintWalkDraft() {
+    const state = appDraftWalkState();
+    const players = appDraftWalkPlayers();
+    const openPlayer = players.find((p) => String(p.Konami_ID) === APP_DRAFT_WALK_OPEN_ID);
+    const rival = players.find((p) => String(p.Konami_ID) === APP_DRAFT_WALK_RIVAL_ID);
+    const threads = [];
+    if (state.opened && openPlayer) {
+      threads.push({
+        player: openPlayer,
+        high: 12000000,
+        lead: "Your club",
+        mine: true,
+      });
+    }
+    if (rival) {
+      threads.push({
+        player: rival,
+        high: state.joined ? 19000000 : 18500000,
+        lead: state.joined ? "Your club" : "Riverside Demo",
+        mine: state.joined,
+      });
+    }
+    rows = threads.map((thread) => ({ listing: thread, player: thread.player }));
+    root.querySelector("#drPageLabel").textContent = "Walkthrough";
+    root.querySelector("#drPrev").disabled = true;
+    root.querySelector("#drNext").disabled = true;
+    setStatus(status, "Walkthrough — nothing is saved.");
+    body.innerHTML = `<ul class="list">${threads
+      .map((thread) => {
+        const p = thread.player;
+        const rivalBtn = String(p.Konami_ID) === APP_DRAFT_WALK_RIVAL_ID;
+        return `<li class="list-row card gp-row${thread.mine ? " is-mine-row" : ""}">
+          <div class="list-main">
+            <div class="list-title">${escapeHtml(p.Name || "Player")}</div>
+            <div class="list-snip">${escapeHtml(p.Position || "—")} · ${escapeHtml(String(p.Rating ?? "—"))} · ${escapeHtml(
+              p.Nation || "—"
+            )}</div>
+            <div class="muted">${escapeHtml(formatMoney(thread.high))} · ${escapeHtml(thread.lead)}</div>
+          </div>
+          <button type="button" class="btn gp-bid-btn" ${rivalBtn ? 'id="drWalkRivalBid"' : ""} data-draft="${escapeHtml(
+            String(p.Konami_ID)
+          )}">Bid</button>
+        </li>`;
+      })
+      .join("")}</ul>`;
+  }
+
+  function openWalkBid(player) {
+    const state = appDraftWalkState();
+    const rival = String(player.Konami_ID) === APP_DRAFT_WALK_RIVAL_ID;
+    const high = rival ? (state.joined ? 19000000 : 18500000) : 12000000;
+    const minimum = high + 500000;
+    bidHost.hidden = false;
+    bidHost.innerHTML = `
+      <section class="gp-bid-panel">
+        <h2>${escapeHtml(player.Name || "Player")}</h2>
+        <p>High bid: <b>${escapeHtml(formatMoney(high))}</b> · ${escapeHtml(rival && !state.joined ? "Riverside Demo" : "Your club")}</p>
+        <p>Minimum bid: <b>${escapeHtml(formatMoney(minimum))}</b></p>
+        <p class="muted">Walkthrough — this bid is not saved. Joining another club’s thread uses 1 draft credit.</p>
+        <label>Bid amount <input id="drBidAmount" type="text" inputmode="numeric" value="${escapeHtml(String(minimum))}" /></label>
+        <button type="button" class="btn btn-primary" id="drBidGo">Submit bid</button>
+        <button type="button" class="btn" id="drBidClose">Close</button>
+        <p class="ow-msg" id="drBidMsg"></p>
+      </section>`;
+    bidHost.querySelector("#drBidClose").onclick = () => {
+      bidHost.hidden = true;
+    };
+    bidHost.querySelector("#drBidGo").onclick = () => {
+      const msg = bidHost.querySelector("#drBidMsg");
+      if (rival) markAppDraftWalkJoined();
+      msg.textContent = rival
+        ? "Walkthrough join bid recorded. No live bid was saved."
+        : "Walkthrough — you already lead A. Draft. No live bid was saved.";
+      void paintStatus();
+      paintWalkDraft();
+    };
+  }
+
+  function draftWalkHandlers(from) {
+    return {
+      from,
+      paint: () => {
+        void paintStatus();
+        paintWalkDraft();
+      },
+      openBid: (id) => {
+        const player = appDraftWalkPlayers().find((p) => String(p.Konami_ID) === String(id));
+        if (player) openWalkBid(player);
+      },
+      closeBid: () => {
+        bidHost.hidden = true;
+      },
+      markJoined: () => {
+        markAppDraftWalkJoined();
+        void paintStatus();
+        paintWalkDraft();
+      },
+      goPage: (page) => go?.(page),
+      onExit: (dest) => go?.(dest || "draft"),
+    };
+  }
+
+  function beginDraftWalk(resume) {
+    walkOn = true;
+    if (!resume) {
+      clearAppDraftWalk();
+      startAppDraftWalkthrough({ ...draftWalkHandlers("draft"), step: 0, from: "draft" });
+    } else {
+      resumeAppDraftWalkthrough(draftWalkHandlers(readAppDraftWalk()?.from || "draft"));
+    }
+    void paintStatus();
+    paintWalkDraft();
+  }
+
   async function load() {
+    if (walkOn || readAppDraftWalk()) {
+      beginDraftWalk(true);
+      return;
+    }
     await paintStatus();
     if (!settings.enabled || !settings.start) {
       setStatus(status, "");
@@ -179,6 +316,10 @@ export async function renderDraft(root, { go } = {}) {
 
   async function openBid(player) {
     bidHost.hidden = false;
+    if (walkOn) {
+      openWalkBid(player);
+      return;
+    }
     settings = await loadDraftSettings();
     if (!draftAuctionBidOpen(settings)) {
       bidHost.innerHTML = `<section class="gp-bid-panel"><p>${escapeHtml(
