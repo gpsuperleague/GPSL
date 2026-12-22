@@ -1969,6 +1969,19 @@ body:has(.screen-page) #app-shell {
   font-size: 1.35rem;
 }
 
+.fin-accounts-link {
+  display: block;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-2);
+  color: var(--accent-2);
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
 .fin-eos {
   margin-top: 0;
 }

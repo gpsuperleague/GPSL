@@ -18,7 +18,7 @@ import { renderChat } from "./screens/chat.js?v=20261214-chat-live";
 import { renderMatchday } from "./screens/matchday.js?v=20261222-app-md";
 import { renderSquad } from "./screens/squad.js?v=20261215-app-walk";
 import { renderFixtures } from "./screens/fixtures.js";
-import { renderFinances } from "./screens/finances.js?v=20261214-match-fix";
+import { renderFinances } from "./screens/finances.js?v=20261222-app-accounts";
 import { renderTransfers } from "./screens/transfers.js?v=20261214-gpsl-month";
 import { renderTables } from "./screens/tables.js";
 import { renderClubs } from "./screens/clubs.js";

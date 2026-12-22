@@ -5,7 +5,7 @@ import {
   loadWageBill,
   loadEosForecast,
 } from "../api.js?v=20261214-app-tabs";
-import { escapeHtml, formatWhen, formatMoney, setStatus } from "../util.js";
+import { escapeHtml, formatWhen, formatMoney, setStatus, appPageHref } from "../util.js";
 
 export async function renderFinances(root) {
   root.innerHTML = `
@@ -63,6 +63,7 @@ export async function renderFinances(root) {
           <div class="fin-label">Current balance</div>
           <div class="fin-balance">${escapeHtml(formatMoney(balance))}</div>
         </div>
+        <a class="fin-accounts-link" href="${escapeHtml(appPageHref("finances_accounts.html"))}">Season accounts</a>
       </div>
       <div data-fin="forecast" hidden>
         <div class="fin-hero fin-eos ${
