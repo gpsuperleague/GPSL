@@ -193,20 +193,6 @@ function isAppMatchdayCopy() {
   return document.body?.hasAttribute("data-gpsl-app-copy");
 }
 
-function fitAppPitchNames(root) {
-  if (!isAppMatchdayCopy() || !root) return;
-  root.querySelectorAll(".pitch-slot .spc-name").forEach((el) => {
-    el.style.fontSize = "";
-    const max = el.clientWidth || 72;
-    let size = 11;
-    el.style.fontSize = `${size}px`;
-    while (size > 7 && el.scrollWidth > max + 1) {
-      size -= 0.5;
-      el.style.fontSize = `${size}px`;
-    }
-  });
-}
-
 function placePlayer(state, target, player) {
   if (!player || !target) return null;
   const id = playerKey(player);
@@ -1746,7 +1732,6 @@ export function initMatchdaySquadPanel({
     });
 
     updateStatus();
-    fitAppPitchNames(root);
   }
 
   function rerender() {

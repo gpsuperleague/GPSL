@@ -10,69 +10,6 @@ body[data-gpsl-app-copy] {
   padding-top: 0 !important;
 }
 
-body.page-matchday[data-gpsl-app-copy] .pitch-stage::before {
-  content: none !important;
-  display: none !important;
-}
-
-body.page-matchday[data-gpsl-app-copy] .football-pitch {
-  display: block !important;
-  position: relative !important;
-  width: 100% !important;
-  height: auto !important;
-  max-height: none !important;
-  aspect-ratio: 68 / 135 !important;
-  overflow: hidden !important;
-  background: linear-gradient(180deg, #2d6a2d 0%, #3d8b3d 45%, #2d6a2d 100%) !important;
-  border: 2px solid #e8e8e8 !important;
-  border-radius: 4px !important;
-}
-
-body.page-matchday[data-gpsl-app-copy] .football-pitch::before,
-body.page-matchday[data-gpsl-app-copy] .football-pitch::after,
-body.page-matchday[data-gpsl-app-copy] .pitch-center-circle {
-  display: block !important;
-}
-
-body.page-matchday[data-gpsl-app-copy] .pitch-slot {
-  position: absolute !important;
-  transform: translate(-50%, -50%) !important;
-  width: 72px !important;
-  min-height: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  padding: 0 !important;
-  background: transparent !important;
-  border: 0 !important;
-}
-
-body.page-matchday[data-gpsl-app-copy] .pitch-slot-drop .squad-player-card {
-  flex-direction: column !important;
-  width: 72px !important;
-  text-align: center !important;
-}
-
-body.page-matchday[data-gpsl-app-copy] .pitch-slot-drop .squad-player-card img,
-body.page-matchday[data-gpsl-app-copy] .football-pitch .squad-player-card--pitch img,
-body.page-matchday[data-gpsl-app-copy] .football-pitch .squad-player-card-thumb-link,
-body.page-matchday[data-gpsl-app-copy] .football-pitch .squad-player-card-thumb-link img {
-  width: 48px !important;
-  height: 64px !important;
-  min-width: 48px !important;
-  min-height: 64px !important;
-  max-width: 48px !important;
-}
-
-body.page-matchday[data-gpsl-app-copy] .pitch-slot-drop .squad-player-card .spc-name,
-body.page-matchday[data-gpsl-app-copy] .pitch-slot-drop .squad-player-card .spc-name a {
-  display: block !important;
-  width: 72px !important;
-  max-width: 72px !important;
-  overflow: hidden !important;
-  white-space: nowrap !important;
-  text-align: center !important;
-}
-
 body.page-matchday[data-gpsl-app-copy] .squad-player-card--locked {
   opacity: 0.45;
   cursor: not-allowed;
