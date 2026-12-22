@@ -3361,18 +3361,19 @@ body:has(.screen-page) #app-shell {
   color: var(--accent-2);
 }
 
-.home-next {
-  border-color: rgba(255, 153, 0, 0.45);
-  background: linear-gradient(160deg, #1a2218 0%, #141a22 75%);
+.home-next,
+.home-next.is-action,
+.home-next.is-warmup,
+.home-next.is-live {
+  border-color: var(--line);
+  background: var(--bg-2);
 }
 
-.home-next.is-action {
-  border-color: rgba(255, 77, 77, 0.55);
-  background: linear-gradient(160deg, #2a1818 0%, #161018 75%);
-}
-
-.home-next.is-warmup {
-  border-color: rgba(62, 207, 142, 0.4);
+.home-next:active,
+.home-next.is-action:active,
+.home-next.is-warmup:active,
+.home-next.is-live:active {
+  border-color: var(--accent-2);
 }
 
 .home-next.is-action .home-match-banner-top {
@@ -3381,10 +3382,6 @@ body:has(.screen-page) #app-shell {
 
 .home-next.is-warmup .home-match-banner-top {
   color: var(--accent);
-}
-
-.home-next.is-live {
-  border-color: rgba(255, 153, 0, 0.55);
 }
 
 .home-next b {
