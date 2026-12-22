@@ -1,4 +1,4 @@
-import { loadMe } from "../api.js";
+import { loadClubsNameMap, loadMe } from "../api.js";
 import { supabase } from "../supabase.js";
 import {
   clearDraftMaxBid,
@@ -30,9 +30,65 @@ function normalizeName(value) {
     .trim();
 }
 
-function numOrNull(value) {
-  const n = Number(String(value ?? "").replace(/,/g, "").trim());
-  return Number.isFinite(n) && String(value ?? "").trim() !== "" ? n : null;
+const VALUE_STEP = 500000;
+const VALUE_MAX = 200000000;
+
+function comboHtml(id, label, placeholder) {
+  return `<label class="gp-combo-label">${label}
+    <span class="gp-combo">
+      <input id="${id}" type="search" placeholder="${placeholder}" autocomplete="off" />
+      <button type="button" class="gp-combo-open" data-combo="${id}" aria-label="Show ${label} list">▾</button>
+      <span class="gp-combo-list" id="${id}List" hidden></span>
+    </span>
+  </label>`;
+}
+
+function rangeHtml(key, label) {
+  return `<div class="gp-range" data-range="${key}">
+    <div class="gp-range-label">${label} <span id="gp${key}Read"></span></div>
+    <div class="gp-range-row">
+      <span class="gp-range-pair">
+        <button type="button" class="gp-range-btn" data-end="min" data-dir="-1" aria-label="Decrease ${label} minimum">−</button>
+        <button type="button" class="gp-range-btn" data-end="min" data-dir="1" aria-label="Increase ${label} minimum">+</button>
+      </span>
+      <span class="gp-range-sliders">
+        <span class="gp-range-track"></span>
+        <input type="range" class="gp-range-min" aria-label="${label} minimum" />
+        <input type="range" class="gp-range-max" aria-label="${label} maximum" />
+      </span>
+      <span class="gp-range-pair">
+        <button type="button" class="gp-range-btn" data-end="max" data-dir="-1" aria-label="Decrease ${label} maximum">−</button>
+        <button type="button" class="gp-range-btn" data-end="max" data-dir="1" aria-label="Increase ${label} maximum">+</button>
+      </span>
+    </div>
+  </div>`;
+}
+
+async function loadDistinctColumn(column) {
+  const values = new Set();
+  let from = 0;
+  for (;;) {
+    const { data, error } = await supabase.from("Players").select(column).range(from, from + 999);
+    if (error || !data?.length) break;
+    for (const row of data) {
+      const value = String(row[column] || "").trim();
+      if (value) values.add(value);
+    }
+    if (data.length < 1000) break;
+    from += 1000;
+  }
+  return [...values].sort((a, b) => a.localeCompare(b, "en"));
+}
+
+async function loadBound(column, ascending) {
+  const { data } = await supabase
+    .from("Players")
+    .select(column)
+    .not(column, "is", null)
+    .order(column, { ascending })
+    .limit(1);
+  const n = Number(data?.[0]?.[column]);
+  return Number.isFinite(n) ? n : null;
 }
 
 export async function renderGpdb(root, { go } = {}) {
@@ -56,28 +112,12 @@ export async function renderGpdb(root, { go } = {}) {
         ).join("")}
       </div>
       <div class="gp-filters">
-        <label>Nation <input id="gpNation" type="search" placeholder="Any nation" /></label>
-        <label>Playstyle <input id="gpStyle" type="search" placeholder="Any playstyle" /></label>
-        <label>Club
-          <select id="gpClub">
-            <option value="all">All clubs</option>
-            <option value="fa">Free agents</option>
-            <option value="mine">My club</option>
-          </select>
-        </label>
-        <label>Age from <input id="gpAgeMin" type="number" inputmode="numeric" /></label>
-        <label>Age to <input id="gpAgeMax" type="number" inputmode="numeric" /></label>
-        <label>Rating from <input id="gpRatMin" type="number" inputmode="numeric" /></label>
-        <label>Rating to <input id="gpRatMax" type="number" inputmode="numeric" /></label>
-        <label>Value from <input id="gpMvMin" type="number" inputmode="numeric" placeholder="₿" /></label>
-        <label>Value to <input id="gpMvMax" type="number" inputmode="numeric" placeholder="₿" /></label>
-        <label>Per page
-          <select id="gpSize">
-            <option value="10">10</option>
-            <option value="15" selected>15</option>
-            <option value="20">20</option>
-          </select>
-        </label>
+        ${comboHtml("gpNation", "Nation", "Any nation")}
+        ${comboHtml("gpStyle", "Playstyle", "Any playstyle")}
+        ${comboHtml("gpClub", "Club", "All clubs")}
+        ${rangeHtml("Age", "Age")}
+        ${rangeHtml("Rating", "Rating")}
+        ${rangeHtml("Value", "Value")}
       </div>
       <div class="gp-pager">
         <button type="button" class="btn" id="gpPrev">Previous</button>
@@ -112,20 +152,88 @@ export async function renderGpdb(root, { go } = {}) {
   let position = "";
   let rows = [];
   let timer = null;
+  const pageSize = 15;
+  const clubNames = await loadClubsNameMap().catch(() => new Map());
+  const comboOptions = {
+    gpNation: [],
+    gpStyle: [],
+    gpClub: ["All clubs", "Free agents", ...(club ? ["My club"] : [])],
+  };
+  const ranges = {
+    Age: { min: 15, max: 45, lo: 15, hi: 45, step: 1 },
+    Rating: { min: 40, max: 99, lo: 40, hi: 99, step: 1 },
+    Value: { min: 0, max: VALUE_MAX, lo: 0, hi: VALUE_MAX, step: VALUE_STEP },
+  };
+
+  function rangeLabel(key) {
+    const range = ranges[key];
+    if (key === "Value") return `${formatMoney(range.lo)} – ${formatMoney(range.hi)}`;
+    return `${range.lo} – ${range.hi}`;
+  }
+
+  function paintRange(key) {
+    const wrap = root.querySelector(`.gp-range[data-range="${key}"]`);
+    const range = ranges[key];
+    if (!wrap || !range) return;
+    const minEl = wrap.querySelector(".gp-range-min");
+    const maxEl = wrap.querySelector(".gp-range-max");
+    const span = Math.max(range.max - range.min, 1);
+    minEl.min = String(range.min);
+    minEl.max = String(range.max);
+    minEl.step = String(range.step);
+    minEl.value = String(range.lo);
+    maxEl.min = String(range.min);
+    maxEl.max = String(range.max);
+    maxEl.step = String(range.step);
+    maxEl.value = String(range.hi);
+    wrap.querySelector(".gp-range-track").style.setProperty("--range-min", `${((range.lo - range.min) / span) * 100}%`);
+    wrap.querySelector(".gp-range-track").style.setProperty("--range-max", `${((range.hi - range.min) / span) * 100}%`);
+    const read = root.querySelector(`#gp${key}Read`);
+    if (read) read.textContent = rangeLabel(key);
+  }
+
+  function setRange(key, lo, hi, moved = "min") {
+    const range = ranges[key];
+    const snap = (n) => {
+      const stepped = Math.round(n / range.step) * range.step;
+      return Math.max(range.min, Math.min(range.max, stepped));
+    };
+    range.lo = snap(lo);
+    range.hi = snap(hi);
+    if (range.lo > range.hi) {
+      if (moved === "max") range.hi = range.lo;
+      else range.lo = range.hi;
+    }
+    paintRange(key);
+  }
+
+  function clubShortFromText(text) {
+    const raw = String(text || "").trim();
+    const tagged = raw.match(/\(([A-Za-z0-9]+)\)$/);
+    const needle = tagged ? tagged[1] : raw;
+    if (!needle) return "";
+    const upper = needle.toUpperCase();
+    if (clubNames.has(needle) || clubNames.has(upper)) return upper;
+    for (const [short, name] of clubNames.entries()) {
+      if (short !== short.toUpperCase()) continue;
+      if (String(name || "").toLowerCase() === needle.toLowerCase()) return short;
+    }
+    return "";
+  }
 
   function filters() {
     return {
       name: root.querySelector("#gpSearch").value || "",
       nation: root.querySelector("#gpNation").value || "",
       style: root.querySelector("#gpStyle").value || "",
-      club: root.querySelector("#gpClub").value || "all",
-      ageMin: numOrNull(root.querySelector("#gpAgeMin").value),
-      ageMax: numOrNull(root.querySelector("#gpAgeMax").value),
-      ratMin: numOrNull(root.querySelector("#gpRatMin").value),
-      ratMax: numOrNull(root.querySelector("#gpRatMax").value),
-      mvMin: numOrNull(root.querySelector("#gpMvMin").value),
-      mvMax: numOrNull(root.querySelector("#gpMvMax").value),
-      size: Number(root.querySelector("#gpSize").value) || 15,
+      club: root.querySelector("#gpClub").value || "",
+      ageMin: ranges.Age.lo > ranges.Age.min ? ranges.Age.lo : null,
+      ageMax: ranges.Age.hi < ranges.Age.max ? ranges.Age.hi : null,
+      ratMin: ranges.Rating.lo > ranges.Rating.min ? ranges.Rating.lo : null,
+      ratMax: ranges.Rating.hi < ranges.Rating.max ? ranges.Rating.hi : null,
+      mvMin: ranges.Value.lo > ranges.Value.min ? ranges.Value.lo : null,
+      mvMax: ranges.Value.hi < ranges.Value.max ? ranges.Value.hi : null,
+      size: pageSize,
     };
   }
 
@@ -137,8 +245,13 @@ export async function renderGpdb(root, { go } = {}) {
     if (position) query = query.eq("Position", position);
     if (f.nation.trim()) query = query.ilike("Nation", `%${f.nation.trim()}%`);
     if (f.style.trim()) query = query.ilike("Playstyle", `%${f.style.trim()}%`);
-    if (f.club === "fa") query = query.or("Contracted_Team.is.null,Contracted_Team.eq.");
-    if (f.club === "mine" && club) query = query.eq("Contracted_Team", club);
+    const clubText = f.club.trim();
+    if (/^free agents$/i.test(clubText)) query = query.or("Contracted_Team.is.null,Contracted_Team.eq.");
+    else if (/^my club$/i.test(clubText) && club) query = query.eq("Contracted_Team", club);
+    else if (clubText && !/^all clubs$/i.test(clubText)) {
+      const short = clubShortFromText(clubText);
+      query = short ? query.eq("Contracted_Team", short) : query.ilike("Contracted_Team", `%${clubText}%`);
+    }
     if (f.ageMin != null) query = query.gte("Age", f.ageMin);
     if (f.ageMax != null) query = query.lte("Age", f.ageMax);
     if (f.ratMin != null) query = query.gte("Rating", f.ratMin);
@@ -284,17 +397,86 @@ export async function renderGpdb(root, { go } = {}) {
     }, 280);
   }
 
+  function closeCombos(exceptId) {
+    root.querySelectorAll(".gp-combo-list").forEach((list) => {
+      if (list.id !== `${exceptId}List`) list.hidden = true;
+    });
+  }
+
+  function paintCombo(id) {
+    const input = root.querySelector(`#${id}`);
+    const list = root.querySelector(`#${id}List`);
+    if (!input || !list) return;
+    const needle = input.value.trim().toLowerCase();
+    const options = (comboOptions[id] || []).filter((value) => !needle || value.toLowerCase().includes(needle));
+    list.innerHTML = options.length
+      ? options
+          .slice(0, 40)
+          .map((value) => `<button type="button" class="gp-combo-option" data-value="${escapeHtml(value)}">${escapeHtml(value)}</button>`)
+          .join("")
+      : `<span class="gp-combo-empty">No match</span>`;
+    list.hidden = false;
+    closeCombos(id);
+  }
+
   root.querySelector("#gpSearch").addEventListener("input", schedule);
-  ["#gpNation", "#gpStyle", "#gpAgeMin", "#gpAgeMax", "#gpRatMin", "#gpRatMax", "#gpMvMin", "#gpMvMax"].forEach((sel) => {
-    root.querySelector(sel).addEventListener("input", schedule);
+  ["gpNation", "gpStyle", "gpClub"].forEach((id) => {
+    const input = root.querySelector(`#${id}`);
+    input.addEventListener("input", () => {
+      paintCombo(id);
+      schedule();
+    });
+    input.addEventListener("focus", () => paintCombo(id));
   });
-  root.querySelector("#gpClub").addEventListener("change", () => {
+  root.querySelector(".gp-filters").addEventListener("click", (e) => {
+    const open = e.target.closest("[data-combo]");
+    if (open) {
+      paintCombo(open.dataset.combo);
+      root.querySelector(`#${open.dataset.combo}`)?.focus();
+      return;
+    }
+    const option = e.target.closest(".gp-combo-option");
+    if (!option) return;
+    const list = option.closest(".gp-combo-list");
+    const id = String(list?.id || "").replace(/List$/, "");
+    const input = root.querySelector(`#${id}`);
+    if (!input) return;
+    input.value = option.dataset.value === "All clubs" ? "" : option.dataset.value;
+    list.hidden = true;
     page = 1;
     void loadPage();
   });
-  root.querySelector("#gpSize").addEventListener("change", () => {
-    page = 1;
-    void loadPage();
+  if (root._gpComboClose) root.removeEventListener("click", root._gpComboClose);
+  root._gpComboClose = (e) => {
+    if (!e.target.closest(".gp-combo")) closeCombos("");
+  };
+  root.addEventListener("click", root._gpComboClose);
+  root.querySelectorAll(".gp-range").forEach((wrap) => {
+    const key = wrap.dataset.range;
+    const minEl = wrap.querySelector(".gp-range-min");
+    const maxEl = wrap.querySelector(".gp-range-max");
+    const syncFromSliders = (changed) => {
+      let lo = Number(minEl.value);
+      let hi = Number(maxEl.value);
+      if (lo > hi) {
+        if (changed === "min") hi = lo;
+        else lo = hi;
+      }
+      setRange(key, lo, hi, changed);
+      schedule();
+    };
+    minEl.addEventListener("input", () => syncFromSliders("min"));
+    maxEl.addEventListener("input", () => syncFromSliders("max"));
+    wrap.addEventListener("click", (e) => {
+      const btn = e.target.closest(".gp-range-btn");
+      if (!btn) return;
+      const range = ranges[key];
+      const dir = Number(btn.dataset.dir) < 0 ? -1 : 1;
+      if (btn.dataset.end === "min") setRange(key, range.lo + dir * range.step, range.hi, "min");
+      else setRange(key, range.lo, range.hi + dir * range.step, "max");
+      schedule();
+    });
+    paintRange(key);
   });
   root.querySelector("#gpPos").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-pos]");
@@ -318,10 +500,11 @@ export async function renderGpdb(root, { go } = {}) {
     root.querySelector("#gpSearch").value = "";
     root.querySelector("#gpNation").value = "";
     root.querySelector("#gpStyle").value = "";
-    root.querySelector("#gpClub").value = "all";
-    ["#gpAgeMin", "#gpAgeMax", "#gpRatMin", "#gpRatMax", "#gpMvMin", "#gpMvMax"].forEach((sel) => {
-      root.querySelector(sel).value = "";
-    });
+    root.querySelector("#gpClub").value = "";
+    closeCombos("");
+    setRange("Age", ranges.Age.min, ranges.Age.max);
+    setRange("Rating", ranges.Rating.min, ranges.Rating.max);
+    setRange("Value", ranges.Value.min, ranges.Value.max);
     position = "";
     root.querySelectorAll("#gpPos .mail-chip").forEach((c) => c.classList.toggle("is-on", (c.dataset.pos || "") === ""));
     page = 1;
@@ -335,4 +518,41 @@ export async function renderGpdb(root, { go } = {}) {
   });
 
   await loadPage();
+
+  const [nations, styles, ageMin, ageMax, ratMin, ratMax, mvMin, mvMax] = await Promise.all([
+    loadDistinctColumn("Nation"),
+    loadDistinctColumn("Playstyle"),
+    loadBound("Age", true),
+    loadBound("Age", false),
+    loadBound("Rating", true),
+    loadBound("Rating", false),
+    loadBound("market_value", true),
+    loadBound("market_value", false),
+  ]);
+  comboOptions.gpNation = nations;
+  comboOptions.gpStyle = styles;
+  const clubs = [];
+  for (const [short, name] of clubNames.entries()) {
+    if (short !== short.toUpperCase()) continue;
+    clubs.push(name && name !== short ? `${name} (${short})` : short);
+  }
+  comboOptions.gpClub.push(...clubs.sort((a, b) => a.localeCompare(b, "en")));
+  if (ageMin != null && ageMax != null) {
+    ranges.Age.min = ageMin;
+    ranges.Age.max = ageMax;
+    setRange("Age", ageMin, ageMax);
+  }
+  if (ratMin != null && ratMax != null) {
+    ranges.Rating.min = ratMin;
+    ranges.Rating.max = ratMax;
+    setRange("Rating", ratMin, ratMax);
+  }
+  if (mvMin != null && mvMax != null) {
+    const lo = Math.max(0, Math.floor(mvMin / VALUE_STEP) * VALUE_STEP);
+    const hi = Math.max(lo + VALUE_STEP, Math.ceil(mvMax / VALUE_STEP) * VALUE_STEP);
+    ranges.Value.min = lo;
+    ranges.Value.max = Math.min(VALUE_MAX, hi) || VALUE_MAX;
+    if (ranges.Value.max < ranges.Value.min) ranges.Value.max = VALUE_MAX;
+    setRange("Value", ranges.Value.min, ranges.Value.max);
+  }
 }

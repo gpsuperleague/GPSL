@@ -3899,30 +3899,185 @@ body:has(.screen-page) #app-shell {
 
 .gp-filters {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: 1fr;
+  gap: 10px;
   margin: 8px 0;
 }
 
-.gp-filters label {
+.gp-filters label,
+.gp-combo-label {
   display: block;
   color: var(--muted);
   font-size: 12px;
 }
 
-.gp-filters input,
-.gp-filters select,
+.gp-combo {
+  position: relative;
+  display: flex;
+  margin-top: 4px;
+}
+
+.gp-filters .gp-combo input,
 .gp-bid-panel input,
 .med-inj select {
   display: block;
   width: 100%;
-  margin-top: 4px;
+  margin-top: 0;
   border: 1px solid var(--line);
   background: var(--bg);
   color: var(--ink);
   border-radius: 8px;
   padding: 8px;
   font: inherit;
+}
+
+.gp-combo-open {
+  flex: 0 0 40px;
+  margin-left: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-2);
+  color: var(--ink);
+  font: inherit;
+}
+
+.gp-combo-list {
+  position: absolute;
+  left: 0;
+  right: 46px;
+  top: calc(100% + 4px);
+  z-index: 20;
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #161d27;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.gp-combo-option {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  padding: 8px 10px;
+}
+
+.gp-combo-empty {
+  display: block;
+  padding: 8px 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.gp-range-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.gp-range-label span {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-range-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.gp-range-pair {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.gp-range-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg-2);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+}
+
+.gp-range-sliders {
+  position: relative;
+  flex: 1 1 auto;
+  height: 28px;
+  min-width: 0;
+}
+
+.gp-range-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 6px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    #2a3544 0%,
+    #2a3544 var(--range-min, 0%),
+    #ff9900 var(--range-min, 0%),
+    #ff9900 var(--range-max, 100%),
+    #2a3544 var(--range-max, 100%),
+    #2a3544 100%
+  );
+  pointer-events: none;
+}
+
+.gp-range-sliders input[type="range"] {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  pointer-events: none;
+}
+
+.gp-range-sliders input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  background: transparent;
+}
+
+.gp-range-sliders input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border-radius: 50%;
+  border: 2px solid #111;
+  background: #ff9900;
+  pointer-events: auto;
+}
+
+.gp-range-sliders input[type="range"]::-moz-range-track {
+  height: 6px;
+  background: transparent;
+}
+
+.gp-range-sliders input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #111;
+  background: #ff9900;
+  pointer-events: auto;
 }
 
 .gp-pager {
@@ -3978,7 +4133,7 @@ body:has(.screen-page) #app-shell {
 
 @media (min-width: 720px) {
   .gp-filters {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: 1fr;
   }
 }
 

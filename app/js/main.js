@@ -25,7 +25,7 @@ import { renderClubs } from "./screens/clubs.js";
 import { renderClubDetails } from "./screens/club_details.js?v=20261214-club-panel";
 import { renderOwner } from "./screens/owner.js?v=20261214-app-tabs";
 import { renderNation } from "./screens/nation.js";
-import { renderGpdb } from "./screens/gpdb.js";
+import { renderGpdb } from "./screens/gpdb.js?v=20261222-app-gp-filters";
 import { renderDraft } from "./screens/draft.js";
 import { renderMedical } from "./screens/medical.js";
 import { renderHandbook } from "./screens/handbook.js";
