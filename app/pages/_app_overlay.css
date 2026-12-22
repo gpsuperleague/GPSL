@@ -132,6 +132,20 @@ body[data-gpsl-app-copy] #financeSections .fin-projected-value {
   font-size: 18px;
 }
 
+body[data-gpsl-app-copy] .md-walk-card,
+body[data-gpsl-app-copy] .sq-walk-card,
+body[data-gpsl-app-copy] .fs-walk-card,
+body[data-gpsl-app-copy] .pd-walk-card,
+body[data-gpsl-app-copy] .qual-walk-card {
+  left: 12px !important;
+  right: 12px !important;
+  width: auto !important;
+  max-width: none !important;
+  max-height: min(34vh, 240px);
+  overflow: auto;
+  box-sizing: border-box;
+}
+
 html:has(body.page-natter[data-gpsl-app-copy]),
 body.page-natter[data-gpsl-app-copy] {
   height: 100% !important;
