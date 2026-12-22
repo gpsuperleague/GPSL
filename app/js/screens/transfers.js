@@ -9,6 +9,10 @@ import {
 } from "../api.js?v=20261214-gpsl-month";
 import { SUPABASE_URL } from "../supabase.js";
 import { escapeHtml, formatWhen, formatMoney, setStatus } from "../util.js";
+import {
+  readAppSquadWalk,
+  resumeAppSquadWalkthrough,
+} from "../squad_walkthrough.js?v=20261222-app-squad-walk";
 
 function nextWindowLabel(calendar, windowOpen) {
   const month = calendar?.active_gpsl_month || calendar?.next_gpsl_month || "";
@@ -40,7 +44,7 @@ function typeLabel(row) {
   return "Auction";
 }
 
-export async function renderTransfers(root) {
+export async function renderTransfers(root, { go } = {}) {
   root.innerHTML = `
     <section class="screen screen-list screen-tm">
       <header class="tm-head">
@@ -218,9 +222,41 @@ export async function renderTransfers(root) {
     const rows = visible();
     if (!rows.length) {
       body.innerHTML = `<div class="tm-empty"><p>${escapeHtml(emptyCopy())}</p></div>`;
+      pinWalkListing();
       return;
     }
     body.innerHTML = `<div class="tm-list">${rows.map(listingCard).join("")}</div>`;
+    pinWalkListing();
+  }
+
+  function pinWalkListing() {
+    const walk = readAppSquadWalk();
+    if (walk?.kind !== "list" && walk?.kind !== "preview") return;
+    if (body.querySelector("#walkDemoListingRow")) return;
+    const preview = walk.kind === "preview";
+    const card = document.createElement("article");
+    card.id = "walkDemoListingRow";
+    card.className = "tm-card is-mine";
+    card.innerHTML =
+      `<div class="tm-card-img is-empty"></div>` +
+      `<div class="tm-card-main">` +
+      `<div class="tm-card-top"><strong>E. Squad</strong><span class="tm-type">${preview ? "Preview" : "Auction"}</span></div>` +
+      `<div class="tm-card-who">LB · 72</div>` +
+      `<div class="tm-card-club">${escapeHtml(myClub || "Your club")}</div>` +
+      `<dl class="tm-facts">` +
+      `<div><dt>Value</dt><dd>₿ 72,000,000</dd></div>` +
+      `<div><dt>Reserve</dt><dd>₿ 72,000,000</dd></div>` +
+      `<div><dt>High bid</dt><dd>${preview ? "Interest only" : "No bids"}</dd></div>` +
+      `<div><dt>Status</dt><dd>${preview ? "Awaiting window" : "Active"}</dd></div>` +
+      `</dl>` +
+      `<div class="tm-card-foot"><span>${preview ? "Starts with window" : "≈ 26h"}</span><span>Demo — nothing saved</span></div>` +
+      `</div>`;
+    let list = body.querySelector(".tm-list");
+    if (!list) {
+      body.innerHTML = `<div class="tm-list"></div>`;
+      list = body.querySelector(".tm-list");
+    }
+    list?.prepend(card);
   }
 
   function renderDeals() {
@@ -289,6 +325,20 @@ export async function renderTransfers(root) {
     renderStats();
     setStatus(status, "");
     render();
+    const walk = readAppSquadWalk();
+    if (walk?.kind === "list" || walk?.kind === "preview") {
+      if (walk.kind === "preview") filter = "pending";
+      root.querySelectorAll("#trFilters .app-tab").forEach((c) => {
+        c.classList.toggle("is-on", c.dataset.filter === filter);
+      });
+      render();
+      pinWalkListing();
+      resumeAppSquadWalkthrough({
+        goPage: (page) => go?.(page === "market" ? "transfers" : "squad"),
+        onExit: () => go?.("squad"),
+        paint: () => pinWalkListing(),
+      });
+    }
   } catch (err) {
     setStatus(status, err?.message || "Could not load transfers", true);
   }

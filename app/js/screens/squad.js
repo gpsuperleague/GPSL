@@ -40,9 +40,24 @@ import {
 import { escapeHtml, setStatus } from "../util.js";
 import {
   SQUAD_WALK_OPTIONS,
-  openPageWalkthrough,
   walkthroughBarHtml,
 } from "../walkthroughs.js?v=20261215-app-walk";
+import {
+  demoDesignationState,
+  demoSquadPlayers,
+  demoTransferStatusState,
+  createWalkDemoState,
+  listingRemovalNoteForWalk,
+  walkthroughActionOptionsHtml,
+  DEMO_LIST_ID,
+} from "../../../squad_walkthrough.js?v=20261215-walk-card";
+import {
+  APP_SQUAD_WALK_KINDS,
+  clearAppSquadWalk,
+  readAppSquadWalk,
+  resumeAppSquadWalkthrough,
+  startAppSquadWalkthrough,
+} from "../squad_walkthrough.js?v=20261222-app-squad-walk";
 
 const MATCH_FITNESS_LABELS = {
   1: "Fully Fit",
@@ -153,7 +168,9 @@ export async function renderSquad(root, { go } = {}) {
         <button type="button" class="mail-chip" data-pos="MID">MID</button>
         <button type="button" class="mail-chip" data-pos="ATT">ATT</button>
       </div>
+      <div id="sqWalkBadges" class="sq-walk-badges" hidden></div>
       <p class="status" id="sqStatus">Loading…</p>
+      <div id="sqWalkListPanel" class="sq-walk-list" hidden></div>
       <div id="sqBody"></div>
       <p class="status" id="sqActionNote" hidden></p>
     </section>
@@ -165,10 +182,13 @@ export async function renderSquad(root, { go } = {}) {
   const titleEl = root.querySelector("#sqTitle");
   const sub = root.querySelector("#sqSub");
   const complianceEl = root.querySelector("#sqCompliance");
+  const walkNote = root.querySelector(".app-walk-note");
+  if (walkNote) walkNote.textContent = "Runs on this Squad screen. Nothing is saved.";
   root.querySelector("#appSquadWalkSelect")?.addEventListener("change", (e) => {
     const choice = e.target.value;
     if (!choice) return;
-    openPageWalkthrough(go, "squad.html", choice);
+    if (!club) return;
+    beginWalk(choice);
     e.target.value = "";
   });
 
@@ -184,6 +204,16 @@ export async function renderSquad(root, { go } = {}) {
   let transferState = null;
   let fitnessByPlayer = new Map();
   let seasonLabel = "";
+  let walkOn = false;
+  let walkKind = "";
+  let walkDemo = null;
+  let walkPlayers = [];
+  let realPlayers = [];
+  let realDesignations = null;
+  let realTransferState = null;
+  let realSeasonLabel = "";
+  const badgesEl = root.querySelector("#sqWalkBadges");
+  const listPanel = root.querySelector("#sqWalkListPanel");
 
   const DEF = new Set(["CB", "LB", "RB"]);
   const MID = new Set(["DMF", "CMF", "AMF", "LMF", "RMF"]);
@@ -293,6 +323,9 @@ export async function renderSquad(root, { go } = {}) {
       html += designationRoleBadge(DESIGNATION_STAR);
     }
     html += signingSellLockBadgeHtml(p, seasonLabel);
+    if (walkDemo?.saleMarks?.has(String(p.Konami_ID))) {
+      html += `<span class="sq-badge sq-sell-badge">SELL</span>`;
+    }
     return html;
   }
 
@@ -344,7 +377,10 @@ export async function renderSquad(root, { go } = {}) {
       contractEndWindow: p.contract_end_window,
       contractJoinSecondHalf: p.contract_join_second_half === true,
     });
-    return `<div class="sq-status-wrap">${formatSquadStatusHtml(row)}</div>`;
+    const note = walkOn ? listingRemovalNoteForWalk(p.Konami_ID, walkDemo) : "";
+    return `<div class="sq-status-wrap">${formatSquadStatusHtml(row)}${
+      note ? `<span class="squad-status-sub">${escapeHtml(note)}</span>` : ""
+    }</div>`;
   }
 
   function contractHtml(p) {
@@ -410,7 +446,30 @@ export async function renderSquad(root, { go } = {}) {
     return items;
   }
 
+  function walkActionItems(p) {
+    const items = [];
+    const roleHtml = squadRoleActionOptionsHtml(p, designationsState, clubNation) || "";
+    const roleRe = /<option value="([^"]*)">([^<]*)<\/option>/g;
+    let roleMatch;
+    while ((roleMatch = roleRe.exec(roleHtml))) {
+      items.push({ value: roleMatch[1], label: roleMatch[2], disabled: false });
+    }
+    const html = walkthroughActionOptionsHtml(p, walkDemo) || "";
+    const re = /<option value="([^"]*)">([^<]*)<\/option>/g;
+    let match;
+    while ((match = re.exec(html))) {
+      const value = match[1];
+      items.push({
+        value,
+        label: match[2],
+        disabled: value.startsWith("noop:"),
+      });
+    }
+    return items;
+  }
+
   function actionItems(p) {
+    if (walkOn) return walkActionItems(p);
     const lock = playerSellLockReason(p, seasonLabel);
     const listBlocked =
       lock === "signed_this_season" || lock === "final_half" || lock === "legacy";
@@ -477,8 +536,222 @@ export async function renderSquad(root, { go } = {}) {
     placeActionMenu(menu, btn);
   }
 
+  function paintWalkBadges() {
+    if (!badgesEl) return;
+    if (!walkOn || !walkDemo) {
+      badgesEl.hidden = true;
+      badgesEl.innerHTML = "";
+      return;
+    }
+    const bits = [];
+    if (walkKind === "preview") {
+      bits.push(`<p id="sqWalkWindowNote" class="sq-walk-badge">Transfer window is closed. List for preview is on players who can be sold in the next window.</p>`);
+    }
+    if (walkKind === "foreign") {
+      bits.push(`<p id="sqWalkForeignBadge" class="sq-walk-badge">${walkDemo.foreignSlots ?? 4} foreign-sale slots left</p>`);
+    }
+    if (walkKind === "newowner") {
+      bits.push(`<p id="sqWalkNewOwnerBadge" class="sq-walk-badge">${walkDemo.newOwnerSlots ?? 2} first-season slots left · max 3</p>`);
+    }
+    if (walkKind === "release") {
+      bits.push(`<p id="sqWalkReleaseBadge" class="sq-walk-badge">Voluntary release · unlimited · pay wage × seasons left</p>`);
+    }
+    badgesEl.hidden = !bits.length;
+    badgesEl.innerHTML = bits.join("");
+  }
+
+  function closeWalkListPanel() {
+    if (!listPanel) return;
+    listPanel.hidden = true;
+    listPanel.innerHTML = "";
+  }
+
+  function openWalkListPanel(preview) {
+    const player = walkPlayers.find((p) => String(p.Konami_ID) === DEMO_LIST_ID);
+    if (!player || !listPanel) return;
+    const mv = Number(player.market_value) || 0;
+    if (walkDemo) walkDemo.lastReserve = mv;
+    listPanel.hidden = false;
+    listPanel.innerHTML = `
+      <strong>${preview ? "List for preview" : "Transfer List"} · ${escapeHtml(player.Name || "E. Squad")}</strong>
+      <p>Market value ₿ ${mv.toLocaleString("en-GB")}. Reserve is set to market value on this demo.</p>
+      <button type="button" class="sq-walk-btn is-main" id="sqWalkConfirmList">Confirm Listing</button>`;
+    listPanel.querySelector("#sqWalkConfirmList")?.addEventListener("click", () => {
+      applyWalkAction(preview ? "confirm_list_preview" : "confirm_list", DEMO_LIST_ID);
+    });
+  }
+
+  function syncWalkStore() {
+    if (!walkOn || !walkDemo) return;
+    const stored = readAppSquadWalk() || {};
+    try {
+      sessionStorage.setItem(
+        "gpslAppSquadWalk",
+        JSON.stringify({
+          ...stored,
+          kind: walkKind,
+          listed: walkDemo.listedIds.has(DEMO_LIST_ID),
+          pending: walkDemo.pendingWindowIds.has(DEMO_LIST_ID),
+          sale: walkDemo.saleMarks.has(DEMO_LIST_ID),
+          removed: [...walkDemo.removedIds],
+          foreignSlots: walkDemo.foreignSlots,
+          newOwnerSlots: walkDemo.newOwnerSlots,
+          ooo: designationsState?.one_of_our_own_player_id || null,
+          ff: designationsState?.fan_favourite_player_id || null,
+          unlisted: walkKind === "unlist" && !walkDemo.listedIds.has("91000006"),
+        })
+      );
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function applyWalkDesignation(playerId, designation) {
+    const next = {
+      ...(designationsState || demoDesignationState()),
+      designations: {},
+      one_of_our_own_player_id: null,
+      fan_favourite_player_id: null,
+    };
+    const id = String(playerId || "");
+    if (designation === "one_of_our_own" || designation === "fan_favourite") {
+      next.designations[id] = designation;
+      if (designation === "one_of_our_own") next.one_of_our_own_player_id = id;
+      else next.fan_favourite_player_id = id;
+    }
+    designationsState = next;
+    syncWalkStore();
+    renderCompliance();
+    render();
+  }
+
+  function applyWalkAction(action, playerId) {
+    if (!walkDemo) return;
+    const pid = String(playerId || "");
+    if (String(action || "").startsWith("role:")) {
+      applyWalkDesignation(pid, String(action).slice(5) || null);
+      return;
+    }
+    if (action === "list" || action === "list_preview") {
+      openWalkListPanel(action === "list_preview");
+      return;
+    }
+    if (action === "confirm_list" || action === "confirm_list_preview") {
+      if (action === "confirm_list_preview") {
+        walkDemo.pendingWindowIds.add(DEMO_LIST_ID);
+        walkDemo.listedIds.delete(DEMO_LIST_ID);
+      } else {
+        walkDemo.listedIds.add(DEMO_LIST_ID);
+        walkDemo.pendingWindowIds.delete(DEMO_LIST_ID);
+      }
+      closeWalkListPanel();
+    } else if (action === "unlist" && pid === "91000006") {
+      walkDemo.listedIds.delete(pid);
+      walkDemo.listingCanRemove.delete(pid);
+      walkDemo.listingHasBid.delete(pid);
+    } else if (action === "mark_sale" && pid === DEMO_LIST_ID) {
+      walkDemo.saleMarks.set(pid, { note: "Demo note — private" });
+    } else if (action === "clear_sale_mark" && pid === DEMO_LIST_ID) {
+      walkDemo.saleMarks.delete(pid);
+    } else if (action === "foreign" && pid) {
+      walkDemo.foreignSlots = Math.max(0, (walkDemo.foreignSlots || 1) - 1);
+      walkDemo.removedIds.add(pid);
+    } else if (action === "new-owner-release" && pid) {
+      walkDemo.newOwnerSlots = Math.max(0, (walkDemo.newOwnerSlots || 1) - 1);
+      walkDemo.removedIds.add(pid);
+    } else if (action === "new-owner-list" && pid) {
+      walkDemo.newOwnerSlots = Math.max(0, (walkDemo.newOwnerSlots || 1) - 1);
+      walkDemo.listedIds.add(pid);
+    } else if (action === "release-contract" && pid) {
+      walkDemo.removedIds.add(pid);
+    }
+    players = walkPlayers.filter((p) => !walkDemo.removedIds.has(String(p.Konami_ID)));
+    transferState = demoTransferStatusState(walkDemo);
+    if (transferState) transferState.clubShortByKey = new Map([[club, club], ["DEMO", club]]);
+    syncWalkStore();
+    paintWalkBadges();
+    renderCompliance();
+    render();
+  }
+
+  function showWalkTab(tab) {
+    squadTab = tab === "compliance" ? "compliance" : "players";
+    render();
+    applySquadTab();
+    if (squadTab === "compliance") renderCompliance();
+  }
+
+  function restoreRealSquad() {
+    walkOn = false;
+    walkKind = "";
+    walkDemo = null;
+    walkPlayers = [];
+    players = realPlayers;
+    designationsState = realDesignations;
+    transferState = realTransferState;
+    seasonLabel = realSeasonLabel;
+    closeWalkListPanel();
+    paintWalkBadges();
+  }
+
+  function beginWalk(choice, resume = false) {
+    if (!APP_SQUAD_WALK_KINDS.includes(choice)) return;
+    walkOn = true;
+    walkKind = choice;
+    walkDemo = createWalkDemoState(choice);
+    const stored = resume ? readAppSquadWalk() : null;
+    if (stored?.kind === choice) {
+      if (stored.listed) walkDemo.listedIds.add(DEMO_LIST_ID);
+      if (stored.pending) walkDemo.pendingWindowIds.add(DEMO_LIST_ID);
+      if (stored.sale) walkDemo.saleMarks.set(DEMO_LIST_ID, { note: "Demo note — private" });
+      if (stored.unlisted) walkDemo.listedIds.delete("91000006");
+      for (const id of stored.removed || []) walkDemo.removedIds.add(String(id));
+      if (stored.foreignSlots != null) walkDemo.foreignSlots = stored.foreignSlots;
+      if (stored.newOwnerSlots != null) walkDemo.newOwnerSlots = stored.newOwnerSlots;
+    }
+    walkPlayers = demoSquadPlayers(clubNation).map((p) => ({ ...p, Contracted_Team: club }));
+    players = walkPlayers.filter((p) => !walkDemo.removedIds.has(String(p.Konami_ID)));
+    designationsState = demoDesignationState();
+    if (stored?.ooo) {
+      designationsState.one_of_our_own_player_id = stored.ooo;
+      designationsState.designations[stored.ooo] = "one_of_our_own";
+    }
+    if (stored?.ff) {
+      designationsState.fan_favourite_player_id = stored.ff;
+      designationsState.designations[stored.ff] = "fan_favourite";
+    }
+    transferState = demoTransferStatusState(walkDemo);
+    if (transferState) transferState.clubShortByKey = new Map([[club, club], ["DEMO", club]]);
+    seasonLabel = "2026";
+    filter = "all";
+    if (sub) sub.textContent = "Walkthrough squad — your players are hidden";
+    paintWalkBadges();
+    renderCompliance();
+    render();
+    const walkHandlers = {
+      showTab: showWalkTab,
+      apply: applyWalkAction,
+      paint: () => {
+        paintWalkBadges();
+        renderCompliance();
+      },
+      goPage: (page) => go?.(page === "market" ? "transfers" : "squad"),
+      onExit: () => go?.("squad"),
+    };
+    if (resume) resumeAppSquadWalkthrough(walkHandlers);
+    else {
+      clearAppSquadWalk();
+      startAppSquadWalkthrough(choice, { ...walkHandlers, step: 0 });
+    }
+    syncWalkStore();
+  }
+
   async function runSquadAction(pid, action) {
     if (!action || action.startsWith("noop:")) return;
+    if (walkOn) {
+      applyWalkAction(action, pid);
+      return;
+    }
 
     if (action === "details") {
       openDetailId = openDetailId === pid ? null : pid;
@@ -760,8 +1033,14 @@ export async function renderSquad(root, { go } = {}) {
       outN ? ` · ${outN} out / recovering` : ""
     }${ooo}${ff}`;
     setStatus(status, "");
+    realPlayers = list;
+    realDesignations = desig;
+    realTransferState = xfer;
+    realSeasonLabel = seasonLabel;
     renderCompliance();
     render();
+    const storedWalk = readAppSquadWalk();
+    if (storedWalk?.kind) beginWalk(storedWalk.kind, true);
   } catch (err) {
     setStatus(status, err?.message || "Could not load squad", true);
   }
