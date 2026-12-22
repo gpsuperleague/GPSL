@@ -265,7 +265,7 @@ export async function renderHome(root, { go } = {}) {
         loadOwnerTimezone(club).catch(() => "Europe/London"),
         loadWageBill(club).catch(() => null),
         loadClubSquadPlayers(club).catch(() => []),
-        loadFinanceLedgerRecent(club, 1).catch(() => []),
+        loadFinanceLedgerRecent(club, 5).catch(() => []),
         loadClubManager(club).catch(() => null),
         loadClubTablePlace(club).catch(() => null),
         loadCalendarStatus().catch(() => null),
@@ -382,11 +382,17 @@ export async function renderHome(root, { go } = {}) {
     ]
       .filter(Boolean)
       .join(" · ");
-    const lastMove = ledger?.[0];
-    const lastLabel = lastMove
-      ? lastMove.line_label || lastMove.description || lastMove.memo || lastMove.category || "Last entry"
-      : "No recent ledger entry";
-    const lastAmt = lastMove ? formatMoney(lastMove.amount ?? lastMove.delta ?? 0) : "";
+    const ledgerRows = Array.isArray(ledger) ? ledger.slice(0, 5) : [];
+    const ledgerItems = ledgerRows.length
+      ? ledgerRows
+          .map((row) => {
+            const label =
+              row.line_label || row.description || row.memo || row.category || row.line_key || "Entry";
+            const amt = formatMoney(row.amount ?? row.delta ?? 0);
+            return `<em class="home-panel-bullet home-panel-bullet--indent">${escapeHtml(`${label} ${amt}`)}</em>`;
+          })
+          .join("")
+      : `<em class="home-panel-bullet home-panel-bullet--indent">No recent ledger entry</em>`;
     const squadCount = Array.isArray(squadPlayers) ? squadPlayers.length : 0;
     const managerName = manager?.manager_name || "Vacant";
     const tableLine =
@@ -436,20 +442,20 @@ export async function renderHome(root, { go } = {}) {
         <div class="home-panel home-qualifying is-action" data-go="page:qualifying.html" role="link" tabindex="0">
           <span>Qualifying</span>
           <b>Become an owner</b>
-          ${fact("Four stages before a club unlocks")}
-          ${fact("Tag · friendlies · film · waiting list")}
+          ${bullet("Four stages before a club unlocks")}
+          ${bullet("Tag · friendlies · film · waiting list")}
           <em class="home-panel-go">Open Qualifying</em>
         </div>
         <div class="home-panel" data-go="page:qualifying.html?walk=qualify" role="link" tabindex="0">
           <span>Tour</span>
           <b>Qualifying essentials</b>
-          ${fact("Walkthrough — Getting started, Chat, handbook")}
+          ${bullet("Walkthrough — Getting started, Chat, handbook")}
           <em class="home-panel-go">Start walkthrough</em>
         </div>
         <div class="home-panel" data-go="page:getting_started.html" role="link" tabindex="0">
           <span>Guide</span>
           <b>Getting started</b>
-          ${fact("Short version before you take a club")}
+          ${bullet("Short version before you take a club")}
           <em class="home-panel-go">Open guide</em>
         </div>
       </div>`
@@ -475,42 +481,42 @@ export async function renderHome(root, { go } = {}) {
         <div class="home-panel" data-go="finances" role="link" tabindex="0">
           <span>Bank</span>
           <b>${escapeHtml(formatMoney(bal))}</b>
-          ${fact("Balance")}
-          ${fact(`Season end ${seasonEnd == null ? "—" : formatMoney(seasonEnd)}`)}
-          ${fact(wages?.total != null ? `Wage bill ${formatMoney(wages.total)}` : "Wage bill —")}
-          ${fact(lastAmt ? `Recent ledger · ${lastLabel} ${lastAmt}` : `Recent ledger · ${lastLabel}`)}
+          ${bullet(`Season end ${seasonEnd == null ? "—" : formatMoney(seasonEnd)}`)}
+          ${bullet(wages?.total != null ? `Wage bill ${formatMoney(wages.total)}` : "Wage bill —")}
+          <em class="home-panel-mini">Recent ledger</em>
+          ${ledgerItems}
         </div>
         <div class="home-panel home-squad-tile" data-go="squad" role="link" tabindex="0">
           <span>Squad</span>
           <b id="homeSquadState">${escapeHtml(String(squadCount || "—"))}</b>
-          ${fact(`${squadCount} players`)}
-          <em id="homeSquadNote">Checking availability</em>
+          ${bullet(`${squadCount} players`)}
+          <em class="home-panel-bullet" id="homeSquadNote">Checking availability</em>
         </div>
       </div>
       <div class="home-panels">
         <div class="home-panel" data-go="transfers" role="link" tabindex="0">
           <span>Transfers</span>
           <b>${escapeHtml(transferState)}</b>
-          ${fact(transferNote)}
-          ${fact(draftWhen ? `Draft ${draftWhen}` : "")}
-          ${fact(windowOpen === false ? `Next ${nextWindowHint(calendar, windowOpen)}` : "")}
+          ${bullet(transferNote)}
+          ${bullet(draftWhen ? `Draft ${draftWhen}` : "")}
+          ${bullet(windowOpen === false ? `Next ${nextWindowHint(calendar, windowOpen)}` : "")}
         </div>
         <div class="home-panel" data-go="owner" role="link" tabindex="0">
           <span>Owner</span>
           <b>${escapeHtml(ownerBal == null ? "—" : formatMoney(ownerBal))}</b>
-          ${fact("Personal balance")}
-          ${fact(tag || "")}
-          ${fact(ownerTz ? zoneShort(ownerTz) : "")}
-          ${fact(ownerNation)}
+          ${bullet("Personal balance")}
+          ${bullet(tag || "")}
+          ${bullet(ownerTz ? zoneShort(ownerTz) : "")}
+          ${bullet(ownerNation)}
         </div>
         <div class="home-panel" data-go="club" role="link" tabindex="0">
           <span>Club</span>
           <b>${escapeHtml(clubName)}</b>
-          ${fact(club || "")}
-          ${fact(clubNation)}
-          ${fact(managerName)}
-          ${fact(profile?.Stadium || "")}
-          ${fact(tableLine)}
+          ${bullet(club || "")}
+          ${bullet(clubNation)}
+          ${bullet(managerName)}
+          ${bullet(profile?.Stadium || "")}
+          ${bullet(tableLine)}
         </div>
       </div>
       <div id="homeSquadAction"></div>

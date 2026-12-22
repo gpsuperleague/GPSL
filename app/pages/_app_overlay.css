@@ -15,6 +15,31 @@ body.page-matchday[data-gpsl-app-copy] .squad-player-card--locked {
   cursor: not-allowed;
 }
 
+body.page-matchday[data-gpsl-app-copy] .bench-slot,
+body.page-matchday[data-gpsl-app-copy] .bench-slot-drop,
+body.page-matchday[data-gpsl-app-copy] .bench-slot-drop .squad-player-card,
+body.page-matchday[data-gpsl-app-copy] .bench-slot-drop .spc-meta {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+body.page-matchday[data-gpsl-app-copy] .bench-slot-drop .squad-player-card .spc-name,
+body.page-matchday[data-gpsl-app-copy] .bench-slot-drop .squad-player-card .spc-name a {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  white-space: normal;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  text-overflow: unset;
+  text-align: center;
+  font-size: 10px;
+  line-height: 1.15;
+}
+
 body.page-matchday[data-gpsl-app-copy] .md-app-checks {
   margin: 0;
   padding-left: 1.1em;

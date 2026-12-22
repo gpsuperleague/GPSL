@@ -3021,7 +3021,8 @@ body:has(.screen-page) #app-shell {
 
 .home-panel b {
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 500;
+  font-style: italic;
   line-height: 1.15;
   color: var(--ink);
 }
@@ -3036,6 +3037,20 @@ body:has(.screen-page) #app-shell {
 .home-panel-bullet::before {
   content: "• ";
   color: var(--accent-2);
+}
+
+.home-panel-mini {
+  margin-top: 4px;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.home-panel-bullet--indent {
+  padding-left: 8px;
 }
 
 .home-next b {
