@@ -613,11 +613,36 @@ export async function openFixtureDm(fixtureId) {
   return data.room;
 }
 
+async function fillDmOwnerTags(rooms) {
+  const list = (rooms || []).filter((room) => room && !String(room.opp_owner_tag || "").trim());
+  const shorts = [
+    ...new Set(list.map((room) => String(room.opp_club_short_name || "").trim()).filter(Boolean)),
+  ];
+  if (!shorts.length) return rooms;
+  const { data, error } = await supabase.from("Clubs").select("ShortName, owner").in("ShortName", shorts);
+  if (error || !Array.isArray(data)) return rooms;
+  const tags = new Map();
+  for (const row of data) {
+    const tag = String(row.owner || "").trim();
+    if (!tag) continue;
+    tags.set(String(row.ShortName || "").trim(), tag);
+    tags.set(String(row.ShortName || "").trim().toUpperCase(), tag);
+  }
+  for (const room of list) {
+    const key = String(room.opp_club_short_name || "").trim();
+    const tag = tags.get(key) || tags.get(key.toUpperCase());
+    if (tag) room.opp_owner_tag = tag;
+  }
+  return rooms;
+}
+
 export async function listDmRooms() {
   const { data, error } = await supabase.rpc("gpsl_dm_list");
   if (error) throw error;
   if (!data?.ok) throw new Error(data?.reason || "Could not load DMs.");
-  return Array.isArray(data.rooms) ? data.rooms : [];
+  const rooms = Array.isArray(data.rooms) ? data.rooms.filter(Boolean) : [];
+  await fillDmOwnerTags(rooms);
+  return rooms;
 }
 
 export async function loadDmPage({ roomId, page = 1, pageSize = 40 } = {}) {
@@ -634,6 +659,7 @@ export async function loadDmPage({ roomId, page = 1, pageSize = 40 } = {}) {
         : data?.reason || "Could not load chat."
     );
   }
+  if (data.room) await fillDmOwnerTags([data.room]);
   return data;
 }
 

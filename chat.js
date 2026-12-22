@@ -350,7 +350,7 @@ function messageSharePaste(m, room = chatRoom) {
 
 function roomSharePaste(room = chatRoom) {
   if (activeDmId) {
-    const name = activeDmRoom?.opp_club_name || "Private chat";
+    const name = dmTitle(activeDmRoom);
     return `${name} DM ${chatShareUrl({ room: "dms" })}`;
   }
   const meta = CHAT_ROOMS[normalizeChatRoom(room)] || CHAT_ROOMS.league;
@@ -358,9 +358,35 @@ function roomSharePaste(room = chatRoom) {
 }
 
 function dmTitle(room) {
-  const club = room?.opp_club_name || "Opponent";
-  const owner = room?.opp_owner_tag ? ` · ${room.opp_owner_tag}` : room?.opp_vacant ? " · Vacant" : "";
-  return `${club}${owner}`;
+  const tag = String(room?.opp_owner_tag || "")
+    .replace(/^@/, "")
+    .trim();
+  if (tag) return tag;
+  if (room?.opp_vacant) return "Vacant";
+  return room?.opp_club_name || "Private chat";
+}
+
+async function fillDmOwnerTags(rooms) {
+  const list = (rooms || []).filter((room) => room && !String(room.opp_owner_tag || "").trim());
+  const shorts = [
+    ...new Set(list.map((room) => String(room.opp_club_short_name || "").trim()).filter(Boolean)),
+  ];
+  if (!shorts.length) return rooms;
+  const { data, error } = await supabase.from("Clubs").select("ShortName, owner, owner_id").in("ShortName", shorts);
+  if (error || !Array.isArray(data)) return rooms;
+  const tags = new Map();
+  for (const row of data) {
+    const tag = String(row.owner || "").trim();
+    if (!tag) continue;
+    tags.set(String(row.ShortName || "").trim(), tag);
+    tags.set(String(row.ShortName || "").trim().toUpperCase(), tag);
+  }
+  for (const room of list) {
+    const key = String(room.opp_club_short_name || "").trim();
+    const tag = tags.get(key) || tags.get(key.toUpperCase());
+    if (tag) room.opp_owner_tag = tag;
+  }
+  return rooms;
 }
 
 function setComposeVisible(on) {
@@ -379,7 +405,8 @@ async function refreshDmList() {
     }
     return dmRooms;
   }
-  dmRooms = Array.isArray(data.rooms) ? data.rooms : [];
+  dmRooms = Array.isArray(data.rooms) ? data.rooms.filter(Boolean) : [];
+  await fillDmOwnerTags(dmRooms);
   return dmRooms;
 }
 
@@ -2442,6 +2469,7 @@ async function loadChatPage({
   setError("");
   if (activeDmId && data.room) {
     activeDmRoom = data.room;
+    await fillDmOwnerTags([activeDmRoom]);
     syncRoomChrome();
   }
   applyMeFromPage(data);

@@ -8,7 +8,7 @@ import {
   editDm,
   deleteDmMessage,
   reactDm,
-} from "../api.js?v=20261222-fixture-dm";
+} from "../api.js?v=20261222-dm-owner";
 import { escapeHtml, formatWhen, setStatus } from "../util.js";
 import { getSessionUser } from "../supabase.js";
 
@@ -21,6 +21,15 @@ const ROOMS = [
 ];
 
 const DM_REACTS = ["👍", "😂", "🔥", "⚽", "❤️"];
+
+function dmOwnerName(room) {
+  const tag = String(room?.opp_owner_tag || "")
+    .replace(/^@/, "")
+    .trim();
+  if (tag) return tag;
+  if (room?.opp_vacant) return "Vacant";
+  return room?.opp_club_name || "Private chat";
+}
 
 function looksLikeGifUrl(text) {
   return /^https?:\/\/\S+\.(gif|webp)(\?\S*)?$/i.test(String(text || "").trim())
@@ -125,14 +134,14 @@ export async function renderChat(root) {
     if (pager && listing) pager.hidden = true;
     if (headTitle) {
       headTitle.textContent = inDm
-        ? dmRoom?.opp_club_name || "Private chat"
+        ? dmOwnerName(dmRoom)
         : room === "dms"
           ? "DMs"
           : "Chat";
     }
     if (headSub) {
       headSub.textContent = inDm
-        ? `${dmRoom?.opp_owner_tag ? dmRoom.opp_owner_tag + " · " : ""}Only the two club owners`
+        ? "Only the two club owners"
         : room === "dms"
           ? "Private fixture chats"
           : "Chat rooms";
@@ -209,11 +218,10 @@ export async function renderChat(root) {
           const last = item.last_message;
           const preview = last ? last.body || (last.gif_url ? "GIF" : "Message") : "No messages yet";
           const unread = Number(item.unread_count) || 0;
-          const owner = item.opp_owner_tag ? ` · ${item.opp_owner_tag}` : item.opp_vacant ? " · Vacant" : "";
           return (
             `<div class="dm-row">` +
             `<button type="button" class="dm-open" data-dm-open="${escapeHtml(String(item.id))}">` +
-            `<strong>${escapeHtml(item.opp_club_name || "Opponent")}${escapeHtml(owner)}${
+            `<strong>${escapeHtml(dmOwnerName(item))}${
               unread ? ` · ${unread} new` : ""
             }</strong>` +
             `<span>${escapeHtml(String(preview).slice(0, 90))}</span>` +

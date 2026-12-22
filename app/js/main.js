@@ -14,7 +14,7 @@ import { renderHome } from "./screens/home.js?v=20261222-dm-tap";
 import { renderWire } from "./screens/wire.js?v=20261222-dm-tap";
 import { renderCalendar } from "./screens/calendar.js?v=20261215-app-walk";
 import { renderInbox } from "./screens/inbox.js?v=20261214-inbox-select";
-import { renderChat } from "./screens/chat.js?v=20261222-fixture-dm";
+import { renderChat } from "./screens/chat.js?v=20261222-dm-owner";
 import { renderMatchday } from "./screens/matchday.js?v=20261222-app-md";
 import { renderSquad } from "./screens/squad.js?v=20261222-app-squad-walk";
 import { renderFixtures } from "./screens/fixtures.js";
