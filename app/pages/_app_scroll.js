@@ -108,4 +108,86 @@
   });
   window.addEventListener("resize", placeWalkCard);
   window.setTimeout(placeWalkCard, 400);
+
+  const WALK_LEAVE_IDS = new Set([
+    "mdWalkExit",
+    "mdWalkNext",
+    "mdProcExit",
+    "mdProcNext",
+    "sqWalkExit",
+    "sqWalkNext",
+    "fsWalkExit",
+    "fsWalkNext",
+    "pdWalkExit",
+    "pdWalkNext",
+    "qualWalkExit",
+    "qualWalkNext",
+  ]);
+  const WALK_STORE_KEYS = [
+    "gpslSquadListWalk",
+    "gpslQualifyingWalk",
+    "gpslPlayerDraftWalk",
+    "gpslPlayerDraftWalkStart",
+    "gpslMatchProcessWalk",
+  ];
+  const DRAFT_DEMO_IDS = new Set(["91001001", "91001002"]);
+
+  function walkLeaveButton(target) {
+    const btn = target?.closest?.("button");
+    if (!btn || !WALK_LEAVE_IDS.has(btn.id)) return null;
+    if (btn.id.endsWith("Exit")) return btn;
+    return String(btn.textContent || "").trim() === "Finish" ? btn : null;
+  }
+
+  function clearWalkStores() {
+    WALK_STORE_KEYS.forEach((key) => {
+      try {
+        sessionStorage.removeItem(key);
+      } catch {
+        /* ignore */
+      }
+    });
+  }
+
+  function properPageAfterWalk() {
+    const file = String(location.pathname.split("/").pop() || "");
+    const lower = file.toLowerCase();
+    const params = new URLSearchParams(location.search);
+    const walk = params.get("walk") || "";
+    if (lower === "all_listings.html" && (walk === "list" || walk === "preview")) {
+      return "squad.html";
+    }
+    if (lower === "draftauction_player.html" && DRAFT_DEMO_IDS.has(params.get("player") || "")) {
+      return "draftauction.html";
+    }
+    params.delete("walk");
+    const query = params.toString();
+    return file + (query ? `?${query}` : "") + (location.hash || "");
+  }
+
+  function refreshAfterWalk() {
+    clearWalkStores();
+    const dest = properPageAfterWalk();
+    try {
+      if (window.parent && window.parent !== window) {
+        const next = `#page/${dest}`;
+        if (window.parent.location.hash !== next) {
+          window.parent.location.hash = next;
+          return;
+        }
+      }
+    } catch {
+      /* iframe may be cross-origin in a preview shell */
+    }
+    location.replace(dest);
+  }
+
+  document.addEventListener(
+    "click",
+    function (e) {
+      if (!walkLeaveButton(e.target)) return;
+      window.setTimeout(refreshAfterWalk, 0);
+    },
+    true
+  );
 })();
