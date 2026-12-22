@@ -103,13 +103,33 @@ function chatIconHtml(contact) {
 
 async function openDmFromWire(fixtureId, go) {
   const room = await openFixtureDm(fixtureId);
+  if (!room?.id) throw new Error("Could not open chat.");
   try {
     sessionStorage.setItem("gpslAppChatDm", String(room.id));
   } catch {
     /* ignore */
   }
-  if (typeof go === "function") go("chat");
+  if (typeof go === "function") await go("chat");
   else location.hash = "#chat";
+}
+
+function bindDmButtons(body, { status, go }) {
+  body.querySelectorAll("[data-dm-fixture]").forEach((btn) => {
+    const open = async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (btn.disabled) return;
+      btn.disabled = true;
+      setStatus(status, "Opening chat…");
+      try {
+        await openDmFromWire(btn.dataset.dmFixture, go);
+      } catch (err) {
+        setStatus(status, err?.message || "Could not open chat", true);
+        btn.disabled = false;
+      }
+    };
+    btn.addEventListener("click", open);
+  });
 }
 
 function cutoffAction(kind) {
@@ -260,6 +280,7 @@ async function mountWire(root, { panel = false, go } = {}) {
         body.querySelector("#wireSeeAll")?.addEventListener("click", () => {
           if (typeof go === "function") go("wire");
         });
+        bindDmButtons(body, { status, go });
         return;
       }
 
@@ -348,17 +369,7 @@ async function mountWire(root, { panel = false, go } = {}) {
         }
       `;
 
-      body.querySelectorAll("[data-dm-fixture]").forEach((btn) => {
-        btn.addEventListener("click", async (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          try {
-            await openDmFromWire(btn.dataset.dmFixture, go);
-          } catch (err) {
-            setStatus(status, err?.message || "Could not open chat", true);
-          }
-        });
-      });
+      bindDmButtons(body, { status, go });
 
       body.querySelectorAll("[data-dismiss]").forEach((btn) => {
         btn.addEventListener("click", async () => {

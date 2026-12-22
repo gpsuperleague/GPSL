@@ -36,7 +36,7 @@ import {
   minutesUntil,
   siteMatchdayHref,
 } from "../matchMode.js?v=20261214-app-pages";
-import { renderWirePanel } from "./wire.js?v=20261222-fixture-dm";
+import { renderWirePanel } from "./wire.js?v=20261222-dm-tap";
 import { escapeHtml, formatWhen, formatMoney, formatCountdown, setStatus } from "../util.js?v=20261222-app-home";
 
 function nextWindowHint(calendar, windowOpen) {
