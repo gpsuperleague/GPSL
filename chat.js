@@ -36,8 +36,17 @@ const CHAT_ROOMS = {
     title: "Transfers",
     tagline: "Sky desk — live only in Jun–Aug / Jan while the window is open",
   },
+  dms: {
+    key: "dms",
+    title: "DMs",
+    tagline: "Private fixture chats — only the two club owners",
+  },
 };
 let chatRoom = "league";
+/** Open private fixture room. Null while the DMs list is showing. */
+let activeDmId = null;
+let activeDmRoom = null;
+let dmRooms = [];
 /** Cached Transfers room gate (Jun/Jul/Aug/Jan UK + transfer_window_open). */
 let transfersRoomStatus = {
   open: false,
@@ -302,9 +311,15 @@ function formatChatBody(text) {
 /** Absolute link to a room and/or message — pasteable into other chats. */
 function chatShareUrl({ room = chatRoom, msgId = null, page = null } = {}) {
   const url = new URL("chat.html", window.location.href);
-  const r = normalizeChatRoom(room);
-  if (r && r !== "league") url.searchParams.set("room", r);
-  else url.searchParams.delete("room");
+  if (activeDmId) {
+    url.searchParams.set("dm", String(activeDmId));
+    url.searchParams.delete("room");
+  } else {
+    url.searchParams.delete("dm");
+    const r = normalizeChatRoom(room);
+    if (r && r !== "league") url.searchParams.set("room", r);
+    else url.searchParams.delete("room");
+  }
   const mid = Number(msgId);
   if (mid) url.searchParams.set("msg", String(mid));
   else url.searchParams.delete("msg");
@@ -334,8 +349,116 @@ function messageSharePaste(m, room = chatRoom) {
 }
 
 function roomSharePaste(room = chatRoom) {
+  if (activeDmId) {
+    const name = activeDmRoom?.opp_club_name || "Private chat";
+    return `${name} DM ${chatShareUrl({ room: "dms" })}`;
+  }
   const meta = CHAT_ROOMS[normalizeChatRoom(room)] || CHAT_ROOMS.league;
   return `${meta.title} room ${chatShareUrl({ room })}`;
+}
+
+function dmTitle(room) {
+  const club = room?.opp_club_name || "Opponent";
+  const owner = room?.opp_owner_tag ? ` · ${room.opp_owner_tag}` : room?.opp_vacant ? " · Vacant" : "";
+  return `${club}${owner}`;
+}
+
+function setComposeVisible(on) {
+  const compose = document.getElementById("chatCompose");
+  if (compose) compose.hidden = !on;
+  const bar = document.getElementById("chatDmToolbar");
+  if (bar) bar.hidden = !(on && activeDmId);
+}
+
+async function refreshDmList() {
+  const { data, error } = await supabase.rpc("gpsl_dm_list");
+  if (error || !data?.ok) {
+    dmRooms = [];
+    if (error && !/gpsl_dm_list|schema cache|could not find/i.test(error.message || "")) {
+      setError(error.message || "Could not load DMs.");
+    }
+    return dmRooms;
+  }
+  dmRooms = Array.isArray(data.rooms) ? data.rooms : [];
+  return dmRooms;
+}
+
+function renderDmList() {
+  const feed = document.getElementById("chatFeed");
+  if (!feed) return;
+  setComposeVisible(false);
+  if (!dmRooms.length) {
+    feed.innerHTML =
+      `<p class="chat-empty">No private chats yet. Open one from Club Wire with the chat icon next to a fixture.</p>`;
+    return;
+  }
+  feed.innerHTML =
+    `<div class="chat-dm-list">` +
+    dmRooms
+      .map((room) => {
+        const last = room.last_message;
+        const preview = last
+          ? last.body || (last.gif_url ? "GIF" : "Message")
+          : "No messages yet";
+        const unread = Number(room.unread_count) || 0;
+        return (
+          `<div class="chat-dm-row">` +
+          `<button type="button" class="chat-dm-open" data-dm-open="${escapeHtml(String(room.id))}">` +
+          `<strong>${escapeHtml(dmTitle(room))}${unread ? ` · ${unread} new` : ""}</strong>` +
+          `<span>${escapeHtml(String(preview).slice(0, 90))}</span>` +
+          `</button>` +
+          `<button type="button" class="chat-dm-del" data-dm-del="${escapeHtml(String(room.id))}">Delete</button>` +
+          `</div>`
+        );
+      })
+      .join("") +
+    `</div>`;
+}
+
+async function showDmList() {
+  activeDmId = null;
+  activeDmRoom = null;
+  chatRoom = "dms";
+  messages = [];
+  syncRoomChrome();
+  setComposeVisible(false);
+  const feed = document.getElementById("chatFeed");
+  if (feed) feed.innerHTML = `<p class="chat-empty">Loading DMs…</p>`;
+  await refreshDmList();
+  renderDmList();
+}
+
+async function openDmRoom(roomId) {
+  const id = Number(roomId);
+  if (!Number.isFinite(id) || id <= 0) return;
+  activeDmId = id;
+  chatRoom = "dms";
+  messages = [];
+  chatPage = null;
+  stickToLatest = true;
+  clearPendingReply();
+  syncRoomChrome();
+  setComposeVisible(true);
+  const feed = document.getElementById("chatFeed");
+  if (feed) feed.innerHTML = `<p class="chat-empty">Loading private chat…</p>`;
+  await loadChatPage({ page: null, stickBottom: true, scrollToNew: true, markRead: true });
+}
+
+async function deleteDmRoom(roomId) {
+  const id = Number(roomId);
+  if (!Number.isFinite(id) || id <= 0) return;
+  if (!confirm("Delete this private chat for both owners?")) return;
+  const { data, error } = await supabase.rpc("gpsl_dm_delete_room", { p_room_id: id });
+  if (error || !data?.ok) {
+    setHint(error?.message || "Could not delete that chat.", true);
+    return;
+  }
+  if (Number(activeDmId) === id) {
+    await showDmList();
+    return;
+  }
+  await refreshDmList();
+  renderDmList();
 }
 
 async function copyChatLink(text, okHint) {
@@ -595,7 +718,9 @@ function normalizeChatRoom(raw) {
 
 function roomFromLocation() {
   try {
-    const q = new URLSearchParams(window.location.search).get("room");
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("dm")) return "dms";
+    const q = params.get("room");
     if (q) return normalizeChatRoom(q);
   } catch {
     /* ignore */
@@ -652,14 +777,17 @@ function syncRoomChrome() {
   const title = document.getElementById("chatTitle");
   const tagline = document.getElementById("chatTagline");
   const mark = document.querySelector(".chat-mark");
-  if (title) title.textContent = meta.title;
+  if (title) {
+    title.textContent = activeDmId ? dmTitle(activeDmRoom) : meta.title;
+  }
   if (tagline) {
-    tagline.textContent =
-      chatRoom === "transfers" && transfersRoomStatus?.blurb
+    tagline.textContent = activeDmId
+      ? "Private chat — only the two club owners"
+      : chatRoom === "transfers" && transfersRoomStatus?.blurb
         ? transfersRoomStatus.blurb
         : meta.tagline;
   }
-  if (mark) mark.textContent = chatRoom === "transfers" ? "📺" : "💬";
+  if (mark) mark.textContent = chatRoom === "transfers" ? "📺" : chatRoom === "dms" ? "✉️" : "💬";
   document.body.classList.toggle("chat-room-transfers", chatRoom === "transfers");
   document.querySelectorAll("#chatRoomTabs [data-room]").forEach((btn) => {
     const on = btn.dataset.room === chatRoom;
@@ -677,8 +805,16 @@ function syncRoomChrome() {
   }
   try {
     const url = new URL(window.location.href);
-    if (chatRoom === "league") url.searchParams.delete("room");
-    else url.searchParams.set("room", chatRoom);
+    if (activeDmId) {
+      url.searchParams.set("dm", String(activeDmId));
+      url.searchParams.delete("room");
+    } else if (chatRoom === "league") {
+      url.searchParams.delete("room");
+      url.searchParams.delete("dm");
+    } else {
+      url.searchParams.set("room", chatRoom);
+      url.searchParams.delete("dm");
+    }
     // Keep ?msg= / ?page= so shared deep links still jump after chrome sync.
     url.hash = "";
     window.history.replaceState(null, "", url.pathname + url.search);
@@ -973,7 +1109,7 @@ async function loadTransfersPreview() {
 }
 
 async function loadSidePreview() {
-  if (chatRoom === "league") {
+  if (chatRoom === "league" || chatRoom === "dms") {
     renderSidePreview(null);
     return;
   }
@@ -1063,7 +1199,15 @@ async function maybeReportFriendlyScore(body, messageId) {
 
 async function switchChatRoom(nextRoom) {
   const room = normalizeChatRoom(nextRoom);
-  if (room === chatRoom) return;
+  if (room === "dms") {
+    if (chatRoom === "dms" && !activeDmId) return;
+    await showDmList();
+    return;
+  }
+  if (room === chatRoom && !activeDmId) return;
+  activeDmId = null;
+  activeDmRoom = null;
+  setComposeVisible(true);
   if (room === "transfers") {
     await refreshTransfersRoomStatus({ bounceIfClosed: false });
     if (!transfersRoomAccessible()) {
@@ -1804,10 +1948,11 @@ function renderMessage(m) {
 
   const isOwn = sameChatUser(me?.user_id, m.user_id);
   // Visible feed is already within the 1000-message cap; server re-checks.
-  const canOwnMod = isOwn && !me?.muted;
-  const canDelete = isStaff || canOwnMod;
-  // Own posts always; staff can edit any (moderation / their own).
-  const canEdit = canOwnMod || isStaff;
+  const staffHere = isStaff && !activeDmId;
+  const canOwnMod = isOwn && (activeDmId ? true : !me?.muted);
+  const canDelete = staffHere || canOwnMod;
+  // Own posts always; staff can edit any public-room post.
+  const canEdit = canOwnMod || staffHere;
 
   const mid = Number(m.id);
   const menuItem = (attrs, ico, label) =>
@@ -1825,7 +1970,7 @@ function renderMessage(m) {
   const editBtn = canEdit ? menuItem(`data-edit="${mid}"`, "✎", "Edit") : "";
   const delBtn = canDelete ? menuItem(`data-del="${mid}"`, "🗑", "Delete") : "";
   const staffMute =
-    isStaff && me?.user_id && !sameChatUser(me.user_id, m.user_id)
+    staffHere && me?.user_id && !sameChatUser(me.user_id, m.user_id)
       ? menuItem(
           `data-mute="${escapeHtml(m.user_id)}" data-tag="${escapeHtml(m.display_tag)}"`,
           "🔇",
@@ -2203,10 +2348,10 @@ function applyMeFromPage(data) {
   renderWho();
   syncGifStaffUi();
   const compose = document.getElementById("chatCompose");
-  if (compose) compose.hidden = false;
+  if (compose) compose.hidden = chatRoom === "dms" && !activeDmId;
   const sendBtn = document.getElementById("chatSendBtn");
-  if (sendBtn) sendBtn.disabled = Boolean(me.muted);
-  if (me.muted) setHint("You are muted in chat.", true);
+  if (sendBtn) sendBtn.disabled = Boolean(me.muted) && !activeDmId;
+  if (me.muted && !activeDmId) setHint("You are muted in chat.", true);
 }
 
 async function markChatRead(messageId) {
@@ -2214,9 +2359,14 @@ async function markChatRead(messageId) {
   if (!id) return;
   if (lastReadMessageId != null && Number(lastReadMessageId) >= id) return;
   try {
-    const { data } = await supabase.rpc("gpsl_chat_mark_read", {
-      p_message_id: id,
-    });
+    const { data } = activeDmId
+      ? await supabase.rpc("gpsl_dm_mark_read", {
+          p_room_id: activeDmId,
+          p_message_id: id,
+        })
+      : await supabase.rpc("gpsl_chat_mark_read", {
+          p_message_id: id,
+        });
     if (data?.ok && data.last_read_message_id != null) {
       lastReadMessageId = Number(data.last_read_message_id);
       if (firstUnreadId != null && Number(firstUnreadId) <= lastReadMessageId) {
@@ -2245,28 +2395,55 @@ async function loadChatPage({
   scrollToNew = false,
   markRead = false,
 } = {}) {
+  if (chatRoom === "dms" && !activeDmId) {
+    await refreshDmList();
+    renderDmList();
+    return;
+  }
   const seq = ++chatLoadSeq;
-  const args = { p_page_size: CHAT_PAGE_SIZE, p_room: chatRoom };
+  const args = activeDmId
+    ? { p_room_id: activeDmId, p_page_size: CHAT_PAGE_SIZE }
+    : { p_page_size: CHAT_PAGE_SIZE, p_room: chatRoom };
   if (page != null) args.p_page = Number(page);
 
-  const { data, error } = await supabase.rpc("gpsl_chat_page", args);
+  const { data, error } = activeDmId
+    ? await supabase.rpc("gpsl_dm_page", args)
+    : await supabase.rpc("gpsl_chat_page", args);
   // Newer jump/poll started while we were in flight — drop this stale result.
   if (seq !== chatLoadSeq) return;
 
   if (error) {
     // Fallback while SQL patch is pending.
-    if (/gpsl_chat_page|schema cache|could not find/i.test(error.message || "")) {
+    if (!activeDmId && /gpsl_chat_page|schema cache|could not find/i.test(error.message || "")) {
       return refreshMessagesLegacy({ full: true, stickBottom });
     }
-    setError(error.message || "Could not load chat.");
+    setError(
+      activeDmId && /gpsl_dm_page|schema cache|could not find/i.test(error.message || "")
+        ? "Private chats need the fixture DM SQL patch."
+        : error.message || "Could not load chat."
+    );
     return;
   }
   if (!data?.ok) {
-    setError(data?.reason === "auth" ? "Sign in to use chat." : "Could not load chat.");
+    setError(
+      data?.reason === "auth"
+        ? "Sign in to use chat."
+        : data?.reason === "forbidden"
+          ? "This private chat is only for the two club owners."
+          : "Could not load chat."
+    );
+    if (activeDmId && data?.reason === "forbidden") {
+      activeDmId = null;
+      activeDmRoom = null;
+    }
     return;
   }
 
   setError("");
+  if (activeDmId && data.room) {
+    activeDmRoom = data.room;
+    syncRoomChrome();
+  }
   applyMeFromPage(data);
   messages = Array.isArray(data.messages) ? data.messages : [];
   chatPage = Number(data.page) || 1;
@@ -2726,7 +2903,8 @@ async function removeGifFromPack(id) {
 }
 
 async function sendMessage({ body = null, gifUrl = null } = {}) {
-  if (sending || me?.muted) return;
+  if (sending || (me?.muted && !activeDmId)) return;
+  if (chatRoom === "dms" && !activeDmId) return;
   let text = body != null ? String(body).trim() : String(document.getElementById("chatBody")?.value || "").trim();
   let gif = gifUrl != null ? String(gifUrl).trim() : pendingGifUrl || "";
   // Paste a GIF/Tenor/Giphy URL in the box → send as GIF.
@@ -2748,17 +2926,26 @@ async function sendMessage({ body = null, gifUrl = null } = {}) {
   if (sendBtn) sendBtn.disabled = true;
   setHint("Sending…");
 
-  const postArgs = {
-    p_body: text || null,
-    p_gif_url: gif || null,
-    p_room: chatRoom,
-  };
+  const postArgs = activeDmId
+    ? {
+        p_room_id: activeDmId,
+        p_body: text || null,
+        p_gif_url: gif || null,
+      }
+    : {
+        p_body: text || null,
+        p_gif_url: gif || null,
+        p_room: chatRoom,
+      };
   // Only send reply arg when set — otherwise PostgREST requires the 3-arg RPC.
   if (pendingReply?.id) postArgs.p_reply_to_id = Number(pendingReply.id);
 
-  let { data, error } = await supabase.rpc("gpsl_chat_post", postArgs);
+  let { data, error } = activeDmId
+    ? await supabase.rpc("gpsl_dm_post", postArgs)
+    : await supabase.rpc("gpsl_chat_post", postArgs);
   // If replies SQL isn’t applied yet, retry without the reply arg.
   if (
+    !activeDmId &&
     error &&
     pendingReply?.id &&
     /gpsl_chat_post|schema cache|could not find/i.test(error.message || "")
@@ -2777,7 +2964,7 @@ async function sendMessage({ body = null, gifUrl = null } = {}) {
   }
 
   sending = false;
-  if (sendBtn) sendBtn.disabled = Boolean(me?.muted);
+  if (sendBtn) sendBtn.disabled = Boolean(me?.muted) && !activeDmId;
 
   if (error) {
     const msg = error.message || "Could not send.";
@@ -2803,13 +2990,16 @@ async function sendMessage({ body = null, gifUrl = null } = {}) {
       rate: "Slow down — wait a few seconds.",
       rate_burst: "Too many messages — wait a few minutes.",
       auth: "Sign in again.",
+      forbidden: "This private chat is only for the two club owners.",
+      vacant: "That club has no owner, so this chat is closed.",
     };
     setHint(reasons[data?.reason] || "Could not send.", true);
     return;
   }
 
   // Staff: sending a valid GIF also saves it into the shared pack.
-  if (isStaff && gif && looksLikeGifUrl(gif)) {
+  // Private DMs stay out of the shared pack.
+  if (!activeDmId && isStaff && gif && looksLikeGifUrl(gif)) {
     try {
       await supabase.rpc("gpsl_chat_gif_pack_add", {
         p_gif_url: gif,
@@ -2838,10 +3028,10 @@ async function sendMessage({ body = null, gifUrl = null } = {}) {
   setHint(gif && isStaff ? "GIF sent (and saved to pack if new)." : "");
   chatPage = 1;
   await loadChatPage({ page: 1, stickBottom: true, markRead: true });
-  if (text) {
+  if (text && !activeDmId) {
     await maybeReportFriendlyScore(text, data?.id ?? data?.message_id);
   }
-  if (text && text.includes("@")) {
+  if (text && text.includes("@") && !activeDmId) {
     refreshMentionNotices().catch(() => {});
     kickPushDispatch().catch(() => {});
   }
@@ -2850,9 +3040,9 @@ async function sendMessage({ body = null, gifUrl = null } = {}) {
 async function deleteMessage(id) {
   if (!id) return;
   if (!confirm("Delete this message?")) return;
-  const { data, error } = await supabase.rpc("gpsl_chat_delete", {
-    p_message_id: Number(id),
-  });
+  const { data, error } = activeDmId
+    ? await supabase.rpc("gpsl_dm_delete", { p_message_id: Number(id) })
+    : await supabase.rpc("gpsl_chat_delete", { p_message_id: Number(id) });
   if (error || !data?.ok) {
     const reason = data?.reason;
     setHint(
@@ -2897,7 +3087,7 @@ function cancelEditMessage() {
 
 async function saveEditMessage(id) {
   const mid = Number(id);
-  if (!mid || me?.muted) return;
+  if (!mid || (me?.muted && !activeDmId)) return;
   const ta = document.querySelector(`.chat-msg-edit-input[data-edit-input="${mid}"]`);
   const text = String(ta?.value || "").trim();
   const prev = messages.find((m) => Number(m.id) === mid);
@@ -2905,10 +3095,12 @@ async function saveEditMessage(id) {
     setHint("Message can’t be empty.", true);
     return;
   }
-  const { data, error } = await supabase.rpc("gpsl_chat_edit", {
-    p_message_id: mid,
-    p_body: text || null,
-  });
+  const { data, error } = activeDmId
+    ? await supabase.rpc("gpsl_dm_edit", { p_message_id: mid, p_body: text || null })
+    : await supabase.rpc("gpsl_chat_edit", {
+        p_message_id: mid,
+        p_body: text || null,
+      });
   if (error || !data?.ok) {
     const reason = data?.reason;
     setHint(
@@ -2960,11 +3152,16 @@ async function muteUser(userId, tag) {
 }
 
 async function toggleReaction(messageId, emoji) {
-  if (!messageId || !emoji || me?.muted) return;
-  const { data, error } = await supabase.rpc("gpsl_chat_react_toggle", {
-    p_message_id: Number(messageId),
-    p_emoji: emoji,
-  });
+  if (!messageId || !emoji || (me?.muted && !activeDmId)) return;
+  const { data, error } = activeDmId
+    ? await supabase.rpc("gpsl_dm_react_toggle", {
+        p_message_id: Number(messageId),
+        p_emoji: emoji,
+      })
+    : await supabase.rpc("gpsl_chat_react_toggle", {
+        p_message_id: Number(messageId),
+        p_emoji: emoji,
+      });
   if (error || !data?.ok) {
     const reasons = {
       muted: "You are muted.",
@@ -3001,6 +3198,25 @@ function bindUi() {
       return;
     }
     switchChatRoom(btn.dataset.room);
+  });
+
+  document.getElementById("chatDmBack")?.addEventListener("click", () => {
+    void showDmList();
+  });
+  document.getElementById("chatDmDelete")?.addEventListener("click", () => {
+    if (activeDmId) void deleteDmRoom(activeDmId);
+  });
+
+  document.getElementById("chatFeed")?.addEventListener("click", (e) => {
+    const openBtn = e.target.closest("[data-dm-open]");
+    if (openBtn) {
+      void openDmRoom(openBtn.dataset.dmOpen);
+      return;
+    }
+    const delBtn = e.target.closest("[data-dm-del]");
+    if (delBtn) {
+      void deleteDmRoom(delBtn.dataset.dmDel);
+    }
   });
 
   document.getElementById("chatJumpLatest")?.addEventListener("click", () => {
@@ -3446,6 +3662,12 @@ async function main() {
     focusPage = 0;
   }
   chatRoom = roomFromLocation();
+  let wantDmId = 0;
+  try {
+    wantDmId = Number(new URLSearchParams(window.location.search).get("dm")) || 0;
+  } catch {
+    wantDmId = 0;
+  }
   if (wantMentions) chatRoom = "league";
   await refreshTransfersRoomStatus({ bounceIfClosed: false });
   if (chatRoom === "transfers" && !transfersRoomAccessible()) {
@@ -3479,7 +3701,11 @@ async function main() {
   chatPage = null;
   await loadSidePreview();
   await maybePostMatchdayPrompts();
-  if (focusMsgId) {
+  if (wantDmId) {
+    await openDmRoom(wantDmId);
+  } else if (chatRoom === "dms") {
+    await showDmList();
+  } else if (focusMsgId) {
     stickToLatest = false;
     await loadChatPage({
       page: focusPage > 0 ? focusPage : null,
@@ -3514,12 +3740,16 @@ async function main() {
     if (editingMessageId) return;
     pollTick += 1;
     // Refresh the page you're on (reactions + new posts on page 1).
-    loadChatPage({
-      page: chatPage || 1,
-      stickBottom: false,
-      scrollToNew: false,
-      markRead: chatPage === 1 && stickToLatest,
-    });
+    if (chatRoom === "dms" && !activeDmId) {
+      refreshDmList().then(() => renderDmList()).catch(() => {});
+    } else {
+      loadChatPage({
+        page: chatPage || 1,
+        stickBottom: false,
+        scrollToNew: false,
+        markRead: chatPage === 1 && stickToLatest,
+      });
+    }
     if (pollTick % 3 === 0) refreshMentionNotices();
     if (pollTick % 5 === 0) {
       refreshTransfersRoomStatus({ bounceIfClosed: true }).catch(() => {});

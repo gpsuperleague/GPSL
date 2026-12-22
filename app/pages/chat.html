@@ -13,7 +13,7 @@
   <title>Chat — GPSL</title>
   <link rel="stylesheet" href="../../dashboard.css">
   <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
-  <link rel="stylesheet" href="../../chat.css?v=20261211-mention-discard">
+  <link rel="stylesheet" href="../../chat.css?v=20261222-fixture-dm">
   <link rel="stylesheet" href="../../chat_system_cards.css?v=20261211-card-fold">
   <link rel="stylesheet" href="_app_overlay.css?v=20261214-no-ptr">
 </head>
@@ -59,6 +59,7 @@
         disabled
         title="Opens in Jun–Aug / Jan when the transfer window is on"
       >Transfers</button>
+      <button type="button" class="chat-room-tab" data-room="dms" aria-pressed="false">DMs</button>
       <button
         type="button"
         id="chatCopyRoomLink"
@@ -67,6 +68,11 @@
         aria-label="Copy link to this chat room"
       >Copy room link</button>
     </nav>
+
+    <div id="chatDmToolbar" class="chat-dm-toolbar" hidden>
+      <button type="button" class="chat-dm-back" id="chatDmBack">All DMs</button>
+      <button type="button" class="chat-dm-del" id="chatDmDelete">Delete chat</button>
+    </div>
 
     <div class="chat-workspace-main">
     <aside id="chatPreview" class="chat-preview" hidden aria-label="Room preview">
@@ -201,7 +207,7 @@
     </aside>
     </div><!-- /.chat-layout -->
   </div>
-  <script type="module" src="../../chat.js?v=20261217-qual-held"></script>
+  <script type="module" src="../../chat.js?v=20261222-fixture-dm"></script>
   <script src="_app_scroll.js?v=20261222-app-walk-exit"></script>
 </body>
 </html>

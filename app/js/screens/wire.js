@@ -2,7 +2,14 @@
  * Club Wire (app) — cutoffs + market/result alerts.
  * Uses club_wire_list / club_wire_cutoffs (not owner_calendar_deadlines).
  */
-import { loadClubWire, dismissClubWire, loadMe } from "../api.js";
+import {
+  loadClubWire,
+  dismissClubWire,
+  loadMe,
+  loadClubsNameMap,
+  loadDmWireContacts,
+  openFixtureDm,
+} from "../api.js?v=20261222-fixture-dm";
 import { appPageHref, escapeHtml, formatWhen, setStatus } from "../util.js?v=20261214-app-pages";
 
 const KIND_BADGE = {
@@ -59,6 +66,50 @@ function itemBlurb(it) {
 
 function siteHref(href) {
   return appPageHref(href);
+}
+
+function expandShortsInLabel(text, names) {
+  return String(text || "")
+    .replace(/\bvs\s+([A-Za-z0-9]{2,6})\b/gi, (_, code) => {
+      const full = names?.get(code) || names?.get(String(code).toUpperCase()) || code;
+      return `vs ${full}`;
+    })
+    .replace(/\b(@|against)\s+([A-Za-z0-9]{2,6})\b/gi, (_, prep, code) => {
+      const full = names?.get(code) || names?.get(String(code).toUpperCase()) || code;
+      return `${prep} ${full}`;
+    });
+}
+
+function ownerLine(contact, names, title) {
+  if (contact) {
+    if (contact.opp_owner_tag) return `Owner: ${contact.opp_owner_tag}`;
+    if (contact.opp_club_short_name) return "Owner: Vacant";
+  }
+  const m = String(title || "").match(/\b(?:vs|@|against)\s+([A-Za-z0-9]{2,6})\b/i);
+  const code = m ? m[1] : "";
+  if (!code || !names) return "";
+  const full = names.get(code) || names.get(code.toUpperCase());
+  if (!full || full === code) return "";
+  const tag = names.owners?.get(code) || names.owners?.get(code.toUpperCase());
+  return tag ? `Owner: ${tag}` : "Owner: Vacant";
+}
+
+function chatIconHtml(contact) {
+  if (!contact?.can_chat || !contact.fixture_id) return "";
+  return `<button type="button" class="cw-dm" data-dm-fixture="${escapeHtml(
+    String(contact.fixture_id)
+  )}" aria-label="Open private chat">💬</button>`;
+}
+
+async function openDmFromWire(fixtureId, go) {
+  const room = await openFixtureDm(fixtureId);
+  try {
+    sessionStorage.setItem("gpslAppChatDm", String(room.id));
+  } catch {
+    /* ignore */
+  }
+  if (typeof go === "function") go("chat");
+  else location.hash = "#chat";
 }
 
 function cutoffAction(kind) {
@@ -131,8 +182,10 @@ async function mountWire(root, { panel = false, go } = {}) {
   async function refresh() {
     setStatus(status, "Loading…");
     try {
-      const [me, wire] = await Promise.all([loadMe(), loadClubWire()]);
-      const club = me?.club_short_name || wire.club || "";
+      const [me, wire, names] = await Promise.all([loadMe(), loadClubWire(), loadClubsNameMap()]);
+      const clubShort = me?.club_short_name || wire.club || "";
+      const club =
+        names.get(clubShort) || names.get(String(clubShort).toUpperCase()) || clubShort;
       if (sub) {
         sub.textContent = club
           ? `${club} · cutoffs · videos · outbids`
@@ -141,6 +194,7 @@ async function mountWire(root, { panel = false, go } = {}) {
 
       const cutoffs = wire.cutoffs || [];
       const items = wire.items || [];
+      const contacts = await loadDmWireContacts(cutoffs.map((c) => c.fixture_id));
       clearBtn.hidden = panel ? true : !items.length;
       setStatus(status, "");
 
@@ -153,15 +207,21 @@ async function mountWire(root, { panel = false, go } = {}) {
 
       if (panel) {
         const rows = [
-          ...cutoffs.map((c) => ({
-            rank: c.severity === "urgent" ? 0 : c.severity === "warn" ? 1 : 2,
-            sort: whenMs(c.at),
-            title: c.title || c.kind || "Cutoff",
-            href: siteHref(c.href),
-            action: cutoffAction(c.kind),
-            urgent: c.severity === "urgent",
-            when: dueLabel(c.at || c.deadline_at || c.due_at),
-          })),
+          ...cutoffs.map((c) => {
+            const contact = contacts.get(Number(c.fixture_id));
+            const title = expandShortsInLabel(c.title || c.kind || "Cutoff", names);
+            const owner = ownerLine(contact, names, c.title);
+            return {
+              rank: c.severity === "urgent" ? 0 : c.severity === "warn" ? 1 : 2,
+              sort: whenMs(c.at),
+              title: owner ? `${title} · ${owner}` : title,
+              href: siteHref(c.href),
+              action: cutoffAction(c.kind),
+              urgent: c.severity === "urgent",
+              when: dueLabel(c.at || c.deadline_at || c.due_at),
+              contact,
+            };
+          }),
           ...items.map((it) => ({
             rank: it.kind === "outbid" || it.kind === "review_needed" ? 0 : 2,
             sort: whenMs(it.updated_at || it.created_at),
@@ -186,6 +246,7 @@ async function mountWire(root, { panel = false, go } = {}) {
               return (
                 `<li class="home-wire-row${row.urgent ? " is-urgent" : ""}">` +
                 main +
+                chatIconHtml(row.contact) +
                 (row.href
                   ? `<a class="home-wire-go" href="${escapeHtml(row.href)}">${escapeHtml(row.action)}</a>`
                   : "") +
@@ -215,7 +276,10 @@ async function mountWire(root, { panel = false, go } = {}) {
                        ? ` is-${c.severity}`
                        : "";
                    const href = siteHref(c.href);
-                   const title = escapeHtml(c.title || c.kind || "Cutoff");
+                   const contact = contacts.get(Number(c.fixture_id));
+                   const rawTitle = expandShortsInLabel(c.title || c.kind || "Cutoff", names);
+                   const title = escapeHtml(rawTitle);
+                   const owner = ownerLine(contact, names, c.title);
                    return (
                      `<li class="cw-row${sev}">` +
                      `<span class="cw-badge">${escapeHtml(badge)}</span>` +
@@ -223,14 +287,18 @@ async function mountWire(root, { panel = false, go } = {}) {
                      (href
                        ? `<a class="cw-title" href="${escapeHtml(href)}">${title}</a>`
                        : `<div class="cw-title">${title}</div>`) +
+                     (owner ? `<div class="cw-owner">${escapeHtml(owner)}</div>` : "") +
                      (c.detail
                        ? `<div class="cw-detail">${escapeHtml(c.detail)}</div>`
                        : "") +
                      `<div class="cw-due">${escapeHtml(dueLabel(c.at || c.deadline_at || c.due_at) || "No deadline")}</div>` +
                      `</div>` +
+                     `<div class="cw-row-actions">` +
+                     chatIconHtml(contact) +
                      (href
                        ? `<a class="cw-go" href="${escapeHtml(href)}">${escapeHtml(cutoffAction(c.kind))}</a>`
                        : "") +
+                     `</div>` +
                      `</li>`
                    );
                  })
@@ -280,6 +348,18 @@ async function mountWire(root, { panel = false, go } = {}) {
         }
       `;
 
+      body.querySelectorAll("[data-dm-fixture]").forEach((btn) => {
+        btn.addEventListener("click", async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          try {
+            await openDmFromWire(btn.dataset.dmFixture, go);
+          } catch (err) {
+            setStatus(status, err?.message || "Could not open chat", true);
+          }
+        });
+      });
+
       body.querySelectorAll("[data-dismiss]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           try {
@@ -308,8 +388,8 @@ async function mountWire(root, { panel = false, go } = {}) {
 }
 
 /** Full Club Wire screen. */
-export function renderWire(root) {
-  return mountWire(root, { panel: false });
+export function renderWire(root, { go } = {}) {
+  return mountWire(root, { panel: false, go });
 }
 
 /** Home-page wire. Alerts and cutoffs live here, not as a tab. */

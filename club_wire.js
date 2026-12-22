@@ -53,6 +53,8 @@ async function filterDelayedCutoffRows(rows) {
 
 const POLL_MS = 60000;
 const COLLAPSE_KEY = "gpsl_cw_collapsed";
+/** fixture_id → opponent contact from gpsl_dm_wire_contacts */
+let wireContacts = new Map();
 
 const MARKET_LABEL = {
   player_draft: "Draft auction",
@@ -167,6 +169,13 @@ const STYLE = `
 .cw-go--plain { background: #2c3e50; color: #e6edf3; }
 .cw-x { background: none; border: 0; color: #5d6d7e; cursor: pointer; font-size: 1rem; padding: 0 4px; }
 .cw-x:hover { color: #fff; }
+.cw-owner { display: block; color: #c5d4e2; font-size: 0.75rem; font-weight: 600; margin-top: 2px; }
+.cw-dm {
+  border: 1px solid #3d5166; background: #1a2836; color: #e6edf3;
+  border-radius: 999px; width: 32px; height: 32px; cursor: pointer; font-size: 0.95rem;
+  line-height: 1; padding: 0;
+}
+.cw-dm:hover { border-color: #f5b041; color: #fff; }
 .cw-empty { padding: 9px 12px; color: #8aa0b4; font-size: 0.85rem; }
 .cw-cutoffs { border-bottom: 1px solid #2c3e50; background: #121c26; }
 .cw-cutoffs-head {
@@ -654,6 +663,7 @@ async function poll() {
     } catch (err) {
       console.warn("club wire loadClubsMap:", err);
     }
+    wireContacts = new Map();
     const [wireRes, cutRes, strikeRes] = await Promise.all([
       supabase.rpc("club_wire_list", { p_limit: 8 }),
       supabase.rpc("club_wire_cutoffs"),
@@ -727,6 +737,7 @@ async function poll() {
     } catch (err) {
       console.warn("club wire home/weather enrich:", err);
     }
+    await loadWireContacts(cutoffs);
     state = {
       count: Number(wireRes.data?.count) || 0,
       items,
@@ -821,6 +832,49 @@ export function mountClubWireNavBadge(nav, opts = {}) {
   startClubWire();
 }
 
+async function loadWireContacts(cutoffs) {
+  const ids = [
+    ...new Set(
+      (cutoffs || [])
+        .map((c) => Number(c?.fixture_id))
+        .filter((id) => Number.isFinite(id) && id > 0)
+    ),
+  ].slice(0, 40);
+  wireContacts = new Map();
+  if (!ids.length) return;
+  try {
+    const { data, error } = await supabase.rpc("gpsl_dm_wire_contacts", {
+      p_fixture_ids: ids,
+    });
+    if (error || !data?.ok) {
+      if (error) console.warn("gpsl_dm_wire_contacts:", error.message || error);
+      return;
+    }
+    for (const row of data.contacts || []) {
+      const id = Number(row?.fixture_id);
+      if (Number.isFinite(id) && id > 0) wireContacts.set(id, row);
+    }
+  } catch (err) {
+    console.warn("gpsl_dm_wire_contacts:", err);
+  }
+}
+
+async function openFixtureDm(fixtureId) {
+  const id = Number(fixtureId);
+  if (!Number.isFinite(id) || id <= 0) return;
+  const { data, error } = await supabase.rpc("gpsl_dm_open", { p_fixture_id: id });
+  if (error || !data?.ok || !data?.room?.id) {
+    const reason = data?.reason;
+    window.alert(
+      reason === "vacant"
+        ? "That club has no owner, so a private chat cannot open."
+        : error?.message || "Could not open the private chat."
+    );
+    return;
+  }
+  window.location.href = `chat.html?dm=${encodeURIComponent(String(data.room.id))}`;
+}
+
 function cutoffRowsHtml(cutoffs) {
   if (!cutoffs?.length) return "";
   const rows = cutoffs
@@ -839,13 +893,26 @@ function cutoffRowsHtml(cutoffs) {
         ? `<a class="cw-go cw-go--plain" href="${esc(c.href)}">${goLabel}</a>`
         : "";
       const title = expandShortsInLabel(c.title);
-      const ownerHover = ownerHoverForCutoff(c.title);
+      const contact = wireContacts.get(Number(c.fixture_id));
+      const ownerHover = contact
+        ? contact.opp_owner_tag
+          ? `Owner: ${contact.opp_owner_tag}`
+          : "Owner: Vacant"
+        : ownerHoverForCutoff(c.title);
       const titleAttr = ownerHover ? ` title="${esc(ownerHover)}"` : "";
+      const ownerLine = ownerHover
+        ? `<span class="cw-owner">${esc(ownerHover)}</span>`
+        : "";
+      const chatBtn =
+        contact?.can_chat && c.fixture_id
+          ? `<button type="button" class="cw-dm" data-dm-fixture="${esc(String(c.fixture_id))}" title="Private chat with this owner" aria-label="Open private chat">💬</button>`
+          : "";
       return `
         <li class="cw-item${sev}">
           <span class="cw-badge ${cls}">${label}</span>
           <span class="cw-text">
             <b${titleAttr}>${esc(title)}</b>
+            ${ownerLine}
             ${c.detail ? `<span class="cw-detail">${esc(c.detail)}</span>` : ""}
             ${strikeTipHtml(c.fixture_id)}
             ${
@@ -855,6 +922,7 @@ function cutoffRowsHtml(cutoffs) {
             }
           </span>
           <span class="cw-time" title="${esc(formatUk(c.at))} UK">${relWhen(c.at)}<br>${esc(formatUk(c.at))}</span>
+          ${chatBtn}
           ${go}
         </li>`;
     })
@@ -948,6 +1016,13 @@ export function mountClubWireCard(host) {
       btn.addEventListener("click", () => {
         const id = Number(btn.closest(".cw-item")?.dataset.id);
         if (id) void dismiss(id);
+      });
+    });
+    host.querySelectorAll("[data-dm-fixture]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        void openFixtureDm(btn.dataset.dmFixture);
       });
     });
     host.querySelector(".cw-clear")?.addEventListener("click", () => void dismiss(null));

@@ -546,9 +546,14 @@ export async function loadEosForecast(clubShort, balanceNow = 0) {
 }
 
 export async function loadClubsNameMap() {
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("Clubs")
-    .select("ShortName, Club");
+    .select("ShortName, Club, owner, owner_id");
+  if (error) {
+    const fallback = await supabase.from("Clubs").select("ShortName, Club");
+    data = fallback.data;
+    error = fallback.error;
+  }
   if (error) {
     console.warn("clubs map", error);
     return new Map();
@@ -560,7 +565,141 @@ export async function loadClubsNameMap() {
     map.set(short, row.Club || short);
     map.set(short.toUpperCase(), row.Club || short);
   }
+  map.owners = new Map();
+  map.ownerIds = new Map();
+  for (const row of data || []) {
+    const short = String(row.ShortName || "").trim();
+    if (!short) continue;
+    const tag = String(row.owner || "").trim();
+    if (tag) {
+      map.owners.set(short, tag);
+      map.owners.set(short.toUpperCase(), tag);
+    }
+    if (row.owner_id) {
+      map.ownerIds.set(short, String(row.owner_id));
+      map.ownerIds.set(short.toUpperCase(), String(row.owner_id));
+    }
+  }
   return map;
+}
+
+export async function loadDmWireContacts(fixtureIds) {
+  const ids = [...new Set((fixtureIds || []).map((id) => Number(id)).filter((id) => id > 0))].slice(0, 40);
+  if (!ids.length) return new Map();
+  const { data, error } = await supabase.rpc("gpsl_dm_wire_contacts", { p_fixture_ids: ids });
+  if (error || !data?.ok) {
+    if (error) console.warn("gpsl_dm_wire_contacts", error);
+    return new Map();
+  }
+  const map = new Map();
+  for (const row of data.contacts || []) {
+    const id = Number(row?.fixture_id);
+    if (id > 0) map.set(id, row);
+  }
+  return map;
+}
+
+export async function openFixtureDm(fixtureId) {
+  const { data, error } = await supabase.rpc("gpsl_dm_open", { p_fixture_id: Number(fixtureId) });
+  if (error) throw error;
+  if (!data?.ok) {
+    const reasons = {
+      vacant: "That club has no owner, so a private chat cannot open.",
+      forbidden: "Only the two club owners can open this chat.",
+      auth: "Sign in again.",
+    };
+    throw new Error(reasons[data?.reason] || data?.reason || "Could not open chat.");
+  }
+  return data.room;
+}
+
+export async function listDmRooms() {
+  const { data, error } = await supabase.rpc("gpsl_dm_list");
+  if (error) throw error;
+  if (!data?.ok) throw new Error(data?.reason || "Could not load DMs.");
+  return Array.isArray(data.rooms) ? data.rooms : [];
+}
+
+export async function loadDmPage({ roomId, page = 1, pageSize = 40 } = {}) {
+  const { data, error } = await supabase.rpc("gpsl_dm_page", {
+    p_room_id: Number(roomId),
+    p_page: page,
+    p_page_size: pageSize,
+  });
+  if (error) throw error;
+  if (!data?.ok) {
+    throw new Error(
+      data?.reason === "forbidden"
+        ? "This private chat is only for the two club owners."
+        : data?.reason || "Could not load chat."
+    );
+  }
+  return data;
+}
+
+export async function sendDm({ roomId, body, gifUrl = null, replyToId = null } = {}) {
+  const text = String(body || "").trim();
+  const gif = String(gifUrl || "").trim();
+  if (!text && !gif) throw new Error("empty");
+  const args = {
+    p_room_id: Number(roomId),
+    p_body: text || null,
+    p_gif_url: gif || null,
+  };
+  if (replyToId) args.p_reply_to_id = Number(replyToId);
+  const { data, error } = await supabase.rpc("gpsl_dm_post", args);
+  if (error) throw error;
+  if (!data?.ok) {
+    const reasons = {
+      empty: "Write something first.",
+      too_long: "That message is too long.",
+      rate: "Slow down — wait a few seconds.",
+      rate_burst: "Too many messages — wait a few minutes.",
+      forbidden: "This private chat is only for the two club owners.",
+      vacant: "That club has no owner, so this chat is closed.",
+      auth: "Sign in again.",
+    };
+    throw new Error(reasons[data?.reason] || data?.reason || "Could not send.");
+  }
+  return data;
+}
+
+export async function editDm(messageId, body) {
+  const { data, error } = await supabase.rpc("gpsl_dm_edit", {
+    p_message_id: Number(messageId),
+    p_body: String(body || "").trim() || null,
+  });
+  if (error) throw error;
+  if (!data?.ok) throw new Error(data?.reason || "Could not edit.");
+  return data;
+}
+
+export async function deleteDmMessage(messageId) {
+  const { data, error } = await supabase.rpc("gpsl_dm_delete", {
+    p_message_id: Number(messageId),
+  });
+  if (error) throw error;
+  if (!data?.ok) throw new Error(data?.reason || "Could not delete.");
+  return data;
+}
+
+export async function reactDm(messageId, emoji) {
+  const { data, error } = await supabase.rpc("gpsl_dm_react_toggle", {
+    p_message_id: Number(messageId),
+    p_emoji: emoji,
+  });
+  if (error) throw error;
+  if (!data?.ok) throw new Error(data?.reason || "Could not react.");
+  return data;
+}
+
+export async function deleteDmRoom(roomId) {
+  const { data, error } = await supabase.rpc("gpsl_dm_delete_room", {
+    p_room_id: Number(roomId),
+  });
+  if (error) throw error;
+  if (!data?.ok) throw new Error(data?.reason || "Could not delete that chat.");
+  return data;
 }
 
 export async function loadWageBill(clubShort) {
