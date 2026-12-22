@@ -60,6 +60,8 @@ body.page-matchday[data-gpsl-app-copy] #mdHowThisLooks {
   box-sizing: border-box;
 }
 
+body[data-gpsl-app-copy] .fin-accounts-chrome,
+body[data-gpsl-app-copy] .fin-accounts-panel-head .toolbar,
 body[data-gpsl-app-copy] .fin-accounts-guide,
 body[data-gpsl-app-copy] .fin-accounts-legend,
 body[data-gpsl-app-copy] #financeSections .fin-section-intro,
