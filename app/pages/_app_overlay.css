@@ -60,6 +60,76 @@ body.page-matchday[data-gpsl-app-copy] #mdHowThisLooks {
   box-sizing: border-box;
 }
 
+body[data-gpsl-app-copy] .fin-accounts-guide,
+body[data-gpsl-app-copy] .fin-accounts-legend,
+body[data-gpsl-app-copy] #financeSections .fin-section-intro,
+body[data-gpsl-app-copy] #financeSections .fin-line,
+body[data-gpsl-app-copy] #financeSections .fin-col-breakdown,
+body[data-gpsl-app-copy] #financeSections .fin-col-running,
+body[data-gpsl-app-copy] #financeSections .fin-section-total > span:first-child {
+  display: none !important;
+}
+
+body[data-gpsl-app-copy] #financeSections,
+body[data-gpsl-app-copy] #financeSections .fin-sheet {
+  min-width: 0 !important;
+  overflow-x: hidden;
+}
+
+body[data-gpsl-app-copy] #financeSections .fin-sheet {
+  padding: 10px 12px;
+}
+
+body[data-gpsl-app-copy] #financeSections .fin-columns-head,
+body[data-gpsl-app-copy] #financeSections .fin-section {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.35fr) minmax(5.4rem, auto) minmax(5.4rem, auto) !important;
+  column-gap: 8px;
+  align-items: center;
+  min-width: 0 !important;
+  width: 100%;
+}
+
+body[data-gpsl-app-copy] #financeSections .fin-section {
+  margin-top: 0;
+  padding: 10px 0;
+  border-bottom: 1px solid #2c2c2c;
+}
+
+body[data-gpsl-app-copy] #financeSections .fin-section h3 {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 13px;
+  line-height: 1.25;
+  color: #eee;
+}
+
+body[data-gpsl-app-copy] #financeSections .fin-section-total {
+  display: contents;
+}
+
+body[data-gpsl-app-copy] #financeSections .fin-columns-head .fin-col-posted,
+body[data-gpsl-app-copy] #financeSections .fin-columns-head .fin-col-pending,
+body[data-gpsl-app-copy] #financeSections .fin-section-total .fin-col-posted,
+body[data-gpsl-app-copy] #financeSections .fin-section-total .fin-col-pending {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+
+body[data-gpsl-app-copy] #financeSections .fin-projected-footer {
+  margin-top: 12px;
+  padding: 12px;
+}
+
+body[data-gpsl-app-copy] #financeSections .fin-projected-value {
+  font-size: 18px;
+}
+
 html:has(body.page-natter[data-gpsl-app-copy]),
 body.page-natter[data-gpsl-app-copy] {
   height: 100% !important;
