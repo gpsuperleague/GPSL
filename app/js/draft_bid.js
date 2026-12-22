@@ -1,11 +1,19 @@
 import { supabase } from "./supabase.js";
+import { loadCalendarStatus } from "./api.js";
 import {
   getDraftPhaseFromStart,
   getDraftTimelineFromStart,
   getEffectiveDraftPhase,
+  gpdbFreeAgentLockMessage,
   isGpdbFreeAgentOfferAllowed,
   draftPhaseLabel,
 } from "../../draft_timeline.js";
+import {
+  playerExpiryFaBlockedForClub,
+  playerForeignContractLocked,
+  playerForeignContractStatusLabel,
+} from "../../player_foreign_contract.js";
+import { confirmSquadRulesBeforeBid } from "../../squad_rules.js";
 
 export const DRAFT_BID_INCREMENT = 500_000;
 
@@ -45,6 +53,87 @@ export function draftPhase(settings, now = new Date()) {
 export function draftStatusLabel(settings) {
   if (!settings?.enabled || !settings?.start) return "Draft auction is closed.";
   return draftPhaseLabel(draftPhase(settings));
+}
+
+function nationExcluded(player, locks) {
+  const nation = String(player?.Nation || "").trim();
+  if (!nation || !locks) return false;
+  if (locks.nationLabels.has(nation) || locks.nationLabels.has(nation.toLowerCase())) return true;
+  return locks.nationCodes.has(nation.toUpperCase());
+}
+
+export async function loadGpdbBidLocks() {
+  const locks = {
+    seasonIds: new Set(),
+    nationLabels: new Set(),
+    nationCodes: new Set(),
+    auctionIds: new Set(),
+    inDraft: new Set(),
+    seasonId: null,
+    month: "",
+  };
+  const [bundle, auction, listings, season, calendar] = await Promise.all([
+    supabase.rpc("gpdb_season_exclusions_bundle", { p_season_id: null }),
+    supabase.from("auction_exclusion_players").select("player_id"),
+    supabase.from("Player_Transfer_Listings").select("player_id").eq("listing_type", "draft").eq("status", "Active"),
+    supabase.rpc("current_gpsl_season_id"),
+    loadCalendarStatus().catch(() => null),
+  ]);
+  const exclusion = bundle.error ? await supabase.rpc("gpdb_season_exclusions_bundle") : bundle;
+  for (const id of exclusion.data?.player_ids || []) {
+    const value = String(id || "").trim();
+    if (value) locks.seasonIds.add(value);
+  }
+  for (const label of exclusion.data?.nation_labels || []) {
+    const value = String(label || "").trim();
+    if (value) {
+      locks.nationLabels.add(value);
+      locks.nationLabels.add(value.toLowerCase());
+    }
+  }
+  for (const code of exclusion.data?.nation_codes || []) {
+    const value = String(code || "").trim().toUpperCase();
+    if (value) locks.nationCodes.add(value);
+  }
+  for (const row of auction.data || []) {
+    const value = String(row?.player_id || "").trim();
+    if (value) locks.auctionIds.add(value);
+  }
+  for (const row of listings.data || []) {
+    const value = String(row?.player_id || "").trim();
+    if (value) locks.inDraft.add(value);
+  }
+  const seasonId = Number(season.data);
+  locks.seasonId = Number.isFinite(seasonId) ? seasonId : null;
+  locks.month = String(calendar?.active_gpsl_month || "").trim();
+  return locks;
+}
+
+/** Same free-agent locks desktop GPDB shows instead of Draft Offer. */
+export function gpdbFreeAgentLockReason(player, club, settings, locks, now = new Date()) {
+  if (!isFreeAgent(player)) return "Draft bids are for free agents.";
+  const id = String(player?.Konami_ID || "").trim();
+  if (id && locks?.seasonIds?.has(id)) return "Unavailable";
+  if (nationExcluded(player, locks)) return "Unavailable";
+  if (player?.pesdb_unavailable === true) return "Legacy card";
+  if (id && locks?.auctionIds?.has(id)) return "Reserved for special auctions";
+  if (playerForeignContractLocked(player, locks?.seasonId, locks?.month)) {
+    return playerForeignContractStatusLabel(player);
+  }
+  if (playerExpiryFaBlockedForClub(player, club)) return "Former club — cannot re-sign";
+  if (!club) return "Club required";
+  if (id && locks?.inDraft?.has(id)) return "In Draft Auction";
+  if (!settings?.enabled || !settings?.start) return "Draft Closed";
+  if (!isGpdbFreeAgentOfferAllowed(now, settings.start)) {
+    return gpdbFreeAgentLockMessage(getDraftPhaseFromStart(now, settings.start)) || "Draft Closed";
+  }
+  return "";
+}
+
+export function draftAuctionBidOpen(settings, now = new Date()) {
+  if (!settings?.enabled || !settings?.start) return false;
+  const phase = draftPhase(settings, now);
+  return phase !== "before_start" && phase !== "ended" && phase !== "random_locked";
 }
 
 async function fetchWindowBids(playerId, start) {
@@ -173,6 +262,11 @@ export async function submitDraftBid({ player, amount, club, source }) {
   if (phase === "ended" || phase === "random_locked") {
     return { ok: false, msg: "This draft auction has ended." };
   }
+  if (source === "gpdb") {
+    const locks = await loadGpdbBidLocks();
+    const locked = gpdbFreeAgentLockReason(player, club, settings, locks, now);
+    if (locked) return { ok: false, msg: locked };
+  }
 
   const bids = await fetchWindowBids(player.Konami_ID, settings.start);
   const minimum = draftMinimumBidAmount(player.market_value, bids);
@@ -219,6 +313,12 @@ export async function submitDraftBid({ player, amount, club, source }) {
     isJoin = true;
     consumed = !alreadyJoined;
   }
+
+  const { data: clubRow } = await supabase.from("Clubs").select("Nation").eq("ShortName", club).maybeSingle();
+  const squadOk = await confirmSquadRulesBeforeBid(supabase, club, clubRow?.Nation || "", player, {
+    source: source === "gpdb" ? "gpdb_draft" : "draft",
+  });
+  if (!squadOk) return { ok: false, msg: "Bid cancelled." };
 
   const listing = await ensureListing(player);
   if (!listing.ok) return listing;

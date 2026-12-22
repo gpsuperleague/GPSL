@@ -4096,6 +4096,13 @@ body:has(.screen-page) #app-shell {
   flex: 0 0 auto;
 }
 
+.gp-lock {
+  flex: 0 1 42%;
+  text-align: right;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
 .gp-bid-panel {
   margin-top: 12px;
   border: 1px solid var(--accent-2);

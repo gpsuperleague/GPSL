@@ -5,11 +5,13 @@ import {
   draftBidContext,
   draftCreditSummary,
   draftStatusLabel,
+  gpdbFreeAgentLockReason,
   isFreeAgent,
   loadDraftSettings,
+  loadGpdbBidLocks,
   setDraftMaxBid,
   submitDraftBid,
-} from "../draft_bid.js";
+} from "../draft_bid.js?v=20261222-app-gp-locks";
 import { escapeHtml, formatMoney, setStatus } from "../util.js";
 import {
   DRAFT_WALK_OPTIONS,
@@ -18,7 +20,8 @@ import {
 } from "../walkthroughs.js?v=20261216-draft-walk";
 
 const POSITIONS = ["", "GK", "CB", "LB", "RB", "DMF", "CMF", "AMF", "LMF", "RMF", "LWF", "RWF", "SS", "CF"];
-const COLS = "Konami_ID, Name, Position, Nation, Age, Rating, Contracted_Team, market_value, Playstyle";
+const COLS =
+  "Konami_ID, Name, Position, Nation, Age, Rating, Contracted_Team, market_value, Playstyle, pesdb_unavailable, foreign_contract_club, foreign_contract_sold_season_id, foreign_contract_unlock_window, foreign_contract_unlock_season_label, foreign_contract_lock_kind";
 
 function normalizeName(value) {
   return String(value ?? "")
@@ -32,6 +35,7 @@ function normalizeName(value) {
 
 const VALUE_STEP = 500000;
 const VALUE_MAX = 200000000;
+const GPDB_VIEW = "gpdb_players_view";
 
 function comboHtml(id, label, placeholder) {
   return `<label class="gp-combo-label">${label}
@@ -91,6 +95,48 @@ async function loadBound(column, ascending) {
   return Number.isFinite(n) ? n : null;
 }
 
+function numericMarketValue(value) {
+  const n = Number(String(value ?? "").replace(/,/g, ""));
+  return Number.isFinite(n) ? n : null;
+}
+
+async function probeMarketValueN() {
+  const { error } = await supabase.from(GPDB_VIEW).select("market_value_n", { head: true }).limit(1);
+  return !error;
+}
+
+async function loadValueBounds(useValueN) {
+  if (useValueN) {
+    const read = async (ascending) => {
+      const { data } = await supabase
+        .from(GPDB_VIEW)
+        .select("market_value_n")
+        .not("market_value_n", "is", null)
+        .order("market_value_n", { ascending })
+        .limit(1);
+      return numericMarketValue(data?.[0]?.market_value_n);
+    };
+    const [min, max] = await Promise.all([read(true), read(false)]);
+    if (min != null && max != null) return { min, max };
+  }
+  let min = null;
+  let max = null;
+  let from = 0;
+  for (;;) {
+    const { data, error } = await supabase.from("Players").select("market_value").range(from, from + 999);
+    if (error || !data?.length) break;
+    for (const row of data) {
+      const n = numericMarketValue(row.market_value);
+      if (n == null) continue;
+      if (min == null || n < min) min = n;
+      if (max == null || n > max) max = n;
+    }
+    if (data.length < 1000) break;
+    from += 1000;
+  }
+  return { min, max };
+}
+
 export async function renderGpdb(root, { go } = {}) {
   root.innerHTML = `
     <section class="screen screen-list">
@@ -144,7 +190,8 @@ export async function renderGpdb(root, { go } = {}) {
   const sub = root.querySelector("#gpSub");
   const me = await loadMe().catch(() => null);
   const club = me?.club_short_name || "";
-  const settings = await loadDraftSettings();
+  let settings = await loadDraftSettings();
+  let locks = await loadGpdbBidLocks().catch(() => null);
   root.querySelector("#gpDraft").textContent = `${draftStatusLabel(settings)} · ${await draftCreditSummary(club, settings).catch(() => "Credits unavailable")}`;
 
   let page = 1;
@@ -153,6 +200,7 @@ export async function renderGpdb(root, { go } = {}) {
   let rows = [];
   let timer = null;
   const pageSize = 15;
+  const useValueN = await probeMarketValueN();
   const clubNames = await loadClubsNameMap().catch(() => new Map());
   const comboOptions = {
     gpNation: [],
@@ -237,7 +285,7 @@ export async function renderGpdb(root, { go } = {}) {
     };
   }
 
-  function applyFilters(query, f, nameKey) {
+  function applyFilters(query, f, nameKey, useValueN) {
     const needle = normalizeName(f.name);
     if (needle) {
       query = nameKey ? query.ilike("name_search_key", `%${needle}%`) : query.ilike("Name", `%${f.name.trim()}%`);
@@ -256,8 +304,9 @@ export async function renderGpdb(root, { go } = {}) {
     if (f.ageMax != null) query = query.lte("Age", f.ageMax);
     if (f.ratMin != null) query = query.gte("Rating", f.ratMin);
     if (f.ratMax != null) query = query.lte("Rating", f.ratMax);
-    if (f.mvMin != null) query = query.gte("market_value", f.mvMin);
-    if (f.mvMax != null) query = query.lte("market_value", f.mvMax);
+    const valueCol = useValueN ? "market_value_n" : "market_value";
+    if (f.mvMin != null) query = query.gte(valueCol, f.mvMin);
+    if (f.mvMax != null) query = query.lte(valueCol, f.mvMax);
     return query;
   }
 
@@ -265,13 +314,14 @@ export async function renderGpdb(root, { go } = {}) {
     const f = filters();
     const from = (page - 1) * f.size;
     const to = from + f.size - 1;
+    const source = useValueN ? GPDB_VIEW : "Players";
     setStatus(status, "Loading players…");
-    let query = supabase.from("Players").select(COLS, { count: "exact" }).order("Rating", { ascending: false }).range(from, to);
-    query = applyFilters(query, f, true);
+    let query = supabase.from(source).select(COLS, { count: "exact" }).order("Rating", { ascending: false }).range(from, to);
+    query = applyFilters(query, f, true, useValueN);
     let { data, error, count } = await query;
     if (error && /name_search_key/i.test(error.message || "")) {
-      let fallback = supabase.from("Players").select(COLS, { count: "exact" }).order("Rating", { ascending: false }).range(from, to);
-      fallback = applyFilters(fallback, f, false);
+      let fallback = supabase.from(source).select(COLS, { count: "exact" }).order("Rating", { ascending: false }).range(from, to);
+      fallback = applyFilters(fallback, f, false, useValueN);
       ({ data, error, count } = await fallback);
     }
     if (error) {
@@ -279,6 +329,9 @@ export async function renderGpdb(root, { go } = {}) {
       body.innerHTML = "";
       return;
     }
+    settings = await loadDraftSettings();
+    locks = await loadGpdbBidLocks().catch(() => locks);
+    root.querySelector("#gpDraft").textContent = `${draftStatusLabel(settings)} · ${await draftCreditSummary(club, settings).catch(() => "Credits unavailable")}`;
     rows = data || [];
     total = Number(count) || 0;
     const pages = Math.max(1, Math.ceil(total / f.size));
@@ -302,6 +355,12 @@ export async function renderGpdb(root, { go } = {}) {
     body.innerHTML = `<ul class="list">${rows
       .map((p) => {
         const free = isFreeAgent(p);
+        const lock = free ? gpdbFreeAgentLockReason(p, club, settings, locks) : "";
+        const action = !free
+          ? `<button type="button" class="btn gp-bid-btn" data-bid="${escapeHtml(String(p.Konami_ID))}">View</button>`
+          : lock
+            ? `<span class="muted gp-lock">${escapeHtml(lock)}</span>`
+            : `<button type="button" class="btn gp-bid-btn" data-bid="${escapeHtml(String(p.Konami_ID))}">Bid</button>`;
         return `<li class="list-row card gp-row">
           <div class="list-main">
             <div class="list-title">${escapeHtml(p.Name || "Player")}</div>
@@ -310,9 +369,7 @@ export async function renderGpdb(root, { go } = {}) {
             )} · age ${escapeHtml(String(p.Age ?? "—"))}${p.Playstyle ? ` · ${escapeHtml(p.Playstyle)}` : ""}</div>
             <div class="muted">${escapeHtml(free ? "Free agent" : p.Contracted_Team || "—")} · ${escapeHtml(formatMoney(p.market_value))}</div>
           </div>
-          <button type="button" class="btn gp-bid-btn" data-bid="${escapeHtml(String(p.Konami_ID))}">${
-            free ? "Bid" : "View"
-          }</button>
+          ${action}
         </li>`;
       })
       .join("")}</ul>`;
@@ -324,6 +381,18 @@ export async function renderGpdb(root, { go } = {}) {
       bidHost.innerHTML = `<section class="gp-bid-panel"><h2>${escapeHtml(player.Name || "Player")}</h2><p>This player is contracted to ${escapeHtml(
         player.Contracted_Team
       )}. Draft bids are for free agents.</p><button type="button" class="btn" id="gpBidClose">Close</button></section>`;
+      bidHost.querySelector("#gpBidClose").onclick = () => {
+        bidHost.hidden = true;
+      };
+      return;
+    }
+    settings = await loadDraftSettings();
+    locks = await loadGpdbBidLocks().catch(() => locks);
+    const locked = gpdbFreeAgentLockReason(player, club, settings, locks);
+    if (locked) {
+      bidHost.innerHTML = `<section class="gp-bid-panel"><h2>${escapeHtml(player.Name || "Player")}</h2><p>${escapeHtml(
+        locked
+      )}</p><button type="button" class="btn" id="gpBidClose">Close</button></section>`;
       bidHost.querySelector("#gpBidClose").onclick = () => {
         bidHost.hidden = true;
       };
@@ -519,16 +588,17 @@ export async function renderGpdb(root, { go } = {}) {
 
   await loadPage();
 
-  const [nations, styles, ageMin, ageMax, ratMin, ratMax, mvMin, mvMax] = await Promise.all([
+  const [nations, styles, ageMin, ageMax, ratMin, ratMax, valueBounds] = await Promise.all([
     loadDistinctColumn("Nation"),
     loadDistinctColumn("Playstyle"),
     loadBound("Age", true),
     loadBound("Age", false),
     loadBound("Rating", true),
     loadBound("Rating", false),
-    loadBound("market_value", true),
-    loadBound("market_value", false),
+    loadValueBounds(useValueN),
   ]);
+  const mvMin = valueBounds?.min ?? null;
+  const mvMax = valueBounds?.max ?? null;
   comboOptions.gpNation = nations;
   comboOptions.gpStyle = styles;
   const clubs = [];

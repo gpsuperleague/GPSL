@@ -8,7 +8,8 @@ import {
   loadDraftSettings,
   setDraftMaxBid,
   submitDraftBid,
-} from "../draft_bid.js";
+  draftAuctionBidOpen,
+} from "../draft_bid.js?v=20261222-app-gp-locks";
 import { escapeHtml, formatMoney, setStatus } from "../util.js";
 import {
   DRAFT_WALK_OPTIONS,
@@ -166,7 +167,11 @@ export async function renderDraft(root, { go } = {}) {
             )}</div>
             <div class="muted">${high ? `${escapeHtml(formatMoney(high))} · ${escapeHtml(lead)}` : "No bid yet"}</div>
           </div>
-          <button type="button" class="btn gp-bid-btn" data-draft="${escapeHtml(String(p.Konami_ID))}">Bid</button>
+          ${
+            draftAuctionBidOpen(settings)
+              ? `<button type="button" class="btn gp-bid-btn" data-draft="${escapeHtml(String(p.Konami_ID))}">Bid</button>`
+              : `<span class="muted gp-lock">${escapeHtml(draftStatusLabel(settings) || "Draft auction is closed.")}</span>`
+          }
         </li>`;
       })
       .join("")}</ul>`;
@@ -174,6 +179,16 @@ export async function renderDraft(root, { go } = {}) {
 
   async function openBid(player) {
     bidHost.hidden = false;
+    settings = await loadDraftSettings();
+    if (!draftAuctionBidOpen(settings)) {
+      bidHost.innerHTML = `<section class="gp-bid-panel"><p>${escapeHtml(
+        draftStatusLabel(settings) || "Draft auction is closed."
+      )}</p><button type="button" class="btn" id="drBidClose">Close</button></section>`;
+      bidHost.querySelector("#drBidClose").onclick = () => {
+        bidHost.hidden = true;
+      };
+      return;
+    }
     bidHost.innerHTML = `<section class="gp-bid-panel"><p class="muted">Loading bid…</p></section>`;
     try {
       const ctx = await draftBidContext(player, club, settings);
