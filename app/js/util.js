@@ -40,6 +40,22 @@ export function appPageHref(href) {
   return `#page/${match[1]}${match[2] || ""}`;
 }
 
+export function formatCountdown(iso, { withSeconds = false } = {}) {
+  if (!iso) return "";
+  const ms = new Date(iso).getTime() - Date.now();
+  if (!Number.isFinite(ms)) return "";
+  if (ms <= 0) return "now";
+  const totalSec = Math.floor(ms / 1000);
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  if (days) return `${days}d ${hours}h`;
+  if (hours) return `${hours}h ${mins}m`;
+  if (withSeconds) return `${mins}m ${String(secs).padStart(2, "0")}s`;
+  return `${Math.max(1, mins)}m`;
+}
+
 export function formatMoney(n) {
   const v = Number(n);
   if (!Number.isFinite(v)) return "—";

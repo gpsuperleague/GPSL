@@ -7,10 +7,10 @@
 import { supabase, getSessionUser, waitForSession } from "./supabase.js";
 import { installScrollGuard } from "./scroll_guard.js?v=20261214-tap";
 import { loadCalendarStatus } from "./api.js?v=20261214-gpsl-month";
-import { formatWhen } from "./util.js";
+import { formatCountdown } from "./util.js";
 import { PRIMARY_TABS, MORE_SECTIONS } from "./pages.js?v=20261215-qual-home";
-import { renderLogin } from "./screens/login.js";
-import { renderHome } from "./screens/home.js?v=20261215-qual-home";
+import { renderLogin } from "./screens/login.js?v=20261222-app-home";
+import { renderHome } from "./screens/home.js?v=20261222-app-home";
 import { renderWire } from "./screens/wire.js?v=20261214-app-pages";
 import { renderCalendar } from "./screens/calendar.js?v=20261215-app-walk";
 import { renderInbox } from "./screens/inbox.js?v=20261214-inbox-select";
@@ -159,40 +159,81 @@ async function go(tabId, { updateHash = true } = {}) {
   await render(screenHost, { go, page });
 }
 
+const SPLASH_MIN_MS = 2800;
+const splashStarted = Date.now();
+let monthStatus = null;
+let monthTimer = 0;
+
+function seasonTitle(label) {
+  const raw = String(label || "").trim();
+  if (!raw) return "";
+  if (/^season\b/i.test(raw)) return raw.replace(/^season\s*/i, "Season ");
+  if (/^\d+$/.test(raw)) return `Season ${raw}`;
+  return raw;
+}
+
+function monthTitle(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
 function monthLine(status) {
   if (!status) return "";
-  const season = String(status.season_label || "").trim();
-  const label = String(status.active_gpsl_month_label || status.nav_month_label || "").trim();
+  const season = seasonTitle(status.season_label);
   const phase = String(status.calendar_phase || "");
-  let month = label ? `GPSL ${label}` : "GPSL month";
-  let deadline = "";
+  let month = monthTitle(status.active_gpsl_month_label || status.nav_month_label);
+  let countdown = "";
   if (phase === "in_month" && status.active_lock_at) {
-    deadline = `Ends ${formatWhen(status.active_lock_at)}`;
+    countdown = formatCountdown(status.active_lock_at);
   } else if (phase === "between_months" && status.next_unlock_at) {
-    const next = String(status.next_gpsl_month || status.nav_month_label || "next month");
-    month = `Next GPSL ${next.charAt(0).toUpperCase()}${next.slice(1)}`;
-    deadline = `Starts ${formatWhen(status.next_unlock_at)}`;
+    month = monthTitle(status.next_gpsl_month || status.nav_month_label || month);
+    countdown = formatCountdown(status.next_unlock_at);
   } else if (phase === "pre_season" && status.anchor_unlock_at) {
     month = "Pre-season";
-    deadline = `June starts ${formatWhen(status.anchor_unlock_at)}`;
+    countdown = formatCountdown(status.anchor_unlock_at);
   } else if (phase === "after_season") {
     month = "Season complete";
   }
-  return [season, month, deadline].filter(Boolean).join(" · ");
+  return [season, month, countdown].filter(Boolean).join(" | ");
+}
+
+function paintMonthText() {
+  const el = document.getElementById("appMonth");
+  if (!el) return;
+  const text = monthLine(monthStatus);
+  el.hidden = !text;
+  el.textContent = text;
 }
 
 async function paintMonthBar() {
-  const el = document.getElementById("appMonth");
-  if (!el) return;
-  const status = await loadCalendarStatus().catch(() => null);
-  const text = monthLine(status);
-  el.hidden = !text;
-  el.textContent = text;
+  monthStatus = await loadCalendarStatus().catch(() => null);
+  paintMonthText();
+}
+
+function startMonthClock() {
+  if (monthTimer) return;
+  monthTimer = window.setInterval(() => {
+    if (document.getElementById("screenHost")?.hidden) return;
+    paintMonthText();
+  }, 30000);
+}
+
+async function hideSplash() {
+  const wait = Math.max(0, SPLASH_MIN_MS - (Date.now() - splashStarted));
+  if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+  document.getElementById("appSplash")?.classList.add("is-done");
+  try {
+    await window.Capacitor?.Plugins?.SplashScreen?.hide?.();
+  } catch {
+    /* native splash plugin is optional */
+  }
 }
 
 async function bootAuthed() {
   setAuthedUi(true);
   renderTabbar();
+  startMonthClock();
   void paintMonthBar();
   await go(screenFromHash());
 }
@@ -287,12 +328,16 @@ async function boot() {
   syncNavButtons();
   renderMoreSheet();
   renderTabbar();
-  const user = await getSessionUser();
-  if (!user) {
-    showLogin();
-    return;
+  try {
+    const user = await getSessionUser();
+    if (!user) {
+      showLogin();
+      return;
+    }
+    await bootAuthed();
+  } finally {
+    await hideSplash();
   }
-  await bootAuthed();
 }
 
 void boot();

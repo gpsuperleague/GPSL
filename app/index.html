@@ -12,18 +12,21 @@
   <title>GPSL App</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="../images/League/Logos/GPSL_icon.png" />
-  <link rel="stylesheet" href="css/app.css?v=20261215-app-walk" />
+  <link rel="stylesheet" href="css/app.css?v=20261222-app-home" />
 </head>
 <body class="app-mode">
+  <div id="appSplash" class="app-splash" aria-hidden="true">
+    <img src="splash/gpsl-splash.png" alt="" />
+  </div>
   <div id="app-shell">
     <header class="app-top" id="appTop">
-      <div class="app-nav" id="appNav">
-        <button type="button" id="navBack" class="btn-ghost app-nav-btn" aria-label="Back" disabled>&lt;</button>
-        <button type="button" id="navForward" class="btn-ghost app-nav-btn" aria-label="Forward" disabled>&gt;</button>
-      </div>
       <div class="app-brand-block">
         <div class="app-brand">GPSL APP</div>
         <div class="app-month" id="appMonth" hidden></div>
+      </div>
+      <div class="app-nav" id="appNav">
+        <button type="button" id="navBack" class="btn-ghost app-nav-btn" aria-label="Back" disabled>&lt;</button>
+        <button type="button" id="navForward" class="btn-ghost app-nav-btn" aria-label="Forward" disabled>&gt;</button>
       </div>
       <div class="app-top-actions">
         <button type="button" id="moreBtn" class="btn-ghost" title="More">☰</button>
@@ -45,6 +48,6 @@
 
     <nav id="tabbar" hidden aria-label="App tabs"></nav>
   </div>
-  <script type="module" src="js/main.js?v=20261220-break-april"></script>
+  <script type="module" src="js/main.js?v=20261222-app-home"></script>
 </body>
 </html>
