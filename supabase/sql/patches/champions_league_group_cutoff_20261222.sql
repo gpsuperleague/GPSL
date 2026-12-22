@@ -1,5 +1,5 @@
--- Winter cup: group stage runs until Mon 29 Dec 19:00 UK.
--- Knockout starts at that same time and still ends Wed 31 Dec 19:00 UK.
+-- Winter cup: group stage runs until Tue 29 Dec 19:00 UK.
+-- Knockout starts at that same time and still ends Thu 31 Dec 19:00 UK.
 -- Overall cup window stays 17–31 December.
 --
 -- Run this in the Supabase SQL editor. A commit alone does not apply it.
