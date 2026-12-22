@@ -31,6 +31,7 @@ import { renderMedical } from "./screens/medical.js";
 import { renderHandbook } from "./screens/handbook.js";
 import { renderNatter } from "./screens/natter.js?v=20261218-natter-admin-1500";
 import { renderSitePage } from "./screens/site_page.js?v=20261214-menu-groups";
+import { renderSchedule } from "./screens/schedule.js?v=20261222-app-schedule";
 import { renderCups } from "./screens/cups.js?v=20261214-menu-groups";
 const loginHost = document.getElementById("loginHost");
 const screenHost = document.getElementById("screenHost");
@@ -73,6 +74,7 @@ const RENDERERS = {
   handbook: renderHandbook,
   natter: renderNatter,
   page: renderSitePage,
+  schedule: renderSchedule,
 };
 
 function setAuthedUi(on) {
@@ -128,10 +130,26 @@ function escape(s) {
     .replace(/>/g, "&gt;");
 }
 
+function scheduleRoute(raw) {
+  const text = String(raw || "").trim();
+  if (text === "schedule" || text.toLowerCase().startsWith("schedule?")) return text;
+  const page = text.toLowerCase().startsWith("page/")
+    ? text.slice(5)
+    : text.startsWith("page:")
+      ? text.slice(5)
+      : "";
+  if (!/^fixture_schedule\.html/i.test(page) || /[?&]walk=/i.test(page)) return "";
+  const q = page.includes("?") ? page.slice(page.indexOf("?") + 1) : "";
+  const fixture = new URLSearchParams(q).get("fixture") || "";
+  return fixture ? `schedule?fixture=${encodeURIComponent(fixture)}` : "schedule";
+}
+
 function screenFromHash() {
   const raw = String(location.hash || "")
     .replace(/^#/, "")
     .trim();
+  const sched = scheduleRoute(raw);
+  if (sched) return sched;
   if (raw.toLowerCase().startsWith("page/")) return `page:${raw.slice(5)}`;
   const id = raw.toLowerCase();
   return RENDERERS[id] ? id : "home";
@@ -140,10 +158,11 @@ function screenFromHash() {
 async function go(tabId, { updateHash = true } = {}) {
   openMore(false);
   const raw = String(tabId || "");
-  const page = raw.startsWith("page:") ? raw.slice(5) : "";
-  currentTab = page ? "page" : RENDERERS[raw] ? raw : "home";
+  const sched = scheduleRoute(raw);
+  const page = !sched && raw.startsWith("page:") ? raw.slice(5) : "";
+  currentTab = sched ? sched : page ? "page" : RENDERERS[raw] ? raw : "home";
   if (updateHash) {
-    const next = page ? `#page/${page}` : `#${currentTab}`;
+    const next = sched ? `#${sched}` : page ? `#page/${page}` : `#${currentTab}`;
     if (location.hash !== next) {
       navIndex += 1;
       navMax = navIndex;
@@ -155,7 +174,7 @@ async function go(tabId, { updateHash = true } = {}) {
   syncNavButtons();
   renderTabbar();
   screenHost.innerHTML = "";
-  const render = RENDERERS[currentTab] || renderHome;
+  const render = sched ? renderSchedule : RENDERERS[currentTab] || renderHome;
   await render(screenHost, { go, page });
 }
 

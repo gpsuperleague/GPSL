@@ -501,6 +501,68 @@ body.app-mode {
   border-color: var(--accent-2);
 }
 
+.screen-schedule .sched-note,
+.screen-schedule .sched-due {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.screen-schedule .sched-due {
+  color: var(--accent-2);
+  font-weight: 700;
+}
+
+.screen-schedule .sched-ko {
+  margin: 0 0 12px;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.sched-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-2);
+}
+
+.sched-wide {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  text-align: center;
+  text-decoration: none;
+}
+
+.sched-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.sched-slot {
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 10px 12px;
+  text-align: left;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sched-slot.is-on {
+  border-color: var(--accent-2);
+  color: var(--accent-2);
+}
+
 .chat-react-plus {
   min-width: 28px;
   font-weight: 800;
