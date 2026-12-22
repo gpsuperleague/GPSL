@@ -20,7 +20,16 @@ const ROOMS = [
   { id: "dms", label: "DMs" },
 ];
 
-const DM_REACTS = ["👍", "😂", "🔥", "⚽", "❤️"];
+const DM_REACTS = [
+  "👍", "😂", "🔥", "⚽", "👏", "❤️",
+  "🥅", "🧤", "🥇", "🥈", "🏆", "🏟️", "🚩", "🟥", "🟨",
+  "💥", "💨", "🧊", "🕶️", "🧠", "🪄", "🕰️", "⏱️", "🧨",
+  "😍", "🤯", "😤", "😎", "😱", "🤩", "😡", "🤔", "🥳", "😭",
+  "🧢", "👕", "🧣", "🎽", "🧭", "🏴", "🗺️", "🧾", "💼",
+  "🧍‍♂️🧍‍♀️",
+  "💯", "💵", "🤷‍♂️",
+  "💬", "🗣️", "📣", "🧍‍♂️💬", "🕺", "🎤", "🧃", "🪩", "🧱", "🧩",
+];
 
 function dmOwnerName(room) {
   const tag = String(room?.opp_owner_tag || "")
@@ -75,6 +84,7 @@ export async function renderChat(root) {
       <p class="status" id="chatStatus">Loading…</p>
       <div class="chat-pager" id="chatPager" hidden></div>
       <div id="chatFeed" class="chat-feed" aria-live="polite"></div>
+      <div id="dmReactPick" class="dm-react-pick" hidden role="dialog" aria-label="Add reaction"></div>
       <p class="chat-send-note" id="chatSendNote" hidden></p>
       <p class="chat-send-note" id="chatReplyNote" hidden></p>
       <form class="chat-compose" id="chatForm">
@@ -96,6 +106,8 @@ export async function renderChat(root) {
   const toolbar = root.querySelector("#dmToolbar");
   const headTitle = root.querySelector("#chatHeadTitle");
   const headSub = root.querySelector("#chatHeadSub");
+  const reactPick = root.querySelector("#dmReactPick");
+  let reactForId = null;
   let page = 1;
   let totalPages = 1;
   let totalCount = 0;
@@ -266,11 +278,8 @@ export async function renderChat(root) {
             : "";
         const tools = dmId
           ? `<div class="chat-dm-tools">` +
+            `<button type="button" class="chat-react-plus" data-dm-react-open="${escapeHtml(String(m.id))}" aria-label="Add reaction" title="Add reaction">+</button>` +
             `<button type="button" data-dm-reply="${escapeHtml(String(m.id))}">Reply</button>` +
-            DM_REACTS.map(
-              (emoji) =>
-                `<button type="button" data-dm-react="${escapeHtml(String(m.id))}" data-emoji="${emoji}">${emoji}</button>`
-            ).join("") +
             (mine
               ? `<button type="button" data-dm-edit="${escapeHtml(String(m.id))}">Edit</button>` +
                 `<button type="button" data-dm-msg-del="${escapeHtml(String(m.id))}">Delete</button>`
@@ -383,6 +392,22 @@ export async function renderChat(root) {
     }
   });
 
+  async function applyDmReaction(reactBtn) {
+    try {
+      await reactDm(Number(reactBtn.dataset.dmReact), reactBtn.dataset.emoji);
+      if (reactPick) reactPick.hidden = true;
+      reactForId = null;
+      await refresh(page, { quiet: true });
+    } catch (err) {
+      noteSend(err?.message || "Could not react", true);
+    }
+  }
+
+  reactPick?.addEventListener("click", (e) => {
+    const reactBtn = e.target.closest("[data-dm-react]");
+    if (reactBtn && dmId) void applyDmReaction(reactBtn);
+  });
+
   feed.addEventListener("click", async (e) => {
     const openBtn = e.target.closest("[data-dm-open]");
     if (openBtn) {
@@ -413,14 +438,27 @@ export async function renderChat(root) {
       input?.focus();
       return;
     }
+    const reactOpen = e.target.closest("[data-dm-react-open]");
+    if (reactOpen && dmId) {
+      const id = Number(reactOpen.dataset.dmReactOpen);
+      if (reactForId === id && reactPick && !reactPick.hidden) {
+        reactPick.hidden = true;
+        reactForId = null;
+        return;
+      }
+      reactForId = id;
+      if (reactPick) {
+        reactPick.hidden = false;
+        reactPick.innerHTML = DM_REACTS.map(
+          (emoji) =>
+            `<button type="button" data-dm-react="${escapeHtml(String(id))}" data-emoji="${escapeHtml(emoji)}">${emoji}</button>`
+        ).join("");
+      }
+      return;
+    }
     const reactBtn = e.target.closest("[data-dm-react]");
     if (reactBtn && dmId) {
-      try {
-        await reactDm(Number(reactBtn.dataset.dmReact), reactBtn.dataset.emoji);
-        await refresh(page, { quiet: true });
-      } catch (err) {
-        noteSend(err?.message || "Could not react", true);
-      }
+      await applyDmReaction(reactBtn);
       return;
     }
     const editBtn = e.target.closest("[data-dm-edit]");
