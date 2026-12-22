@@ -374,7 +374,7 @@
     })();
   </script>
   <link rel="stylesheet" href="../../matchday_mobile.css?v=20261203-portrait6">
-  <link rel="stylesheet" href="_app_overlay.css?v=20261222-app-list">
+  <link rel="stylesheet" href="_app_overlay.css?v=20261222-app-looks">
 </head>
 <body class="page-matchday" data-gpsl-app-copy="1">
   <div id="nav"></div>
@@ -420,7 +420,6 @@
         </summary>
         <div id="matchdaySquadRulesBody" class="md-rules-fold-body"></div>
       </details>
-      <p class="md-how-looks"><button type="button" class="button secondary" id="mdHowThisLooks">How this looks</button></p>
       <div id="matchdaySquadRoot"></div>
       <div id="squadPanelStatus" class="stats-hint" style="margin-top:10px;"></div>
     </div>
@@ -595,15 +594,34 @@
   </div>
   <script type="module" src="../../matchday.js?v=20261222-app-list"></script>
   <script>
-    document.getElementById("mdHowThisLooks")?.addEventListener("click", () => {
-      const fixtureId = document.getElementById("squadTargetSelect")?.value || new URLSearchParams(location.search).get("fixture") || "";
-      try {
-        sessionStorage.setItem("gpslAppMatchOpen", JSON.stringify({ tab: "lineup", fixtureId }));
-      } catch {}
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage({ type: "gpsl-app-matchday", tab: "lineup", fixtureId }, "*");
+    (function () {
+      function openLineup() {
+        const fixtureId = document.getElementById("squadTargetSelect")?.value || new URLSearchParams(location.search).get("fixture") || "";
+        try {
+          sessionStorage.setItem("gpslAppMatchOpen", JSON.stringify({ tab: "lineup", fixtureId }));
+        } catch {}
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "gpsl-app-matchday", tab: "lineup", fixtureId }, "*");
+        }
       }
-    });
+      function placeHowThisLooks() {
+        const select = document.getElementById("squadFormationSelect");
+        if (!select) return;
+        let btn = document.getElementById("mdHowThisLooks");
+        if (!btn) {
+          btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "button secondary";
+          btn.id = "mdHowThisLooks";
+          btn.textContent = "How this looks on the pitch";
+          btn.addEventListener("click", openLineup);
+        }
+        if (select.nextElementSibling !== btn) select.after(btn);
+      }
+      const root = document.getElementById("matchdaySquadRoot");
+      if (root) new MutationObserver(placeHowThisLooks).observe(root, { childList: true, subtree: true });
+      placeHowThisLooks();
+    })();
   </script>
   <script type="module" src="../../matchday_chat_float.js?v=20261211-mention-discard"></script>
   <script src="_app_scroll.js?v=20261214-tap"></script>

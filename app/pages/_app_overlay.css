@@ -23,8 +23,16 @@ body.page-matchday[data-gpsl-app-copy] .md-app-checks {
   line-height: 1.4;
 }
 
-body.page-matchday[data-gpsl-app-copy] .md-how-looks {
-  margin: 8px 0;
+body.page-matchday[data-gpsl-app-copy] #squadApplyTemplateBtn,
+body.page-matchday[data-gpsl-app-copy] #squadAutoFillBtn {
+  display: none !important;
+}
+
+body.page-matchday[data-gpsl-app-copy] #mdHowThisLooks {
+  display: block;
+  width: 100%;
+  margin: 8px 0 0;
+  box-sizing: border-box;
 }
 
 html:has(body.page-natter[data-gpsl-app-copy]),
