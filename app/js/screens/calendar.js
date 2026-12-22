@@ -116,12 +116,14 @@ function fixtureTitle(f, club, nameMap) {
   return `${home} vs ${away}`;
 }
 
-function siteHref(href) {
+function siteHref(href, kind) {
+  const raw = String(href || "").trim();
+  if (kind === "month_lock" || /^fixtures\.html(?:[?#]|$)/i.test(raw)) return "#fixtures?lock=1";
   return appPageHref(href);
 }
 
 function cutoffHref(c) {
-  if (c?.href) return siteHref(c.href);
+  if (c?.href) return siteHref(c.href, c.kind);
   if (c?.fixture_id) return appPageHref(`matchday.html?fixture=${encodeURIComponent(c.fixture_id)}`);
   const kind = String(c?.kind || "");
   if (kind.includes("video") || kind.includes("result") || kind === "checkin") return appPageHref("matchday.html");

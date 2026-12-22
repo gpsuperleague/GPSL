@@ -39,7 +39,7 @@ const CHAT_ROOMS = {
   dms: {
     key: "dms",
     title: "DMs",
-    tagline: "Private fixture chats — only the two club owners",
+    tagline: "One private chat with each owner",
   },
 };
 let chatRoom = "league";
@@ -416,7 +416,7 @@ function renderDmList() {
   setComposeVisible(false);
   if (!dmRooms.length) {
     feed.innerHTML =
-      `<p class="chat-empty">No private chats yet. Open one from Club Wire with the chat icon next to a fixture.</p>`;
+      `<p class="chat-empty">No private chats yet. Open one from Club Wire with the chat icon next to an owner.</p>`;
     return;
   }
   feed.innerHTML =
@@ -809,7 +809,7 @@ function syncRoomChrome() {
   }
   if (tagline) {
     tagline.textContent = activeDmId
-      ? "Private chat — only the two club owners"
+      ? "Private chat — only the two of you"
       : chatRoom === "transfers" && transfersRoomStatus?.blurb
         ? transfersRoomStatus.blurb
         : meta.tagline;

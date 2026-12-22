@@ -8,16 +8,16 @@ import { supabase, getSessionUser, waitForSession } from "./supabase.js";
 import { installScrollGuard } from "./scroll_guard.js?v=20261214-tap";
 import { loadCalendarStatus } from "./api.js?v=20261214-gpsl-month";
 import { formatCountdown } from "./util.js";
-import { PRIMARY_TABS, MORE_SECTIONS } from "./pages.js?v=20261215-qual-home";
+import { PRIMARY_TABS, MORE_SECTIONS } from "./pages.js?v=20261222-app-fixtures";
 import { renderLogin } from "./screens/login.js?v=20261222-app-home";
-import { renderHome } from "./screens/home.js?v=20261222-dm-tap";
-import { renderWire } from "./screens/wire.js?v=20261222-dm-tap";
-import { renderCalendar } from "./screens/calendar.js?v=20261215-app-walk";
+import { renderHome } from "./screens/home.js?v=20261222-app-fixtures";
+import { renderWire } from "./screens/wire.js?v=20261222-app-fixtures";
+import { renderCalendar } from "./screens/calendar.js?v=20261222-app-fixtures";
 import { renderInbox } from "./screens/inbox.js?v=20261214-inbox-select";
-import { renderChat } from "./screens/chat.js?v=20261222-dm-plus";
+import { renderChat } from "./screens/chat.js?v=20261222-dm-pair";
 import { renderMatchday } from "./screens/matchday.js?v=20261222-app-md";
 import { renderSquad } from "./screens/squad.js?v=20261222-app-squad-walk";
-import { renderFixtures } from "./screens/fixtures.js";
+import { renderFixtures } from "./screens/fixtures.js?v=20261222-app-fixtures";
 import { renderFinances } from "./screens/finances.js?v=20261222-app-accounts";
 import { renderTransfers } from "./screens/transfers.js?v=20261222-app-tm-db";
 import { renderTables } from "./screens/tables.js";
@@ -144,12 +144,20 @@ function scheduleRoute(raw) {
   return fixture ? `schedule?fixture=${encodeURIComponent(fixture)}` : "schedule";
 }
 
+function fixturesRoute(raw) {
+  const text = String(raw || "").trim();
+  if (text === "fixtures" || text.toLowerCase().startsWith("fixtures?")) return text;
+  return "";
+}
+
 function screenFromHash() {
   const raw = String(location.hash || "")
     .replace(/^#/, "")
     .trim();
   const sched = scheduleRoute(raw);
   if (sched) return sched;
+  const fixtures = fixturesRoute(raw);
+  if (fixtures) return fixtures;
   if (raw.toLowerCase().startsWith("page/")) return `page:${raw.slice(5)}`;
   const id = raw.toLowerCase();
   return RENDERERS[id] ? id : "home";
@@ -159,10 +167,11 @@ async function go(tabId, { updateHash = true } = {}) {
   openMore(false);
   const raw = String(tabId || "");
   const sched = scheduleRoute(raw);
-  const page = !sched && raw.startsWith("page:") ? raw.slice(5) : "";
-  currentTab = sched ? sched : page ? "page" : RENDERERS[raw] ? raw : "home";
+  const fixtures = !sched ? fixturesRoute(raw) : "";
+  const page = !sched && !fixtures && raw.startsWith("page:") ? raw.slice(5) : "";
+  currentTab = sched ? sched : fixtures ? fixtures : page ? "page" : RENDERERS[raw] ? raw : "home";
   if (updateHash) {
-    const next = sched ? `#${sched}` : page ? `#page/${page}` : `#${currentTab}`;
+    const next = sched ? `#${sched}` : fixtures ? `#${fixtures}` : page ? `#page/${page}` : `#${currentTab}`;
     if (location.hash !== next) {
       navIndex += 1;
       navMax = navIndex;
@@ -174,7 +183,7 @@ async function go(tabId, { updateHash = true } = {}) {
   syncNavButtons();
   renderTabbar();
   screenHost.innerHTML = "";
-  const render = sched ? renderSchedule : RENDERERS[currentTab] || renderHome;
+  const render = sched ? renderSchedule : fixtures ? renderFixtures : RENDERERS[currentTab] || renderHome;
   await render(screenHost, { go, page });
 }
 

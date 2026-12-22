@@ -64,7 +64,9 @@ function itemBlurb(it) {
   );
 }
 
-function siteHref(href) {
+function siteHref(href, kind) {
+  const raw = String(href || "").trim();
+  if (kind === "month_lock" || /^fixtures\.html(?:[?#]|$)/i.test(raw)) return "#fixtures?lock=1";
   return appPageHref(href);
 }
 
@@ -235,7 +237,7 @@ async function mountWire(root, { panel = false, go } = {}) {
               rank: c.severity === "urgent" ? 0 : c.severity === "warn" ? 1 : 2,
               sort: whenMs(c.at),
               title: owner ? `${title} · ${owner}` : title,
-              href: siteHref(c.href),
+              href: siteHref(c.href, c.kind),
               action: cutoffAction(c.kind),
               urgent: c.severity === "urgent",
               when: dueLabel(c.at || c.deadline_at || c.due_at),
@@ -296,7 +298,7 @@ async function mountWire(root, { panel = false, go } = {}) {
                      c.severity === "urgent" || c.severity === "warn"
                        ? ` is-${c.severity}`
                        : "";
-                   const href = siteHref(c.href);
+                   const href = siteHref(c.href, c.kind);
                    const contact = contacts.get(Number(c.fixture_id));
                    const rawTitle = expandShortsInLabel(c.title || c.kind || "Cutoff", names);
                    const title = escapeHtml(rawTitle);

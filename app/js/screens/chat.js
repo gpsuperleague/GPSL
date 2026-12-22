@@ -153,9 +153,9 @@ export async function renderChat(root) {
     }
     if (headSub) {
       headSub.textContent = inDm
-        ? "Only the two club owners"
+        ? "Only the two of you"
         : room === "dms"
-          ? "Private fixture chats"
+          ? "One private chat with each owner"
           : "Chat rooms";
     }
     if (replyNote) {
