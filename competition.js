@@ -59,7 +59,7 @@ export function leagueBadgeHtml(divisionOrTier, opts = {}) {
   if (!tier) return "";
   const size = opts.size || "sm";
   const extra = opts.className ? ` ${opts.className}` : "";
-  const src = `images/league_badges/${tier}.png`;
+  const src = `${opts.base || ""}images/league_badges/${tier}.png`;
   const alt = tier === "superleague" ? "Super League" : "Championship";
   return `<img class="league-badge league-badge--${size}${extra}" src="${src}" alt="${alt}" title="${alt}" loading="lazy" decoding="async" />`;
 }

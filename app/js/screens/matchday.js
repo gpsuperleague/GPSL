@@ -201,6 +201,14 @@ export async function renderMatchday(root, { go } = {}) {
   let refreshTimer = null;
   let mdTab = "match";
   let selectedFixtureId = null;
+  try {
+    const open = JSON.parse(sessionStorage.getItem("gpslAppMatchOpen") || "null");
+    if (open?.tab) mdTab = open.tab;
+    if (open?.fixtureId) selectedFixtureId = open.fixtureId;
+    sessionStorage.removeItem("gpslAppMatchOpen");
+  } catch {
+    /* ignore */
+  }
   let pickTarget = null;
   let chosenFormationId = null;
 
@@ -359,7 +367,7 @@ export async function renderMatchday(root, { go } = {}) {
           focusId
         )}">Matchday Experience</a>`;
         liveActions += `<a class="md-btn" href="${escapeHtml(
-          siteMatchdayHref(focusId)
+          siteMatchdayHref(focusId, { selectSquad: true })
         )}">Full Match Day</a>`;
       }
 
@@ -525,7 +533,9 @@ export async function renderMatchday(root, { go } = {}) {
               <select id="mdFormation">${formationOptions}</select>
             </label>
             <a class="md-btn" href="${escapeHtml(
-              focusId ? `#page/matchday.html?fixture=${encodeURIComponent(focusId)}` : "#page/matchday.html"
+              focusId
+                ? `#page/matchday.html?fixture=${encodeURIComponent(focusId)}&select_squad=1`
+                : "#page/matchday.html"
             )}">Match Day formation</a>
           </div>
           <div class="md-pitch-wrap">

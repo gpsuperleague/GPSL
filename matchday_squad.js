@@ -189,6 +189,24 @@ function isInSquad(state, id) {
   return loc != null && loc.area !== "pool";
 }
 
+function isAppMatchdayCopy() {
+  return document.body?.hasAttribute("data-gpsl-app-copy");
+}
+
+function fitAppPitchNames(root) {
+  if (!isAppMatchdayCopy() || !root) return;
+  root.querySelectorAll(".pitch-slot .spc-name").forEach((el) => {
+    el.style.fontSize = "";
+    const max = el.clientWidth || 72;
+    let size = 11;
+    el.style.fontSize = `${size}px`;
+    while (size > 7 && el.scrollWidth > max + 1) {
+      size -= 0.5;
+      el.style.fontSize = `${size}px`;
+    }
+  });
+}
+
 function placePlayer(state, target, player) {
   if (!player || !target) return null;
   const id = playerKey(player);
@@ -460,7 +478,12 @@ function renderPlayerCard(
     const meter = `${base} (level ${level}/5)`;
     card.title = card.title ? `${card.title} · ${meter}` : meter;
   }
-  card.draggable = true;
+  const locked = isAppMatchdayCopy() && !!status;
+  card.draggable = !locked;
+  if (locked) {
+    card.classList.add("squad-player-card--locked");
+    card.title = card.title ? `${card.title} · Unavailable` : "Unavailable for this match";
+  }
   card.dataset.playerId = id;
   card.innerHTML = `
     ${
@@ -491,7 +514,7 @@ function renderPlayerCard(
     });
   }
   card.addEventListener("dragstart", (e) => {
-    if (e.target.closest?.(".spc-remove")) {
+    if (locked || e.target.closest?.(".spc-remove")) {
       e.preventDefault();
       return;
     }
@@ -603,6 +626,13 @@ function wireDragDrop(root, getState, rerender) {
     else if (loc.area === "bench") player = state.bench[loc.index];
     else if (loc.area === "pool") player = state.pool[loc.index];
     if (!player) return;
+    if (
+      isAppMatchdayCopy() &&
+      target.area !== "pool" &&
+      root.querySelector(`.squad-player-card--locked[data-player-id="${CSS.escape(id)}"]`)
+    ) {
+      return;
+    }
 
     const err = placePlayer(state, target, player);
     if (err?.error) {
@@ -876,6 +906,7 @@ function wireSlotPlayerPicker({
   function pick(player) {
     const state = getState();
     if (!state || !currentTarget || !player) return;
+    if (isAppMatchdayCopy() && statusFor?.(player)) return;
     const err = placePlayer(state, currentTarget, player);
     if (err?.error) {
       alert(err.error);
@@ -938,7 +969,9 @@ function wireSlotPlayerPicker({
           )}">${escapeText(MATCH_FITNESS_SHORT[fitnessLevelOf(fit)])}</span>`
         : "";
       return `
-      <button type="button" class="slot-player-opt${isRoleMatch(p) ? " is-match" : ""}${st ? " is-unavailable" : ""}" data-pid="${escapeText(playerKey(p))}">
+      <button type="button" class="slot-player-opt${isRoleMatch(p) ? " is-match" : ""}${st ? " is-unavailable" : ""}" data-pid="${escapeText(playerKey(p))}"${
+        isAppMatchdayCopy() && st ? " disabled" : ""
+      }>
         <span class="spo-pos">${escapeText(p.Position || "—")}</span>
         <span class="spo-name">${escapeText(p.Name || p.player_name || playerKey(p))}</span>
         ${fitHtml}
@@ -1139,7 +1172,9 @@ export function initMatchdaySquadPanel({
       <div class="formation-section-row">
         <span class="formation-section-label">Formations</span>
         <select id="squadFormationSelect" class="formation-select" title="Formation template — marker spacing comes from Admin → Formations catalogue"></select>
-        <button type="button" class="button secondary" id="squadApplyTemplateBtn" title="Reset markers and default roles from the selected formation template">Apply Formation</button>
+        <button type="button" class="button secondary" id="squadApplyTemplateBtn" title="Reset markers and default roles from the selected formation template"${
+          isAppMatchdayCopy() ? " hidden" : ""
+        }>Apply Formation</button>
       </div>
       <div class="formation-section-row fluid-row">
         <label class="fluid-toggle" title="Two shapes, same starting 11. The bench stays one list.">
@@ -1154,7 +1189,9 @@ export function initMatchdaySquadPanel({
       </div>
     </div>
     <div class="squad-toolbar">
-      <button type="button" class="button secondary" id="squadAutoFillBtn">Auto-fill XI</button>
+      <button type="button" class="button secondary" id="squadAutoFillBtn"${
+        isAppMatchdayCopy() ? " hidden" : ""
+      }>Auto-fill XI</button>
       <button type="button" class="button secondary" id="squadClearBtn">Clear squad</button>
       <button type="button" class="button" id="squadSaveBtn">Save default squad</button>
       <span class="squad-status" id="squadStatusText"></span>
@@ -1278,7 +1315,8 @@ export function initMatchdaySquadPanel({
   formationSelect.addEventListener("change", () => {
     // Switching tactic in the dropdown immediately uses that template's spacing.
     // Fluid: this only restyles the shape on screen. The other shape is left as saved.
-    applyCataloguePositions({ resetLabels: true });
+    if (isAppMatchdayCopy()) applyFormation(formationSelect.value);
+    else applyCataloguePositions({ resetLabels: true });
     updateFormationRulesStatus();
   });
 
@@ -1683,7 +1721,7 @@ export function initMatchdaySquadPanel({
           showGpdbLink,
           ...cardFitness(p),
         });
-        card.draggable = true;
+        card.draggable = !(isAppMatchdayCopy() && statusFor(p));
         drop.appendChild(card);
       } else {
         drop.innerHTML = '<span class="pitch-slot-placeholder"></span>';
@@ -1708,6 +1746,7 @@ export function initMatchdaySquadPanel({
     });
 
     updateStatus();
+    fitAppPitchNames(root);
   }
 
   function rerender() {
@@ -1759,7 +1798,7 @@ export function initMatchdaySquadPanel({
   );
 
 
-  root.querySelector("#squadApplyTemplateBtn").addEventListener("click", () => {
+  root.querySelector("#squadApplyTemplateBtn")?.addEventListener("click", () => {
     const templateId = formationSelect.value;
     const name = formationLabel(getSelectableFormation(templateId)) || templateId;
     if (
@@ -1774,7 +1813,7 @@ export function initMatchdaySquadPanel({
 
 
 
-  root.querySelector("#squadAutoFillBtn").addEventListener("click", () => {
+  root.querySelector("#squadAutoFillBtn")?.addEventListener("click", () => {
     if (typeof customAutoFill === "function") {
       const next = customAutoFill({
         allPlayers,

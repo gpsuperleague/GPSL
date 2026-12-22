@@ -28,7 +28,7 @@ import {
   LEAGUE_DIVISIONS,
   deferredResultNote,
   leagueBadgeHtml,
-} from "./competition.js?v=20261130-break-play";
+} from "./competition.js?v=20261222-app-md";
 import {
   loadCalendarStatus,
   calendarStatusBanner,
@@ -54,7 +54,7 @@ import {
   getDefaultStarters,
   getDefaultBenchIds,
   getSquadPlayerIds,
-} from "./matchday_squad.js?v=20261203-portrait-order";
+} from "./matchday_squad.js?v=20261222-app-md";
 import { loadGpslFormations } from "./gpsl_formations.js?v=20260926-catalogue-xy";
 import { renderMatchdaySquadRules } from "./matchday_rules.js?v=20261201-rules-fold";
 import { renderRulesPanel } from "./gpsl_rules_cards.js?v=20260806-squad-rules2";
@@ -2075,12 +2075,61 @@ async function renderNextFixtureSquadCheck() {
   }
 }
 
+function isAppMatchdayCopy() {
+  return document.body?.hasAttribute("data-gpsl-app-copy");
+}
+
+function appDisplayChecksHtml(fixture) {
+  const cup = isCupFixture(fixture);
+  const twoLegFirst = cup && isTwoLegFirstLeg(fixture, upcomingFixtures);
+  const twoLegSecond = cup && isTwoLegSecondLeg(fixture);
+  let settings = "League: 10 min · Injuries off · 5 subs · Extra Time off · Penalties off.";
+  if (cup && !twoLegFirst && !twoLegSecond) {
+    settings = "One-leg cup: 10 min · Injuries off · 5 subs · Extra Time on · Penalties on.";
+  } else if (twoLegFirst || twoLegSecond) {
+    settings =
+      "Two-leg cup: same as league. Extra Time and Penalties stay off. A draw stands.";
+    if (twoLegSecond) {
+      settings +=
+        " If the tie is level on aggregate, play 5 min with Penalties on and Extra Time off.";
+    }
+  }
+  return `
+    <ul class="md-app-checks">
+      <li>${settings}</li>
+      <li>Use the assigned in-game stadium.</li>
+      <li>Show Manager, Subtactic and Squad. Player instructions blank.</li>
+      <li>Default Konami Sub tactic and Fluid. No dragging.</li>
+      <li>Pause before KO: PA3 or PA4, Advanced skill.</li>
+      <li>Single Red/Blue from 80'. Double from 90'.</li>
+    </ul>`;
+}
+
+function refreshAppDisplayChecks(fixture = selectedFixture()) {
+  if (!isAppMatchdayCopy()) return;
+  const host = document.getElementById("matchdayConsoleRules");
+  if (host) host.innerHTML = appDisplayChecksHtml(fixture);
+  const hint = document.querySelector("#submitPanel .md-rules-fold-hint");
+  if (!hint) return;
+  if (!fixture) {
+    hint.textContent = "Pick a fixture to see that competition’s checks.";
+    return;
+  }
+  hint.textContent = isCupFixture(fixture)
+    ? "Cup checks for this fixture."
+    : "League checks for this fixture.";
+}
+
 function initSquadPanel() {
   renderMatchdaySquadRules();
-  const consoleRules = getMatchdayConsoleRulesCards();
-  renderRulesPanel(document.getElementById("matchdayConsoleRules"), {
-    cards: consoleRules.cards,
-  });
+  if (isAppMatchdayCopy()) {
+    refreshAppDisplayChecks();
+  } else {
+    const consoleRules = getMatchdayConsoleRulesCards();
+    renderRulesPanel(document.getElementById("matchdayConsoleRules"), {
+      cards: consoleRules.cards,
+    });
+  }
   refreshMatchdayConsoleMount();
   const root = document.getElementById("matchdaySquadRoot");
   if (!root) return;
@@ -2739,6 +2788,8 @@ async function updateFixturePreview() {
   fixtureUnavailable = await loadFixtureUnavailable(supabase, f.id);
   myUnavailableIds = unavailablePlayerIdsForClub(fixtureUnavailable, myClub.short);
   refreshSquadCardStatuses();
+  refreshAppDisplayChecks(f);
+  refreshMatchdayConsoleMount();
   const unavailableHtml = formatFixtureUnavailableHtml(fixtureUnavailable, {
     homeName: f.home_club_name,
     awayName: f.away_club_name,
@@ -2760,7 +2811,10 @@ async function updateFixturePreview() {
   }
 
   preview.innerHTML = `
-    ${leagueBadgeHtml(f.division, { size: "sm" })}<b>${comp}</b>${f.competition_type === "league" ? ` · Matchday ${f.matchday}` : ""} · GPSL ${month}<br>
+    ${leagueBadgeHtml(f.division, {
+      size: "sm",
+      base: isAppMatchdayCopy() ? "../../" : "",
+    })}<b>${comp}</b>${f.competition_type === "league" ? ` · Matchday ${f.matchday}` : ""} · GPSL ${month}<br>
     ${f.home_club_name} vs ${f.away_club_name}${
       f.status === "played"
         ? ""
@@ -3433,13 +3487,15 @@ async function preselectFixtureFromUrl() {
   }
 
   sel.value = String(targetId);
-  if (selectSquad) {
-    setMatchdayTab("squad");
+  if (selectSquad || (isAppMatchdayCopy() && fixtureId)) {
     const squadSel = document.getElementById("squadTargetSelect");
     if (squadSel && [...squadSel.options].some((o) => o.value === String(targetId))) {
       squadSel.value = String(targetId);
       await applySquadTarget();
     }
+  }
+  if (selectSquad) {
+    setMatchdayTab("squad");
     return;
   }
   // Enter/confirm links should land on Submit result — not the squad tab.
