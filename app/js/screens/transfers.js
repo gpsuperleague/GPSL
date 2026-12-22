@@ -52,6 +52,7 @@ export async function renderTransfers(root, { go } = {}) {
           <span>TRANSFER</span><i>&gt;&gt;</i><span>MARKET</span>
         </div>
         <p class="screen-sub" id="trSub">GPSL transfer desk</p>
+        <button type="button" class="tm-db-link" id="trPlayerDb">Player database</button>
       </header>
       <div class="tm-banner" id="trBanner">
         <div>
@@ -88,6 +89,7 @@ export async function renderTransfers(root, { go } = {}) {
   const banner = root.querySelector("#trBanner");
   const bankEl = root.querySelector("#trBank");
   const search = root.querySelector("#trSearch");
+  root.querySelector("#trPlayerDb")?.addEventListener("click", () => go?.("gpdb"));
 
   let open = [];
   let pending = [];

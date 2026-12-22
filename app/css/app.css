@@ -3410,6 +3410,20 @@ body:has(.screen-page) #app-shell {
   margin-bottom: 10px;
 }
 
+.tm-db-link {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ffe566;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .tm-brand {
   display: flex;
   align-items: baseline;

@@ -19,7 +19,7 @@ import { renderMatchday } from "./screens/matchday.js?v=20261222-app-md";
 import { renderSquad } from "./screens/squad.js?v=20261222-app-squad-walk";
 import { renderFixtures } from "./screens/fixtures.js";
 import { renderFinances } from "./screens/finances.js?v=20261222-app-accounts";
-import { renderTransfers } from "./screens/transfers.js?v=20261222-app-squad-walk";
+import { renderTransfers } from "./screens/transfers.js?v=20261222-app-tm-db";
 import { renderTables } from "./screens/tables.js";
 import { renderClubs } from "./screens/clubs.js";
 import { renderClubDetails } from "./screens/club_details.js?v=20261214-club-panel";
