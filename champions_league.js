@@ -376,9 +376,16 @@ function deadlineLine(iso) {
   return when ? `Deadline: ${when} UK` : "";
 }
 
+function knockoutDeadlineLine() {
+  const start = ukWhen(board?.knock_from);
+  const end = ukWhen(board?.knock_until);
+  if (start && end) return `Starts: ${start} UK · Deadline: ${end} UK`;
+  return deadlineLine(board?.knock_until);
+}
+
 function stageDeadlineHtml(hostId, stageLabel) {
   if (hostId !== "clKnock" && hostId !== "elKnock") return "";
-  const line = deadlineLine(board?.knock_until);
+  const line = knockoutDeadlineLine();
   if (!line) return "";
   return `<p class="cl-deadline">${escapeHtml(stageLabel)} · ${escapeHtml(line)}</p>`;
 }
@@ -388,13 +395,14 @@ function renderDeadlines() {
   const cl = document.getElementById("clKnockDeadline");
   const el = document.getElementById("elKnockDeadline");
   if (swiss) swiss.textContent = deadlineLine(board?.swiss_until);
-  if (cl) cl.textContent = deadlineLine(board?.knock_until);
-  if (el) el.textContent = deadlineLine(board?.knock_until);
+  if (cl) cl.textContent = knockoutDeadlineLine();
+  if (el) el.textContent = knockoutDeadlineLine();
 }
 
 function renderHow() {
   const from = ukWhen(board.swiss_from);
   const swissEnd = ukWhen(board.swiss_until);
+  const knockStart = ukWhen(board.knock_from);
   const knockEnd = ukWhen(board.knock_until);
   const host = document.getElementById("howCopy");
   if (!host) return;
@@ -415,8 +423,8 @@ function renderHow() {
       <h3>Dates · two-week window</h3>
       <p>Entry closes <b>Wed 16 Dec, 19:00 UK</b>. Draw after that on the 16th.</p>
       <ul>
-        <li><b>League phase</b> ${escapeHtml(from)} → ${escapeHtml(swissEnd)} UK — play these matches in this window, then enter each score under Your matches. With 8+ clubs you play six games: aim to clear about three by ~22 Dec and the rest before the 26 Dec lock.</li>
-        <li><b>Knockout</b> through ${escapeHtml(knockEnd)} UK — higher table place at home; a draw goes to penalties.</li>
+        <li><b>League phase</b> ${escapeHtml(from)} → ${escapeHtml(swissEnd)} UK — play these matches in this window, then enter each score under Your matches. With 8+ clubs you play six games: finish the rest before the ${escapeHtml(swissEnd)} lock.</li>
+        <li><b>Knockout</b> ${escapeHtml(knockStart)} → ${escapeHtml(knockEnd)} UK — higher table place at home; a draw goes to penalties.</li>
       </ul>
     </div>
     <div class="cl-how-block">
@@ -941,6 +949,7 @@ function render() {
 }
 
 async function loadBoard() {
+  await supabase.rpc("champions_league_advance");
   const { data, error } = await supabase.rpc("champions_league_board");
   if (error) {
     setStatus(error.message || "Could not load the Champions League.", false);
