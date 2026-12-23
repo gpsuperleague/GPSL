@@ -13,37 +13,6 @@
 --
 -- Run in the Supabase SQL editor. A commit alone does not apply it.
 
--- Delay notices. The notice time is when delay cleared an agreed kick-off.
-SELECT
-  i.created_at AS noticed_at,
-  i.recipient_club_short_name AS recipient,
-  i.fixture_id,
-  f.competition_type,
-  f.cup_code,
-  f.matchday,
-  f.home_club_short_name AS home,
-  f.away_club_short_name AS away,
-  i.title,
-  i.dedupe_key
-FROM public.competition_inbox i
-LEFT JOIN public.competition_fixtures f ON f.id = i.fixture_id
-WHERE i.dedupe_key LIKE 'delay_clear_ko:%'
-   OR i.title = 'Kick-off cleared — fixture delayed'
-ORDER BY i.created_at, i.fixture_id, i.recipient_club_short_name;
-
--- Clubs named on those notices, with the first and last notice time.
-SELECT
-  i.recipient_club_short_name AS club,
-  count(*)::int AS notices,
-  count(DISTINCT i.fixture_id)::int AS fixtures,
-  min(i.created_at) AS first_notice,
-  max(i.created_at) AS last_notice
-FROM public.competition_inbox i
-WHERE i.dedupe_key LIKE 'delay_clear_ko:%'
-   OR i.title = 'Kick-off cleared — fixture delayed'
-GROUP BY i.recipient_club_short_name
-ORDER BY i.recipient_club_short_name;
-
 -- Fixture fines from 3 December 2026 00:00 UK onward.
 -- Includes every club. The refund uses only confirmed held clubs.
 SELECT
@@ -81,3 +50,24 @@ SELECT 'check_in', e.club_short_name, e.fixture_id, e.created_at, e.ease_in_void
 FROM public.competition_fixture_no_show_events e
 WHERE e.created_at >= timestamptz '2026-12-03 00:00:00+00'
 ORDER BY 2, 4, 3;
+
+-- Last result: delay notices. The SQL editor shows this one.
+-- The notice time is when delay cleared an agreed kick-off.
+-- Both clubs on the fixture receive the notice.
+SELECT
+  i.created_at AS noticed_at,
+  i.recipient_club_short_name AS recipient,
+  i.fixture_id,
+  f.competition_type,
+  f.cup_code,
+  f.matchday,
+  f.home_club_short_name AS home,
+  f.away_club_short_name AS away,
+  i.title,
+  i.dedupe_key
+FROM public.competition_inbox i
+LEFT JOIN public.competition_fixtures f ON f.id = i.fixture_id
+WHERE i.dedupe_key LIKE '%delay_clear_ko:%'
+   OR i.title LIKE '%Kick-off cleared — fixture delayed%'
+   OR i.body LIKE '%Admin put this fixture in delay mode%'
+ORDER BY i.created_at, i.fixture_id, i.recipient_club_short_name;

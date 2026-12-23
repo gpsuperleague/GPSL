@@ -1,34 +1,136 @@
 -- MS Store hold refund.
--- From 3 December 2026 00:00 UK, for clubs placed on hold only:
---   fixture fines, and the season strikes those fixtures produced,
---   up to the moment that club's delay was removed.
+-- Finds clubs whose fixtures were delayed, then from 3 December 2026 00:00 UK
+-- until that club was active again:
+--   refunds fixture fines, and removes the season strikes those fixtures produced.
 -- Winter cups are left alone. Squad, transfer, and other fines with no
 -- fixture are left alone. The opponent is left alone unless that opponent
--- is also on the hold list.
+-- was also delayed on more than one fixture.
 --
--- Run ms_store_hold_refund_preview_20261223.sql first.
--- Clearing a delay does not keep the clear time, so each held club and the
--- moment its delay was removed must be entered below before this file runs.
+-- A club is treated as held when delay notices cover at least two of its
+-- fixtures, or fixtures against at least two opponents. A single delayed
+-- fixture is not enough, because both clubs receive that notice.
+-- Clearing a delay does not store the clear time. The window ends at the
+-- club's first proposal or check-in after the delay notice. If the club is
+-- still delayed, the window stays open. If it never arranged or checked in
+-- again, the window runs to now.
 --
 -- Safe re-run: already refunded rows are skipped.
 -- Run in the Supabase SQL editor. A commit alone does not apply it.
 -- Open this file fresh from disk.
 
+DROP TABLE IF EXISTS ms_store_delay_notice_fixtures;
+CREATE TEMP TABLE ms_store_delay_notice_fixtures AS
+SELECT
+  f.id AS fixture_id,
+  f.home_club_short_name AS home,
+  f.away_club_short_name AS away,
+  min(i.created_at) AS noticed_at
+FROM public.competition_inbox i
+JOIN public.competition_fixtures f ON f.id = i.fixture_id
+WHERE i.dedupe_key LIKE '%delay_clear_ko:%'
+   OR i.title LIKE '%Kick-off cleared — fixture delayed%'
+   OR i.body LIKE '%Admin put this fixture in delay mode%'
+GROUP BY f.id, f.home_club_short_name, f.away_club_short_name;
+
 DROP TABLE IF EXISTS ms_store_hold_clubs;
 CREATE TEMP TABLE ms_store_hold_clubs (
   club_short_name text PRIMARY KEY,
-  cleared_at timestamptz NOT NULL
+  held_from timestamptz NOT NULL,
+  cleared_at timestamptz NOT NULL,
+  clear_source text NOT NULL
 );
 
--- Enter one row per held club.
--- cleared_at is the moment delay was removed for that club, UK time.
--- Example:
---   ('JEJ', timestamptz '2026-12-18 19:00:00+00'),
-INSERT INTO ms_store_hold_clubs (club_short_name, cleared_at)
-VALUES
-  ('', timestamptz '2026-12-03 00:00:00+00')
-;
-DELETE FROM ms_store_hold_clubs WHERE btrim(club_short_name) = '';
+INSERT INTO ms_store_hold_clubs (club_short_name, held_from, cleared_at, clear_source)
+SELECT
+  s.club,
+  s.held_from,
+  CASE
+    WHEN EXISTS (
+      SELECT 1
+      FROM public.competition_fixtures f
+      WHERE coalesce(f.discipline_delayed, false)
+        AND s.club IN (f.home_club_short_name, f.away_club_short_name)
+    ) THEN now() + interval '1 second'
+    ELSE coalesce(
+      (
+        SELECT min(x.at)
+        FROM (
+          SELECT p.created_at AS at
+          FROM public.competition_fixture_schedule_proposal p
+          WHERE p.proposed_by_club_short_name = s.club
+            AND p.created_at > s.held_from
+          UNION ALL
+          SELECT c.checked_in_at
+          FROM public.competition_fixture_checkin c
+          WHERE c.club_short_name = s.club
+            AND c.checked_in_at > s.held_from
+        ) x
+      ),
+      now() + interval '1 second'
+    )
+  END,
+  CASE
+    WHEN EXISTS (
+      SELECT 1
+      FROM public.competition_fixtures f
+      WHERE coalesce(f.discipline_delayed, false)
+        AND s.club IN (f.home_club_short_name, f.away_club_short_name)
+    ) THEN 'still delayed'
+    WHEN EXISTS (
+      SELECT 1
+      FROM public.competition_fixture_schedule_proposal p
+      WHERE p.proposed_by_club_short_name = s.club
+        AND p.created_at > s.held_from
+    ) OR EXISTS (
+      SELECT 1
+      FROM public.competition_fixture_checkin c
+      WHERE c.club_short_name = s.club
+        AND c.checked_in_at > s.held_from
+    ) THEN 'first proposal or check-in after the delay notice'
+    ELSE 'no later proposal or check-in, window left open'
+  END
+FROM (
+  SELECT
+    club,
+    count(*)::int AS fixtures,
+    count(DISTINCT opponent)::int AS opponents,
+    min(noticed_at) AS held_from
+  FROM (
+    SELECT home AS club, away AS opponent, fixture_id, noticed_at
+    FROM ms_store_delay_notice_fixtures
+    UNION ALL
+    SELECT away, home, fixture_id, noticed_at
+    FROM ms_store_delay_notice_fixtures
+  ) sides
+  GROUP BY club
+) s
+WHERE s.fixtures >= 2
+   OR s.opponents >= 2;
+
+INSERT INTO ms_store_hold_clubs (club_short_name, held_from, cleared_at, clear_source)
+SELECT
+  s.club,
+  s.held_from,
+  now() + interval '1 second',
+  'still delayed'
+FROM (
+  SELECT
+    club,
+    min(noticed_at) AS held_from,
+    count(*)::int AS fixtures
+  FROM (
+    SELECT f.home_club_short_name AS club, coalesce(f.discipline_delayed_at, now()) AS noticed_at
+    FROM public.competition_fixtures f
+    WHERE coalesce(f.discipline_delayed, false)
+    UNION ALL
+    SELECT f.away_club_short_name, coalesce(f.discipline_delayed_at, now())
+    FROM public.competition_fixtures f
+    WHERE coalesce(f.discipline_delayed, false)
+  ) delayed
+  GROUP BY club
+) s
+WHERE s.fixtures >= 2
+ON CONFLICT (club_short_name) DO NOTHING;
 
 DO $refund$
 DECLARE
@@ -55,7 +157,7 @@ DECLARE
   v_season bigint;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM ms_store_hold_clubs) THEN
-    RAISE EXCEPTION 'Hold list is empty. Run the preview, then enter each held club and the moment its delay was removed.';
+    RAISE EXCEPTION 'No delayed club was found from the delay notices. Nothing was refunded.';
   END IF;
 
   IF EXISTS (
@@ -199,13 +301,15 @@ BEGIN
           WHERE fail.fixture_id = v_fine.fixture_id
             AND fail.club_short_name = v_hold.club_short_name
         LOOP
-          IF v_fail.pts_status = 'full' THEN
-            RAISE EXCEPTION 'Video failure % is already a full points deduction', v_fail.id;
+          -- A full deduction has already taken the points. Leave that row.
+          -- A suspended failure has not taken the points yet, so clear it
+          -- with the refunded video fine.
+          IF v_fail.pts_status IS DISTINCT FROM 'full' THEN
+            UPDATE public.fixture_match_video_failures fail
+            SET pts_status = 'cleared'
+            WHERE fail.id = v_fail.id
+              AND fail.pts_status IS DISTINCT FROM 'cleared';
           END IF;
-          UPDATE public.fixture_match_video_failures fail
-          SET pts_status = 'cleared'
-          WHERE fail.id = v_fail.id
-            AND fail.pts_status IS DISTINCT FROM 'cleared';
         END LOOP;
       END IF;
 
@@ -458,7 +562,9 @@ $refund$;
 
 SELECT
   h.club_short_name AS club,
+  h.held_from,
   h.cleared_at,
+  h.clear_source,
   (
     SELECT count(*)
     FROM public.competition_fine_applied a
@@ -477,6 +583,12 @@ SELECT
     JOIN public."Clubs" c ON c.owner_id = os.owner_id
     WHERE c."ShortName" = h.club_short_name
       AND os.season_id = (SELECT id FROM public.competition_seasons WHERE is_current ORDER BY id DESC LIMIT 1)
-  ) AS season_strikes_now
+  ) AS season_strikes_now,
+  (
+    SELECT count(*)
+    FROM public.fixture_match_video_failures fail
+    WHERE fail.club_short_name = h.club_short_name
+      AND fail.pts_status = 'full'
+  ) AS full_video_deductions_left
 FROM ms_store_hold_clubs h
 ORDER BY h.club_short_name;
