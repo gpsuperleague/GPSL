@@ -186,7 +186,8 @@ export async function renderOwner(root) {
             : ""
         }
         <p class="ow-msg" id="owMemMsg"></p>
-        <p class="muted"><a href="#page/privacy.html">Privacy policy</a> — account deletion and privacy requests.</p>
+        <p class="muted"><a href="#page/account_deletion.html">Request account deletion</a></p>
+        <p class="muted"><a href="#page/privacy_contact.html">Privacy contact</a> · <a href="#page/privacy.html">Privacy policy</a></p>
       </section>
     `;
 

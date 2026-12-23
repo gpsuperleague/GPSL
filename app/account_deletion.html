@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Delete your GPSL account</title>
+  <link rel="canonical" href="https://gpsuperleague.github.io/GPSL/account_deletion.html">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #111;
+      color: #eee;
+      line-height: 1.55;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 28px 18px 64px; }
+    a { color: #ff9900; }
+    h1, h2 { color: #ff9900; }
+    h1 { font-size: 1.7rem; margin: 0 0 8px; }
+    h2 { font-size: 1.15rem; margin: 28px 0 8px; }
+    p, li { color: #ddd; }
+    .lead { color: #bbb; }
+    label { display: block; margin: 12px 0 4px; font-size: 14px; color: #ccc; }
+    input, textarea {
+      width: 100%;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #444;
+      background: #222;
+      color: #eee;
+      font: inherit;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    button {
+      margin-top: 14px;
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 6px;
+      background: #ff9900;
+      color: #111;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .card {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 10px;
+      padding: 16px;
+      margin-top: 18px;
+    }
+    #privacyRequestStatus { min-height: 1.3em; margin-top: 10px; color: #ccc; }
+    #privacyRequestStatus.is-error { color: #f88; }
+    #privacyRequestStatus.is-ok { color: #9d9; }
+    .links { display: flex; flex-wrap: wrap; gap: 12px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <p><a href="../index.html">GP Super League</a> · <a href="privacy.html">Privacy policy</a></p>
+    <h1>Delete your GPSL account</h1>
+    <p class="lead">
+      This page is for the GPSL app and the GP Super League website.
+      You can request account deletion here without opening the app and without using Discord.
+    </p>
+
+    <h2>Request deletion</h2>
+    <div class="card">
+      <p>Use the email address on the GPSL account. If you still own a club, step down from the club first if you can. You can still send the request if you cannot sign in.</p>
+      <form id="privacyRequestForm">
+        <label for="requestEmail">Account email</label>
+        <input id="requestEmail" name="email" type="email" autocomplete="email" required>
+        <label for="requestTag">Owner tag, if you know it</label>
+        <input id="requestTag" name="tag" type="text" autocomplete="username">
+        <label for="requestMessage">Anything admin should know</label>
+        <textarea id="requestMessage" name="message"></textarea>
+        <label for="requestConfirm">Type <b>delete my account</b> to confirm</label>
+        <input id="requestConfirm" name="confirm" type="text" autocomplete="off" required>
+        <button type="submit">Request account deletion</button>
+      </form>
+      <p id="privacyRequestStatus" role="status" aria-live="polite"></p>
+    </div>
+
+    <h2>What happens next</h2>
+    <ul>
+      <li>League admin reviews the request. You do not need to reinstall the app.</li>
+      <li>If the account still owns a club, the club has to be vacated before the login can be removed.</li>
+      <li>Leaving GPSL as a visitor is not the same as deletion. A visitor login can remain until deletion is completed.</li>
+    </ul>
+
+    <h2>What is deleted</h2>
+    <ul>
+      <li>The GPSL login.</li>
+      <li>The email address used for that login.</li>
+      <li>Account records that are removed with the login, including the owner membership attached to that account.</li>
+    </ul>
+
+    <h2>What may remain</h2>
+    <ul>
+      <li>League history such as past results, tables, transfers, and club records that form part of the season record.</li>
+      <li>Those remaining records are kept as league history. They are no longer a usable GPSL login.</li>
+    </ul>
+
+    <div class="links">
+      <a href="privacy.html">Privacy policy</a>
+      <a href="privacy_contact.html">Privacy contact</a>
+      <a href="../login.html">Login</a>
+    </div>
+  </main>
+  <script type="module">
+    import { wirePrivacyRequestForm } from "../privacy_request.js";
+    wirePrivacyRequestForm({ kind: "deletion" });
+  </script>
+</body>
+</html>

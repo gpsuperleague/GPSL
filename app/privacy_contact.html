@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GPSL privacy contact</title>
+  <link rel="canonical" href="https://gpsuperleague.github.io/GPSL/privacy_contact.html">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #111;
+      color: #eee;
+      line-height: 1.55;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 28px 18px 64px; }
+    a { color: #ff9900; }
+    h1, h2 { color: #ff9900; }
+    h1 { font-size: 1.7rem; margin: 0 0 8px; }
+    p, li { color: #ddd; }
+    .lead { color: #bbb; }
+    label { display: block; margin: 12px 0 4px; font-size: 14px; color: #ccc; }
+    input, textarea {
+      width: 100%;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #444;
+      background: #222;
+      color: #eee;
+      font: inherit;
+    }
+    textarea { min-height: 140px; resize: vertical; }
+    button {
+      margin-top: 14px;
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 6px;
+      background: #ff9900;
+      color: #111;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .card {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 10px;
+      padding: 16px;
+      margin-top: 18px;
+    }
+    #privacyRequestStatus { min-height: 1.3em; margin-top: 10px; color: #ccc; }
+    #privacyRequestStatus.is-error { color: #f88; }
+    #privacyRequestStatus.is-ok { color: #9d9; }
+    .links { display: flex; flex-wrap: wrap; gap: 12px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <p><a href="../index.html">GP Super League</a> · <a href="privacy.html">Privacy policy</a></p>
+    <h1>GPSL privacy contact</h1>
+    <p class="lead">
+      Use this form for a privacy question, a correction, or a request about GPSL account information.
+      You do not need to sign in, and you do not need Discord.
+    </p>
+    <div class="card">
+      <form id="privacyRequestForm">
+        <label for="requestEmail">Your email</label>
+        <input id="requestEmail" name="email" type="email" autocomplete="email" required>
+        <label for="requestTag">Owner tag, if you have one</label>
+        <input id="requestTag" name="tag" type="text" autocomplete="username">
+        <label for="requestMessage">Privacy enquiry</label>
+        <textarea id="requestMessage" name="message" required></textarea>
+        <button type="submit">Send privacy enquiry</button>
+      </form>
+      <p id="privacyRequestStatus" role="status" aria-live="polite"></p>
+    </div>
+    <p>To delete a GPSL account, use the <a href="account_deletion.html">account deletion page</a>.</p>
+    <div class="links">
+      <a href="privacy.html">Privacy policy</a>
+      <a href="account_deletion.html">Delete your account</a>
+      <a href="../login.html">Login</a>
+    </div>
+  </main>
+  <script type="module">
+    import { wirePrivacyRequestForm } from "../privacy_request.js";
+    wirePrivacyRequestForm({ kind: "privacy" });
+  </script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy requests — GPSL Admin</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <style>
+    body { background: #111; color: #eee; font-family: Arial, sans-serif; }
+    main { max-width: 900px; margin: 0 auto; padding: 20px 16px 48px; }
+    .request {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin: 0 0 12px;
+    }
+    .meta { color: #aaa; font-size: 13px; }
+    button { margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div id="nav"></div>
+  <main>
+    <h1>Privacy requests</h1>
+    <p>Privacy enquiries and account deletion requests from the public forms and the app.</p>
+    <p id="status">Loading…</p>
+    <div id="requestList"></div>
+  </main>
+  <script type="module">
+    import { initAdminPage, supabase } from "./admin_common.js";
+
+    function escapeHtml(text) {
+      return String(text ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function loadRequests() {
+      const status = document.getElementById("status");
+      const wrap = document.getElementById("requestList");
+      const { data, error } = await supabase.rpc("admin_privacy_requests_list");
+      if (error) {
+        status.textContent = error.message + " — apply gpsl_privacy_requests_20261223.sql";
+        wrap.innerHTML = "";
+        return;
+      }
+      const rows = Array.isArray(data) ? data : [];
+      status.textContent = rows.length ? `${rows.length} request(s).` : "No privacy requests yet.";
+      wrap.innerHTML = rows.map((row) => `
+        <article class="request">
+          <strong>${escapeHtml(row.kind === "deletion" ? "Account deletion" : "Privacy enquiry")}</strong>
+          · ${escapeHtml(row.status)}
+          <div class="meta">${escapeHtml(row.email)} · ${escapeHtml(row.owner_tag || "no tag")} · ${escapeHtml(row.created_at || "")}</div>
+          <p>${escapeHtml(row.message || "No extra message.")}</p>
+          ${row.status === "open" ? `<button type="button" data-resolve="${row.id}">Mark resolved</button>` : ""}
+        </article>
+      `).join("");
+      wrap.querySelectorAll("[data-resolve]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          btn.disabled = true;
+          const { data: result, error: resolveError } = await supabase.rpc("admin_privacy_request_resolve", {
+            p_request_id: Number(btn.getAttribute("data-resolve")),
+          });
+          if (resolveError || result?.ok === false) {
+            btn.disabled = false;
+            status.textContent = resolveError?.message || "Could not mark that request resolved.";
+            return;
+          }
+          await loadRequests();
+        });
+      });
+    }
+
+    await initAdminPage();
+    await loadRequests();
+  </script>
+</body>
+</html>

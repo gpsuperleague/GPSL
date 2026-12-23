@@ -152,6 +152,8 @@ export const MORE_SECTIONS = [
       { heading: true, label: "My account" },
       { id: page("owner_profile.html"), label: "My Profile" },
       { id: page("privacy.html"), label: "Privacy policy" },
+      { id: page("privacy_contact.html"), label: "Privacy contact" },
+      { id: page("account_deletion.html"), label: "Request account deletion" },
     ],
   },
 ];

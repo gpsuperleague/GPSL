@@ -3,30 +3,51 @@ import { setStatus } from "../util.js";
 
 const LOGIN_STORE = "gpslAppLogin";
 
-function readSavedLogin() {
+export function scrubSavedPassword() {
   try {
     const raw = localStorage.getItem(LOGIN_STORE);
-    if (!raw) return { email: "", password: "" };
+    if (!raw) return;
     const parsed = JSON.parse(raw);
-    return {
-      email: String(parsed?.email || ""),
-      password: String(parsed?.password || ""),
-    };
+    const email = String(parsed?.email || "");
+    if (parsed && Object.prototype.hasOwnProperty.call(parsed, "password")) {
+      if (email) localStorage.setItem(LOGIN_STORE, JSON.stringify({ email }));
+      else localStorage.removeItem(LOGIN_STORE);
+    }
   } catch {
-    return { email: "", password: "" };
+    try {
+      localStorage.removeItem(LOGIN_STORE);
+    } catch {
+      /* ignore quota / private mode */
+    }
   }
 }
 
-function saveLogin(email, password) {
+function readSavedEmail() {
+  scrubSavedPassword();
   try {
-    localStorage.setItem(LOGIN_STORE, JSON.stringify({ email, password }));
+    const raw = localStorage.getItem(LOGIN_STORE);
+    if (!raw) return "";
+    const parsed = JSON.parse(raw);
+    return String(parsed?.email || "");
+  } catch {
+    return "";
+  }
+}
+
+function saveEmail(email) {
+  try {
+    if (!email) {
+      localStorage.removeItem(LOGIN_STORE);
+      return;
+    }
+    localStorage.setItem(LOGIN_STORE, JSON.stringify({ email }));
   } catch {
     /* ignore quota / private mode */
   }
 }
 
 export function renderLogin(root, { onSignedIn }) {
-  const saved = readSavedLogin();
+  const savedEmail = readSavedEmail();
   root.innerHTML = `
     <section class="screen screen-login">
       <div class="login-hero">
@@ -45,7 +66,7 @@ export function renderLogin(root, { onSignedIn }) {
         <p class="status" id="loginStatus" hidden></p>
       </form>
       <p class="login-foot">Same account as the website. Website &amp; portrait layouts stay separate.</p>
-      <p class="login-foot"><a href="privacy.html">Privacy policy</a></p>
+      <p class="login-foot"><a href="privacy.html">Privacy policy</a> · <a href="account_deletion.html">Delete account</a></p>
     </section>
   `;
 
@@ -53,8 +74,8 @@ export function renderLogin(root, { onSignedIn }) {
   const status = root.querySelector("#loginStatus");
   const emailInput = root.querySelector("#loginEmail");
   const passwordInput = root.querySelector("#loginPassword");
-  if (emailInput) emailInput.value = saved.email;
-  if (passwordInput) passwordInput.value = saved.password;
+  if (emailInput) emailInput.value = savedEmail;
+  if (passwordInput) passwordInput.value = "";
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -75,7 +96,7 @@ export function renderLogin(root, { onSignedIn }) {
       btn.disabled = false;
       return;
     }
-    saveLogin(email, password);
+    saveEmail(email);
     onSignedIn?.(session.user);
   });
 }

@@ -632,6 +632,20 @@ export const NAV_SECTIONS = [
         indent: true,
         navIcon: "learning_gpsl",
       },
+      {
+        href: "privacy_contact.html",
+        label: "Privacy contact",
+        page: "privacy_contact",
+        indent: true,
+        navIcon: "learning_gpsl",
+      },
+      {
+        href: "account_deletion.html",
+        label: "Request account deletion",
+        page: "account_deletion",
+        indent: true,
+        navIcon: "learning_gpsl",
+      },
     ],
   },
 ];
