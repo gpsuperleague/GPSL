@@ -1,5 +1,5 @@
 ﻿/* App page copies — website nav replaced by the app shell tab bar */
-@import url("./_app_mobile.css?v=20261214-no-ptr");
+@import url("./_app_mobile.css?v=20261223-app-shell");
 
 body[data-gpsl-app-copy] #nav,
 html[data-gpsl-app-copy] #nav {

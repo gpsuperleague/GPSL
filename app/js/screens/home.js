@@ -37,7 +37,7 @@ import {
   siteMatchdayHref,
 } from "../matchMode.js?v=20261214-app-pages";
 import { renderWirePanel } from "./wire.js?v=20261222-app-fixtures";
-import { escapeHtml, formatWhen, formatMoney, formatCountdown, setStatus } from "../util.js?v=20261222-app-home";
+import { escapeHtml, formatWhen, formatMoney, formatCountdown, setStatus, appPageHref } from "../util.js?v=20261223-app-shell";
 
 function nextWindowHint(calendar, windowOpen) {
   const month = calendar?.active_gpsl_month || calendar?.next_gpsl_month || "";
@@ -49,15 +49,6 @@ function storyLabel(story) {
   const b = String(story?.body || "").trim();
   if (h && b) return `${h}  ·  ${b}`;
   return h || b || "League news";
-}
-
-function rewriteSiteHref(href) {
-  const h = String(href || "").trim();
-  if (!h || h.startsWith("#") || h.startsWith("http")) return h;
-  if (h.endsWith(".html") || h.includes(".html#")) {
-    return h.startsWith("../") ? h : `../${h.replace(/^\.\//, "")}`;
-  }
-  return h;
 }
 
 function zoneShort(timeZone) {
@@ -197,11 +188,13 @@ function renderTicker(stories, brandMode) {
 
   const items = stories
     .map((s) => {
-      const href = escapeHtml(rewriteSiteHref(s.href || "transfer_center.html"));
+      const rawHref = s.href || "transfer_center.html";
+      const href = escapeHtml(appPageHref(rawHref));
+      const external = /^https?:/i.test(rawHref);
       const kind = escapeHtml(s.kind || "transfer");
       const label = escapeHtml(storyLabel(s));
       return (
-        `<a class="tn-item tn-kind-${kind}" href="${href}" target="_blank" rel="noopener">` +
+        `<a class="tn-item tn-kind-${kind}" href="${href}"${external ? ' target="_blank" rel="noopener"' : ""}>` +
         `<span class="tn-bullet" aria-hidden="true">◆</span>` +
         `<span class="tn-text">${label}</span>` +
         `</a>`

@@ -29,7 +29,9 @@ body[data-gpsl-app-copy] {
   overscroll-behavior: none;
   overscroll-behavior-y: none;
   touch-action: pan-x pan-y;
-  background: #111 !important;
+  background: #0b0f14 !important;
+  color: #e8eef6 !important;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif !important;
   font-size: 15px !important;
   line-height: 1.45 !important;
 }
@@ -61,6 +63,7 @@ body[data-gpsl-app-copy] h1 {
   font-size: 1.35rem !important;
   line-height: 1.25 !important;
   margin: 0 0 8px !important;
+  color: #ff9900 !important;
 }
 
 body[data-gpsl-app-copy] h2 {
@@ -78,9 +81,12 @@ body[data-gpsl-app-copy] .page-intro {
 body[data-gpsl-app-copy] .panel,
 body[data-gpsl-app-copy] .card,
 body[data-gpsl-app-copy] .box {
-  border-radius: 10px !important;
+  border-radius: 12px !important;
   padding: 12px !important;
   margin-bottom: 12px !important;
+  background: #141a22 !important;
+  border: 1px solid #2a3544 !important;
+  box-shadow: none !important;
 }
 
 /* Toolbars wrap; controls stay tappable */
@@ -160,7 +166,10 @@ body[data-gpsl-app-copy].chat-page .chat-layout {
 /* Hide “open full site / desktop note” fluff inside app */
 body[data-gpsl-app-copy] .mm-desktop-note,
 body[data-gpsl-app-copy] .desktop-only,
-body[data-gpsl-app-copy] .hide-on-mobile {
+body[data-gpsl-app-copy] .hide-on-mobile,
+body[data-gpsl-app-copy] footer,
+body[data-gpsl-app-copy] .site-footer,
+body[data-gpsl-app-copy] .page-footer {
   display: none !important;
 }
 

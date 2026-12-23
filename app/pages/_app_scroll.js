@@ -190,4 +190,85 @@
     },
     true
   );
+
+  const NATIVE_SCREENS = {
+    "dashboard.html": "home",
+    "index.html": "home",
+    "squad.html": "squad",
+    "finances.html": "finances",
+    "GPDB.html": "gpdb",
+    "clubs.html": "clubs",
+    "owner_details.html": "owner",
+    "club_details.html": "club",
+    "medical_room.html": "medical",
+    "natter.html": "natter",
+    "chat.html": "chat",
+    "inbox.html": "inbox",
+    "national_team.html": "nation",
+    "draftauction.html": "draft",
+    "all_listings.html": "transfers",
+    "learning_gpsl.html": "handbook",
+    "owner_calendar.html": "calendar",
+  };
+
+  function pageFileFromUrl(url) {
+    return String(url.pathname.split("/").pop() || "");
+  }
+
+  function appHashForUrl(url) {
+    const file = pageFileFromUrl(url);
+    if (!/\.html$/i.test(file)) return "";
+    const native = NATIVE_SCREENS[file];
+    if (native && !url.search && !url.hash) return `#${native}`;
+    return `#page/${file}${url.search || ""}${url.hash || ""}`;
+  }
+
+  function openInAppShell(url) {
+    const hash = appHashForUrl(url);
+    if (!hash) return false;
+    try {
+      if (window.parent && window.parent !== window) {
+        if (window.parent.location.hash !== hash) window.parent.location.hash = hash;
+        return true;
+      }
+    } catch {
+      /* iframe may be blocked in a preview shell */
+    }
+    const shell = new URL("../index.html", location.href);
+    shell.hash = hash;
+    location.replace(shell.href);
+    return true;
+  }
+
+  if (window.parent === window) {
+    const here = new URL(location.href);
+    openInAppShell(here);
+    return;
+  }
+
+  document.addEventListener(
+    "click",
+    function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const link = e.target?.closest?.("a[href]");
+      if (!link) return;
+      const target = String(link.getAttribute("target") || "").trim();
+      if (target && target !== "_self") return;
+      const raw = String(link.getAttribute("href") || "").trim();
+      if (!raw || raw.startsWith("#") || raw.startsWith("mailto:") || raw.startsWith("tel:") || raw.startsWith("javascript:")) {
+        return;
+      }
+      let url;
+      try {
+        url = new URL(link.href, location.href);
+      } catch {
+        return;
+      }
+      if (url.origin !== location.origin) return;
+      if (!/\.html$/i.test(pageFileFromUrl(url))) return;
+      e.preventDefault();
+      openInAppShell(url);
+    },
+    true
+  );
 })();
