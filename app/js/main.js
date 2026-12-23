@@ -10,7 +10,8 @@ import { loadCalendarStatus } from "./api.js?v=20261214-gpsl-month";
 import { formatCountdown } from "./util.js";
 import { PRIMARY_TABS, MORE_SECTIONS } from "./pages.js?v=20261223-privacy-delete";
 import { renderLogin, scrubSavedPassword } from "./screens/login.js?v=20261223-privacy-delete";
-import { renderHome } from "./screens/home.js?v=20261222-app-fixtures";
+import { applyReviewClubChrome } from "./review_club_chrome.js?v=20261223-review-owner";
+import { renderHome } from "./screens/home.js?v=20261223-review-owner";
 import { renderWire } from "./screens/wire.js?v=20261222-app-fixtures";
 import { renderCalendar } from "./screens/calendar.js?v=20261222-app-fixtures";
 import { renderInbox } from "./screens/inbox.js?v=20261214-inbox-select";
@@ -21,11 +22,11 @@ import { renderFixtures } from "./screens/fixtures.js?v=20261222-app-fixtures";
 import { renderFinances } from "./screens/finances.js?v=20261222-app-accounts";
 import { renderTransfers } from "./screens/transfers.js?v=20261222-app-tm-db";
 import { renderTables } from "./screens/tables.js";
-import { renderClubs } from "./screens/clubs.js";
+import { renderClubs } from "./screens/clubs.js?v=20261223-review-owner";
 import { renderClubDetails } from "./screens/club_details.js?v=20261214-club-panel";
 import { renderOwner } from "./screens/owner.js?v=20261223-privacy-delete";
 import { renderNation } from "./screens/nation.js";
-import { renderGpdb } from "./screens/gpdb.js?v=20261222-app-draft-walk";
+import { renderGpdb } from "./screens/gpdb.js?v=20261223-review-owner";
 import { renderDraft } from "./screens/draft.js?v=20261222-app-draft-walk";
 import { renderMedical } from "./screens/medical.js";
 import { renderHandbook } from "./screens/handbook.js";
@@ -266,6 +267,7 @@ async function bootAuthed() {
   renderTabbar();
   startMonthClock();
   void paintMonthBar();
+  void applyReviewClubChrome();
   await go(screenFromHash());
 }
 

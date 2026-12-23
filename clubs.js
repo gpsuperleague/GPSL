@@ -69,7 +69,9 @@ async function loadClubs() {
     return;
   }
 
-  let rows = (clubsRes.data || []).filter((c) => !c.is_archived);
+  let rows = (clubsRes.data || []).filter(
+    (c) => !c.is_archived && String(c.ShortName || "").toUpperCase() !== "REV"
+  );
 
   /** @type {Map<string, string>} */
   const divisionByClub = new Map();

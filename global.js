@@ -33,7 +33,7 @@ export { supabase, getAuthUser, waitForAuthSession } from "./supabase_client.js"
 applyStoredSiteTheme();
 
 /** Bump when nav/admin chrome changes (cache bust for dynamic imports). */
-import { APP_VERSION } from "./app_version.js?v=20261211-qual-browse";
+import { APP_VERSION } from "./app_version.js?v=20261223-review-owner";
 
 export const GLOBAL_JS_VERSION = APP_VERSION;
 
@@ -4043,6 +4043,14 @@ export async function initGlobal() {
   } catch (err) {
     console.error("initGlobal buildNav:", err);
     await renderFallbackNav();
+  }
+  try {
+    const { applyReviewClubChrome } = await import(
+      `./review_club_chrome.js?v=${GLOBAL_JS_VERSION}`
+    );
+    await applyReviewClubChrome();
+  } catch (err) {
+    console.warn("review club chrome:", err);
   }
   try {
     const { applyMemberViewOnlyChrome } = await import(

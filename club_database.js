@@ -271,6 +271,8 @@ function filteredRows() {
   const byClub =
     interestFilter === "multi" ? interestsByClubMap() : null;
   return allRows.filter((r) => {
+    const short = String(r.club_short_name || "").toUpperCase();
+    if (short === "REV" || short === "FOREIGN") return false;
     if (nation && String(r.nation || "") !== nation) return false;
     if (ownerFilter === "vacant" && !isVacant(r)) return false;
     if (ownerFilter === "owned" && isVacant(r)) return false;

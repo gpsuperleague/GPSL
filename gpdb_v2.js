@@ -1315,6 +1315,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (
         c.owner_id &&
         c.ShortName !== "FOREIGN" &&
+        c.ShortName !== "REV" &&
         c.is_archived !== true
       ) {
         OWNED_CLUB_SHORTS.push(c.ShortName);
@@ -1596,6 +1597,10 @@ document.addEventListener("DOMContentLoaded", () => {
         .order(mvSortCol, { ascending: false });
     }
 
+    if (CURRENT_USER_CLUB_SHORT !== "REV") {
+      query = query.or("Contracted_Team.is.null,Contracted_Team.neq.REV");
+    }
+
     query = query.range(from, to);
 
     let { data, error, count } = await query;
@@ -1749,6 +1754,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     TOTAL_ROWS = count ?? 0;
+
+    if (CURRENT_USER_CLUB_SHORT !== "REV") {
+      filtered = filtered.filter(
+        (p) => String(p.Contracted_Team || "").toUpperCase() !== "REV"
+      );
+    }
 
     renderTable(filtered);
     renderPagination();
@@ -3756,7 +3767,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (col === "Contracted_Team") {
         // All league clubs — not only teams that currently have a player row.
         uniqueValues = Object.keys(CLUB_NAME_MAP)
-          .filter((short) => short && short !== "FOREIGN")
+          .filter((short) => short && short !== "FOREIGN" && (short !== "REV" || CURRENT_USER_CLUB_SHORT === "REV"))
           .sort((a, b) =>
             (CLUB_NAME_MAP[a] || a).localeCompare(CLUB_NAME_MAP[b] || b)
           );

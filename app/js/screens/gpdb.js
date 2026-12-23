@@ -320,6 +320,9 @@ export async function renderGpdb(root, { go } = {}) {
     const valueCol = useValueN ? "market_value_n" : "market_value";
     if (f.mvMin != null) query = query.gte(valueCol, f.mvMin);
     if (f.mvMax != null) query = query.lte(valueCol, f.mvMax);
+    if (club !== "REV" && !/^my club$/i.test(clubText)) {
+      query = query.or("Contracted_Team.is.null,Contracted_Team.neq.REV");
+    }
     return query;
   }
 
@@ -725,6 +728,7 @@ export async function renderGpdb(root, { go } = {}) {
   const clubs = [];
   for (const [short, name] of clubNames.entries()) {
     if (short !== short.toUpperCase()) continue;
+    if (short === "REV" && club !== "REV") continue;
     clubs.push(name && name !== short ? `${name} (${short})` : short);
   }
   comboOptions.gpClub.push(...clubs.sort((a, b) => a.localeCompare(b, "en")));

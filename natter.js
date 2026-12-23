@@ -1325,7 +1325,7 @@ async function ensureBadgeClubs() {
       short: String(row.ShortName || "").trim(),
       name: String(row.Club || row.ShortName || "").trim(),
     }))
-    .filter((c) => /^[A-Za-z0-9]{2,5}$/.test(c.short) && c.short.toUpperCase() !== "FOREIGN");
+    .filter((c) => /^[A-Za-z0-9]{2,5}$/.test(c.short) && c.short.toUpperCase() !== "FOREIGN" && c.short.toUpperCase() !== "REV");
 }
 
 function wireCompose() {

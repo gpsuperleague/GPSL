@@ -1067,7 +1067,9 @@ export async function loadClubsDirectory() {
     .neq("ShortName", "FOREIGN")
     .order("Club", { ascending: true });
   if (clubsRes.error) throw clubsRes.error;
-  let rows = (clubsRes.data || []).filter((c) => !c.is_archived);
+  let rows = (clubsRes.data || []).filter(
+    (c) => !c.is_archived && String(c.ShortName || "").toUpperCase() !== "REV"
+  );
 
   const { data: season } = await supabase
     .from("competition_seasons")

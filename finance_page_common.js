@@ -459,6 +459,7 @@ export async function mountAdminFinancePicker(opts = {}) {
     .from("Clubs")
     .select("ShortName, Club")
     .neq("ShortName", "FOREIGN")
+    .neq("ShortName", "REV")
     .order("Club");
 
   if (error || !clubs?.length) {

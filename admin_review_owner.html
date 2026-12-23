@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en" class="admin-root">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>html,body{background:#111;color:#ddd;margin:0}</style>
+  <title>Google review owner — GPSL Admin</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
+  <link rel="stylesheet" href="admin.css">
+  <style>
+    .card .note { color:#999; font-size:13px; line-height:1.45; margin:0 0 12px; }
+    label { display:block; margin:10px 0 4px; }
+    input { width:min(420px, 100%); padding:8px; }
+  </style>
+</head>
+<body class="admin-page">
+  <div id="nav"></div>
+  <h1 class="admin-title">Google review owner</h1>
+  <div id="adminLayout">
+    <div class="admin-main" id="adminMain">
+      <div class="card">
+        <h2>Review club</h2>
+        <p class="note">
+          This links an existing login to <b>GPSL Review</b> (<code>REV</code>).
+          That club stays out of SuperLeague, the Championships, cups, and live transfers.
+          Do not use Add owner directly to a league club for Google.
+        </p>
+        <p class="note">
+          Create the login first on
+          <a href="admin_owners_add_member.html">Create new owner &amp; add to waiting list</a>,
+          or use a spare login that does not already own a club.
+          A Discord tag is required on that page; use <code>GPSL Review</code>.
+          Then link the login here straight away so it leaves the waiting list.
+          Do not assign it to a league club. Give Google the email and password in Play Console.
+          The password is not stored on this page.
+        </p>
+        <label for="reviewEmail">Review login email</label>
+        <input id="reviewEmail" type="email" autocomplete="off">
+        <label for="reviewTag">Owner tag</label>
+        <input id="reviewTag" type="text" value="GPSL Review" autocomplete="off">
+        <p><button type="button" class="button" id="linkReviewBtn">Link review owner</button></p>
+        <p id="reviewStatus" class="note" role="status"></p>
+      </div>
+    </div>
+  </div>
+  <script type="module">
+    import { initAdminPage, supabase } from "./admin_common.js?v=20261223-review-owner";
+
+    const status = document.getElementById("reviewStatus");
+    document.getElementById("linkReviewBtn")?.addEventListener("click", async () => {
+      const email = document.getElementById("reviewEmail")?.value.trim() || "";
+      const tag = document.getElementById("reviewTag")?.value.trim() || "GPSL Review";
+      status.textContent = "Linking…";
+      const { data, error } = await supabase.rpc("admin_review_owner_link", {
+        p_owner_email: email,
+        p_owner_tag: tag,
+      });
+      if (error || data?.ok === false) {
+        status.textContent =
+          (error?.message || "Could not link the review owner.") +
+          " Apply gpsl_review_owner_20261223.sql if the review club is not set up yet.";
+        return;
+      }
+      status.textContent = `${data.email} now owns GPSL Review. Sign in with that login to check the owner screens.`;
+    });
+
+    await initAdminPage();
+  </script>
+</body>
+</html>

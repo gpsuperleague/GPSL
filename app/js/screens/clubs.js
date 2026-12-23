@@ -1,4 +1,4 @@
-import { loadClubsDirectory } from "../api.js";
+import { loadClubsDirectory } from "../api.js?v=20261223-review-owner";
 import { escapeHtml, setStatus } from "../util.js";
 
 function divLabel(d) {

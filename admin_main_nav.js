@@ -100,6 +100,7 @@ export const ADMIN_MAIN_NAV = [
         L("Update Email", "admin_owners_email.html"),
         L("Set Password", "admin_owners_password.html"),
         L("Send Reset Email", "admin_owners_reset.html"),
+        L("Google review owner", "admin_review_owner.html"),
       ]),
       group("Natter", [L("Remove Natter posts", "admin_natter.html")]),
     ],

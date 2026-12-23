@@ -26,7 +26,7 @@ import {
   loadClubSquadPlayers,
   loadFinanceLedgerRecent,
   loadQualifyingState,
-} from "../api.js?v=20261215-qual-home";
+} from "../api.js?v=20261223-review-owner";
 import { loadDraftSettings } from "../draft_bid.js";
 import {
   competitionLabel,
