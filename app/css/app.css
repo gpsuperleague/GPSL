@@ -280,6 +280,10 @@ body.app-mode {
   line-height: 1.45;
 }
 
+.login-foot a {
+  color: var(--accent-2);
+}
+
 .login-mark {
   font-size: 32px;
 }

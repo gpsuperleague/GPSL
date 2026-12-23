@@ -151,6 +151,7 @@ export const MORE_SECTIONS = [
       { id: page("owners_match_system.html"), label: "Match System" },
       { heading: true, label: "My account" },
       { id: page("owner_profile.html"), label: "My Profile" },
+      { id: page("privacy.html"), label: "Privacy policy" },
     ],
   },
 ];

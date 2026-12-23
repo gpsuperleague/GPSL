@@ -75,6 +75,7 @@ function injectBanner() {
     '<div class="visitor-cta-row">' +
     '<a class="visitor-cta" href="join_gpsl.html">Apply to join the league</a>' +
     '<a class="visitor-cta secondary" href="welcome_gpsl.html">Welcome pack</a>' +
+    '<a class="visitor-cta secondary" href="privacy.html">Privacy policy</a>' +
     "</div>";
   const nav = document.getElementById("nav");
   if (nav?.parentNode) {
