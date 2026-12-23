@@ -49,11 +49,9 @@ BEGIN
     RAISE EXCEPTION 'Bank account row is missing';
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM public."Clubs" c WHERE c."ShortName" IN ('BES', 'JEJ')
-    GROUP BY true
-    HAVING count(*) = 2
-  ) THEN
+  IF (
+    SELECT count(*) FROM public."Clubs" c WHERE c."ShortName" IN ('BES', 'JEJ')
+  ) <> 2 THEN
     RAISE EXCEPTION 'BES or JEJ is missing from Clubs';
   END IF;
 
