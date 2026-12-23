@@ -45,7 +45,7 @@ export function renderLogin(root, { onSignedIn }) {
         <p class="status" id="loginStatus" hidden></p>
       </form>
       <p class="login-foot">Same account as the website. Website &amp; portrait layouts stay separate.</p>
-      <p class="login-foot"><a href="../privacy.html">Privacy policy</a></p>
+      <p class="login-foot"><a href="privacy.html">Privacy policy</a></p>
     </section>
   `;
 

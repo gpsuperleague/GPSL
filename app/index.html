@@ -12,12 +12,35 @@
   <title>GPSL App</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="../images/League/Logos/GPSL_icon.png" />
-  <link rel="stylesheet" href="css/app.css?v=20261223-privacy" />
+  <link rel="stylesheet" href="css/app.css?v=20261223-privacy-open" />
 </head>
 <body class="app-mode">
   <div id="appSplash" class="app-splash" aria-hidden="true">
     <img src="splash/gpsl-splash.png" alt="" />
   </div>
+  <noscript>
+    <style>
+      .app-splash { display: none !important; }
+    </style>
+  </noscript>
+  <section id="appPublicPrivacy" class="app-public-privacy">
+    <h1>GPSL privacy policy</h1>
+    <p>This policy can be read without signing in. It covers the GPSL app, the desktop site, and mobile portrait.</p>
+    <p><a href="privacy.html">Open the privacy policy</a></p>
+    <p>Public page: https://gpsuperleague.github.io/GPSL/privacy.html</p>
+    <h2>Information collected</h2>
+    <p>Usernames, email addresses and club information.</p>
+    <h2>Purpose</h2>
+    <p>Managing accounts, clubs, players and transfers and other general GPSL activity.</p>
+    <h2>Data storage</h2>
+    <p>Supabase.</p>
+    <h2>Data sharing</h2>
+    <p>You can see your own account. League admin and staff can see account records, including email addresses. Other signed-in owners can see league information such as owner tags, clubs, fixtures, results, tables and transfers. Discord visitors can browse league information read only. A private direct message is visible to the two owners in that conversation. Email addresses are not shown as a public owner directory.</p>
+    <h2>Data deletion</h2>
+    <p>If you own a club, step down first. You can then leave GPSL as a visitor. To delete the account and personal information, contact league admin and ask for deletion, including the email address and owner tag on the account.</p>
+    <h2>Contact</h2>
+    <p>Contact GPSL league admin on the GPSL Discord server about privacy. Include the email address and owner tag on the account.</p>
+  </section>
   <div id="app-shell">
     <header class="app-top" id="appTop">
       <div class="app-brand-block">
@@ -48,6 +71,6 @@
 
     <nav id="tabbar" hidden aria-label="App tabs"></nav>
   </div>
-  <script type="module" src="js/main.js?v=20261223-privacy"></script>
+  <script type="module" src="js/main.js?v=20261223-privacy-open"></script>
 </body>
 </html>

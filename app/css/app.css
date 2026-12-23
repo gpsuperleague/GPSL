@@ -72,6 +72,27 @@ body.app-mode {
   pointer-events: none;
 }
 
+.app-public-privacy {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 28px 18px 48px;
+  color: #eee;
+  line-height: 1.5;
+}
+
+.app-public-privacy h1,
+.app-public-privacy h2 {
+  color: #ffb020;
+}
+
+.app-public-privacy a {
+  color: #ffb020;
+}
+
+body.js-app .app-public-privacy {
+  display: none;
+}
+
 .app-top {
   flex: 0 0 auto;
   position: sticky;

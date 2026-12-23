@@ -9,7 +9,7 @@ import { installScrollGuard } from "./scroll_guard.js?v=20261214-tap";
 import { loadCalendarStatus } from "./api.js?v=20261214-gpsl-month";
 import { formatCountdown } from "./util.js";
 import { PRIMARY_TABS, MORE_SECTIONS } from "./pages.js?v=20261223-privacy";
-import { renderLogin } from "./screens/login.js?v=20261223-privacy";
+import { renderLogin } from "./screens/login.js?v=20261223-privacy-open";
 import { renderHome } from "./screens/home.js?v=20261222-app-fixtures";
 import { renderWire } from "./screens/wire.js?v=20261222-app-fixtures";
 import { renderCalendar } from "./screens/calendar.js?v=20261222-app-fixtures";
@@ -33,6 +33,8 @@ import { renderNatter } from "./screens/natter.js?v=20261218-natter-admin-1500";
 import { renderSitePage } from "./screens/site_page.js?v=20261214-menu-groups";
 import { renderSchedule } from "./screens/schedule.js?v=20261222-app-schedule";
 import { renderCups } from "./screens/cups.js?v=20261214-menu-groups";
+document.body.classList.add("js-app");
+
 const loginHost = document.getElementById("loginHost");
 const screenHost = document.getElementById("screenHost");
 const tabbar = document.getElementById("tabbar");
