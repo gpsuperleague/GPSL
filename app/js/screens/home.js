@@ -22,12 +22,14 @@ import {
   loadOwnerTimezone,
   loadClubManager,
   loadClubTablePlace,
+  loadTrainingGroundBoard,
+  loadStadiumExpansionStatus,
   loadWageBill,
   loadClubSquadPlayers,
   loadFinanceLedgerRecent,
   loadSquadDiscipline,
   loadQualifyingState,
-} from "../api.js?v=20261229-home-panels";
+} from "../api.js?v=20261229-ground";
 import { loadDraftSettings } from "../draft_bid.js";
 import {
   competitionLabel,
@@ -39,6 +41,60 @@ import {
 } from "../matchMode.js?v=20261214-app-pages";
 import { renderWirePanel } from "./wire.js?v=20261222-app-fixtures";
 import { escapeHtml, formatWhen, formatMoney, bindCountdown, setStatus, appPageHref } from "../util.js?v=20261229-timer-box";
+import { trainingGroundLevel } from "../../../training_ground_rules.js";
+
+function trainingGroundLabel(board) {
+  const fromBoard = String(board?.level?.label || "").trim();
+  if (fromBoard) return fromBoard;
+  return trainingGroundLevel(board?.level_id || "none").label;
+}
+
+function stadiumFillPct(place) {
+  const display = Number(place?.display_fill_pct);
+  if (Number.isFinite(display)) return display;
+  const gate = Number(place?.gate_fill_pct);
+  if (Number.isFinite(gate)) return gate;
+  return null;
+}
+
+function groundStripHtml({ club, training, capacity, fillPct, expansion }) {
+  if (!club) return "";
+  const cap = Number(capacity);
+  const capLabel =
+    Number.isFinite(cap) && cap > 0 ? `${cap.toLocaleString("en-GB")} seats` : "—";
+  const fill = Number(fillPct);
+  const hasFill = Number.isFinite(fill);
+  const fillLabel = hasFill ? `${fill.toFixed(1)}%` : "—";
+  const bar = hasFill ? Math.max(0, Math.min(100, fill)) : 0;
+  const expanding = Boolean(expansion?.active_order_id);
+  const btn = expanding ? "Expansion in progress" : "Expand stadium";
+  return `
+      <section class="home-ground">
+        <div class="home-ground-head">
+          <h2>Ground</h2>
+        </div>
+        <div class="home-ground-facts">
+          <div>
+            <span>Training ground</span>
+            <b>${escapeHtml(training)}</b>
+          </div>
+          <div>
+            <span>Stadium capacity</span>
+            <b>${escapeHtml(capLabel)}</b>
+          </div>
+        </div>
+        <div class="home-fill">
+          <div class="home-fill-label">
+            <span>Current fill</span>
+            <b>${escapeHtml(fillLabel)}</b>
+          </div>
+          <div class="home-fill-track" role="meter" aria-label="Stadium fill" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${hasFill ? Math.round(bar) : 0}">
+            <i style="width:${bar}%"></i>
+          </div>
+        </div>
+        <button type="button" class="home-ground-expand" data-go="page:stadium.html#expansionPanel">${escapeHtml(btn)}</button>
+      </section>`;
+}
 
 function nextWindowOpens(calendar, windowOpen) {
   const month = calendar?.active_gpsl_month || calendar?.next_gpsl_month || "";
@@ -321,7 +377,7 @@ export async function renderHome(root, { go } = {}) {
     const inQualifying = Boolean(qualifying?.subject);
 
     const balanceRow = await loadClubBalance(club).catch(() => null);
-    const [profile, fixtures, nameMap, ticker, synopsis, pitchPack, nation, windowOpen, listings, draft, wallet, eos, directory, ownerTz, wages, squadPlayers, ledger, manager, tablePlace, calendar, discipline] =
+    const [profile, fixtures, nameMap, ticker, synopsis, pitchPack, nation, windowOpen, listings, draft, wallet, eos, directory, ownerTz, wages, squadPlayers, ledger, manager, tablePlace, calendar, discipline, trainingBoard, expansion] =
       await Promise.all([
         loadClubProfile(club),
         loadMyFixtures({ limit: 40 }).catch(() => []),
@@ -347,6 +403,8 @@ export async function renderHome(root, { go } = {}) {
         loadClubTablePlace(club).catch(() => null),
         loadCalendarStatus().catch(() => null),
         loadSquadDiscipline(club).catch(() => ({ injuries: [] })),
+        loadTrainingGroundBoard(club).catch(() => null),
+        loadStadiumExpansionStatus().catch(() => null),
       ]);
 
     setStatus(status, "");
@@ -587,6 +645,16 @@ export async function renderHome(root, { go } = {}) {
           ${line(tableLine)}
         </div>
       </div>
+      ${groundStripHtml({
+        club,
+        training: trainingGroundLabel(trainingBoard),
+        capacity:
+          expansion?.current_capacity ??
+          tablePlace?.capacity ??
+          profile?.Capacity,
+        fillPct: stadiumFillPct(tablePlace),
+        expansion,
+      })}
       <section class="home-injuries" id="homeInjuries">
         <div class="home-injuries-head">
           <h2>Injured</h2>

@@ -3443,6 +3443,104 @@ body:has(.screen-page) #app-shell {
   font-weight: 700;
 }
 
+.home-ground {
+  margin: 8px 10px 0;
+  padding: 10px 10px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-2);
+}
+
+.home-ground-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.home-ground-head h2 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.home-ground-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.home-ground-facts span,
+.home-fill-label span {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.home-ground-facts b,
+.home-fill-label b {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--ink);
+}
+
+.home-fill {
+  margin-top: 10px;
+}
+
+.home-fill-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.home-fill-label b {
+  margin-top: 0;
+}
+
+.home-fill-track {
+  height: 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg-3);
+  overflow: hidden;
+}
+
+.home-fill-track i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--accent-2);
+}
+
+.home-ground-expand {
+  display: block;
+  width: 100%;
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--accent-2);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--accent-2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
 .home-injuries {
   margin: 8px 10px 0;
   padding: 10px 10px 8px;

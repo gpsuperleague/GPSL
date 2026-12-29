@@ -1141,7 +1141,7 @@ export async function loadClubProfile(clubShort) {
   if (!clubShort) return null;
   const { data, error } = await supabase
     .from("Clubs")
-    .select("ShortName, Club, Nation, owner, Stadium")
+    .select("ShortName, Club, Nation, owner, Stadium, Capacity")
     .eq("ShortName", clubShort)
     .maybeSingle();
   if (error) {
@@ -1201,6 +1201,32 @@ export async function loadClubTablePlace(clubShort) {
   });
   if (error) {
     console.warn("club table place", error.message);
+    return null;
+  }
+  return data;
+}
+
+/** Current club training-ground board, or null if the RPC is unavailable. */
+export async function loadTrainingGroundBoard(clubShort) {
+  if (!clubShort) return null;
+  const { data, error } = await supabase.rpc("gpsl_training_ground_my_board", {
+    p_club: null,
+  });
+  if (error) {
+    console.warn("training ground board", error.message);
+    return null;
+  }
+  return data?.ok ? data : null;
+}
+
+/** Signed-in club stadium expansion status. Does not start a build. */
+export async function loadStadiumExpansionStatus() {
+  const { data, error } = await supabase
+    .from("stadium_expansion_status_public")
+    .select("club_short_name, current_capacity, max_capacity, headroom, active_order_id, order_status")
+    .maybeSingle();
+  if (error) {
+    console.warn("stadium expansion status", error.message);
     return null;
   }
   return data;
