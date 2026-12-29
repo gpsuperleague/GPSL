@@ -618,7 +618,7 @@ export async function renderHome(root, { go } = {}) {
           <em class="home-panel-go">Squad</em>
         </div>
       </div>
-      <div class="home-panels home-panels-pair">
+      <div class="home-panels">
         <div class="home-panel" data-go="transfers" role="link" tabindex="0">
           <span>Transfers</span>
           <b>${escapeHtml(transferState)}</b>
@@ -632,21 +632,21 @@ export async function renderHome(root, { go } = {}) {
           ${line(ownerTz ? zoneShort(ownerTz) : "")}
           ${line(ownerNation)}
         </div>
-      </div>
-      <div class="home-panel home-club-panel" data-go="club" role="link" tabindex="0">
-        <span>Club</span>
-        ${line(profile?.Stadium || "")}
-        ${line(tableLine)}
-        ${groundStripHtml({
-          club,
-          training: trainingGroundLabel(trainingBoard),
-          capacity:
-            expansion?.current_capacity ??
-            tablePlace?.capacity ??
-            profile?.Capacity,
-          fillPct: stadiumFillPct(tablePlace),
-          expansion,
-        })}
+        <div class="home-panel home-club-panel" data-go="club" role="link" tabindex="0">
+          <span>Club</span>
+          ${line(profile?.Stadium || "")}
+          ${line(tableLine)}
+          ${groundStripHtml({
+            club,
+            training: trainingGroundLabel(trainingBoard),
+            capacity:
+              expansion?.current_capacity ??
+              tablePlace?.capacity ??
+              profile?.Capacity,
+            fillPct: stadiumFillPct(tablePlace),
+            expansion,
+          })}
+        </div>
       </div>
       <section class="home-injuries" id="homeInjuries">
         <div class="home-injuries-head">
