@@ -25,8 +25,9 @@ import {
   loadWageBill,
   loadClubSquadPlayers,
   loadFinanceLedgerRecent,
+  loadSquadDiscipline,
   loadQualifyingState,
-} from "../api.js?v=20261223-review-owner";
+} from "../api.js?v=20261229-home-panels";
 import { loadDraftSettings } from "../draft_bid.js";
 import {
   competitionLabel,
@@ -157,6 +158,91 @@ function bullet(text) {
   return `<em class="home-panel-bullet">${escapeHtml(t)}</em>`;
 }
 
+function line(text) {
+  const t = String(text || "").trim();
+  if (!t) return "";
+  return `<em>${escapeHtml(t)}</em>`;
+}
+
+function injuredOutRows(injuries, squadPlayers) {
+  const names = new Map(
+    (squadPlayers || []).map((p) => [String(p.Konami_ID || ""), String(p.Name || "").trim()])
+  );
+  const byPlayer = new Map();
+  for (const inj of injuries || []) {
+    const outLeft = Number(inj.matches_out_remaining) || 0;
+    const phase = String(inj.phase || "");
+    if (!(outLeft > 0 || phase === "out")) continue;
+    const id = String(inj.player_id || "");
+    if (!id) continue;
+    const misses = (inj.pending_matches || [])
+      .filter((m) => String(m?.phase || "out") === "out" && m?.label)
+      .map((m) => String(m.label));
+    const prev = byPlayer.get(id);
+    if (prev && prev.outLeft >= outLeft) continue;
+    byPlayer.set(id, {
+      name: names.get(id) || String(inj.player_name || "").trim() || "Player",
+      label: String(inj.label || "Injury").trim(),
+      outLeft,
+      misses,
+    });
+  }
+  return [...byPlayer.values()].sort((a, b) => b.outLeft - a.outLeft || a.name.localeCompare(b.name));
+}
+
+function injuryListHtml(rows) {
+  if (!rows.length) {
+    return `<p class="home-injury-empty">No players are injured.</p>`;
+  }
+  return `<ul class="home-injury-list">${rows
+    .map((row) => {
+      const miss =
+        row.misses.length > 0
+          ? `Misses ${row.misses.join(" · ")}`
+          : row.outLeft === 1
+            ? "Out for 1 match"
+            : `Out for ${row.outLeft} matches`;
+      return (
+        `<li>` +
+        `<b>${escapeHtml(row.name)}</b>` +
+        `<span>${escapeHtml(row.label)}</span>` +
+        `<em>${escapeHtml(miss)}</em>` +
+        `</li>`
+      );
+    })
+    .join("")}</ul>`;
+}
+
+function ledgerSheetHtml(rows) {
+  const items = rows.length
+    ? rows
+        .map((row) => {
+          const label =
+            row.line_label || row.description || row.memo || row.category || row.line_key || "Entry";
+          const amt = Number(row.amount ?? row.delta ?? 0);
+          const when = formatWhen(row.created_at || row.posted_at);
+          return (
+            `<li>` +
+            `<div><b>${escapeHtml(label)}</b>${when ? `<span>${escapeHtml(when)}</span>` : ""}</div>` +
+            `<strong class="${amt < 0 ? "is-neg" : "is-pos"}">${escapeHtml(formatMoney(amt))}</strong>` +
+            `</li>`
+          );
+        })
+        .join("")
+    : `<li class="home-ledger-empty">No recent ledger entry</li>`;
+  return `
+    <div class="home-ledger-sheet" id="homeLedgerSheet" hidden>
+      <div class="home-ledger-card" role="dialog" aria-modal="true" aria-labelledby="homeLedgerTitle">
+        <div class="home-ledger-head">
+          <strong id="homeLedgerTitle">Recent ledger</strong>
+          <button type="button" class="home-ledger-close" data-ledger-close>Close</button>
+        </div>
+        <ul class="home-ledger-list">${items}</ul>
+        <button type="button" class="home-ledger-fin" data-go="finances">Open finances</button>
+      </div>
+    </div>`;
+}
+
 function opponentLabel(fx, club, nameMap) {
   if (!fx) return "No fixture";
   const home = fx.home_club_short_name || fx.home || "";
@@ -237,7 +323,7 @@ export async function renderHome(root, { go } = {}) {
     const inQualifying = Boolean(qualifying?.subject);
 
     const balanceRow = await loadClubBalance(club).catch(() => null);
-    const [profile, fixtures, nameMap, ticker, synopsis, pitchPack, nation, windowOpen, listings, draft, wallet, eos, directory, ownerTz, wages, squadPlayers, ledger, manager, tablePlace, calendar] =
+    const [profile, fixtures, nameMap, ticker, synopsis, pitchPack, nation, windowOpen, listings, draft, wallet, eos, directory, ownerTz, wages, squadPlayers, ledger, manager, tablePlace, calendar, discipline] =
       await Promise.all([
         loadClubProfile(club),
         loadMyFixtures({ limit: 40 }).catch(() => []),
@@ -258,10 +344,11 @@ export async function renderHome(root, { go } = {}) {
         loadOwnerTimezone(club).catch(() => "Europe/London"),
         loadWageBill(club).catch(() => null),
         loadClubSquadPlayers(club).catch(() => []),
-        loadFinanceLedgerRecent(club, 5).catch(() => []),
+        loadFinanceLedgerRecent(club, 8).catch(() => []),
         loadClubManager(club).catch(() => null),
         loadClubTablePlace(club).catch(() => null),
         loadCalendarStatus().catch(() => null),
+        loadSquadDiscipline(club).catch(() => ({ injuries: [] })),
       ]);
 
     setStatus(status, "");
@@ -375,18 +462,9 @@ export async function renderHome(root, { go } = {}) {
     ]
       .filter(Boolean)
       .join(" · ");
-    const ledgerRows = Array.isArray(ledger) ? ledger.slice(0, 5) : [];
-    const ledgerItems = ledgerRows.length
-      ? ledgerRows
-          .map((row) => {
-            const label =
-              row.line_label || row.description || row.memo || row.category || row.line_key || "Entry";
-            const amt = formatMoney(row.amount ?? row.delta ?? 0);
-            return `<em class="home-panel-bullet home-panel-bullet--indent">${escapeHtml(`${label} ${amt}`)}</em>`;
-          })
-          .join("")
-      : `<em class="home-panel-bullet home-panel-bullet--indent">No recent ledger entry</em>`;
+    const ledgerRows = Array.isArray(ledger) ? ledger.slice(0, 8) : [];
     const squadCount = Array.isArray(squadPlayers) ? squadPlayers.length : 0;
+    const injured = injuredOutRows(discipline?.injuries, squadPlayers);
     const managerName = manager?.manager_name || "Vacant";
     const tableLine =
       tablePlace?.actual_position != null
@@ -464,55 +542,64 @@ export async function renderHome(root, { go } = {}) {
               ? `<em class="home-panel-owner">${escapeHtml(oppOwner)} <button type="button" class="home-chat-ico" data-chat="matchday" aria-label="Chat with ${escapeHtml(oppOwner)}">${CHAT_ICON}</button></em>`
               : fact(oppShort ? "Owner TBC" : "")
           }
-          ${bullet(competitionLine(focusFxFull))}
-          ${bullet(conditions || "Conditions TBC")}
-          ${stadiumLines(venue.real, venue.ingame).map((line) => bullet(line)).join("")}
-          <em class="home-panel-bullet" data-ko-count="${escapeHtml(kickIso)}">${escapeHtml(kickCount)}</em>
-          ${bullet(matchDetail)}
+          ${line(competitionLine(focusFxFull))}
+          ${line(conditions || "Conditions TBC")}
+          ${stadiumLines(venue.real, venue.ingame).map((stadium) => line(stadium)).join("")}
+          <em class="home-panel-ko" data-ko-count="${escapeHtml(kickIso)}">${escapeHtml(kickCount)}</em>
+          ${line(matchDetail)}
           <em class="home-panel-go">Matchday</em>
         </div>
-        <div class="home-panel" data-go="finances" role="link" tabindex="0">
+        <div class="home-panel home-bank" data-ledger-open role="button" tabindex="0" aria-haspopup="dialog">
           <span>Bank</span>
-          <b>${escapeHtml(formatMoney(bal))}</b>
-          ${bullet(`Season end ${seasonEnd == null ? "—" : formatMoney(seasonEnd)}`)}
-          ${bullet(wages?.total != null ? `Wage bill ${formatMoney(wages.total)}` : "Wage bill —")}
-          <em class="home-panel-mini">Recent ledger</em>
-          ${ledgerItems}
+          <b class="home-money">${escapeHtml(formatMoney(bal))}</b>
+          ${line("Season end")}
+          <em class="home-money">${escapeHtml(seasonEnd == null ? "—" : formatMoney(seasonEnd))}</em>
+          ${line("Wages")}
+          <em class="home-money">${escapeHtml(wages?.total != null ? formatMoney(wages.total) : "—")}</em>
+          <em class="home-panel-go">Recent ledger</em>
         </div>
         <div class="home-panel home-squad-tile" data-go="squad" role="link" tabindex="0">
           <span>Squad</span>
           <b id="homeSquadState">${escapeHtml(String(squadCount || "—"))}</b>
-          ${bullet(`${squadCount} players`)}
-          <em class="home-panel-bullet" id="homeSquadNote">Checking availability</em>
+          ${line(squadCount === 1 ? "1 player" : `${squadCount} players`)}
+          <em id="homeSquadNote">${
+            injured.length
+              ? `${injured.length} injured`
+              : "Checking availability"
+          }</em>
+          <em class="home-panel-go">Squad</em>
         </div>
       </div>
       <div class="home-panels">
         <div class="home-panel" data-go="transfers" role="link" tabindex="0">
           <span>Transfers</span>
           <b>${escapeHtml(transferState)}</b>
-          ${bullet(transferNote)}
-          ${bullet(draftWhen ? `Draft ${draftWhen}` : "")}
-          ${bullet(windowOpen === false ? `Next ${nextWindowHint(calendar, windowOpen)}` : "")}
+          ${line(transferNote)}
+          ${line(draftWhen ? `Draft ${draftWhen}` : "")}
+          ${line(windowOpen === false ? `Next ${nextWindowHint(calendar, windowOpen)}` : "")}
         </div>
         <div class="home-panel" data-go="owner" role="link" tabindex="0">
           <span>Owner</span>
-          <b>${escapeHtml(ownerBal == null ? "—" : formatMoney(ownerBal))}</b>
-          ${bullet("Personal balance")}
-          ${bullet(tag || "")}
-          ${bullet(ownerTz ? zoneShort(ownerTz) : "")}
-          ${bullet(ownerNation)}
+          <b class="home-money">${escapeHtml(ownerBal == null ? "—" : formatMoney(ownerBal))}</b>
+          ${line(ownerTz ? zoneShort(ownerTz) : "")}
+          ${line(ownerNation)}
         </div>
         <div class="home-panel" data-go="club" role="link" tabindex="0">
           <span>Club</span>
-          <b>${escapeHtml(clubName)}</b>
-          ${bullet(club || "")}
-          ${bullet(clubNation)}
-          ${bullet(managerName)}
-          ${bullet(profile?.Stadium || "")}
-          ${bullet(tableLine)}
+          <b>${escapeHtml(managerName)}</b>
+          ${line(profile?.Stadium || "")}
+          ${line(tableLine)}
         </div>
       </div>
+      <section class="home-injuries" id="homeInjuries">
+        <div class="home-injuries-head">
+          <h2>Injured</h2>
+          <span>${injured.length ? `${injured.length} out` : "None"}</span>
+        </div>
+        ${injuryListHtml(injured)}
+      </section>
       <div id="homeSquadAction"></div>
+      ${ledgerSheetHtml(ledgerRows)}
 
       <div id="homeWire"></div>
     `;
@@ -528,6 +615,25 @@ export async function renderHome(root, { go } = {}) {
           open();
         }
       });
+    });
+    const ledgerSheet = body.querySelector("#homeLedgerSheet");
+    const openLedger = () => {
+      if (ledgerSheet) ledgerSheet.hidden = false;
+    };
+    const closeLedger = () => {
+      if (ledgerSheet) ledgerSheet.hidden = true;
+    };
+    body.querySelectorAll("[data-ledger-open]").forEach((panel) => {
+      panel.addEventListener("click", openLedger);
+      panel.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openLedger();
+        }
+      });
+    });
+    ledgerSheet?.addEventListener("click", (e) => {
+      if (e.target === ledgerSheet || e.target.closest("[data-ledger-close]")) closeLedger();
     });
     body.querySelectorAll("[data-chat]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
@@ -551,22 +657,19 @@ export async function renderHome(root, { go } = {}) {
           .filter(Boolean)
       );
       const inLineup = unavailable.filter((row) => lineupIds.has(String(row.player_id || "")));
-      if (!focusId) {
-        squadState.textContent = "Squad";
+      if (injured.length) {
+        squadNote.textContent = injured.length === 1 ? "1 injured" : `${injured.length} injured`;
+      } else if (!focusId) {
         squadNote.textContent = "No match";
       } else if (!unavailable.length) {
-        squadState.textContent = String(squadCount || "All clear");
-        squadNote.textContent = `${squadCount} available · none out`;
+        squadNote.textContent = "All available";
       } else {
-        squadState.textContent = `${unavailable.length} out`;
-        squadNote.textContent = inLineup.length
-          ? `${squadCount} players · ${inLineup.length} in lineup`
-          : `${squadCount} players · none in lineup`;
-        if (squadAction && inLineup.length) {
-          squadAction.innerHTML = `<a class="home-squad-fix" href="${escapeHtml(
-            siteMatchdayHref(focusId, { selectSquad: true })
-          )}">Change that player out</a>`;
-        }
+        squadNote.textContent = `${unavailable.length} unavailable`;
+      }
+      if (squadAction && inLineup.length) {
+        squadAction.innerHTML = `<a class="home-squad-fix" href="${escapeHtml(
+          siteMatchdayHref(focusId, { selectSquad: true })
+        )}">Change that player out</a>`;
       }
     }
     const koEl = body.querySelector("[data-ko-count]");

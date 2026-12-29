@@ -11,7 +11,7 @@ import { formatCountdown } from "./util.js";
 import { PRIMARY_TABS, MORE_SECTIONS } from "./pages.js?v=20261223-privacy-delete";
 import { renderLogin, scrubSavedPassword } from "./screens/login.js?v=20261223-privacy-delete";
 import { applyReviewClubChrome } from "./review_club_chrome.js?v=20261223-review-owner";
-import { renderHome } from "./screens/home.js?v=20261223-app-shell";
+import { renderHome } from "./screens/home.js?v=20261229-home-panels";
 import { renderWire } from "./screens/wire.js?v=20261222-app-fixtures";
 import { renderCalendar } from "./screens/calendar.js?v=20261222-app-fixtures";
 import { renderInbox } from "./screens/inbox.js?v=20261214-inbox-select";
