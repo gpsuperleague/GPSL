@@ -9,7 +9,7 @@ import {
   SECTION_MY_CLUB,
   SECTION_FINANCES,
   SECTION_EXPECTATIONS,
-} from "./club_pages.js?v=20261208-tg-membership";
+} from "./club_pages.js?v=20261229-fill-month";
 import { SECTION_SQUAD, SECTION_MANAGERS } from "./squad_managers.js?v=20261129-jan-3-seasons";
 import { SECTION_MEDICAL } from "./medical.js?v=20261208-training-ground";
 import { SECTION_TRANSFERS, SECTION_AUCTIONS } from "./transfers_auctions.js?v=20261110-handbook-rules";

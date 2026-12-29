@@ -50,7 +50,7 @@ import {
 import { isPesdbLegacyCard } from "./player_contracts.js?v=20261217-jan-contract-label";
 import { installRangeSteppers } from "./range_filter_steppers.js?v=20260819-contract-steppers";
 import { initGpslInfoTips, tipAttrs } from "./gpsl_info_tips.js";
-import { GPDB_TIPS } from "./owner_page_tips.js?v=20261129-jan-3-seasons";
+import { GPDB_TIPS } from "./owner_page_tips.js?v=20261229-fill-month";
 import {
   loadActiveSuspensions,
   suspensionsByPlayerId,

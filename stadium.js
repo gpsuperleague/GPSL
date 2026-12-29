@@ -68,6 +68,17 @@ function renderStadiumPhoto(shortName, stadiumName) {
   img.src = src;
 }
 
+function monthMoveLabel(data) {
+  const level = data?.fill_expectation_level;
+  const delta = Number(data?.fill_month_delta_pct);
+  if (!level || !Number.isFinite(delta)) return "Waiting for the first full month";
+  const signed = `${delta > 0 ? "+" : ""}${delta}%`;
+  if (level === "above") return `Above expectation · ${signed}`;
+  if (level === "met") return `Met expectation · ${signed}`;
+  if (level === "below") return `Below expectation · ${signed}`;
+  return signed;
+}
+
 function renderGateBreakdown(data) {
   const el = document.getElementById("gateBreakdown");
   if (!el) return;
@@ -112,7 +123,6 @@ function renderGateBreakdown(data) {
       ? `${placesBelow} place${placesBelow === 1 ? "" : "s"} below expectation`
       : `${-placesBelow} place${placesBelow === -1 ? "" : "s"} above expectation`;
   const seasonStart = data.season_start_fill_pct;
-  const seasonTarget = data.season_target_fill_pct;
   const cushionNote =
     cushion > 0
       ? `Cushion +${cushion.toFixed(1)}% — absorbs poor runs before gate revenue drops.`
@@ -127,12 +137,13 @@ function renderGateBreakdown(data) {
       <dt>Current delivery</dt><dd>League ${data.actual_position ?? data.table_position ?? "—"}</dd>
       <dt>Performance</dt><dd>${gapLabel} · <b>${band}</b></dd>
       <dt>Season start fill</dt><dd>${seasonStart != null ? seasonStart + "%" : "—"}</dd>
-      <dt>Display fill</dt><dd>${displayLabel} <span class="note">(drifts monthly toward target)</span></dd>
+      <dt>Display fill</dt><dd>${displayLabel} <span class="note">(moves at each month end)</span></dd>
       <dt>Gate fill (revenue)</dt><dd><b>${gatePct}%</b> <span class="note">(capped at 100%)</span></dd>
-      <dt>Season target</dt><dd>${seasonTarget != null ? seasonTarget + "%" : "—"}</dd>
+      <dt>Month-end move</dt><dd>${monthMoveLabel(data)}</dd>
+      <dt>Fill floor</dt><dd>${data.min_fill_pct != null ? data.min_fill_pct + "%" : "—"}</dd>
       <dt>Est. gate per home match</dt><dd class="highlight">${formatMoney(data.total_gate)}</dd>
     </dl>
-    <p class="note">5-year club prestige sets your base. Two on-target seasons can take a small club from the 75% floor to full gate. Underperformance drifts down gradually (slight −7%, bad −15%, abysmal −20%). Bands: 1–2 places below expected finish = slight, 3–5 = bad, 6+ = abysmal.</p>
+    <p class="note">At each month end, fill rises 2.5% if the league place is above expectation, stays put if the place is met, and falls 5% if the place is below expectation. Any club can reach and pass 100%. Gate money still stops at a full ground. Floors: big 70%, medium 75%, small 80%.</p>
     ${cushionNote ? `<p class="note">${cushionNote}</p>` : ""}
     <p class="note">League home games: <b>100%</b> to home club. Cup games: <b>50% / 50%</b>.</p>
   `;

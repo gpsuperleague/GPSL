@@ -153,7 +153,7 @@ export const BOARDROOM_TIPS = {
   financeRating:
     "Board cash confidence (A–E) from balance, projected end-of-season, wages, and loans. Hover for the numeric score.",
   expectations:
-    "Prestige sets your baseline finish target. A strong manager can raise the bar on medium and low prestige clubs. Underperformance drifts gate fill down.",
+    "Prestige sets your baseline finish target. A strong manager can raise the bar on medium and low prestige clubs. At month end, fill falls 5% if the league place is below expectation.",
   manager:
     "Managers sign 2-season deals. Hit ≥1 season target to renew; miss both → leave at market value with a 2-season rehire ban. List/sack in June, July, August, and January (Jan needs transfer window). Sack costs half MV once per season.",
   subsidies:
@@ -172,7 +172,7 @@ export const STADIUM_TIPS = {
   quote:
     "Get a quote for seats to add, then place the order to pay now. During pre-build you can cancel for a full refund before day 7.",
   gate:
-    "Prestige sets base fill; on-target runs raise toward a full house; underperformance drifts fill down. League home: 100% to home; cup: 50/50 split.",
+    "At month end, fill rises 2.5% above expectation, holds if expectation is met, and falls 5% below expectation. League home: 100% to home; cup: 50/50 split.",
 };
 
 export const REWARDS_TIPS = {

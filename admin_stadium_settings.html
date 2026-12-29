@@ -18,15 +18,16 @@
         <h2>Stadium attendance &amp; club prestige</h2>
         <p class="note">
           <b>Club rank</b> (not owner rank) from rolling league + cup points sets stature.
-          Display fill drifts monthly toward the season target; <b>gate revenue is capped at 100%</b>
-          (display can exceed 100% as cushion). Floor 75%. Two on-target seasons ≈ full gate.
+          At each month end, fill rises 2.5% above expectation, holds if met, and falls 5% if below.
+          <b>Gate revenue is capped at 100%</b> (display can exceed 100% as cushion, up to 115%).
+          Floors: big 70%, medium 75%, small 80%. Any club can reach and pass 100%.
           Run <code>competition_club_stadium_attendance.sql</code> then
           <code>stadium_attendance_v2.sql</code>, then <b>Recompute club rankings</b>.
         </p>
         <div class="admin-settings-sheet">
           <h3 class="admin-subheading admin-settings-sheet-heading">Fill limits</h3>
           <p class="admin-settings-sheet-blurb">
-            <b>Min fill</b> — lowest stadium fill % allowed (gate money and display).
+            <b>Min fill</b> — legacy single floor. Live fill now uses the big / medium / small floors below.
             <b>Rolling seasons</b> — how many finished seasons feed prestige rank.
             Cap and cushion are set below under Drift, cushion &amp; performance bands.
           </p>
@@ -128,15 +129,39 @@
             <label>League cup default</label>
             <input type="number" id="attExpCupLC" min="0" max="20" step="0.25" class="field-decimal">
           </div>
-          <h3 class="admin-subheading admin-settings-sheet-heading">Drift, cushion &amp; performance bands (v2)</h3>
+          <h3 class="admin-subheading admin-settings-sheet-heading">Monthly fill, floors &amp; cushion</h3>
           <p class="admin-settings-sheet-blurb">
-            v2 fill model: display fill drifts monthly toward a season target. <b>Gate cap</b> is the max % used for
-            gate revenue; <b>Max display</b> allows cushion above that. <b>Monthly drift</b> controls how fast fill
-            moves. <b>Prestige step</b> nudges base fill for top/bottom third of the prestige table.
-            <b>Gain / on-target season</b> is fill added each on-target season. Underperformance bands apply
-            <b>slight / bad / abysmal</b> penalties; <b>gap ratios</b> set when each band triggers.
+            At month end, league place against expected place moves fill.
+            <b>Above</b> adds the above %, <b>met</b> uses the met %, and <b>below</b> subtracts the below %.
+            <b>Gate cap</b> is the max % used for gate revenue; <b>Max display</b> allows cushion above that.
+            Floors stop a club falling further. Slight / bad / abysmal bands still judge the board season;
+            they no longer set the monthly fill move.
             <b>Expansion max cap</b> is the largest stadium capacity eligible for new-build expansion.
           </p>
+          <div class="admin-settings-field">
+            <label>Above expectation +%</label>
+            <input type="number" id="attMonthAbove" min="0" max="15" step="0.5" class="field-decimal">
+          </div>
+          <div class="admin-settings-field">
+            <label>Met expectation %</label>
+            <input type="number" id="attMonthMet" min="-5" max="5" step="0.5" class="field-decimal">
+          </div>
+          <div class="admin-settings-field">
+            <label>Below expectation −%</label>
+            <input type="number" id="attMonthBelow" min="0" max="20" step="0.5" class="field-decimal">
+          </div>
+          <div class="admin-settings-field">
+            <label>Big club floor %</label>
+            <input type="number" id="attFloorBig" min="50" max="100" step="1">
+          </div>
+          <div class="admin-settings-field">
+            <label>Medium club floor %</label>
+            <input type="number" id="attFloorMed" min="50" max="100" step="1">
+          </div>
+          <div class="admin-settings-field">
+            <label>Small club floor %</label>
+            <input type="number" id="attFloorLow" min="50" max="100" step="1">
+          </div>
           <div class="admin-settings-field">
             <label>Gate cap %</label>
             <input type="number" id="attTargetFill" min="50" max="100" step="1">
@@ -223,6 +248,6 @@
       </div>
     </div>
   </div>
-  <script type="module" src="admin_stadium_settings.js?v=20261003-carryover"></script>
+  <script type="module" src="admin_stadium_settings.js?v=20261229-fill-month"></script>
 </body>
 </html>

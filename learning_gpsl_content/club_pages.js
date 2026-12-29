@@ -105,7 +105,7 @@ export const SECTION_EXPECTATIONS = {
         `<b>Expected position</b> — derived from prestige rank (better clubs are expected to finish higher).`,
         `<b>Medium &amp; low clubs</b> — a strong manager rating can <em>raise</em> the expectation (you are expected to finish closer to the top).`,
         `<b>Big clubs</b> — manager rating does not lower the bar; big clubs are always held to a high standard.`,
-        `Missing expectation also affects <b>stadium gate fill</b> and can trigger attendance penalties — not only player unrest.`,
+        `At each month end, stadium fill rises <b>2.5%</b> if the league place is above expectation, stays put if the place is met, and falls <b>5%</b> if the place is below expectation. Floors are 70% for big clubs, 75% for medium clubs, and 80% for small clubs.`,
       ],
     },
     { type: "h3", html: "How the season is judged" },
