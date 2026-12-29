@@ -1,4 +1,4 @@
-import { LEARNING_GPSL_SECTIONS } from "../../../learning_gpsl_content/index.js";
+import { LEARNING_GPSL_SECTIONS } from "../../../learning_gpsl_content/index.js?v=20261229-checkin-waive";
 import { escapeHtml, setStatus } from "../util.js";
 
 function rewriteHref(href) {

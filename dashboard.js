@@ -2,7 +2,7 @@
 // DASHBOARD.JS — Customizable owner tiles (grouped sections)
 // ===============================
 
-import { resumeMatchProcessWalkthrough } from "./matchday_process_walkthrough.js?v=20261218-drive-video";
+import { resumeMatchProcessWalkthrough } from "./matchday_process_walkthrough.js?v=20261229-checkin-waive";
 import {
   supabase,
   initGlobal,

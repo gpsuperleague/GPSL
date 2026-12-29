@@ -59,9 +59,9 @@ const BOARDS = {
       ["Opens", "10 minutes before kick-off"],
       ["Closes", "10 minutes after kick-off"],
       ["Then", "Play inside the 30-minute block"],
-      ["If missed", "Fine and strike still apply"],
+      ["If missed", "Fine and strike until the result is confirmed"],
     ]),
-    "A missed check-in is ₿500k and a season strike. If the match was played, the result can still be entered after the play window."
+    "A missed check-in is ₿500k and a season strike. If the match was played, the result can still be entered after the play window. Confirming that result removes the missed check-in fine and strike for that kick-off."
   ),
   conditions: board(
     "Fixture conditions",

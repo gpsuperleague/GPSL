@@ -17,7 +17,7 @@ import {
   SECTION_MATCHDAY_CHECKLIST,
   SECTION_MATCH_SCHEDULING,
   SECTION_MATCHDAY,
-} from "./fixtures_results.js?v=20261220-break-april";
+} from "./fixtures_results.js?v=20261229-checkin-waive";
 import { SECTION_DISCIPLINE } from "./discipline.js?v=20261220-break-april";
 import { SECTION_LEAGUE, SECTION_INTERNATIONAL } from "./league_world.js";
 import {
@@ -26,7 +26,7 @@ import {
   SECTION_SEASON,
   SECTION_RECENT,
   SECTION_HELP,
-} from "./reference.js?v=20261208-handbook";
+} from "./reference.js?v=20261229-checkin-waive";
 import { SECTION_NOTIFICATIONS } from "./notifications.js?v=20261209-per-device";
 
 export const LEARNING_GPSL_META_HTML = `A guide for new and returning owners &mdash; how the site works, where to go, and the main league rules

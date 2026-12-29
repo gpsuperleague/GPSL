@@ -1,5 +1,5 @@
 import { supabase, initGlobal } from "./global.js?v=20261111-strike-pop";
-import { resumeMatchProcessWalkthrough } from "./matchday_process_walkthrough.js?v=20261218-drive-video";
+import { resumeMatchProcessWalkthrough } from "./matchday_process_walkthrough.js?v=20261229-checkin-waive";
 import {
   fetchMatchdayChecklist,
   loadMatchdayRecordingTicks,

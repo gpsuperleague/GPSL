@@ -28,7 +28,7 @@ import {
   LEAGUE_DIVISIONS,
   deferredResultNote,
   leagueBadgeHtml,
-} from "./competition.js?v=20261222-app-md";
+} from "./competition.js?v=20261229-checkin-waive";
 import {
   loadCalendarStatus,
   calendarStatusBanner,
@@ -80,7 +80,7 @@ import {
   startMatchProcessWalkthrough,
   stopMatchProcessWalkthrough,
   resumeMatchProcessWalkthrough,
-} from "./matchday_process_walkthrough.js?v=20261218-drive-video";
+} from "./matchday_process_walkthrough.js?v=20261229-checkin-waive";
 import {
   loadActiveSuspensions,
   suspensionsByPlayerId,
@@ -2946,9 +2946,9 @@ async function updateFixturePreview() {
       holidayEarly
         ? "Holiday unlock — arrange/play this match in the current GPSL week (before its month). Both clubs need min 24 players. Result will not count on the table until that GPSL month."
         : onesided
-          ? "A check-in was missed. That fine still applies. Either club can submit the result now the 30-minute play window has ended. Opponent confirms and enters stats after."
+          ? "A check-in was missed. That fine and strike stand until the result for this kick-off is confirmed. Either club can submit the result now the 30-minute play window has ended. Opponent confirms and enters stats after."
           : neither
-            ? "Neither club checked in — fines/strikes still apply. If you played, submit the result; opponent confirms and enters stats. Or pick a new time on Schedule if you did not play."
+            ? "Neither club checked in. Both fines and strikes stand until the result for this kick-off is confirmed. If you played, submit the result; opponent confirms and enters stats. Or pick a new time on Schedule if you did not play."
             : restoredDraft
               ? "Draft restored — check scores and stats, then submit."
               : "Enter home and away goals, then submit."

@@ -349,7 +349,7 @@ export const SECTION_MATCH_SCHEDULING = {
         `<b>₿1m + forfeit</b> — 3 strikes on the same fixture.`,
         `<b>₿1m</b> — every 5th season strike (5, 10, 15…), on top of that strike’s ₿500k.`,
         `<b>Reply strike</b> — league and cup: missing the 48-hour reply is ₿500k and a strike. Still silent at the next lock is another.`,
-        `<b>₿500k</b> — a missed check-in (a strike). Both miss → ₿500k each.`,
+        `<b>₿500k</b> — a missed check-in (a strike). Both miss → ₿500k each. If a result for that same kick-off is confirmed, that missed check-in fine and strike are removed. A new time leaves the miss in place.`,
         `<b>₿2.5m each + mutual forfeit</b> — manual-arrange fixture still unplayed at month lock.`,
         `<b>₿3m + 3–0</b> — emergency drop with no season allowance left.`,
       ],

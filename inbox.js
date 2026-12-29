@@ -1,5 +1,5 @@
 import { supabase, initGlobal, refreshInboxNavBadge, getAuthUserFast } from "./global.js";
-import { resumeMatchProcessWalkthrough } from "./matchday_process_walkthrough.js?v=20261218-drive-video";
+import { resumeMatchProcessWalkthrough } from "./matchday_process_walkthrough.js?v=20261229-checkin-waive";
 import { rejectFixtureResult, normalizeClubKey } from "./competition.js";
 import { loadInboxMessages, INBOX_CATEGORY_FILTERS, filterInboxByCategory } from "./competition_inbox.js?v=20261208-owner-dm";
 import { inboxActionForMessage } from "./competition_inbox_actions.js?v=20261202-direct-offer";

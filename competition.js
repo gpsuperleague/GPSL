@@ -1550,7 +1550,7 @@ export function whyCantSubmitResult(
         return "The 30-minute play window is still open. Result entry opens when it ends. Pick a new time on Schedule if the match was not played.";
       }
       if (oppCheckedIn && isFixturePlayBlockEnded(fixture)) {
-        return "You missed check-in. Your fine still applies. Either club can enter the result if the match was played, or pick a new time on Schedule if it was not.";
+        return "You missed check-in. Your fine and strike stand until a result for this kick-off is confirmed. Either club can enter the result if the match was played, or pick a new time on Schedule if it was not.";
       }
       if (
         !homeIn &&

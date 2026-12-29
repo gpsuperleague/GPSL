@@ -66,7 +66,7 @@ import {
   fixtureKickoffFilename,
 } from "./calendar_ics.js?v=20261020-ics-teams";
 import { startScheduleWalkthrough, stopScheduleWalkthrough, scheduleWalkthroughActive } from "./fixture_schedule_walkthrough.js?v=20261214-sched-fine";
-import { resumeMatchProcessWalkthrough } from "./matchday_process_walkthrough.js?v=20261218-drive-video";
+import { resumeMatchProcessWalkthrough } from "./matchday_process_walkthrough.js?v=20261229-checkin-waive";
 
 function replayResetConfirmMessage(allowances) {
   if (allowances?.can_replay_reset) {
@@ -98,13 +98,13 @@ function missChoicePanelHtml(f, ci, al) {
   let blurb = "";
   if (mode === "onesided_checked") {
     blurb =
-      "Opponent missed check-in — their fine and strike still apply. Result entry opens when the 30-minute play window ends. Either club can enter it if you played. If not, pick a new time.";
+      "Opponent missed check-in. The fine and strike stand until a result for this kick-off is confirmed. Result entry opens when the 30-minute play window ends. Either club can enter it if you played. If not, pick a new time.";
   } else if (mode === "onesided_missed") {
     blurb =
-      "You missed check-in — your fine and strike still apply. Result entry opens when the 30-minute play window ends. Either club can enter it if you played. If not, pick a new time.";
+      "You missed check-in. Your fine and strike stand until a result for this kick-off is confirmed. Result entry opens when the 30-minute play window ends. Either club can enter it if you played. If not, pick a new time.";
   } else if (mode === "both_miss") {
     blurb =
-      "Neither club checked in — fines and strikes still apply to both. Result entry opens when the 30-minute play window ends. Either club can enter it if you played. If not, pick a new time.";
+      "Neither club checked in. Both fines and strikes stand until a result for this kick-off is confirmed. Result entry opens when the 30-minute play window ends. Either club can enter it if you played. If not, pick a new time.";
   } else {
     return "";
   }
@@ -1591,13 +1591,13 @@ function renderAgreedPanel(root, f, sch) {
       let blurb = "Play now window closed. Fines/strikes already applied. Agreed kick-off stays suspended until you enter a result or reset.";
       if (pn.miss_choice_mode === "onesided_checked") {
         blurb =
-          "Opponent missed Play now check-in — their fine and strike still apply. Either club can enter the result if you played, or reset Play now.";
+          "Opponent missed Play now check-in. Their fine and strike stand until a result for this kick-off is confirmed. Either club can enter the result if you played, or reset Play now.";
       } else if (pn.miss_choice_mode === "onesided_missed") {
         blurb =
-          "You missed Play now check-in — your fine and strike still apply. Either club can enter the result if you played, or reset Play now.";
+          "You missed Play now check-in. Your fine and strike stand until a result for this kick-off is confirmed. Either club can enter the result if you played, or reset Play now.";
       } else if (pn.miss_choice_mode === "both_miss") {
         blurb =
-          "Neither checked in during Play now — fines and strikes still apply. Either club can enter a result or reset.";
+          "Neither checked in during Play now. Both fines and strikes stand until a result for this kick-off is confirmed. Either club can enter a result or reset.";
       }
       playNowReadyHtml = `
         <p class="meta"><b>Play now — window closed.</b> ${blurb}</p>
