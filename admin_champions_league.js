@@ -213,9 +213,11 @@ async function renderAdminScores() {
     return;
   }
   host.innerHTML = matches.map((match) => {
-    const played = match.status === "played"
-      ? ` · ${match.home_goals}–${match.away_goals}`
-      : "";
+    const played = match.is_void
+      ? " · Void"
+      : match.status === "played"
+        ? ` · ${match.home_goals}–${match.away_goals}`
+        : "";
     const knockout = match.phase && match.phase !== "swiss";
     const pen = knockout
       ? `<select data-admin-pen="${match.fixture_id}">
@@ -224,17 +226,37 @@ async function renderAdminScores() {
           <option value="${escapeHtml(match.away)}">${escapeHtml(match.away_name || match.away)}</option>
         </select>`
       : "";
+    const canVoid = match.status !== "played" && !match.is_void;
+    const voidBtn = canVoid
+      ? `<button type="button" data-admin-void="${match.fixture_id}">Void</button>`
+      : "";
     return `<div class="cl-row" style="margin-top:8px">
       <span>${escapeHtml(match.home_name || match.home)} v ${escapeHtml(match.away_name || match.away)}${escapeHtml(played)}</span>
       <input data-admin-home="${match.fixture_id}" type="number" min="0" max="30" style="width:4em" aria-label="Home goals">
       <input data-admin-away="${match.fixture_id}" type="number" min="0" max="30" style="width:4em" aria-label="Away goals">
       ${pen}
       <button type="button" data-admin-save="${match.fixture_id}">Set score</button>
+      ${voidBtn}
     </div>`;
   }).join("");
   host.querySelectorAll("[data-admin-save]").forEach((btn) => {
     btn.addEventListener("click", () => saveAdminScore(btn.dataset.adminSave));
   });
+  host.querySelectorAll("[data-admin-void]").forEach((btn) => {
+    btn.addEventListener("click", () => voidAdminMatch(btn.dataset.adminVoid));
+  });
+}
+
+async function voidAdminMatch(fixtureId) {
+  if (!window.confirm("Void this unplayed match? Neither club gets the result. It counts as played on the table, with no points and no goals.")) return;
+  const { error } = await supabase.rpc("champions_league_admin_void_match", {
+    p_fixture_id: Number(fixtureId),
+  });
+  if (error) {
+    setStatus(error.message || "That match was not voided.", false);
+    return;
+  }
+  await loadBoard("Match voided. Neither club gets the result.");
 }
 
 async function saveAdminScore(fixtureId) {

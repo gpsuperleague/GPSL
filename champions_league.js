@@ -58,6 +58,7 @@ function phaseLabel(phase) {
 }
 
 function scoreText(tie) {
+  if (tie.is_void) return "Void";
   if (tie.status === "played" && tie.home_goals != null && tie.away_goals != null) {
     const pens = tie.pen_winner ? " pens" : "";
     return `${tie.home_goals}–${tie.away_goals}${pens}`;
@@ -72,7 +73,7 @@ function sideLabel(club, owner) {
 }
 
 function tieHtml(tie) {
-  const played = tie.status === "played" && tie.home_goals != null && tie.away_goals != null;
+  const played = tie.is_void || (tie.status === "played" && tie.home_goals != null && tie.away_goals != null);
   const score = scoreText(tie);
   const scoreHtml = `${played ? `<span class="cl-tick" aria-hidden="true">✓</span>` : ""}${escapeHtml(score)}`;
   const home = sideLabel(tie.home_name || tie.home, tie.home_owner_tag);
@@ -208,7 +209,7 @@ function liveRoundGroups(list) {
     id,
     label: ties[0].phase === "swiss" ? `Round ${ties[0].round}` : phaseLabel(ties[0].phase),
     html: ties.map(tieHtml).join(""),
-    open: ties.some((tie) => tie.status !== "played"),
+    open: ties.some((tie) => tie.status !== "played" && !tie.is_void),
   }));
 }
 
@@ -716,6 +717,7 @@ function mergePlayedScores() {
     return {
       ...tie,
       status: "played",
+      is_void: Boolean(match.is_void),
       home_goals: match.home_goals,
       away_goals: match.away_goals,
       pen_winner: match.pen_winner,
@@ -740,6 +742,9 @@ async function loadScoreDesk() {
 function scoreMatchHtml(match) {
   const title = `${clubName(match, "home")} v ${clubName(match, "away")}`;
   const knockout = match.phase && match.phase !== "swiss";
+  if (match.is_void) {
+    return `<div class="cl-score-match is-played"><p><span class="cl-tick" aria-hidden="true">✓</span>${escapeHtml(title)}</p><p>Void · neither club gets the result</p></div>`;
+  }
   if (match.status === "played") {
     const pens = match.pen_winner
       ? ` · ${match.pen_winner === match.home ? clubName(match, "home") : clubName(match, "away")} won on penalties`
