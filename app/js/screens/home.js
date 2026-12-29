@@ -38,7 +38,7 @@ import {
   siteMatchdayHref,
 } from "../matchMode.js?v=20261214-app-pages";
 import { renderWirePanel } from "./wire.js?v=20261222-app-fixtures";
-import { escapeHtml, formatWhen, formatMoney, bindCountdown, setStatus, appPageHref } from "../util.js?v=20261229-countdown";
+import { escapeHtml, formatWhen, formatMoney, bindCountdown, setStatus, appPageHref } from "../util.js?v=20261229-timer-box";
 
 function nextWindowOpens(calendar, windowOpen) {
   const month = calendar?.active_gpsl_month || calendar?.next_gpsl_month || "";

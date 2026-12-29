@@ -10,7 +10,7 @@ import {
   loadDmWireContacts,
   openFixtureDm,
 } from "../api.js?v=20261222-fixture-dm";
-import { appPageHref, bindCountdownNodes, escapeHtml, formatWhen, setStatus } from "../util.js?v=20261229-countdown";
+import { appPageHref, bindCountdownNodes, escapeHtml, formatWhen, setStatus } from "../util.js?v=20261229-timer-box";
 
 const KIND_BADGE = {
   outbid: "OUTBID",

@@ -84,6 +84,7 @@ export function bindCountdown(el, iso, { prefix = "", done = "now" } = {}) {
   el.dataset.countdown = iso;
   el.dataset.countdownPrefix = prefix;
   el.dataset.countdownDone = done;
+  el.classList.add("app-timer");
   liveCountdowns.add(el);
   const left = formatCountdown(iso);
   el.textContent = left && left !== "now" ? `${prefix} ${left}`.trim() : done;
