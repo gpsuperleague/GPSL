@@ -3,8 +3,9 @@ import {
   loadClubBalance,
   loadWageBill,
   loadEosForecast,
+  loadStadiumExpansionStatus,
   clubBadgeUrl,
-} from "../api.js";
+} from "../api.js?v=20261229-ground";
 import { supabase } from "../supabase.js";
 import {
   computeBoardFinanceRating,
@@ -79,7 +80,7 @@ async function loadTransferBudget(club, balance) {
   }
 }
 
-export async function renderClubDetails(root) {
+export async function renderClubDetails(root, { go } = {}) {
   root.innerHTML = `
     <section class="screen screen-list">
       <header class="screen-head">
@@ -120,6 +121,7 @@ export async function renderClubDetails(root) {
       balanceRow,
       wages,
       loans,
+      expansion,
     ] = await Promise.all([
       supabase
         .from("Clubs")
@@ -141,6 +143,7 @@ export async function renderClubDetails(root) {
       loadClubBalance(club),
       loadWageBill(club),
       loadLoansOutstanding(),
+      loadStadiumExpansionStatus().catch(() => null),
     ]);
 
     const profile = clubRes.data || {};
@@ -205,6 +208,11 @@ export async function renderClubDetails(root) {
           : "No manager signed";
     const ingame = stadiumRes.data?.stadium_name || "";
     const subsidy = subsidyRes.error ? null : subsidyRes.data;
+    const capacity =
+      expansion?.current_capacity ?? profile.Capacity ?? fill?.capacity ?? null;
+    const expandLabel = expansion?.active_order_id
+      ? "Expansion in progress"
+      : "Expand stadium";
 
     sub.textContent = `${name} · ${club}`;
     setStatus(status, "");
@@ -240,10 +248,11 @@ export async function renderClubDetails(root) {
       <div data-cd="stadium" hidden>
         <div class="cd-facts">
           <div><span>Stadium</span><b>${escapeHtml(profile.Stadium || "—")}</b><em>${
-            profile.Capacity != null ? `${escapeHtml(String(profile.Capacity))} seats` : "Capacity —"
+            capacity != null ? `${escapeHtml(Number(capacity).toLocaleString("en-GB"))} seats` : "Capacity —"
           }</em></div>
         </div>
         ${ingame ? `<p class="cd-note">Use this stadium in game: <b>${escapeHtml(ingame)}</b></p>` : ""}
+        <button type="button" class="cd-expand" id="cdExpandStadium">${escapeHtml(expandLabel)}</button>
       </div>
       <div data-cd="board" hidden>
         <h2 class="cd-h">Board ratings</h2>
@@ -290,6 +299,9 @@ export async function renderClubDetails(root) {
       const btn = e.target.closest("[data-tab]");
       if (!btn) return;
       showClubTab(btn.dataset.tab);
+    });
+    root.querySelector("#cdExpandStadium")?.addEventListener("click", () => {
+      if (typeof go === "function") go("page:stadium.html#expansionPanel");
     });
   } catch (err) {
     setStatus(status, err?.message || "Could not load club details", true);

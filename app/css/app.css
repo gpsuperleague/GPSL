@@ -4369,6 +4369,23 @@ body:has(.screen-page) #app-shell {
   font-size: 12px;
 }
 
+.cd-expand {
+  display: block;
+  width: 100%;
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--accent-2);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--accent-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
 .cd-h {
   margin: 16px 0 8px;
   font-size: 1rem;

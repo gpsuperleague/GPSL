@@ -22,7 +22,6 @@ import {
   loadOwnerTimezone,
   loadClubTablePlace,
   loadTrainingGroundBoard,
-  loadStadiumExpansionStatus,
   loadWageBill,
   loadClubSquadPlayers,
   loadFinanceLedgerRecent,
@@ -56,7 +55,7 @@ function stadiumFillPct(place) {
   return null;
 }
 
-function groundStripHtml({ club, training, capacity, fillPct, expansion }) {
+function groundStripHtml({ club, training, capacity, fillPct }) {
   if (!club) return "";
   const cap = Number(capacity);
   const capLabel =
@@ -65,8 +64,6 @@ function groundStripHtml({ club, training, capacity, fillPct, expansion }) {
   const hasFill = Number.isFinite(fill);
   const fillLabel = hasFill ? `${fill.toFixed(1)}%` : "—";
   const bar = hasFill ? Math.max(0, Math.min(100, fill)) : 0;
-  const expanding = Boolean(expansion?.active_order_id);
-  const btn = expanding ? "Expansion in progress" : "Expand stadium";
   return `
       <div class="home-ground">
         <div class="home-ground-facts">
@@ -88,7 +85,6 @@ function groundStripHtml({ club, training, capacity, fillPct, expansion }) {
             <i style="width:${bar}%"></i>
           </div>
         </div>
-        <button type="button" class="home-ground-expand" data-go="page:stadium.html#expansionPanel">${escapeHtml(btn)}</button>
       </div>`;
 }
 
@@ -373,7 +369,7 @@ export async function renderHome(root, { go } = {}) {
     const inQualifying = Boolean(qualifying?.subject);
 
     const balanceRow = await loadClubBalance(club).catch(() => null);
-    const [profile, fixtures, nameMap, ticker, synopsis, pitchPack, nation, windowOpen, listings, draft, wallet, eos, directory, ownerTz, wages, squadPlayers, ledger, tablePlace, calendar, discipline, trainingBoard, expansion] =
+    const [profile, fixtures, nameMap, ticker, synopsis, pitchPack, nation, windowOpen, listings, draft, wallet, eos, directory, ownerTz, wages, squadPlayers, ledger, tablePlace, calendar, discipline, trainingBoard] =
       await Promise.all([
         loadClubProfile(club),
         loadMyFixtures({ limit: 40 }).catch(() => []),
@@ -399,7 +395,6 @@ export async function renderHome(root, { go } = {}) {
         loadCalendarStatus().catch(() => null),
         loadSquadDiscipline(club).catch(() => ({ injuries: [] })),
         loadTrainingGroundBoard(club).catch(() => null),
-        loadStadiumExpansionStatus().catch(() => null),
       ]);
 
     setStatus(status, "");
@@ -639,12 +634,8 @@ export async function renderHome(root, { go } = {}) {
           ${groundStripHtml({
             club,
             training: trainingGroundLabel(trainingBoard),
-            capacity:
-              expansion?.current_capacity ??
-              tablePlace?.capacity ??
-              profile?.Capacity,
+            capacity: tablePlace?.capacity ?? profile?.Capacity,
             fillPct: stadiumFillPct(tablePlace),
-            expansion,
           })}
         </div>
       </div>
