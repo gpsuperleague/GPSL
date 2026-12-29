@@ -604,7 +604,7 @@ export async function renderHome(root, { go } = {}) {
           <em class="home-panel-go">Matchday</em>
         </div>
         <div class="home-panel home-bank" data-ledger-open role="button" tabindex="0" aria-haspopup="dialog">
-          <span>Bank</span>
+          <span>Finances</span>
           <b class="home-money">${escapeHtml(formatMoney(bal))}</b>
           ${line("Season end")}
           <em class="home-money">${escapeHtml(seasonEnd == null ? "—" : formatMoney(seasonEnd))}</em>

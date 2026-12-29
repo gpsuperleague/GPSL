@@ -3344,12 +3344,17 @@ body:has(.screen-page) #app-shell {
   overflow: hidden;
 }
 
-.home-panel span {
-  font-size: 10px;
+.home-panel > span {
+  display: block;
+  margin: 0 0 2px;
+  padding: 0 0 5px;
+  border-bottom: 1px solid rgba(255, 153, 0, 0.55);
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--accent-2);
 }
 
 .home-panel b {
@@ -3461,11 +3466,11 @@ body:has(.screen-page) #app-shell {
 
 .home-ground-head h2 {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--accent-2);
 }
 
 .home-ground-facts {
@@ -3559,11 +3564,11 @@ body:has(.screen-page) #app-shell {
 
 .home-injuries-head h2 {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--accent-2);
 }
 
 .home-injuries-head span,
@@ -3826,11 +3831,11 @@ body:has(.screen-page) #app-shell {
 
 .home-wire-head h2 {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--ink);
+  color: var(--accent-2);
 }
 
 .home-wire-rows {
