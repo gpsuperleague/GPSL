@@ -8,6 +8,7 @@ import {
   loadFixtureMatchdaySquad,
   saveAppMatchdaySquad,
   loadUnavailableForFixture,
+  loadFixtureUnavailableList,
   loadMatchdaySynopsis,
   loadCheckinReady,
   loadSquadMatchFitness,
@@ -56,6 +57,66 @@ const GROUP_META = [
   ["OTHER", "Other"],
 ];
 const FITNESS_SHORT = { 1: "Fit", 2: "Ready", 3: "Load", 4: "Concern", 5: "Risk" };
+const FITNESS_LABEL = {
+  1: "Fully Fit",
+  2: "Match Ready",
+  3: "Managing Load",
+  4: "Fitness Concern",
+  5: "Injury Risk",
+};
+const YELLOW_BAN_EVERY = 5;
+
+function yellowBanProgress(count) {
+  const y = Math.max(0, Number(count) || 0);
+  if (y <= 0) return { shown: 0, warn: false, season: 0 };
+  const rem = y % YELLOW_BAN_EVERY;
+  const shown = rem === 0 ? YELLOW_BAN_EVERY : rem;
+  return { shown, warn: shown === YELLOW_BAN_EVERY - 1, season: y };
+}
+
+function fitnessLevel(fit, avail) {
+  if (avail === "Injured" || avail === "Building fitness") return 5;
+  return Math.max(1, Math.min(5, Number(fit?.level) || 1));
+}
+
+function fitnessBarHtml(fit, avail) {
+  const level = fitnessLevel(fit, avail);
+  const label =
+    avail === "Injured" ? "Out" : avail === "Building fitness" ? "Rec" : FITNESS_SHORT[level] || "Fit";
+  const title =
+    avail === "Injured"
+      ? "Injured"
+      : avail === "Building fitness"
+        ? "Building fitness"
+        : FITNESS_LABEL[level] || "Fully Fit";
+  const pips = [1, 2, 3, 4, 5]
+    .map((n) => `<span class="sq-fit-pip sq-fit-pip-${n}${n === level ? " is-on" : ""}"></span>`)
+    .join("");
+  return (
+    `<div class="sq-fit sq-fit-l${level}" title="${escapeHtml(title)}">` +
+    `<div class="sq-fit-meter" aria-hidden="true">${pips}</div>` +
+    `<span class="sq-fit-label">${escapeHtml(label)}</span>` +
+    `</div>`
+  );
+}
+
+function watchListHtml(title, rows, emptyText) {
+  return (
+    `<section class="md-watch">` +
+    `<div class="md-watch-head"><h2>${escapeHtml(title)}</h2><span>${
+      rows.length ? String(rows.length) : "None"
+    }</span></div>` +
+    (rows.length
+      ? `<ul class="md-watch-list">${rows
+          .map(
+            (row) =>
+              `<li><b>${escapeHtml(row.name)}</b><span>${escapeHtml(row.detail)}</span></li>`
+          )
+          .join("")}</ul>`
+      : `<p class="md-watch-empty">${escapeHtml(emptyText)}</p>`) +
+    `</section>`
+  );
+}
 
 const DEFAULT_SLOTS = [
   { id: "gk", x: 50, y: 90, label: "GK" },
@@ -279,10 +340,11 @@ export async function renderMatchday(root, { go } = {}) {
       const phase = matchPhase({ synopsisFx: selectedIsLive ? liveFx : null, nextFx: focusFx });
       const focusId = focusFx?.id || liveId || null;
 
-      const [pitchPack, unavailable, ready] = await Promise.all([
+      const [pitchPack, unavailable, unavailableRows, ready] = await Promise.all([
         loadFixtureMatchdaySquad(club, focusId),
         loadUnavailableForFixture(focusId, club),
-        selectedIsLive ? loadCheckinReady(liveId) : Promise.resolve(null),
+        loadFixtureUnavailableList(focusId, club).catch(() => []),
+        focusId ? loadCheckinReady(focusId) : Promise.resolve(null),
       ]);
 
       const byId = new Map(players.map((p) => [String(p.Konami_ID), p]));
@@ -372,16 +434,93 @@ export async function renderMatchday(root, { go } = {}) {
       }
 
       const readyOk = ready?.ok === true || ready?.ready === true;
+      const readyIssues = Array.isArray(ready?.issues) ? ready.issues.filter(Boolean) : [];
       const readyMsg =
-        !selectedIsLive || ready == null
+        ready == null
           ? phase === "warmup"
             ? "Confirm lineup before check-in opens (10 min before KO)."
             : ""
           : readyOk
-            ? "Squad ready for check-in"
-            : Array.isArray(ready?.issues)
-              ? ready.issues[0]
-              : ready?.reason || "Squad not ready for check-in";
+            ? "Saved squad is legal for this match"
+            : readyIssues[0] || ready?.reason || "Saved squad is not legal for this match";
+
+      const unavailableById = new Map(
+        (unavailableRows || []).map((row) => [String(row.player_id || ""), row])
+      );
+      const injuredRows = [];
+      const suspendedRows = [];
+      const recoveryRows = [];
+      for (const row of unavailableRows || []) {
+        const id = String(row.player_id || "");
+        const player = byId.get(id);
+        const name = player?.Name || row.player_name || "Player";
+        const pos = player?.Position || row.position || "";
+        const detail = [pos, row.detail || row.reason || "Unavailable"].filter(Boolean).join(" · ");
+        const item = { name, detail };
+        const reason = String(row.reason || "").toLowerCase();
+        if (reason === "suspended") suspendedRows.push(item);
+        else if (reason === "recovery") recoveryRows.push(item);
+        else injuredRows.push(item);
+      }
+
+      const cardsById = new Map(
+        (discipline.cards || []).map((row) => [String(row.player_id || ""), row])
+      );
+      const yellowRows = [];
+      const injuryRiskRows = [];
+      for (const p of players) {
+        const id = String(p.Konami_ID);
+        if (unavailableById.has(id) || unavailable.has(id)) continue;
+        const cards = cardsById.get(id);
+        const prog = yellowBanProgress(cards?.yellows);
+        if (prog.warn) {
+          yellowRows.push({
+            name: p.Name || "Player",
+            detail: `${p.Position || "—"} · ${prog.shown}/${YELLOW_BAN_EVERY} yellows · 1 away from a ban`,
+          });
+        }
+        const fit = fitnessPack.byPlayer.get(id);
+        const level = Math.max(1, Math.min(5, Number(fit?.level) || 1));
+        if (level >= 4) {
+          injuryRiskRows.push({
+            name: p.Name || "Player",
+            detail: `${p.Position || "—"} · ${FITNESS_LABEL[level]}`,
+          });
+        }
+      }
+
+      const legalPanel = focusFx
+        ? `<section class="md-watch md-legal ${readyOk ? "is-ok" : "is-bad"}">
+            <div class="md-watch-head">
+              <h2>Saved squad</h2>
+              <span>${ready == null ? "Checking" : readyOk ? "Legal" : "Not legal"}</span>
+            </div>
+            ${
+              readyOk
+                ? `<p class="md-watch-empty">11 starters, the required substitutes, a goalkeeper, and nobody injured or suspended.</p>`
+                : readyIssues.length
+                  ? `<ul class="md-watch-list">${readyIssues
+                      .map((issue) => `<li><span>${escapeHtml(issue)}</span></li>`)
+                      .join("")}</ul>`
+                  : `<p class="md-watch-empty">${escapeHtml(
+                      ready?.reason || "Could not check the saved squad for this match."
+                    )}</p>`
+            }
+          </section>`
+        : "";
+
+      const watchPanel = focusFx
+        ? `${legalPanel}
+          ${watchListHtml("Injured", injuredRows, "No injured players for this match.")}
+          ${watchListHtml("Building fitness", recoveryRows, "No players building fitness for this match.")}
+          ${watchListHtml("Suspended", suspendedRows, "No suspended players for this match.")}
+          ${watchListHtml("One yellow from a ban", yellowRows, "No player is one yellow from a ban.")}
+          ${watchListHtml(
+            "Increased injury risk",
+            injuryRiskRows,
+            "No available player is at Fitness Concern or Injury Risk."
+          )}`
+        : "";
 
       const matchPanel = focusFx
         ? `
@@ -437,7 +576,8 @@ export async function renderMatchday(root, { go } = {}) {
             ${cycle}
             <div class="md-mode-actions">${liveActions}</div>
             <div id="mdChecklist" class="md-checklist" hidden></div>
-          </div>`
+          </div>
+          ${watchPanel}`
         : `<p class="empty">No scheduled match.</p>`;
 
       const pickerPlayers = players.filter((p) => {
@@ -503,17 +643,17 @@ export async function renderMatchday(root, { go } = {}) {
                 injuries
               );
               const fit = fitnessPack.byPlayer.get(id);
-              const level = Math.max(1, Math.min(5, Number(fit?.level) || 1));
-              const fitLabel =
-                avail === "Injured" ? "Out" : avail === "Building fitness" ? "Rec" : FITNESS_SHORT[level];
               const role = starterIds.has(id) ? "Starter" : benchIds.has(id) ? "Sub" : "";
+              const style = String(p.Playstyle || "").trim();
               return (
                 `<li class="md-player${avail === "Available" ? "" : " is-out"}">` +
                 `<span class="md-pos">${escapeHtml(p.Position || "—")}</span>` +
                 `<span class="md-name">${escapeHtml(p.Name || "Player")}` +
-                `<em class="md-mark">${escapeHtml(avail)} · ${escapeHtml(fitLabel)}${
-                  role ? ` · ${escapeHtml(role)}` : ""
-                }</em></span>` +
+                `<em class="md-mark">${escapeHtml(avail)}${role ? ` · ${escapeHtml(role)}` : ""}${
+                  style ? ` · ${escapeHtml(style)}` : ""
+                }</em>` +
+                fitnessBarHtml(fit, avail) +
+                `</span>` +
                 `<span class="md-rating">${escapeHtml(String(p.Rating ?? ""))}</span>` +
                 `</li>`
               );
@@ -560,13 +700,29 @@ export async function renderMatchday(root, { go } = {}) {
             </div>
           </div>
           <h2 class="md-group">Substitutes</h2>
-          <div class="md-bench">
+          <div class="md-bench-list">
             ${bench
               .map((p, i) => {
-                const name = p ? p.Name || "Player" : "+";
-                return `<button type="button" class="md-bench-slot${p ? "" : " is-empty"}" data-pick-kind="bench" data-pick-slot="${i}">${escapeHtml(
-                  name
-                )}</button>`;
+                if (!p) {
+                  return `<button type="button" class="md-bench-row is-empty" data-pick-kind="bench" data-pick-slot="${i}">
+                    <span class="md-bench-no">${i + 1}</span>
+                    <span class="md-bench-main"><b>Empty substitute</b><em>Tap to choose</em></span>
+                  </button>`;
+                }
+                const id = String(p.Konami_ID || "");
+                const avail = availabilityLabel(unavailable.get(id), id, suspensions, injuries);
+                const fit = fitnessPack.byPlayer.get(id);
+                const style = String(p.Playstyle || "").trim();
+                return `<button type="button" class="md-bench-row" data-pick-kind="bench" data-pick-slot="${i}">
+                  <span class="md-bench-no">${i + 1}</span>
+                  <span class="md-pos">${escapeHtml(p.Position || "—")}</span>
+                  <span class="md-bench-main">
+                    <b>${escapeHtml(p.Name || "Player")}</b>
+                    <em>${escapeHtml(style || "Playstyle not set")}</em>
+                    ${fitnessBarHtml(fit, avail)}
+                  </span>
+                  <span class="md-rating">${escapeHtml(String(p.Rating ?? ""))}</span>
+                </button>`;
               })
               .join("")}
           </div>
