@@ -38,6 +38,7 @@ import {
   formatSquadStatusHtml,
 } from "../../../player_transfer_status.js";
 import { escapeHtml, setStatus } from "../util.js";
+import { playstyleIconHtml, playstyleKeyHtml } from "../playstyle_icons.js?v=20261229-ps-key";
 import {
   SQUAD_WALK_OPTIONS,
   walkthroughBarHtml,
@@ -159,6 +160,7 @@ export async function renderSquad(root, { go } = {}) {
         <button type="button" class="app-tab" data-tab="compliance">Compliance</button>
       </div>
       <div id="sqCompliance" class="sq-compliance" hidden></div>
+      ${playstyleKeyHtml()}
       <div class="filter-row" id="sqFilters">
         <button type="button" class="mail-chip is-on" data-pos="all">All</button>
         <button type="button" class="mail-chip" data-pos="in">In</button>
@@ -851,6 +853,10 @@ export async function renderSquad(root, { go } = {}) {
       `</div>` +
       `<div class="row-meta">${escapeHtml(p.Nation || "")}${
         p.Age != null ? ` · ${escapeHtml(String(p.Age))}` : ""
+      }${
+        p.Playstyle
+          ? ` · ${playstyleIconHtml(p.Playstyle)}${escapeHtml(p.Playstyle)}`
+          : ""
       }` +
       (badges.length
         ? ` · ${badges.map((b) => `<span class="sq-badge">${escapeHtml(b)}</span>`).join(" ")}`

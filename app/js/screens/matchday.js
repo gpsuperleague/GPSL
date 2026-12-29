@@ -34,6 +34,7 @@ import {
   resolvePitchLayout,
 } from "../../../matchday_formations.js";
 import { escapeHtml, formatWhen, setStatus } from "../util.js";
+import { playstyleIconHtml, playstyleKeyHtml } from "../playstyle_icons.js?v=20261229-ps-key";
 import {
   MATCHDAY_WALK_OPTIONS,
   openPageWalkthrough,
@@ -246,6 +247,7 @@ export async function renderMatchday(root, { go } = {}) {
         <button type="button" class="app-tab" data-tab="lineup">Lineup</button>
         <button type="button" class="app-tab" data-tab="squad">Squad</button>
       </div>
+      ${playstyleKeyHtml()}
       <p class="status" id="mdStatus">Loading…</p>
       <div id="mdBody"></div>
     </section>
@@ -650,7 +652,7 @@ export async function renderMatchday(root, { go } = {}) {
                 `<span class="md-pos">${escapeHtml(p.Position || "—")}</span>` +
                 `<span class="md-name">${escapeHtml(p.Name || "Player")}` +
                 `<em class="md-mark">${escapeHtml(avail)}${role ? ` · ${escapeHtml(role)}` : ""}${
-                  style ? ` · ${escapeHtml(style)}` : ""
+                  style ? ` · ${playstyleIconHtml(style)}${escapeHtml(style)}` : ""
                 }</em>` +
                 fitnessBarHtml(fit, avail) +
                 `</span>` +
@@ -718,7 +720,7 @@ export async function renderMatchday(root, { go } = {}) {
                   <span class="md-pos">${escapeHtml(p.Position || "—")}</span>
                   <span class="md-bench-main">
                     <b>${escapeHtml(p.Name || "Player")}</b>
-                    <em>${escapeHtml(style || "Playstyle not set")}</em>
+                    <em>${playstyleIconHtml(style || "None")}${escapeHtml(style || "Playstyle not set")}</em>
                     ${fitnessBarHtml(fit, avail)}
                   </span>
                   <span class="md-rating">${escapeHtml(String(p.Rating ?? ""))}</span>
