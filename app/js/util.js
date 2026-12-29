@@ -40,7 +40,7 @@ export function appPageHref(href) {
   return `#page/${match[1]}${match[2] || ""}`;
 }
 
-export function formatCountdown(iso, { withSeconds = false } = {}) {
+export function formatCountdown(iso) {
   if (!iso) return "";
   const ms = new Date(iso).getTime() - Date.now();
   if (!Number.isFinite(ms)) return "";
@@ -50,10 +50,53 @@ export function formatCountdown(iso, { withSeconds = false } = {}) {
   const hours = Math.floor((totalSec % 86400) / 3600);
   const mins = Math.floor((totalSec % 3600) / 60);
   const secs = totalSec % 60;
-  if (days) return `${days}d ${hours}h`;
-  if (hours) return `${hours}h ${mins}m`;
-  if (withSeconds) return `${mins}m ${String(secs).padStart(2, "0")}s`;
-  return `${Math.max(1, mins)}m`;
+  const clock = [hours, mins, secs].map((n) => String(n).padStart(2, "0")).join(":");
+  return days ? `${days}d ${clock}` : clock;
+}
+
+const liveCountdowns = new Set();
+let liveCountdownTimer = 0;
+
+function paintLiveCountdowns() {
+  for (const el of [...liveCountdowns]) {
+    if (!el.isConnected) {
+      liveCountdowns.delete(el);
+      continue;
+    }
+    const left = formatCountdown(el.dataset.countdown);
+    const prefix = el.dataset.countdownPrefix || "";
+    const done = el.dataset.countdownDone || "now";
+    el.textContent = left && left !== "now" ? `${prefix} ${left}`.trim() : done;
+  }
+  if (!liveCountdowns.size && liveCountdownTimer) {
+    clearInterval(liveCountdownTimer);
+    liveCountdownTimer = 0;
+  }
+}
+
+/** Live clock. prefix is what the timer is counting down to, for example "Kick-off in". */
+export function bindCountdown(el, iso, { prefix = "", done = "now" } = {}) {
+  if (!el) return;
+  if (!iso) {
+    liveCountdowns.delete(el);
+    return;
+  }
+  el.dataset.countdown = iso;
+  el.dataset.countdownPrefix = prefix;
+  el.dataset.countdownDone = done;
+  liveCountdowns.add(el);
+  const left = formatCountdown(iso);
+  el.textContent = left && left !== "now" ? `${prefix} ${left}`.trim() : done;
+  if (!liveCountdownTimer) liveCountdownTimer = setInterval(paintLiveCountdowns, 1000);
+}
+
+export function bindCountdownNodes(root) {
+  (root || document).querySelectorAll("[data-countdown]").forEach((el) => {
+    bindCountdown(el, el.dataset.countdown, {
+      prefix: el.dataset.countdownPrefix || "",
+      done: el.dataset.countdownDone || "now",
+    });
+  });
 }
 
 export function formatMoney(n) {

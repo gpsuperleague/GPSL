@@ -10,7 +10,7 @@ import {
   loadDmWireContacts,
   openFixtureDm,
 } from "../api.js?v=20261222-fixture-dm";
-import { appPageHref, escapeHtml, formatWhen, setStatus } from "../util.js?v=20261214-app-pages";
+import { appPageHref, bindCountdownNodes, escapeHtml, formatWhen, setStatus } from "../util.js?v=20261229-countdown";
 
 const KIND_BADGE = {
   outbid: "OUTBID",
@@ -153,16 +153,32 @@ function whenMs(iso) {
   return Number.isFinite(t) ? t : Number.POSITIVE_INFINITY;
 }
 
-function dueLabel(iso) {
-  const when = formatWhen(iso);
-  if (!when) return "";
-  const mins = Math.round((whenMs(iso) - Date.now()) / 60000);
-  if (!Number.isFinite(mins)) return `Due ${when}`;
-  if (mins < 0) return `Overdue · ${when}`;
-  if (mins < 60) return `Due ${when} · ${mins}m`;
-  const hrs = Math.round(mins / 60);
-  if (hrs < 48) return `Due ${when} · ${hrs}h`;
-  return `Due ${when}`;
+const CUTOFF_COUNT = {
+  month_lock: "Month lock",
+  propose: "Proposal",
+  late_fee: "Late fee",
+  reply: "Reply",
+  checkin: "Check-in",
+  noshow: "No-show",
+  play_window: "Play-by",
+  video: "Video",
+  video_suspend: "Video points",
+  result_enter: "Result",
+  result_close: "Result close",
+  result_month: "Result fine",
+  result_void: "Result void",
+};
+
+function cutoffCountName(kind) {
+  return CUTOFF_COUNT[kind] || "Due";
+}
+
+function dueCountdownHtml(iso, kind) {
+  if (!iso) return "";
+  const name = cutoffCountName(kind);
+  return `<em data-countdown="${escapeHtml(iso)}" data-countdown-prefix="${escapeHtml(
+    `${name} in`
+  )}" data-countdown-done="${escapeHtml(`${name} overdue`)}"></em>`;
 }
 
 function updatedLabel(iso) {
@@ -240,7 +256,7 @@ async function mountWire(root, { panel = false, go } = {}) {
               href: siteHref(c.href, c.kind),
               action: cutoffAction(c.kind),
               urgent: c.severity === "urgent",
-              when: dueLabel(c.at || c.deadline_at || c.due_at),
+              whenHtml: dueCountdownHtml(c.at || c.deadline_at || c.due_at, c.kind),
               contact,
             };
           }),
@@ -251,7 +267,9 @@ async function mountWire(root, { panel = false, go } = {}) {
             href: siteHref(it.href),
             action: itemAction(it.kind),
             urgent: it.kind === "outbid" || it.kind === "review_needed",
-            when: updatedLabel(it.updated_at || it.created_at),
+            whenHtml: updatedLabel(it.updated_at || it.created_at)
+              ? `<em>${escapeHtml(updatedLabel(it.updated_at || it.created_at))}</em>`
+              : "",
           })),
         ].sort((a, b) => a.sort - b.sort);
         const shown = rows.slice(0, 3);
@@ -261,7 +279,7 @@ async function mountWire(root, { panel = false, go } = {}) {
             .map((row) => {
               const text =
                 `<span>${escapeHtml(row.title)}</span>` +
-                (row.when ? `<em>${escapeHtml(row.when)}</em>` : "");
+                (row.whenHtml || "");
               const main = row.href
                 ? `<a class="home-wire-main" href="${escapeHtml(row.href)}">${text}</a>`
                 : `<div class="home-wire-main">${text}</div>`;
@@ -283,6 +301,7 @@ async function mountWire(root, { panel = false, go } = {}) {
           if (typeof go === "function") go("wire");
         });
         bindDmButtons(body, { status, go });
+        bindCountdownNodes(body);
         return;
       }
 
@@ -314,7 +333,9 @@ async function mountWire(root, { panel = false, go } = {}) {
                      (c.detail
                        ? `<div class="cw-detail">${escapeHtml(c.detail)}</div>`
                        : "") +
-                     `<div class="cw-due">${escapeHtml(dueLabel(c.at || c.deadline_at || c.due_at) || "No deadline")}</div>` +
+                     `<div class="cw-due">${
+                       dueCountdownHtml(c.at || c.deadline_at || c.due_at, c.kind) || "No deadline"
+                     }</div>` +
                      `</div>` +
                      `<div class="cw-row-actions">` +
                      chatIconHtml(contact) +
@@ -372,6 +393,7 @@ async function mountWire(root, { panel = false, go } = {}) {
       `;
 
       bindDmButtons(body, { status, go });
+      bindCountdownNodes(body);
 
       body.querySelectorAll("[data-dismiss]").forEach((btn) => {
         btn.addEventListener("click", async () => {

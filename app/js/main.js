@@ -7,12 +7,12 @@
 import { supabase, getSessionUser, waitForSession } from "./supabase.js";
 import { installScrollGuard } from "./scroll_guard.js?v=20261214-tap";
 import { loadCalendarStatus } from "./api.js?v=20261214-gpsl-month";
-import { formatCountdown } from "./util.js";
+import { bindCountdown, escapeHtml } from "./util.js?v=20261229-countdown";
 import { PRIMARY_TABS, MORE_SECTIONS } from "./pages.js?v=20261223-privacy-delete";
 import { renderLogin, scrubSavedPassword } from "./screens/login.js?v=20261223-privacy-delete";
 import { applyReviewClubChrome } from "./review_club_chrome.js?v=20261223-review-owner";
-import { renderHome } from "./screens/home.js?v=20261229-home-panels";
-import { renderWire } from "./screens/wire.js?v=20261222-app-fixtures";
+import { renderHome } from "./screens/home.js?v=20261229-countdown";
+import { renderWire } from "./screens/wire.js?v=20261229-countdown";
 import { renderCalendar } from "./screens/calendar.js?v=20261222-app-fixtures";
 import { renderInbox } from "./screens/inbox.js?v=20261214-inbox-select";
 import { renderChat } from "./screens/chat.js?v=20261222-dm-pair";
@@ -20,7 +20,7 @@ import { renderMatchday } from "./screens/matchday.js?v=20261222-app-md";
 import { renderSquad } from "./screens/squad.js?v=20261222-app-squad-walk";
 import { renderFixtures } from "./screens/fixtures.js?v=20261222-app-fixtures";
 import { renderFinances } from "./screens/finances.js?v=20261222-app-accounts";
-import { renderTransfers } from "./screens/transfers.js?v=20261222-app-tm-db";
+import { renderTransfers } from "./screens/transfers.js?v=20261229-countdown";
 import { renderTables } from "./screens/tables.js";
 import { renderClubs } from "./screens/clubs.js?v=20261223-review-owner";
 import { renderClubDetails } from "./screens/club_details.js?v=20261214-club-panel";
@@ -210,32 +210,50 @@ function monthTitle(value) {
   return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 
-function monthLine(status) {
-  if (!status) return "";
+function monthClock(status) {
+  if (!status) return null;
   const season = seasonTitle(status.season_label);
   const phase = String(status.calendar_phase || "");
-  let month = monthTitle(status.active_gpsl_month_label || status.nav_month_label);
-  let countdown = "";
-  if (phase === "in_month" && status.active_lock_at) {
-    countdown = formatCountdown(status.active_lock_at);
-  } else if (phase === "between_months" && status.next_unlock_at) {
-    month = monthTitle(status.next_gpsl_month || status.nav_month_label || month);
-    countdown = formatCountdown(status.next_unlock_at);
-  } else if (phase === "pre_season" && status.anchor_unlock_at) {
-    month = "Pre-season";
-    countdown = formatCountdown(status.anchor_unlock_at);
-  } else if (phase === "after_season") {
-    month = "Season complete";
+  const current = monthTitle(status.active_gpsl_month_label || status.nav_month_label);
+  const next = monthTitle(status.next_gpsl_month);
+  if (phase === "in_month" && status.next_unlock_at && next) {
+    return { now: [season, current].filter(Boolean).join(" · "), iso: status.next_unlock_at, prefix: `${next} starts in`, done: `${next} has started` };
   }
-  return [season, month, countdown].filter(Boolean).join(" | ");
+  if (phase === "in_month" && status.active_lock_at) {
+    return { now: [season, current].filter(Boolean).join(" · "), iso: status.active_lock_at, prefix: `${current || "Month"} locks in`, done: "Month locked" };
+  }
+  if (phase === "between_months" && status.next_unlock_at) {
+    const opening = next || monthTitle(status.nav_month_label) || "Next month";
+    return { now: [season, opening].filter(Boolean).join(" · "), iso: status.next_unlock_at, prefix: `${opening} starts in`, done: `${opening} has started` };
+  }
+  if (phase === "pre_season" && status.anchor_unlock_at) {
+    return { now: [season, "Pre-season"].filter(Boolean).join(" · "), iso: status.anchor_unlock_at, prefix: "Season starts in", done: "Season has started" };
+  }
+  if (phase === "after_season") {
+    return { now: [season, "Season complete"].filter(Boolean).join(" · "), iso: "", prefix: "", done: "" };
+  }
+  return { now: [season, current].filter(Boolean).join(" · "), iso: "", prefix: "", done: "" };
 }
 
 function paintMonthText() {
   const el = document.getElementById("appMonth");
   if (!el) return;
-  const text = monthLine(monthStatus);
-  el.hidden = !text;
-  el.textContent = text;
+  const clock = monthClock(monthStatus);
+  if (!clock?.now && !clock?.iso) {
+    el.hidden = true;
+    el.textContent = "";
+    return;
+  }
+  el.hidden = false;
+  el.innerHTML =
+    `<span class="app-month-now">${escapeHtml(clock.now)}</span>` +
+    (clock.iso ? `<span class="app-month-count" id="appMonthCount"></span>` : "");
+  if (clock.iso) {
+    bindCountdown(document.getElementById("appMonthCount"), clock.iso, {
+      prefix: clock.prefix,
+      done: clock.done,
+    });
+  }
 }
 
 async function paintMonthBar() {

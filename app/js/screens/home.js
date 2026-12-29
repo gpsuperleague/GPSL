@@ -38,11 +38,13 @@ import {
   siteMatchdayHref,
 } from "../matchMode.js?v=20261214-app-pages";
 import { renderWirePanel } from "./wire.js?v=20261222-app-fixtures";
-import { escapeHtml, formatWhen, formatMoney, formatCountdown, setStatus, appPageHref } from "../util.js?v=20261223-app-shell";
+import { escapeHtml, formatWhen, formatMoney, bindCountdown, setStatus, appPageHref } from "../util.js?v=20261229-countdown";
 
-function nextWindowHint(calendar, windowOpen) {
+function nextWindowOpens(calendar, windowOpen) {
   const month = calendar?.active_gpsl_month || calendar?.next_gpsl_month || "";
-  return nextTransferWindowLabel(month, { windowOpen: windowOpen === true });
+  const label = nextTransferWindowLabel(month, { windowOpen: windowOpen === true });
+  const opens = String(label || "").replace(/\s+window$/i, "").trim() || "June";
+  return `Next Transfer Window : Opens ${opens}`;
 }
 
 function storyLabel(story) {
@@ -121,12 +123,8 @@ function stadiumLines(real, ingame) {
   return [a || b || "Stadium TBC"];
 }
 
-function kickoffCountdown(iso, arranged) {
-  if (!arranged) return iso ? "Kick-off not arranged" : "No fixture";
-  const left = formatCountdown(iso, { withSeconds: true });
-  if (!left) return "Kick-off not arranged";
-  if (left === "now") return "Live window";
-  return `KO in ${left}`;
+function kickoffStatic(arranged) {
+  return arranged ? "" : "Kick-off not arranged";
 }
 
 const CHAT_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>`;
@@ -424,11 +422,11 @@ export async function renderHome(root, { go } = {}) {
       draft.start.getTime() > Date.now();
     const transferState =
       windowOpen === true ? "Window open" : windowOpen === false ? "Window shut" : "Window";
-    let transferNote = "No auctions";
+    let transferNote = "No current auctions";
     if (windowOpen === true) {
       transferNote = liveAuctions
         ? `${liveAuctions} live auction${liveAuctions === 1 ? "" : "s"}`
-        : "No live auctions";
+        : "No current auctions";
     } else if (upcomingAuctions || draftUpcoming) {
       const bits = [];
       if (upcomingAuctions) {
@@ -450,7 +448,7 @@ export async function renderHome(root, { go } = {}) {
     const oppOwner = String(oppClub?.owner || "").trim();
     const kickIso = focusFxFull?.agreed_kickoff_at || "";
     const arranged = Boolean(kickIso);
-    const kickCount = kickoffCountdown(kickIso, arranged);
+    const kickCount = kickoffStatic(arranged);
     const venue = await loadClubVenue(homeShortOf(focusFxFull, club)).catch(() => ({
       real: "",
       ingame: "",
@@ -474,8 +472,6 @@ export async function renderHome(root, { go } = {}) {
         : tablePlace?.club_tier
           ? String(tablePlace.club_tier).replace(/_/g, " ")
           : "";
-    const draftWhen =
-      draftUpcoming && draft?.start ? formatOwnerWhen(draft.start.toISOString(), ownerTz) : "";
     const ownerNation = String(
       nation?.name || nation?.nation_name || nation?.code || nation?.nation_code || ""
     ).trim();
@@ -545,7 +541,7 @@ export async function renderHome(root, { go } = {}) {
           ${line(competitionLine(focusFxFull))}
           ${line(conditions || "Conditions TBC")}
           ${stadiumLines(venue.real, venue.ingame).map((stadium) => line(stadium)).join("")}
-          <em class="home-panel-ko" data-ko-count="${escapeHtml(kickIso)}">${escapeHtml(kickCount)}</em>
+          <em class="home-panel-ko" id="homeKo">${escapeHtml(arranged ? "" : kickCount)}</em>
           ${line(matchDetail)}
           <em class="home-panel-go">Matchday</em>
         </div>
@@ -575,8 +571,8 @@ export async function renderHome(root, { go } = {}) {
           <span>Transfers</span>
           <b>${escapeHtml(transferState)}</b>
           ${line(transferNote)}
-          ${line(draftWhen ? `Draft ${draftWhen}` : "")}
-          ${line(windowOpen === false ? `Next ${nextWindowHint(calendar, windowOpen)}` : "")}
+          ${draftUpcoming ? `<em id="homeDraftCount"></em>` : ""}
+          ${line(windowOpen === false ? nextWindowOpens(calendar, windowOpen) : "")}
         </div>
         <div class="home-panel" data-go="owner" role="link" tabindex="0">
           <span>Owner</span>
@@ -672,16 +668,16 @@ export async function renderHome(root, { go } = {}) {
         )}">Change that player out</a>`;
       }
     }
-    const koEl = body.querySelector("[data-ko-count]");
+    const koEl = body.querySelector("#homeKo");
     if (koEl && kickIso) {
-      const tick = () => {
-        if (!koEl.isConnected) {
-          clearInterval(timer);
-          return;
-        }
-        koEl.textContent = kickoffCountdown(kickIso, true);
-      };
-      const timer = setInterval(tick, 1000);
+      bindCountdown(koEl, kickIso, { prefix: "Kick-off in", done: "Live window" });
+    }
+    const draftEl = body.querySelector("#homeDraftCount");
+    if (draftEl && draftUpcoming && draft?.start) {
+      bindCountdown(draftEl, draft.start.toISOString(), {
+        prefix: "Draft auction starts in",
+        done: "Draft auction open",
+      });
     }
     const wireHost = body.querySelector("#homeWire");
     if (wireHost) {

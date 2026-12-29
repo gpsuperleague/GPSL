@@ -318,7 +318,7 @@ export async function renderTransfers(root, { go } = {}) {
     noteEl.textContent =
       win === true
         ? "Bidding is live · auctions end on their own clocks"
-        : `Next window · ${nextWindowLabel(calendar, win)} · preview listings can still be queued`;
+        : `Next Transfer Window : Opens ${String(nextWindowLabel(calendar, win) || "June").replace(/\s+window$/i, "")}. Preview listings can still be queued.`;
     sub.textContent = `${open.length} live · ${pending.length} pending · ${review.length} review`;
     if (bal?.balance != null) {
       bankEl.hidden = false;

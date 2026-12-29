@@ -151,9 +151,19 @@ body.js-app .app-public-privacy {
   font-size: 11px;
   line-height: 1.25;
   color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+}
+
+.app-month-now,
+.app-month-count {
+  display: block;
+}
+
+.app-month-count,
+.home-panel-ko,
+.home-wire-row em,
+.cw-due {
+  font-variant-numeric: tabular-nums;
 }
 
 .app-top-actions {
