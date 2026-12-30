@@ -31,17 +31,16 @@ import {
 import {
   FORMATION_LIST,
   DEFAULT_FORMATION_ID,
-  formationLayout,
-  resolvePitchLayout,
   buildPitchLayoutPayload,
 } from "../../../matchday_formations.js";
 import {
   loadGpslFormations,
+  resolveMatchdayPitchLayout,
   getSelectableFormation,
   slotRoleOptions,
   pitchRoleChangeBlockedReason,
   validateOwnerPitchLabels,
-} from "../../../gpsl_formations.js?v=20261230-role3";
+} from "../../../gpsl_formations.js?v=20261230-pitch";
 import {
   captureFluidSide,
   cloneFluidSide,
@@ -267,8 +266,14 @@ const DEFAULT_SLOTS = [
   { id: "rw", x: 80, y: 28, label: "RW" },
 ];
 
+/** App pitch markers follow the formation catalogue. The keeper sits in the 6-yard box. */
+const APP_GK_Y = 93;
+
 function slotsFromLayout(layout) {
-  const resolved = resolvePitchLayout(layout, DEFAULT_FORMATION_ID);
+  const resolved = resolveMatchdayPitchLayout(layout, DEFAULT_FORMATION_ID);
+  if (resolved?.positions?.GK) {
+    resolved.positions.GK = { ...resolved.positions.GK, y: APP_GK_Y };
+  }
   if (resolved?.positions && typeof resolved.positions === "object") {
     const labels = resolved.labels || {};
     const rows = Object.entries(resolved.positions).map(([id, pos]) => ({
@@ -508,7 +513,7 @@ export async function renderMatchday(root, { go } = {}) {
         pitchPack.pitchLayout?.formationId ||
         DEFAULT_FORMATION_ID;
       const slots = slotsFromLayout(
-        chosenFormationId ? formationLayout(chosenFormationId) : pitchPack.pitchLayout
+        chosenFormationId ? { formation_id: chosenFormationId } : pitchPack.pitchLayout
       );
       const pitchPlayers = new Map();
       const bench = Array(MAX_BENCH).fill(null);
@@ -1103,7 +1108,9 @@ export async function renderMatchday(root, { go } = {}) {
       }
 
       function templateLayout(id) {
-        const layout = formationLayout(id || DEFAULT_FORMATION_ID);
+        const formationId = id || DEFAULT_FORMATION_ID;
+        const layout = resolveMatchdayPitchLayout({ formation_id: formationId }, formationId);
+        if (layout.positions?.GK) layout.positions.GK = { ...layout.positions.GK, y: APP_GK_Y };
         return buildPitchLayoutPayload(layout.positions, layout.labels, layout.formationId);
       }
 
@@ -1269,7 +1276,7 @@ export async function renderMatchday(root, { go } = {}) {
 
       body.querySelector("#mdFormation")?.addEventListener("change", async (e) => {
         const nextId = String(e.target.value || DEFAULT_FORMATION_ID);
-        const nextSlots = slotsFromLayout(formationLayout(nextId));
+        const nextSlots = slotsFromLayout({ formation_id: nextId });
         const nextIds = new Set(nextSlots.map((s) => String(s.id)));
         const moved = [];
         for (const [slot, player] of [...pitchPlayers.entries()]) {
