@@ -4109,6 +4109,40 @@ body:has(.screen-page) #app-shell {
   color: var(--ink);
 }
 
+.home-bank-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 3px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(255, 153, 0, 0.28);
+  min-width: 0;
+}
+
+.home-bank-kicker {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--accent-2);
+  white-space: normal;
+}
+
+.home-bank > .home-money {
+  font-size: 13px;
+}
+
+.home-bank-stat .home-money {
+  font-size: 12px;
+  font-weight: 750;
+  color: var(--ink);
+}
+
 .home-panel {
   width: 100%;
   margin: 0;

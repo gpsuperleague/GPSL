@@ -596,10 +596,14 @@ export async function renderHome(root, { go } = {}) {
         <div class="home-panel home-bank" data-ledger-open role="button" tabindex="0" aria-haspopup="dialog">
           <span>Finances</span>
           <b class="home-money">${escapeHtml(formatMoney(bal))}</b>
-          ${line("Season end")}
-          <em class="home-money">${escapeHtml(seasonEnd == null ? "—" : formatMoney(seasonEnd))}</em>
-          ${line("Wages")}
-          <em class="home-money">${escapeHtml(wages?.total != null ? formatMoney(wages.total) : "—")}</em>
+          <div class="home-bank-stat">
+            <span class="home-bank-kicker">Season-end forecast</span>
+            <em class="home-money">${escapeHtml(seasonEnd == null ? "—" : formatMoney(seasonEnd))}</em>
+          </div>
+          <div class="home-bank-stat">
+            <span class="home-bank-kicker">Wages</span>
+            <em class="home-money">${escapeHtml(wages?.total != null ? formatMoney(wages.total) : "—")}</em>
+          </div>
           <em class="home-panel-go">Recent ledger</em>
         </div>
         <div class="home-panel home-squad-tile" data-go="squad" role="link" tabindex="0">
