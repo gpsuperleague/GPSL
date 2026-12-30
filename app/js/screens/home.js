@@ -27,6 +27,7 @@ import {
   loadFinanceLedgerRecent,
   loadSquadDiscipline,
   loadQualifyingState,
+  openFixtureDm,
 } from "../api.js?v=20261229-ground";
 import { loadDraftSettings } from "../draft_bid.js";
 import {
@@ -581,8 +582,8 @@ export async function renderHome(root, { go } = {}) {
           <span>${escapeHtml(matchTitle)}</span>
           <b>${escapeHtml(nextLabel)}</b>
           ${
-            oppOwner
-              ? `<em class="home-panel-owner">${escapeHtml(oppOwner)} <button type="button" class="home-chat-ico" data-chat="matchday" aria-label="Chat with ${escapeHtml(oppOwner)}">${CHAT_ICON}</button></em>`
+            oppOwner && focusId
+              ? `<em class="home-panel-owner">${escapeHtml(oppOwner)} <button type="button" class="home-chat-ico" data-dm-fixture="${escapeHtml(String(focusId))}" aria-label="Chat with ${escapeHtml(oppOwner)}">${CHAT_ICON}</button></em>`
               : fact(oppShort ? "Owner TBC" : "")
           }
           ${line(competitionLine(focusFxFull))}
@@ -684,15 +685,25 @@ export async function renderHome(root, { go } = {}) {
     ledgerSheet?.addEventListener("click", (e) => {
       if (e.target === ledgerSheet || e.target.closest("[data-ledger-close]")) closeLedger();
     });
-    body.querySelectorAll("[data-chat]").forEach((btn) => {
-      btn.addEventListener("click", (e) => {
+    body.querySelectorAll(".home-chat-ico[data-dm-fixture]").forEach((btn) => {
+      btn.addEventListener("click", async (e) => {
+        e.preventDefault();
         e.stopPropagation();
+        if (btn.disabled) return;
+        btn.disabled = true;
         try {
-          sessionStorage.setItem("gpslAppChatRoom", btn.dataset.chat || "matchday");
-        } catch {
-          /* ignore */
+          const room = await openFixtureDm(btn.dataset.dmFixture);
+          if (!room?.id) throw new Error("Could not open chat.");
+          try {
+            sessionStorage.setItem("gpslAppChatDm", String(room.id));
+          } catch {
+            /* ignore */
+          }
+          if (typeof go === "function") go("chat");
+        } catch (err) {
+          btn.disabled = false;
+          window.alert(err?.message || "Could not open the private chat.");
         }
-        if (typeof go === "function") go("chat");
       });
     });
     const squadState = body.querySelector("#homeSquadState");
