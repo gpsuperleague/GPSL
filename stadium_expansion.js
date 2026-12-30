@@ -129,6 +129,37 @@ export function expansionBlockedReason(status, opts = {}) {
   return null;
 }
 
+function stadiumBuildImageUrl(file) {
+  const inAppPages = /\/app\/pages\//i.test(String(location.pathname || ""));
+  return `${inAppPages ? "../../" : ""}images/stadium_build/${file}`;
+}
+
+function expansionTargetCapacity(status) {
+  const current = Number(status.current_capacity || 0);
+  const ordered = Number(status.seats_ordered || 0);
+  const delivered = Number(status.seats_delivered || 0);
+  return current + Math.max(ordered - delivered, 0);
+}
+
+function buildWorkImageHtml(file, alt) {
+  return `<img class="build-photo" src="${stadiumBuildImageUrl(file)}" alt="${alt}">`;
+}
+
+function buildTargetHtml(status) {
+  const target = expansionTargetCapacity(status).toLocaleString("en-GB");
+  return `<p class="build-target">When the work is complete the stadium will hold <b>${target}</b>.</p>`;
+}
+
+function buildingStageFile(status) {
+  const ordered = Number(status.seats_ordered || 0);
+  const delivered = Number(status.seats_delivered || 0);
+  const pct = ordered > 0 ? delivered / ordered : 0;
+  if (pct >= 0.75) return "stage-4.jpg";
+  if (pct >= 0.5) return "stage-3.jpg";
+  if (pct >= 0.25) return "stage-2.jpg";
+  return "stage-1.jpg";
+}
+
 export function renderBuildStatusHtml(status) {
   if (!status?.active_order_id) return "";
 
@@ -138,9 +169,11 @@ export function renderBuildStatusHtml(status) {
 
   if (st === "pre_build" || st === "awaiting_goahead") {
     const msg = status.pre_build_message || `${seats} seats ordered`;
-    const day = status.pre_build_day || 1;
+    const day = Math.min(7, Math.max(1, Number(status.pre_build_day) || 1));
     let html = `
+      ${buildWorkImageHtml(`day-${day}.jpg`, `Building work, day ${day} of 7`)}
       <p class="build-status"><b>Pre-build day ${day}/7</b> — ${msg}</p>
+      ${buildTargetHtml(status)}
     `;
 
     if (status.day7_decision_open) {
@@ -160,7 +193,9 @@ export function renderBuildStatusHtml(status) {
   if (st === "building") {
     const pct = status.build_progress_pct ?? 0;
     return `
+      ${buildWorkImageHtml(buildingStageFile(status), "Building work in progress")}
       <p class="build-status"><b>Building</b> — ${delivered} / ${seats} seats delivered (${pct}%)</p>
+      ${buildTargetHtml(status)}
       <p class="build-note">+25% of ordered seats each GPSL month (real-world week). Continues across pre-season if needed.</p>
     `;
   }

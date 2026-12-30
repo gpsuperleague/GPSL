@@ -25,7 +25,7 @@ import {
   formatQuoteLabel,
   expansionBlockedReason,
   renderBuildStatusHtml,
-} from "./stadium_expansion.js";
+} from "./stadium_expansion.js?v=20261230-build";
 import { mountStadiumCommercial } from "./stadium_commercial.js?v=20261010-perf-88";
 import {
   mountTrainingGroundStadium,
