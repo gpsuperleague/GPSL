@@ -450,6 +450,7 @@ export const SECTION_MATCHDAY = {
         `If a check-in was missed, either club can enter the result after that 30-minute window. The fine still stands. If nobody played, pick a new time. One club can report the other for not turning up; admin reviews that.`,
         `<b>Catch-up</b> games can be played in a later GPSL month once re-scheduled.`,
         `Submit score and squad stats on <a href="matchday.html">Match Day</a>. Opponent confirms or rejects via Inbox.`,
+        `If a submitted score is closed because the opponent did not confirm, stats already entered stay. Only a club that entered no stats has its starters rated 3, with no goals, assists, cards, or player of the match. The result cannot be edited.`,
         `<b>League:</b> win 3 pts, draw 1, loss 0. <b>One-leg cups</b> cannot draw. <b>Two-leg cups</b> can draw each leg; the 5-minute match is only if the aggregate is level.`,
         `Confirmed results update tables, stats, and finances where applicable.`,
         `Holiday early-play: result can be saved early; league table/stats wait until that GPSL month is active. See <a href="owner_details.html">Owner Details</a>.`,

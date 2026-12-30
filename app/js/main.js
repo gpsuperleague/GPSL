@@ -29,7 +29,7 @@ import { renderNation } from "./screens/nation.js";
 import { renderGpdb } from "./screens/gpdb.js?v=20261223-review-owner";
 import { renderDraft } from "./screens/draft.js?v=20261222-app-draft-walk";
 import { renderMedical } from "./screens/medical.js";
-import { renderHandbook } from "./screens/handbook.js?v=20261229-checkin-waive";
+import { renderHandbook } from "./screens/handbook.js?v=20261230-kept-stats";
 import { renderNatter } from "./screens/natter.js?v=20261218-natter-admin-1500";
 import { renderSitePage } from "./screens/site_page.js?v=20261223-app-shell";
 import { renderSchedule } from "./screens/schedule.js?v=20261222-app-schedule";

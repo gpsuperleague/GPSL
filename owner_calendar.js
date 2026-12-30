@@ -2162,7 +2162,7 @@ async function loadResultDeadlines() {
         at: new Date(closeMs).toISOString(),
         title: pending ? `Score confirmed vs ${opp}` : `Result extension vs ${opp}`,
         detail: pending
-          ? "If you still have not confirmed, another ₿500,000 and their score is confirmed. Starters are rated 3. It cannot be edited."
+          ? "If you still have not confirmed, another ₿500,000 and their score is confirmed. Stats already entered stay. A club that entered no stats has its starters rated 3. It cannot be edited."
           : "No score in. Another ₿500,000 to each club. The result stays open.",
         href,
       });
