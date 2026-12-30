@@ -636,6 +636,19 @@ function slipRunHtml(b) {
   return `<div class="bk-slip-run bk-slip-run--${tone}">${escapeHtml(run.line)}</div>`;
 }
 
+function moneySum(rows, key) {
+  return (rows || []).reduce((sum, row) => sum + (Number(row?.[key]) || 0), 0);
+}
+
+function renderBetTotals() {
+  const open = myBets.filter((b) => String(b.status || "") === "open");
+  const onCourse = open.filter((b) => slipProgress.get(Number(b.id))?.tone === "on");
+  const stakeEl = document.getElementById("bkStakeTotal");
+  const winEl = document.getElementById("bkWinTotal");
+  if (stakeEl) stakeEl.textContent = formatMoney(moneySum(open, "stake"));
+  if (winEl) winEl.textContent = formatMoney(moneySum(onCourse, "potential_return"));
+}
+
 function renderMyBets() {
   const root = document.getElementById("bkMyBets");
   if (!root) return;
@@ -830,6 +843,7 @@ async function refreshAll() {
     loadMarketStates(),
   ]);
   renderMarkets();
+  renderBetTotals();
   renderMyBets();
   renderAllBetsAdmin();
 }
