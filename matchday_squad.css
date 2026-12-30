@@ -930,17 +930,28 @@ body[data-gpsl-app-copy] .squad-bench {
 body[data-gpsl-app-copy] .squad-layout {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 12px;
 }
 body[data-gpsl-app-copy] .squad-pool {
   order: 2;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  align-self: stretch;
   max-height: none;
   overflow: visible;
   background: transparent;
   border: 0;
   padding: 0;
 }
-body[data-gpsl-app-copy] .pitch-stage { order: 1; }
+body[data-gpsl-app-copy] .pitch-stage {
+  order: 1;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  align-self: stretch;
+}
 .md-app-lineup-hint,
 .md-app-lineup-note {
   margin: 0;
