@@ -178,6 +178,11 @@ const PITCH_ICON = {
   wet: "images/conditions/pitch-wet.svg",
 };
 
+const KIT_ICON = {
+  summer: "images/conditions/kit-summer.svg",
+  winter: "images/conditions/kit-winter.svg",
+};
+
 function conditionIconSrc(path) {
   if (!path) return "";
   const here = typeof location !== "undefined" ? String(location.pathname || "") : "";
@@ -207,6 +212,20 @@ export function formatPitchChipHtml(value) {
   const label = formatPitchLabel(value);
   if (!label || label === "—") return "—";
   return conditionIconHtml(PITCH_ICON[key], label);
+}
+
+export function formatKitChipHtml(value) {
+  const key = String(value || "").toLowerCase();
+  const label = formatKitSeasonLabel(value);
+  if (!label || label === "—") return "—";
+  const src = KIT_ICON[key];
+  if (!src) return escapeHtmlText(label);
+  return (
+    `<span class="cond-chip" title="${escapeHtmlText(label)}">` +
+    `<img class="cond-icon cond-kit-icon" src="${conditionIconSrc(src)}" alt="" width="28" height="28" loading="lazy">` +
+    `<span class="cond-label">${escapeHtmlText(label)}</span>` +
+    `</span>`
+  );
 }
 
 /** One-line summary for fixtures / matchday. */

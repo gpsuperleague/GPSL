@@ -9,13 +9,19 @@ import {
   matchdayRecordingProgress,
 } from "./matchday_checklist.js?v=20261220-break-april";
 import { ownerPreviewClub, withPreviewClub, loadOwnerPreviewBundle } from "./admin_owner_preview.js?v=20261113-admin-view";
-import { fullClubName } from "./clubs_lookup.js";
+import { loadClubsMap, fullClubName, stadiumName, ingameStadiumName } from "./clubs_lookup.js?v=20261204-ingame";
+import {
+  loadStandings,
+  loadCurrentSeason,
+  formatFixtureCompetition,
+  DIVISION_LABELS,
+} from "./competition.js?v=20261229-checkin-waive";
 import {
   fetchFixturesHomeWeatherMeta,
-  formatKitSeasonLabel,
+  formatKitChipHtml,
   formatWeatherChipHtml,
   formatPitchChipHtml,
-} from "./competition_conditions.js?v=20261230-app-icons";
+} from "./competition_conditions.js?v=20261230-kit-chip";
 
 const UK_TZ = "Europe/London";
 
@@ -46,6 +52,8 @@ const XP_FIXTURE_KEY = "gpsl_matchday_experience_fixture";
 let lastData = null;
 let weatherById = new Map();
 let challengeById = new Map();
+let standingsRows = [];
+let seasonRuleset = "s1";
 let refreshTimer = null;
 let tickTimer = null;
 
@@ -221,13 +229,38 @@ function renderPills(steps, activeKey) {
     .join("");
 }
 
-function competitionLabel(fx) {
+function monthLabel(month) {
+  const raw = String(month || "").trim();
+  if (!raw) return "";
+  return raw[0].toUpperCase() + raw.slice(1);
+}
+
+function competitionKind(fx) {
   const t = String(fx.competition_type || "").toLowerCase();
-  if (t === "cup" || fx.cup_code) {
-    return fx.cup_code ? String(fx.cup_code).toUpperCase() : "Cup";
-  }
-  if (fx.matchday != null) return `MD${fx.matchday}`;
-  return "League";
+  return t === "cup" || fx.cup_code ? "Cup" : "League";
+}
+
+function competitionTypeLabel(fx) {
+  if (fx.division) return DIVISION_LABELS[fx.division] || fx.division;
+  const home = String(fx.home_club_short_name || "").trim().toUpperCase();
+  const row = standingsRows.find(
+    (r) => String(r.club_short_name || "").trim().toUpperCase() === home
+  );
+  if (row?.division) return DIVISION_LABELS[row.division] || row.division;
+  return formatFixtureCompetition(fx);
+}
+
+function competitionLabel(fx) {
+  const bits = [];
+  const kind = competitionKind(fx);
+  if (kind === "League" && fx.matchday != null) bits.push(`MD${fx.matchday}`);
+  const month = monthLabel(fx.gpsl_month);
+  if (month) bits.push(month);
+  bits.push(kind);
+  const type = competitionTypeLabel(fx);
+  if (type && type !== kind) bits.push(type);
+  if (kind === "Cup" && fx.cup_round != null) bits.push(`R${fx.cup_round}`);
+  return bits.join(" · ") || kind;
 }
 
 function kickoffInUK(iso) {
@@ -252,6 +285,21 @@ function badgeSrc(short) {
 function stadiumSrc(short) {
   const s = String(short || "").trim().toUpperCase();
   return s ? siteAsset(`images/stadiums/${s}.jpg`) : "";
+}
+
+function realStadiumName(short) {
+  const key = String(short || "").trim();
+  if (!key) return "";
+  return stadiumName(key) || stadiumName(key.toUpperCase()) || "";
+}
+
+function stadiumLine(homeShort) {
+  const real = realStadiumName(homeShort);
+  const ingame = ingameStadiumName(homeShort);
+  if (real && ingame) return `${real} · Use ${ingame} in game`;
+  if (ingame) return `Use ${ingame} in game`;
+  if (real) return real;
+  return "Home stadium";
 }
 
 function kitSrc(short) {
@@ -296,22 +344,155 @@ function squadHrefFor(fid) {
   );
 }
 
-function challengesHtml(fid) {
+function ownerClubShort(fx) {
+  const preview = String(ownerPreviewClub() || "").trim();
+  if (preview) return preview;
+  const fromBoard = String(lastData?.club_short_name || "").trim();
+  if (fromBoard) return fromBoard;
+  const home = String(fx?.home_club_short_name || "").trim();
+  const away = String(fx?.away_club_short_name || "").trim();
+  const opponent = String(fx?.opponent_short_name || "").trim();
+  if (opponent && opponent === home) return away;
+  if (opponent && opponent === away) return home;
+  if (fx?.side === "away") return away;
+  if (fx?.side === "home") return home;
+  return "";
+}
+
+function challengeLineForClub(line, clubName) {
+  const text = String(line || "");
+  const name = String(clubName || "").trim();
+  if (!text || !name) return false;
+  const shock = /^Cup shock possible: (.+) can shock /.exec(text);
+  if (shock) return shock[1] === name;
+  return text.includes(` for ${name}`);
+}
+
+function challengesHtml(fid, fx) {
   const lines = challengeById.get(String(fid));
   if (!Array.isArray(lines) || !lines.length) return "";
+  const clubShort = ownerClubShort(fx);
+  const clubName = fullClubName(clubShort) || clubShort;
+  const own = lines.filter((line) => challengeLineForClub(line, clubName));
+  const jeopardy = jeopardyLine(fx);
+  if (!own.length && !jeopardy) return "";
   return `
     <div class="xp-challenges">
-      <b>Potential challenges</b>
-      <ul>${lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>
+      ${own.length ? `<b>Potential challenges</b>
+      <ul>${own.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>` : ""}
+      ${jeopardy ? `<p class="xp-jeopardy">${escapeHtml(jeopardy)}</p>` : ""}
     </div>`;
+}
+
+function standingForClub(short) {
+  const key = String(short || "").trim().toUpperCase();
+  if (!key) return null;
+  return (
+    standingsRows.find((r) => String(r.club_short_name || "").trim().toUpperCase() === key) || null
+  );
+}
+
+function standingPoints(row) {
+  return Number(row?.pts ?? row?.points ?? 0);
+}
+
+function standingAt(rows, position) {
+  return rows.find((r) => Number(r.table_position) === position) || null;
+}
+
+function pointsGap(rows, clubPts, position) {
+  const other = standingAt(rows, position);
+  if (!other) return null;
+  return standingPoints(other) - clubPts;
+}
+
+function jeopardyLine(fx) {
+  const month = String(fx?.gpsl_month || "").trim().toLowerCase();
+  if (month !== "april" && month !== "may") return "";
+  const club = ownerClubShort(fx);
+  const mine = standingForClub(club);
+  if (!mine) return "";
+  const division = String(mine.division || "");
+  const rows = standingsRows
+    .filter((r) => String(r.division || "") === division)
+    .sort((a, b) => Number(a.table_position) - Number(b.table_position));
+  if (!rows.length) return "";
+  const pos = Number(mine.table_position) || 0;
+  const pts = standingPoints(mine);
+  const last = rows.length;
+  const late = month === "may" ? "May" : "April";
+  const leaderGap = pointsGap(rows, pts, 1);
+
+  if (division === "superleague") {
+    if (pos === 1) {
+      const chase = pointsGap(rows, standingPoints(standingAt(rows, 2)), 1);
+      return chase != null && chase <= 3
+        ? `${late}: top of SuperLeague, but the chase is only ${Math.abs(chase)} point${Math.abs(chase) === 1 ? "" : "s"} back.`
+        : `${late}: top of SuperLeague, and the title is theirs to lose.`;
+    }
+    if (leaderGap != null && leaderGap <= 6 && pos <= 4) {
+      return `${late}: ${leaderGap} point${leaderGap === 1 ? "" : "s"} off the SuperLeague title, and this result still matters.`;
+    }
+    if (pos >= 18) {
+      return pos === last
+        ? `${late}: bottom of SuperLeague, and the drop is no longer a rumour.`
+        : `${late}: in the SuperLeague drop zone, fighting to stay up.`;
+    }
+    const dropRow = standingAt(rows, 18);
+    const dropClear = dropRow ? pts - standingPoints(dropRow) : null;
+    if (dropClear != null && dropClear >= 0 && dropClear <= 3 && pos < 18) {
+      return `${late}: only ${dropClear} point${dropClear === 1 ? "" : "s"} clear of the drop.`;
+    }
+    if (pos === 16 || pos === 17) {
+      return `${late}: in a SuperLeague playoff place, with relegation close enough to feel.`;
+    }
+    if (pos <= 8) {
+      const ninth = standingAt(rows, 9);
+      const hold = ninth ? pts - standingPoints(ninth) : null;
+      if (hold != null && hold >= 0 && hold <= 3) {
+        return `${late}: holding a Super8 place by ${hold} point${hold === 1 ? "" : "s"}.`;
+      }
+      return `${late}: sitting in a Super8 place, with the title picture still open above.`;
+    }
+    if (pos === 9) {
+      const climb = pointsGap(rows, pts, 8);
+      if (climb != null && climb >= 0 && climb <= 3) {
+        return `${late}: ${climb} point${climb === 1 ? "" : "s"} off a Super8 place.`;
+      }
+    }
+    if (pos <= 16) return `${late}: in a Plate place, trying not to slide toward the Shield cut.`;
+    return `${late}: ${pos}${pos === 1 ? "st" : pos === 2 ? "nd" : pos === 3 ? "rd" : "th"} in SuperLeague, and the table is getting tight.`;
+  }
+
+  const s2 = seasonRuleset === "s2_ch10";
+  if (pos === 1) {
+    return `${late}: top of the Championship, chasing promotion and the title.`;
+  }
+  if (!s2 && pos === 2) {
+    return `${late}: second in the Championship, with automatic promotion in hand if it holds.`;
+  }
+  const promoCut = s2 ? 1 : 2;
+  const playoffCut = s2 ? 5 : 6;
+  if (pos <= playoffCut) {
+    return `${late}: in a Championship playoff place, pushing for a way up.`;
+  }
+  const playoffGap = pointsGap(rows, pts, playoffCut);
+  if (playoffGap != null && playoffGap >= 0 && playoffGap <= 3 && pos === playoffCut + 1) {
+    return `${late}: ${playoffGap} point${playoffGap === 1 ? "" : "s"} off the Championship playoffs.`;
+  }
+  if (pos === last) {
+    return `${late}: bottom of the Championship, and a prestige place is slipping away.`;
+  }
+  if (!s2 && (pos === 16 || pos === 17)) {
+    return `${late}: in the Shield and Bowl playoff places, with a prestige cup still to settle.`;
+  }
+  if (pos <= promoCut) return `${late}: in a promotion place.`;
+  return `${late}: ${pos}th in the Championship, still chasing a better prestige place.`;
 }
 
 function conditionsHtml(fx) {
   const bits = [];
-  const kit = formatKitSeasonLabel(fx.kit_season);
-  if (fx.kit_season && kit && kit !== "—") {
-    bits.push(`<span class="cond-chip"><span class="cond-label">${escapeHtml(kit)}</span></span>`);
-  }
+  if (fx.kit_season) bits.push(formatKitChipHtml(fx.kit_season));
   if (fx.weather) bits.push(formatWeatherChipHtml(fx.weather));
   if (fx.pitch_condition) bits.push(formatPitchChipHtml(fx.pitch_condition));
   if (!bits.length) return "";
@@ -600,9 +781,7 @@ function renderBoard(mount) {
       <div class="xp-hero-bg" style="background-image:url('${stadium}')"></div>
       <div class="xp-hero-scrim"></div>
       <div class="xp-hero-body">
-        <p class="xp-kick">${escapeHtml(competitionLabel(fx))}${
-          fx.cup_round != null ? ` · R${escapeHtml(fx.cup_round)}` : ""
-        }</p>
+        <p class="xp-kick">${escapeHtml(competitionLabel(fx))}</p>
         <div class="xp-badges">
           <img class="xp-badge" src="${badgeSrc(home)}" alt="${escapeHtml(homeName)}" onerror="this.style.display='none'">
           <span class="xp-vs">vs</span>
@@ -611,13 +790,12 @@ function renderBoard(mount) {
         <h1>${escapeHtml(homeName)} vs ${escapeHtml(awayName)}</h1>
         <p class="xp-meta">
           ${fx.agreed_kickoff_at ? `When: ${escapeHtml(kickoffInUK(fx.agreed_kickoff_at))} UK` : "Kick-off not agreed yet"}
-          ${fx.gpsl_month ? ` · ${escapeHtml(String(fx.gpsl_month)[0].toUpperCase() + String(fx.gpsl_month).slice(1))}` : ""}
-          · Home stadium
+          · ${escapeHtml(stadiumLine(home))}
         </p>
         ${conditionsHtml(fx)}
         ${fx.flags?.length ? `<div class="flags">${renderFlags(fx.flags)}</div>` : ""}
         ${!fx.flags?.length && clubFlags.length ? `<div class="flags">${renderFlags(clubFlags)}</div>` : ""}
-        ${challengesHtml(fid)}
+        ${challengesHtml(fid, fx)}
       </div>
     </section>
 
@@ -642,6 +820,14 @@ async function loadExtras(fixtures) {
   const ids = (fixtures || []).map((f) => Number(f.fixture_id)).filter((n) => n > 0);
   weatherById = new Map();
   challengeById = new Map();
+  try {
+    const season = await loadCurrentSeason(supabase);
+    seasonRuleset = season?.ruleset === "s2_ch10" ? "s2_ch10" : "s1";
+    standingsRows = await loadStandings(supabase);
+  } catch (err) {
+    console.warn("xp standings:", err);
+    standingsRows = [];
+  }
   if (!ids.length) return;
   try {
     weatherById = await fetchFixturesHomeWeatherMeta(supabase, ids);
@@ -706,6 +892,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
   if (ownerPreviewClub() && xpHint) {
     xpHint.textContent = "Owner preview — this page mirrors the flow; some actions may be disabled.";
+  }
+  try {
+    await loadClubsMap();
+  } catch (err) {
+    console.warn("xp clubs:", err);
   }
   document.getElementById("backToDashboard")?.addEventListener("click", (e) => {
     /* keep default href */

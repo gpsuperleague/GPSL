@@ -81,6 +81,7 @@ button, .as-btn {
   background: rgba(0,0,0,.45); font-size: 12px; color: #eee;
 }
 .xp-conds .cond-icon { width: 16px; height: 16px; }
+.xp-conds .cond-kit-icon { width: 28px; height: 28px; }
 
 .flags { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; justify-content: center; }
 .flag {
@@ -98,6 +99,7 @@ button, .as-btn {
 }
 .xp-challenges b { color: #e6c36a; font-size: 12px; }
 .xp-challenges ul { margin: 6px 0 0; padding-left: 18px; color: #ddd; font-size: 12px; line-height: 1.45; }
+.xp-jeopardy { margin: 8px 0 0; color: #f2d68d; font-size: 12px; line-height: 1.45; }
 
 .pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
 .pill {
