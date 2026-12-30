@@ -8,10 +8,10 @@ import {
 import { supabase } from "../supabase.js";
 import {
   loadClubPlayPositions,
-  playPositionEditorHtml,
+  playPositionPitchHtml,
   savePlayerPlayPositions,
   extraPlayPositions,
-} from "../../../play_positions.js?v=20261230-play-pos";
+} from "../../../play_positions.js?v=20261230-play-pitch";
 import {
   analyseSquadComposition,
   isHomeGrownPlayer,
@@ -484,6 +484,11 @@ export async function renderSquad(root, { go } = {}) {
     const listBlocked =
       lock === "signed_this_season" || lock === "final_half" || lock === "legacy";
     const items = [{ value: "details", label: "Details / unavailable", disabled: false }];
+    items.push({
+      value: "play-positions",
+      label: "Playable Positions",
+      disabled: false,
+    });
     items.push(...roleMenuItems(p));
     if (listBlocked) {
       items.push({ value: "noop:locked", label: "🔒 Listing locked", disabled: true });
@@ -769,6 +774,11 @@ export async function renderSquad(root, { go } = {}) {
       return;
     }
 
+    if (action === "play-positions") {
+      openPlayPositions(pid);
+      return;
+    }
+
     if (action.startsWith("role:")) {
       const designation = action.slice("role:".length) || null;
       try {
@@ -871,9 +881,6 @@ export async function renderSquad(root, { go } = {}) {
         : "") +
       `</div>` +
       (statusLine ? `<div class="sq-status-line">${escapeHtml(statusLine)}</div>` : "") +
-      (playPositionsReady && !walkOn
-        ? playPositionEditorHtml(p, playPositionsByPlayer.get(id) || [])
-        : "") +
       `</div>` +
       `</div>` +
       `<div class="sq-meta-row">` +
@@ -966,28 +973,46 @@ export async function renderSquad(root, { go } = {}) {
     render();
   });
 
-  body.addEventListener("click", async (e) => {
-    const posBtn = e.target.closest("[data-play-pos]");
-    if (posBtn) {
-      e.stopPropagation();
-      if (walkOn) return;
-      const pid = posBtn.dataset.playPlayer;
-      const pos = posBtn.dataset.playPos;
+  function closePlayPositions() {
+    document.querySelectorAll(".play-pitch-pop").forEach((el) => el.remove());
+  }
+
+  function openPlayPositions(pid) {
+    closePlayPositions();
+    const player = players.find((p) => String(p.Konami_ID) === String(pid));
+    if (!player) return;
+    const wrap = document.createElement("div");
+    wrap.innerHTML = playPositionPitchHtml(player, playPositionsByPlayer.get(String(pid)) || [], {
+      editable: playPositionsReady && !walkOn,
+      ready: playPositionsReady,
+    });
+    const pop = wrap.firstElementChild;
+    document.body.appendChild(pop);
+    pop.addEventListener("click", async (e) => {
+      if (e.target === pop || e.target.closest("[data-play-close]")) {
+        closePlayPositions();
+        return;
+      }
+      const spot = e.target.closest("[data-play-pos]");
+      if (!spot || walkOn || !playPositionsReady) return;
+      const pos = spot.dataset.playPos;
       const current = extraPlayPositions(playPositionsByPlayer.get(String(pid)) || []);
       const next = current.includes(pos)
         ? current.filter((item) => item !== pos)
         : [...current, pos];
-      posBtn.disabled = true;
+      spot.disabled = true;
       try {
         await savePlayerPlayPositions(supabase, pid, next);
         playPositionsByPlayer.set(String(pid), next);
-        render();
+        openPlayPositions(pid);
       } catch (err) {
         setStatus(status, err?.message || "Could not save positions", true);
-        posBtn.disabled = false;
+        spot.disabled = false;
       }
-      return;
-    }
+    });
+  }
+
+  body.addEventListener("click", async (e) => {
     const btn = e.target.closest(".sq-action-btn");
     if (!btn) return;
     e.stopPropagation();
@@ -1039,7 +1064,7 @@ export async function renderSquad(root, { go } = {}) {
       return;
     }
 
-    const [list, profile, discipline, fitnessPack, desig, xfer, playPack] = await Promise.all([
+    const [list, profile, discipline, fitnessPack, desig, xfer, , playPack] = await Promise.all([
       loadClubSquadPlayers(club),
       loadClubProfile(club),
       loadSquadDiscipline(club),

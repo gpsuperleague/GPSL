@@ -155,10 +155,10 @@ import { mountStarDemotionPanel } from "./squad_star_demotion.js?v=20261003-big-
 import { mountLegacyCardsPanel } from "./squad_legacy_cards.js?v=20261106-owner-view";
 import {
   loadClubPlayPositions,
-  playPositionEditorHtml,
+  playPositionPitchHtml,
   savePlayerPlayPositions,
   extraPlayPositions,
-} from "./play_positions.js?v=20261230-play-pos";
+} from "./play_positions.js?v=20261230-play-pitch";
 import {
   loadActiveSeasonLoanPlayerIds,
   loadClubSquadMinimumStatus,
@@ -2231,6 +2231,7 @@ function refreshSquadDesignationSelects(players, state) {
     if (!player) return;
     sel.innerHTML = `
             <option value="">Action</option>
+            <option value="play-positions">Playable Positions</option>
             ${squadRoleActionOptionsHtml(player, state, clubNation)}
             ${squadActionOptionsHtml(player)}`;
     sel.value = "";
@@ -2735,33 +2736,54 @@ async function loadSquadMatchFitness(clubShort) {
   }
 }
 
-function bindSquadPlayPositions() {
-  if (squadPlayPositionsBound) return;
-  squadPlayPositionsBound = true;
-  document.addEventListener("click", async (e) => {
-    const btn = e.target.closest?.("[data-play-pos]");
-    if (!btn || staffPreview) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const pid = String(btn.dataset.playPlayer || "");
-    const pos = String(btn.dataset.playPos || "");
-    if (!pid || !pos) return;
-    const current = extraPlayPositions(squadPlayPositions.get(pid) || []);
+function closePlayPositions() {
+  document.querySelectorAll(".play-pitch-pop").forEach((el) => el.remove());
+}
+
+function squadPlayerById(pid) {
+  const row = document.querySelector(`tr[data-konami-id="${CSS.escape(String(pid))}"]`);
+  const name = row?.querySelector(".squad-col-player a, .squad-col-player")?.textContent?.trim() || "Player";
+  const position = row?.querySelector(".squad-col-position")?.textContent?.trim() || "";
+  return { Konami_ID: pid, Name: name, Position: position };
+}
+
+function openPlayPositions(pid) {
+  closePlayPositions();
+  const player = squadPlayerById(pid);
+  const wrap = document.createElement("div");
+  wrap.innerHTML = playPositionPitchHtml(player, squadPlayPositions.get(String(pid)) || [], {
+    editable: squadPlayPositionsReady && !staffPreview && !squadWalkthroughOn,
+    ready: squadPlayPositionsReady,
+  });
+  const pop = wrap.firstElementChild;
+  document.body.appendChild(pop);
+  pop.addEventListener("click", async (e) => {
+    if (e.target === pop || e.target.closest("[data-play-close]")) {
+      closePlayPositions();
+      return;
+    }
+    const spot = e.target.closest("[data-play-pos]");
+    if (!spot || staffPreview || squadWalkthroughOn || !squadPlayPositionsReady) return;
+    const pos = String(spot.dataset.playPos || "");
+    const current = extraPlayPositions(squadPlayPositions.get(String(pid)) || []);
     const next = current.includes(pos)
       ? current.filter((item) => item !== pos)
       : [...current, pos];
-    btn.disabled = true;
+    spot.disabled = true;
     try {
       await savePlayerPlayPositions(supabase, pid, next);
-      squadPlayPositions.set(pid, next);
-      const wrap = btn.closest("[data-play-wrap]");
-      const player = { Konami_ID: pid, Position: wrap?.querySelector(".play-pos-main")?.textContent?.replace(/^Main\s+/, "") };
-      if (wrap) wrap.outerHTML = playPositionEditorHtml(player, next, { editable: true });
+      squadPlayPositions.set(String(pid), next);
+      openPlayPositions(pid);
     } catch (err) {
       alert(err?.message || "Could not save positions");
-      btn.disabled = false;
+      spot.disabled = false;
     }
   });
+}
+
+function bindSquadPlayPositions() {
+  if (squadPlayPositionsBound) return;
+  squadPlayPositionsBound = true;
 }
 
 function renderSquad(players, transferState, statsByPlayer = new Map(), designationsState = null, ghostPlayers = []) {
@@ -2873,13 +2895,7 @@ function renderSquad(players, transferState, statsByPlayer = new Map(), designat
         <td class="squad-col-player">${withInfoTip(
           `${playerNameLinkHtml(p.Konami_ID, p.Name)}${nameExtras}${ycBadge}`,
           SQUAD_TIPS.name
-        )}${
-          squadPlayPositionsReady
-            ? playPositionEditorHtml(p, squadPlayPositions.get(pid) || [], {
-                editable: !staffPreview,
-              })
-            : ""
-        }</td>
+        )}</td>
         <td class="squad-col-nation gpsl-has-tip"${tipDataAttrs(SQUAD_TIPS.nation)}>${p.Nation || "-"}</td>
         <td class="squad-col-position gpsl-has-tip"${tipDataAttrs(SQUAD_TIPS.position)}>${p.Position}</td>
         <td class="num squad-col-age gpsl-has-tip"${tipDataAttrs(SQUAD_TIPS.age)}>${p.Age != null && p.Age !== "" ? p.Age : "—"}</td>
@@ -2913,6 +2929,7 @@ function renderSquad(players, transferState, statsByPlayer = new Map(), designat
         <td class="squad-col-action">
           <select class="squad-action-select" data-player-id="${pid}" aria-label="Player actions">
             <option value="">Action</option>
+            <option value="play-positions">Playable Positions</option>
             ${squadRoleActionOptionsHtml(p, designationsState, clubNation)}
             ${squadActionOptionsHtml(p)}
           </select>
@@ -3279,6 +3296,11 @@ async function refreshAfterDesignationChange() {
 
 // Blocks listing when transfer window is closed
 async function handlePlayerAction(playerId, action, selectEl) {
+  if (action === "play-positions") {
+    resetActionSelect(selectEl);
+    openPlayPositions(playerId);
+    return;
+  }
   if (squadWalkthroughOn) {
     resetActionSelect(selectEl);
     if (String(action || "").startsWith("role:")) {

@@ -94,35 +94,61 @@ export async function savePlayerPlayPositions(supabase, playerId, positions) {
   return data;
 }
 
-export function playPositionEditorHtml(player, extras, { editable = true } = {}) {
+const PLAY_POSITION_SPOTS = [
+  { pos: "LWF", x: 16, y: 14 },
+  { pos: "CF", x: 50, y: 12 },
+  { pos: "RWF", x: 84, y: 14 },
+  { pos: "SS", x: 50, y: 26 },
+  { pos: "LMF", x: 14, y: 42 },
+  { pos: "AMF", x: 50, y: 40 },
+  { pos: "RMF", x: 86, y: 42 },
+  { pos: "CMF", x: 50, y: 51 },
+  { pos: "DMF", x: 50, y: 63 },
+  { pos: "LB", x: 16, y: 72 },
+  { pos: "CB", x: 50, y: 74 },
+  { pos: "RB", x: 84, y: 72 },
+  { pos: "GK", x: 50, y: 90 },
+];
+
+export function playPositionPitchHtml(player, extras, { editable = true, ready = true } = {}) {
   const id = String(player?.Konami_ID || player?.player_id || "");
   const main = normalizePlayPosition(player?.Position || player?.position || "");
-  const chosen = new Set(
-    extraPlayPositions(extras).filter((pos) => pos !== main)
-  );
-  const chips = PLAY_POSITIONS.filter((pos) => pos !== main)
-    .map((pos) => {
-      const on = chosen.has(pos);
-      if (!editable) {
-        return on ? `<span class="play-pos-chip is-on">${escapeText(pos)}</span>` : "";
-      }
+  const chosen = new Set(extraPlayPositions(extras).filter((pos) => pos !== main));
+  const spots = PLAY_POSITION_SPOTS.map((spot) => {
+    const isMain = spot.pos === main;
+    const on = isMain || chosen.has(spot.pos);
+    const label = isMain ? `${spot.pos} main` : spot.pos;
+    if (!editable || isMain || !ready) {
       return (
-        `<button type="button" class="play-pos-chip${on ? " is-on" : ""}" data-play-pos="${escapeText(
-          pos
-        )}" data-play-player="${escapeText(id)}" aria-pressed="${on ? "true" : "false"}">${escapeText(
-          pos
-        )}</button>`
+        `<span class="play-pitch-spot${on ? " is-on" : ""}${isMain ? " is-main" : ""}" style="left:${spot.x}%;top:${spot.y}%">` +
+        `<b>${escapeText(spot.pos)}</b>${isMain ? "<em>Main</em>" : on ? "<em>Yes</em>" : ""}` +
+        `</span>`
       );
-    })
-    .filter(Boolean)
-    .join("");
+    }
+    return (
+      `<button type="button" class="play-pitch-spot${on ? " is-on" : ""}" style="left:${spot.x}%;top:${spot.y}%" data-play-pos="${escapeText(
+        spot.pos
+      )}" data-play-player="${escapeText(id)}" aria-pressed="${on ? "true" : "false"}" aria-label="${escapeText(
+        label
+      )}">` +
+      `<b>${escapeText(spot.pos)}</b>${on ? "<em>Yes</em>" : ""}` +
+      `</button>`
+    );
+  }).join("");
   return (
-    `<div class="play-pos" data-play-wrap="${escapeText(id)}">` +
-    `<span class="play-pos-label">Can also play</span>` +
-    `<span class="play-pos-main">Main ${escapeText(main || "—")}</span>` +
-    `<span class="play-pos-chips">${
-      chips || `<span class="play-pos-none">${editable ? "None marked" : "None marked"}</span>`
-    }</span>` +
+    `<div class="play-pitch-pop" role="dialog" aria-label="Playable positions">` +
+    `<div class="play-pitch-card">` +
+    `<div class="play-pitch-head">` +
+    `<div><b>${escapeText(player?.Name || "Player")}</b><span>Playable positions</span></div>` +
+    `<button type="button" class="play-pitch-close" data-play-close>Close</button>` +
+    `</div>` +
+    `<p class="play-pitch-note">${
+      ready
+        ? "The main position stays on. Tick every other place this player can play fully."
+        : "These marks need the database update before they can be saved."
+    }</p>` +
+    `<div class="play-pitch" data-play-wrap="${escapeText(id)}">${spots}</div>` +
+    `</div>` +
     `</div>`
   );
 }
