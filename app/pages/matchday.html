@@ -7,7 +7,7 @@
   <title>Match Day — GPSL</title>
   <link rel="stylesheet" href="../../dashboard.css">
   <link rel="stylesheet" href="../../nav_force_horizontal.css?v=20260728-nav-dropdown-fix">
-  <link rel="stylesheet" href="../../matchday_squad.css?v=20261230-squad-align">
+  <link rel="stylesheet" href="../../matchday_squad.css?v=20261230-squad-sections">
   <link rel="stylesheet" href="../../gpsl_rules_cards.css?v=20260806-squad-rules2">
   <link rel="stylesheet" href="../../gpsl_info_tips.css?v=20260811-tips-refresh">
   <link rel="stylesheet" href="../../matchday_console_rules.css?v=20261103-no-dup">
@@ -303,8 +303,8 @@
     .next-fx-check.ok { background:#142014; border:1px solid #2f5a2f; color:#bfe8bf; }
     .next-fx-check.bad { background:#2a1414; border:1px solid #7a2a2a; color:#ffc0c0; }
     .next-fx-check ul { margin:6px 0 0 18px; padding:0; }
-    .squad-target-bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:0 0 12px; }
-    .squad-target-bar label { font-weight:600; }
+    .squad-target-bar { display:flex; flex-wrap:wrap; flex-direction:column; align-items:stretch; gap:8px; margin:0 0 12px; }
+    .squad-target-bar label { font-weight:700; color:var(--gpsl-accent, #ff9900); font-size:15px; }
     .squad-target-bar select { min-width:min(100%, 560px); flex:1; background:#1a1a1a; color:#eee; border:1px solid #555; border-radius:4px; padding:7px 8px; }
     #squadTargetHint { flex-basis:100%; margin:0; color:#bbb; font-size:13px; line-height:1.4; }
     .md-rules-fold {
@@ -373,7 +373,7 @@
       if (result) document.documentElement.classList.add("md-open-submit");
     })();
   </script>
-  <link rel="stylesheet" href="../../matchday_mobile.css?v=20261230-make-default-hide">
+  <link rel="stylesheet" href="../../matchday_mobile.css?v=20261230-squad-sections">
   <link rel="stylesheet" href="_app_overlay.css?v=20261222-app-walk">
 </head>
 <body class="page-matchday" data-gpsl-app-copy="1">
@@ -406,12 +406,12 @@
       <h2 class="gpsl-has-tip" data-gpsl-tip="Default squad is used for every match that does not have its own lineup. Pick a fixture to see who is injured or suspended for it, then Save for this match." tabindex="0">Your matchday squad</h2>
       <div id="nextFixtureSquadCheck" class="next-fx-check" hidden></div>
       <div class="squad-target-bar">
-        <label for="squadTargetSelect">Squad for</label>
+        <label for="squadTargetSelect">Squad selection</label>
         <select id="squadTargetSelect" class="gpsl-has-tip" data-gpsl-tip="Default applies to every match without its own lineup. Choosing a match shows who is unavailable for that fixture. Save for this match keeps that lineup separate from the default.">
           <option value="">Default squad — every match without its own lineup</option>
         </select>
-        <button type="button" class="button secondary" id="squadUseDefaultBtn" hidden>Use default for this match</button>
-        <button type="button" class="button secondary" id="squadMakeDefaultBtn" hidden>Make this the default squad</button>
+        <button type="button" class="button secondary" id="squadUseDefaultBtn" hidden>Import default squad</button>
+        <button type="button" class="button secondary" id="squadMakeDefaultBtn" hidden>Set this as default squad</button>
         <p id="squadTargetHint">This lineup is used for every match that does not have its own saved lineup.</p>
       </div>
       <details class="md-rules-fold" id="matchdaySquadRules">
@@ -593,7 +593,7 @@
       <div id="submitStatus"></div>
     </div>
   </div>
-  <script type="module" src="../../matchday.js?v=20261230-make-default"></script>
+  <script type="module" src="../../matchday.js?v=20261230-squad-sections"></script>
   <script>
     (function () {
       function openLineup() {

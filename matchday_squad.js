@@ -1204,7 +1204,45 @@ export function initMatchdaySquadPanel({
           <div class="bench-slots bench-slots-grid" id="benchSlotsSubs"></div>
         </div>`;
 
-  root.innerHTML = `
+  const matchdaySections = matchdayComposition
+    ? `
+    <section class="md-squad-section" aria-labelledby="mdFormationHeading">
+      <h3 id="mdFormationHeading">Formation</h3>
+      <div class="formation-section-row">
+        <select id="squadFormationSelect" class="formation-select" title="Formation template — marker spacing comes from Admin → Formations catalogue"></select>
+        <button type="button" class="button secondary" id="squadApplyTemplateBtn" title="Reset markers and default roles from the selected formation template"${
+          isAppMatchdayCopy() ? " hidden" : ""
+        }>Apply Formation</button>
+        ${
+          isAppMatchdayCopy()
+            ? ""
+            : `<button type="button" class="button secondary" id="mdHowThisLooks">How this looks on the pitch</button>`
+        }
+      </div>
+    </section>
+    <section class="md-squad-section" aria-labelledby="mdTacticHeading">
+      <h3 id="mdTacticHeading">Tactic</h3>
+      <div class="squad-tactic-actions" id="squadTacticActions">
+        <button type="button" class="button" id="squadSaveBtn">Save default squad</button>
+        <button type="button" class="button secondary" id="squadClearBtn">Clear squad</button>
+        <button type="button" class="button secondary" id="squadAutoFillBtn"${
+          isAppMatchdayCopy() ? " hidden" : ""
+        }>Auto-fill XI</button>
+      </div>
+      <div class="formation-section-row fluid-row">
+        <label class="fluid-toggle" title="Two shapes, same starting 11. The bench stays one list.">
+          <input type="checkbox" id="squadFluidToggle" ${fluidOn ? "checked" : ""} />
+          Fluid
+        </label>
+        <div class="fluid-flip" id="squadFluidFlip" ${fluidOn ? "" : "hidden"}>
+          <button type="button" class="button secondary" data-fluid-side="defensive">Defensive</button>
+          <button type="button" class="button secondary" data-fluid-side="attacking">Attacking</button>
+        </div>
+      </div>
+      <span class="squad-status" id="squadStatusText"></span>
+    </section>
+    <div class="matchday-comp-strip" id="matchdayCompStrip" aria-live="polite"></div>`
+    : `
     <div class="squad-formations-bar">
       <div class="formation-section-row">
         <span class="formation-section-label">Formations</span>
@@ -1232,12 +1270,9 @@ export function initMatchdaySquadPanel({
       <button type="button" class="button secondary" id="squadClearBtn">Clear squad</button>
       <button type="button" class="button" id="squadSaveBtn">Save default squad</button>
       <span class="squad-status" id="squadStatusText"></span>
-    </div>
-    ${
-      matchdayComposition
-        ? `<div class="matchday-comp-strip" id="matchdayCompStrip" aria-live="polite"></div>`
-        : ""
-    }
+    </div>`;
+
+  root.innerHTML = `${matchdaySections}
     <div class="squad-layout">
       <div class="squad-pool">
         <h4>Squad pool</h4>
@@ -1368,6 +1403,16 @@ export function initMatchdaySquadPanel({
     const cfHint = cf
       ? `CF slot → ${cf.allowRelabel ? (cf.allowedPositions || []).join("/") : cf.label + " (locked)"}`
       : "";
+    if (matchdayComposition) {
+      if (!using) {
+        statusText.textContent = cache.error
+          ? `Formation catalogue unavailable (${cache.error}). Using built-in presets.`
+          : "Formation catalogue empty — using built-in presets. Enable formations in Admin → Formations.";
+      } else if (/^Catalogue active/.test(statusText.textContent || "")) {
+        statusText.textContent = "";
+      }
+      return;
+    }
     if (!using) {
       statusText.textContent = cache.error
         ? `Formation catalogue unavailable (${cache.error}). Using built-in presets.`
@@ -1699,10 +1744,12 @@ export function initMatchdaySquadPanel({
         ? state.bench.slice(subSlotCount).filter(Boolean).length
         : 0;
     const total = squadCount(state);
-    statusText.textContent =
-      squadFillerCount > 0
-        ? `Squad: ${total}/${effectiveSquadLimit} · Pitch ${pitchN}/${MAX_PITCH} · Subs ${subN}/${subSlotCount} · Squad ${fillerN}/${squadFillerCount}`
-        : `Squad: ${total}/${effectiveSquadLimit} · Pitch ${pitchN}/${MAX_PITCH} · Bench ${subN}/${benchLimit}`;
+    if (!matchdayComposition) {
+      statusText.textContent =
+        squadFillerCount > 0
+          ? `Squad: ${total}/${effectiveSquadLimit} · Pitch ${pitchN}/${MAX_PITCH} · Subs ${subN}/${subSlotCount} · Squad ${fillerN}/${squadFillerCount}`
+          : `Squad: ${total}/${effectiveSquadLimit} · Pitch ${pitchN}/${MAX_PITCH} · Bench ${subN}/${benchLimit}`;
+    }
     root.querySelector("#squadPoolCount").textContent = `${state.pool.length} players available`;
     updateMatchdayCompositionStrip();
     onChange?.(buildSlotsPayload(state), state);
@@ -2245,6 +2292,10 @@ export function initMatchdaySquadPanel({
   });
 
 
+
+  root.querySelector("#mdHowThisLooks")?.addEventListener("click", () => {
+    root.querySelector("#footballPitch")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 
   root.querySelector("#squadAutoFillBtn")?.addEventListener("click", () => {
     if (typeof customAutoFill === "function") {

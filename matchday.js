@@ -54,7 +54,7 @@ import {
   getDefaultStarters,
   getDefaultBenchIds,
   getSquadPlayerIds,
-} from "./matchday_squad.js?v=20261230-make-default";
+} from "./matchday_squad.js?v=20261230-squad-sections";
 import { loadClubPlayPositions } from "./play_positions.js?v=20261230-play-pos";
 import { loadGpslFormations } from "./gpsl_formations.js?v=20261230-wide-roles2";
 import { renderMatchdaySquadRules } from "./matchday_rules.js?v=20261201-rules-fold";
@@ -2193,6 +2193,16 @@ function initSquadPanel() {
     },
     onChange: () => {},
   });
+  placeSquadTacticButtons();
+}
+
+function placeSquadTacticButtons() {
+  const host = document.getElementById("squadTacticActions");
+  const useBtn = document.getElementById("squadUseDefaultBtn");
+  const makeBtn = document.getElementById("squadMakeDefaultBtn");
+  if (!host || !useBtn || !makeBtn) return;
+  host.insertBefore(makeBtn, host.firstChild);
+  host.insertBefore(useBtn, host.firstChild);
 }
 
 /** Cup badge (if any) + slim pitch ack — Display checks below has the full rules. */
@@ -3113,14 +3123,9 @@ function updateSquadTargetChrome() {
     return;
   }
   const targetFx = upcomingFixtures.find((f) => String(f.id) === String(id));
-  if (fixtureIsCatchUp(targetFx)) {
-    hint.textContent =
-      "Catch-up. The players you have now can play this, including anyone signed in January. Save for this match. Players who have already left do not count.";
-    return;
-  }
   if (hasOverride) {
     hint.textContent =
-      "Check-in for this match uses this lineup. Injured and suspended players for this fixture are marked on the pitch. Make this the default squad copies this lineup to every match that does not have its own lineup.";
+      "Check-in for this match uses this lineup. Injured and suspended players for this fixture are marked on the pitch. Set this as default squad copies this lineup to every match that does not have its own lineup.";
     return;
   }
   hint.textContent =

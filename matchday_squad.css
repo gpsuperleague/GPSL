@@ -780,6 +780,35 @@
   margin: 0;
 }
 
+.md-squad-section {
+  margin: 0 0 14px;
+}
+.md-squad-section h3 {
+  margin: 0 0 8px;
+  color: var(--gpsl-accent, #ff9900);
+  font-size: 15px;
+}
+.squad-tactic-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: stretch;
+  margin: 0 0 10px;
+}
+.squad-tactic-actions .button {
+  white-space: normal;
+  line-height: 1.2;
+}
+.md-squad-section .squad-status {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  color: #aaa;
+}
+.md-squad-section .squad-status:empty {
+  display: none;
+}
+
 .squad-formations-bar {
   display: flex;
   flex-direction: column;
