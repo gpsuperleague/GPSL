@@ -256,6 +256,106 @@ export async function loadClubSquadPlayers(clubShort) {
   });
 }
 
+/**
+ * League season totals and each player's last five counted league appearances
+ * for this club. Form uses the same counted matches as the season totals.
+ */
+export async function loadClubSquadForm(clubShort) {
+  const seasonByPlayer = new Map();
+  const formByPlayer = new Map();
+  const club = String(clubShort || "").trim();
+  if (!club) return { seasonByPlayer, formByPlayer, ok: false };
+
+  const { data: seasonRows, error: seasonErr } = await supabase
+    .from("competition_player_season_stats_public")
+    .select("player_id, appearances, goals, assists, avg_rating, clean_sheets, stat_role")
+    .eq("club_short_name", club);
+  if (seasonErr) {
+    console.warn("squad season stats", seasonErr);
+    return { seasonByPlayer, formByPlayer, ok: false };
+  }
+  for (const row of seasonRows || []) {
+    const id = String(row.player_id || "");
+    if (id) seasonByPlayer.set(id, row);
+  }
+
+  const { data: fixtures, error: fixtureErr } = await supabase
+    .from("competition_fixtures_public")
+    .select(
+      "id, matchday, gpsl_month, home_club_short_name, away_club_short_name, home_club_name, away_club_name, home_goals, away_goals, status, competition_type"
+    )
+    .eq("competition_type", "league")
+    .eq("status", "played")
+    .or(`home_club_short_name.eq.${club},away_club_short_name.eq.${club}`);
+  if (fixtureErr) {
+    console.warn("squad form fixtures", fixtureErr);
+    return { seasonByPlayer, formByPlayer, ok: false };
+  }
+
+  const counted = [];
+  const fixtureRows = fixtures || [];
+  for (let i = 0; i < fixtureRows.length; i += 12) {
+    const chunk = fixtureRows.slice(i, i + 12);
+    const flags = await Promise.all(
+      chunk.map(async (fx) => {
+        const { data, error } = await supabase.rpc("competition_fixture_counts_in_tables", {
+          p_fixture_id: fx.id,
+        });
+        return !error && data === true;
+      })
+    );
+    chunk.forEach((fx, idx) => {
+      if (flags[idx]) counted.push(fx);
+    });
+  }
+  const fixtureById = new Map(counted.map((fx) => [String(fx.id), fx]));
+  const fixtureIds = counted.map((fx) => fx.id);
+  if (!fixtureIds.length) return { seasonByPlayer, formByPlayer, ok: true };
+
+  const { data: statRows, error: statErr } = await supabase
+    .from("competition_match_player_stats")
+    .select("player_id, fixture_id, appeared, goals, assists, rating, is_player_of_match")
+    .eq("club_short_name", club)
+    .eq("appeared", true)
+    .in("fixture_id", fixtureIds)
+    .limit(4000);
+  if (statErr) {
+    console.warn("squad form stats", statErr);
+    return { seasonByPlayer, formByPlayer, ok: false };
+  }
+
+  const clubKey = club.toUpperCase();
+  for (const row of statRows || []) {
+    const id = String(row.player_id || "");
+    const fx = fixtureById.get(String(row.fixture_id));
+    if (!id || !fx) continue;
+    const home = String(fx.home_club_short_name || "").trim().toUpperCase() === clubKey;
+    const clubGoals = home ? fx.home_goals : fx.away_goals;
+    const oppGoals = home ? fx.away_goals : fx.home_goals;
+    const opponent = home
+      ? fx.away_club_name || fx.away_club_short_name
+      : fx.home_club_name || fx.home_club_short_name;
+    const list = formByPlayer.get(id) || [];
+    list.push({
+      fixtureId: fx.id,
+      matchday: Number(fx.matchday) || 0,
+      opponent: opponent || "Opponent",
+      clubGoals,
+      oppGoals,
+      goals: Number(row.goals) || 0,
+      assists: Number(row.assists) || 0,
+      rating: row.rating == null || row.rating === "" ? null : Number(row.rating),
+      potm: !!row.is_player_of_match,
+    });
+    formByPlayer.set(id, list);
+  }
+  for (const [id, list] of formByPlayer) {
+    list.sort((a, b) => b.matchday - a.matchday || Number(b.fixtureId) - Number(a.fixtureId));
+    formByPlayer.set(id, list.slice(0, 5));
+  }
+  return { seasonByPlayer, formByPlayer, ok: true };
+}
+
 export async function loadSquadMatchFitness(clubShort) {
   const byPlayer = new Map();
   let toMax = 4;

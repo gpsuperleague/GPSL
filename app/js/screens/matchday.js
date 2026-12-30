@@ -13,11 +13,12 @@ import {
   loadCheckinReady,
   loadSquadMatchFitness,
   loadSquadDiscipline,
+  loadClubSquadForm,
   fixtureCheckIn,
   pickNextFixture,
   clubBadgeUrl,
   loadClubsNameMap,
-} from "../api.js?v=20261214-match-fix";
+} from "../api.js?v=20261230-squad-form";
 import {
   competitionLabel,
   matchStatusLine,
@@ -102,6 +103,86 @@ function fitnessPipsHtml(fit, avail) {
     `<span class="md-fit-pips sq-fit-l${level}" title="${escapeHtml(title)}">` +
     `<span class="sq-fit-meter" aria-hidden="true">${pips}</span>` +
     `</span>`
+  );
+}
+
+const CLEAN_SHEET_POS = new Set(["GK", "CB", "LB", "RB", "LWB", "RWB", "DMF"]);
+
+function formatAvg(value) {
+  if (value == null || value === "") return "—";
+  const n = Number(value);
+  return Number.isFinite(n) ? n.toFixed(2) : "—";
+}
+
+function formTone(rating) {
+  if (rating == null || !Number.isFinite(rating)) return "none";
+  if (rating >= 7.5) return "high";
+  if (rating >= 6.5) return "good";
+  if (rating >= 5.5) return "mid";
+  return "low";
+}
+
+function seasonLine(player, season) {
+  const apps = Number(season?.appearances) || 0;
+  if (!apps) return "No league appearances yet";
+  const goals = Number(season?.goals) || 0;
+  const assists = Number(season?.assists) || 0;
+  const parts = [`${apps} app${apps === 1 ? "" : "s"}`, `${goals}G ${assists}A`];
+  const pos = String(player?.Position || "").trim().toUpperCase();
+  if (CLEAN_SHEET_POS.has(pos)) parts.push(`${Number(season?.clean_sheets) || 0} CS`);
+  parts.push(`${formatAvg(season?.avg_rating)} avg`);
+  return parts.join(" · ");
+}
+
+function formMarksHtml(matches) {
+  const rows = Array.isArray(matches) ? matches.slice().reverse() : [];
+  if (!rows.length) return `<span class="md-form md-form-empty">No form yet</span>`;
+  return (
+    `<span class="md-form" aria-label="Last league ratings, oldest to newest">` +
+    rows
+      .map((row) => {
+        const label = row.rating == null ? "—" : Number(row.rating).toFixed(1);
+        return `<i class="md-form-mark md-form-${formTone(row.rating)}">${escapeHtml(label)}</i>`;
+      })
+      .join("") +
+    `</span>`
+  );
+}
+
+function formSheetHtml(player, season, matches) {
+  if (!player) return "";
+  const rows = Array.isArray(matches) ? matches : [];
+  const body = rows.length
+    ? `<ol class="md-form-list">` +
+      rows
+        .map((row) => {
+          const score =
+            row.clubGoals == null || row.oppGoals == null
+              ? "Score —"
+              : `${row.clubGoals}–${row.oppGoals}`;
+          const rating = row.rating == null ? "—" : Number(row.rating).toFixed(1);
+          return (
+            `<li>` +
+            `<span>MD${escapeHtml(String(row.matchday || "—"))} · vs ${escapeHtml(row.opponent)}</span>` +
+            `<b>${escapeHtml(score)}</b>` +
+            `<span>${escapeHtml(rating)} · ${escapeHtml(String(row.goals))}G ${escapeHtml(String(row.assists))}A${
+              row.potm ? " · POTM" : ""
+            }</span>` +
+            `</li>`
+          );
+        })
+        .join("") +
+      `</ol>`
+    : `<p class="empty">No counted league appearances for this club yet.</p>`;
+  return (
+    `<div class="md-form-sheet" role="dialog" aria-label="Last league matches">` +
+    `<div class="md-form-sheet-head">` +
+    `<div><b>${escapeHtml(player.Name || "Player")}</b><em>${escapeHtml(seasonLine(player, season))}</em></div>` +
+    `<button type="button" class="md-btn" data-form-close>Close</button>` +
+    `</div>` +
+    `<p class="md-form-note">Last league matches for this club, newest first. The marks on the squad list run oldest to newest.</p>` +
+    body +
+    `</div>`
   );
 }
 
@@ -300,12 +381,13 @@ export async function renderMatchday(root, { go } = {}) {
   let pickTarget = null;
   let moveFrom = null;
   let chosenFormationId = null;
+  let formPlayerId = null;
 
   function applyMatchTab() {
     const titles = {
       match: "Kick-off, check-in and result",
       lineup: "Starters and substitutes",
-      squad: "Positions, fitness and availability",
+      squad: "Availability, season form and fitness",
     };
     sub.textContent = titles[mdTab] || "Match, lineup and squad";
     root.querySelectorAll("#mdTabs .app-tab").forEach((btn) => {
@@ -340,13 +422,17 @@ export async function renderMatchday(root, { go } = {}) {
         return;
       }
 
-      const [synopsis, players, fixtures, nameMap, fitnessPack, discipline] = await Promise.all([
+      const [synopsis, players, fixtures, nameMap, fitnessPack, discipline, formPack] = await Promise.all([
         loadMatchdaySynopsis(),
         loadClubSquadPlayers(club),
         loadMyFixtures({ limit: 80 }),
         loadClubsNameMap().catch(() => new Map()),
         loadSquadMatchFitness(club),
         loadSquadDiscipline(club),
+        loadClubSquadForm(club).catch((err) => {
+          console.warn("squad form", err);
+          return { seasonByPlayer: new Map(), formByPlayer: new Map(), ok: false };
+        }),
       ]);
 
       const open = upcomingFixtures(fixtures);
@@ -705,16 +791,26 @@ export async function renderMatchday(root, { go } = {}) {
               const fit = fitnessPack.byPlayer.get(id);
               const role = starterIds.has(id) ? "Starter" : benchIds.has(id) ? "Sub" : "";
               const style = String(p.Playstyle || "").trim();
+              const season = formPack.seasonByPlayer.get(id);
+              const recent = formPack.formByPlayer.get(id) || [];
               return (
-                `<li class="md-player${avail === "Available" ? "" : " is-out"}">` +
+                `<li>` +
+                `<button type="button" class="md-player${avail === "Available" ? "" : " is-out"}" data-form-player="${escapeHtml(
+                  id
+                )}">` +
                 `<span class="md-pos">${escapeHtml(p.Position || "—")}</span>` +
                 `<span class="md-name">${escapeHtml(p.Name || "Player")}` +
                 `<em class="md-mark">${escapeHtml(avail)}${role ? ` · ${escapeHtml(role)}` : ""}${
                   style ? ` · ${playstyleIconHtml(style)}${escapeHtml(style)}` : ""
                 }</em>` +
                 fitnessBarHtml(fit, avail) +
+                `<span class="md-season">${escapeHtml(
+                  formPack.ok ? seasonLine(p, season) : "Season figures unavailable"
+                )}</span>` +
+                (formPack.ok ? formMarksHtml(recent) : "") +
                 `</span>` +
-                `<span class="md-rating">${escapeHtml(String(p.Rating ?? ""))}</span>` +
+                `<span class="md-rating"><small>Card</small>${escapeHtml(String(p.Rating ?? ""))}</span>` +
+                `</button>` +
                 `</li>`
               );
             })
@@ -824,10 +920,31 @@ export async function renderMatchday(root, { go } = {}) {
               focusFx ? `${vsLine(focusFx, nameMap)} · ${kickText}` : "No scheduled match"
             )}</p>
           </div>
+          <p class="md-squad-note">League this season. Tap a player for the last five matches.</p>
           ${squadGroups || `<p class="empty">No players found.</p>`}
+          ${
+            formPlayerId
+              ? formSheetHtml(
+                  byId.get(String(formPlayerId)),
+                  formPack.seasonByPlayer.get(String(formPlayerId)),
+                  formPack.formByPlayer.get(String(formPlayerId)) || []
+                )
+              : ""
+          }
         </div>
       `;
       applyMatchTab();
+
+      body.querySelectorAll("[data-form-player]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          formPlayerId = btn.dataset.formPlayer;
+          void paint();
+        });
+      });
+      body.querySelector("[data-form-close]")?.addEventListener("click", () => {
+        formPlayerId = null;
+        void paint();
+      });
 
       body.querySelectorAll("[data-cycle]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -836,6 +953,7 @@ export async function renderMatchday(root, { go } = {}) {
           selectedFixtureId = next.id;
           pickTarget = null;
           moveFrom = null;
+          formPlayerId = null;
           void paint();
         });
       });
