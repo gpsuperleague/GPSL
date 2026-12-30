@@ -1151,7 +1151,7 @@ body[data-gpsl-app-copy] .pitch-stage { order: 1; }
   background: #10241a;
 }
 .md-app-bench-pick,
-.md-app-rest-row {
+.md-app-rest-pick {
   display: grid;
   grid-template-columns: 18px minmax(32px, 72px) minmax(0, 1fr) auto 24px;
   gap: 6px;
@@ -1166,9 +1166,13 @@ body[data-gpsl-app-copy] .pitch-stage { order: 1; }
   text-align: left;
 }
 .md-app-bench-pick { cursor: pointer; }
-.md-app-rest-row {
-  grid-template-columns: minmax(32px, 72px) minmax(0, 1fr) auto 24px 28px;
-  padding: 6px 8px;
+.md-app-rest-pick {
+  grid-template-columns: minmax(32px, 72px) minmax(0, 1fr) auto 24px;
+}
+body[data-gpsl-app-copy] #squadPoolList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 .md-app-bench-name {
   min-width: 0;

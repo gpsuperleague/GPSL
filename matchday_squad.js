@@ -1906,10 +1906,12 @@ export function initMatchdaySquadPanel({
           `<div class="md-app-bench-row md-app-rest-row${blocked ? " is-out" : ""}${
             fitForSlot ? " is-fit" : ""
           }">` +
+          `<div class="md-app-rest-pick">` +
           `<span class="md-app-pos">${escapeText(playableLine(player, extras))}</span>` +
           `<span class="md-app-bench-name">${escapeText(player.Name || "Player")}</span>` +
           `${showFitness ? renderFitnessChip(fitnessFor(player), { compact: true, status: statusFor(player) }) : ""}` +
           `<span class="md-app-rating">${escapeText(String(player.Rating ?? ""))}</span>` +
+          `</div>` +
           (blocked
             ? `<span class="md-app-move is-off" title="${escapeText(blocked)}">+</span>`
             : `<button type="button" class="md-app-move md-app-move-add" data-app-add="${escapeText(id)}" aria-label="Add ${escapeText(player.Name || "player")} to the substitutes">+</button>`) +
