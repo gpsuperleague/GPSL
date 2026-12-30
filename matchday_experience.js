@@ -15,7 +15,7 @@ import {
   formatKitSeasonLabel,
   formatWeatherChipHtml,
   formatPitchChipHtml,
-} from "./competition_conditions.js";
+} from "./competition_conditions.js?v=20261230-app-icons";
 
 const UK_TZ = "Europe/London";
 

@@ -80,6 +80,31 @@ function fitnessLevel(fit, avail) {
   return Math.max(1, Math.min(5, Number(fit?.level) || 1));
 }
 
+function playerSurname(player) {
+  const name = String(player?.Name || player?.name || "").trim();
+  if (!name) return "";
+  const parts = name.split(/\s+/);
+  return parts[parts.length - 1];
+}
+
+function fitnessPipsHtml(fit, avail) {
+  const level = fitnessLevel(fit, avail);
+  const title =
+    avail === "Injured"
+      ? "Injured"
+      : avail === "Building fitness"
+        ? "Building fitness"
+        : FITNESS_LABEL[level] || "Fully Fit";
+  const pips = [1, 2, 3, 4, 5]
+    .map((n) => `<span class="sq-fit-pip sq-fit-pip-${n}${n === level ? " is-on" : ""}"></span>`)
+    .join("");
+  return (
+    `<span class="md-fit-pips sq-fit-l${level}" title="${escapeHtml(title)}">` +
+    `<span class="sq-fit-meter" aria-hidden="true">${pips}</span>` +
+    `</span>`
+  );
+}
+
 function fitnessBarHtml(fit, avail) {
   const level = fitnessLevel(fit, avail);
   const label =
@@ -273,6 +298,7 @@ export async function renderMatchday(root, { go } = {}) {
     /* ignore */
   }
   let pickTarget = null;
+  let moveFrom = null;
   let chosenFormationId = null;
 
   function applyMatchTab() {
@@ -607,25 +633,57 @@ export async function renderMatchday(root, { go } = {}) {
         ? `<div class="md-pick md-pick-sheet">
             <div class="md-pick-head">
               <b>${pickTarget.kind === "bench" ? "Choose a substitute" : "Choose a starter"}</b>
-              <button type="button" class="md-btn" data-pick-clear>Clear</button>
               <button type="button" class="md-btn" data-pick-close>Close</button>
             </div>
             ${
               pickerPlayers.length
                 ? pickerPlayers
-                    .map(
-                      (p) =>
+                    .map((p) => {
+                      const style = String(p.Playstyle || "").trim();
+                      return (
                         `<button type="button" class="md-pick-row" data-pick-player="${escapeHtml(
                           String(p.Konami_ID)
                         )}">` +
                         `<span>${escapeHtml(p.Position || "—")}</span>` +
                         `<span>${escapeHtml(p.Name || "Player")}</span>` +
+                        playstyleIconHtml(style || "None") +
                         `<span>${escapeHtml(String(p.Rating ?? ""))}</span>` +
                         `</button>`
-                    )
+                      );
+                    })
                     .join("")
                 : `<p class="empty">No available player left for this place.</p>`
             }
+          </div>`
+        : "";
+
+      const restPlayers = players.filter((p) => !usedIds.has(String(p.Konami_ID)));
+      const restHtml = restPlayers.length
+        ? `<h2 class="md-group">Squad</h2>
+          <div class="md-bench-list">
+            ${restPlayers
+              .map((p) => {
+                const id = String(p.Konami_ID);
+                const avail = availabilityLabel(unavailable.get(id), id, suspensions, injuries);
+                const fit = fitnessPack.byPlayer.get(id);
+                const style = String(p.Playstyle || "").trim();
+                const canAdd = avail === "Available";
+                return `<div class="md-bench-row md-rest-row${canAdd ? "" : " is-out"}">
+                  <span class="md-pos">${escapeHtml(p.Position || "—")}</span>
+                  <span class="md-bench-name">${escapeHtml(p.Name || "Player")}</span>
+                  ${playstyleIconHtml(style || "None")}
+                  ${fitnessBarHtml(fit, avail)}
+                  <span class="md-rating">${escapeHtml(String(p.Rating ?? ""))}</span>
+                  ${
+                    canAdd
+                      ? `<button type="button" class="md-move md-move-add" data-add-bench="${escapeHtml(
+                          id
+                        )}" aria-label="Add ${escapeHtml(p.Name || "player")} to the substitutes">+</button>`
+                      : `<span class="md-move is-off" title="${escapeHtml(avail)}">+</span>`
+                  }
+                </div>`;
+              })
+              .join("")}
           </div>`
         : "";
 
@@ -680,22 +738,46 @@ export async function renderMatchday(root, { go } = {}) {
                 : "#page/matchday.html"
             )}">Match Day formation</a>
           </div>
+          <p class="md-lineup-hint">Tap a player, then another place, to swap. Minus drops a starter to the substitutes, and a substitute back to the squad.</p>
           <div class="md-pitch-wrap">
             <div class="football-pitch" id="appPitch" aria-label="Matchday pitch">
+              <div class="pitch-box pitch-box-top"></div>
+              <div class="pitch-box pitch-box-bottom"></div>
+              <div class="pitch-goal pitch-goal-top"></div>
+              <div class="pitch-goal pitch-goal-bottom"></div>
               <div class="pitch-center-circle"></div>
               ${slots
                 .map((s) => {
                   const p = pitchPlayers.get(String(s.id));
-                  const name = p ? p.Name || p.name || "" : "";
+                  const selected =
+                    moveFrom?.kind === "pitch" && String(moveFrom.slot) === String(s.id);
+                  if (!p) {
+                    return (
+                      `<button type="button" class="md-slot is-empty" data-pick-kind="pitch" data-pick-slot="${escapeHtml(
+                        String(s.id)
+                      )}" style="left:${Number(s.x)}%;top:${Number(s.y)}%">` +
+                      `<span class="md-slot-label">${escapeHtml(s.label || "")}</span>` +
+                      `<span class="md-slot-empty">+</span>` +
+                      `</button>`
+                    );
+                  }
+                  const id = String(p.Konami_ID || "");
+                  const avail = availabilityLabel(unavailable.get(id), id, suspensions, injuries);
+                  const fit = fitnessPack.byPlayer.get(id);
+                  const style = String(p.Playstyle || "").trim();
                   return (
-                    `<button type="button" class="md-slot" data-pick-kind="pitch" data-pick-slot="${escapeHtml(
+                    `<div class="md-slot${selected ? " is-picked" : ""}" style="left:${Number(s.x)}%;top:${Number(s.y)}%">` +
+                    `<button type="button" class="md-slot-pick" data-pick-kind="pitch" data-pick-slot="${escapeHtml(
                       String(s.id)
-                    )}" style="left:${Number(s.x)}%;top:${Number(s.y)}%">` +
+                    )}">` +
                     `<span class="md-slot-label">${escapeHtml(s.label || "")}</span>` +
-                    (name
-                      ? `<span class="md-slot-name">${escapeHtml(String(name).split(" ").pop())}</span>`
-                      : `<span class="md-slot-empty">+</span>`) +
-                    `</button>`
+                    `<span class="md-slot-name">${escapeHtml(playerSurname(p))}</span>` +
+                    `<span class="md-slot-meta">${playstyleIconHtml(style || "None")}${fitnessPipsHtml(fit, avail)}</span>` +
+                    `</button>` +
+                    `<button type="button" class="md-move" data-drop-kind="pitch" data-drop-slot="${escapeHtml(
+                      String(s.id)
+                    )}" aria-label="Move ${escapeHtml(p.Name || "player")} to the substitutes">−</button>` +
+                    `</div>`
                   );
                 })
                 .join("")}
@@ -705,29 +787,34 @@ export async function renderMatchday(root, { go } = {}) {
           <div class="md-bench-list">
             ${bench
               .map((p, i) => {
+                const selected = moveFrom?.kind === "bench" && String(moveFrom.slot) === String(i);
                 if (!p) {
                   return `<button type="button" class="md-bench-row is-empty" data-pick-kind="bench" data-pick-slot="${i}">
                     <span class="md-bench-no">${i + 1}</span>
-                    <span class="md-bench-main"><b>Empty substitute</b><em>Tap to choose</em></span>
+                    <span class="md-bench-name">Empty substitute</span>
                   </button>`;
                 }
                 const id = String(p.Konami_ID || "");
                 const avail = availabilityLabel(unavailable.get(id), id, suspensions, injuries);
                 const fit = fitnessPack.byPlayer.get(id);
                 const style = String(p.Playstyle || "").trim();
-                return `<button type="button" class="md-bench-row" data-pick-kind="bench" data-pick-slot="${i}">
-                  <span class="md-bench-no">${i + 1}</span>
-                  <span class="md-pos">${escapeHtml(p.Position || "—")}</span>
-                  <span class="md-bench-main">
-                    <b>${escapeHtml(p.Name || "Player")}</b>
-                    <em>${playstyleIconHtml(style || "None")}${escapeHtml(style || "Playstyle not set")}</em>
+                return `<div class="md-bench-row${selected ? " is-picked" : ""}">
+                  <button type="button" class="md-bench-pick" data-pick-kind="bench" data-pick-slot="${i}">
+                    <span class="md-bench-no">${i + 1}</span>
+                    <span class="md-pos">${escapeHtml(p.Position || "—")}</span>
+                    <span class="md-bench-name">${escapeHtml(p.Name || "Player")}</span>
+                    ${playstyleIconHtml(style || "None")}
                     ${fitnessBarHtml(fit, avail)}
-                  </span>
-                  <span class="md-rating">${escapeHtml(String(p.Rating ?? ""))}</span>
-                </button>`;
+                    <span class="md-rating">${escapeHtml(String(p.Rating ?? ""))}</span>
+                  </button>
+                  <button type="button" class="md-move" data-drop-kind="bench" data-drop-slot="${i}" aria-label="Move ${escapeHtml(
+                    p.Name || "player"
+                  )} back to the squad">−</button>
+                </div>`;
               })
               .join("")}
           </div>
+          ${restHtml}
           ${picker}
         </div>
         <div data-md="squad" hidden>
@@ -748,6 +835,7 @@ export async function renderMatchday(root, { go } = {}) {
           if (!next) return;
           selectedFixtureId = next.id;
           pickTarget = null;
+          moveFrom = null;
           void paint();
         });
       });
@@ -798,6 +886,7 @@ export async function renderMatchday(root, { go } = {}) {
         }
         chosenFormationId = nextId;
         pickTarget = null;
+        moveFrom = null;
         mdTab = "lineup";
         const payload = [];
         nextSlots.forEach((slot, i) => {
@@ -830,9 +919,74 @@ export async function renderMatchday(root, { go } = {}) {
         await paint();
       });
 
+      function playerAt(target) {
+        if (!target) return null;
+        if (target.kind === "pitch") return pitchPlayers.get(String(target.slot)) || null;
+        return bench[Number(target.slot)] || null;
+      }
+
+      function setAt(target, player) {
+        if (!target) return;
+        if (target.kind === "pitch") {
+          if (player) pitchPlayers.set(String(target.slot), player);
+          else pitchPlayers.delete(String(target.slot));
+          return;
+        }
+        bench[Number(target.slot)] = player || null;
+      }
+
+      function clearPlayer(id) {
+        for (const [slot, placed] of [...pitchPlayers.entries()]) {
+          if (String(placed?.Konami_ID) === String(id)) pitchPlayers.delete(slot);
+        }
+        for (let i = 0; i < bench.length; i += 1) {
+          if (String(bench[i]?.Konami_ID) === String(id)) bench[i] = null;
+        }
+      }
+
+      async function saveLineup(note) {
+        pickTarget = null;
+        moveFrom = null;
+        mdTab = "lineup";
+        try {
+          await persistSelection();
+          await paint();
+          if (note) setStatus(status, note, false);
+        } catch (err) {
+          setStatus(status, err?.message || "Could not save the lineup", true);
+        }
+      }
+
       body.querySelectorAll("[data-pick-kind]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          pickTarget = { kind: btn.dataset.pickKind, slot: btn.dataset.pickSlot };
+        btn.addEventListener("click", async () => {
+          const target = { kind: btn.dataset.pickKind, slot: btn.dataset.pickSlot };
+          const occupant = playerAt(target);
+          if (moveFrom) {
+            if (moveFrom.kind === target.kind && String(moveFrom.slot) === String(target.slot)) {
+              moveFrom = null;
+              void paint();
+              return;
+            }
+            const moving = playerAt(moveFrom);
+            if (!moving) {
+              moveFrom = null;
+              void paint();
+              return;
+            }
+            setAt(moveFrom, occupant);
+            setAt(target, moving);
+            await saveLineup();
+            return;
+          }
+          if (occupant) {
+            moveFrom = target;
+            pickTarget = null;
+            mdTab = "lineup";
+            void paint();
+            return;
+          }
+          pickTarget = target;
+          moveFrom = null;
           mdTab = "lineup";
           void paint();
         });
@@ -841,40 +995,54 @@ export async function renderMatchday(root, { go } = {}) {
         pickTarget = null;
         void paint();
       });
-      body.querySelector("[data-pick-clear]")?.addEventListener("click", async () => {
-        if (!pickTarget) return;
-        if (pickTarget.kind === "pitch") pitchPlayers.delete(String(pickTarget.slot));
-        else bench[Number(pickTarget.slot)] = null;
-        pickTarget = null;
-        try {
-          await persistSelection();
-          await paint();
-        } catch (err) {
-          setStatus(status, err?.message || "Could not save the lineup", true);
-        }
+      body.querySelectorAll("[data-drop-kind]").forEach((btn) => {
+        btn.addEventListener("click", async (event) => {
+          event.stopPropagation();
+          const target = { kind: btn.dataset.dropKind, slot: btn.dataset.dropSlot };
+          const player = playerAt(target);
+          if (!player) return;
+          if (target.kind === "bench") {
+            setAt(target, null);
+            await saveLineup();
+            return;
+          }
+          const empty = bench.findIndex((row) => !row);
+          setAt(target, null);
+          if (empty >= 0) {
+            bench[empty] = player;
+            await saveLineup();
+            return;
+          }
+          await saveLineup("The substitutes are full, so this player went back to the squad.");
+        });
+      });
+      body.querySelectorAll("[data-add-bench]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const player = byId.get(String(btn.dataset.addBench));
+          if (!player) return;
+          const empty = bench.findIndex((row) => !row);
+          if (empty < 0) {
+            setStatus(status, "The substitutes are full.", true);
+            return;
+          }
+          clearPlayer(player.Konami_ID);
+          bench[empty] = player;
+          await saveLineup();
+        });
       });
       body.querySelectorAll("[data-pick-player]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           if (!pickTarget) return;
           const player = byId.get(String(btn.dataset.pickPlayer));
           if (!player) return;
-          const id = String(player.Konami_ID);
-          for (const [slot, placed] of [...pitchPlayers.entries()]) {
-            if (String(placed?.Konami_ID) === id) pitchPlayers.delete(slot);
+          const occupant = playerAt(pickTarget);
+          clearPlayer(player.Konami_ID);
+          if (occupant) {
+            const empty = bench.findIndex((row) => !row);
+            if (pickTarget.kind === "pitch" && empty >= 0) bench[empty] = occupant;
           }
-          for (let i = 0; i < bench.length; i += 1) {
-            if (String(bench[i]?.Konami_ID) === id) bench[i] = null;
-          }
-          if (pickTarget.kind === "pitch") pitchPlayers.set(String(pickTarget.slot), player);
-          else bench[Number(pickTarget.slot)] = player;
-          pickTarget = null;
-          try {
-            await persistSelection();
-            mdTab = "lineup";
-            await paint();
-          } catch (err) {
-            setStatus(status, err?.message || "Could not save the lineup", true);
-          }
+          setAt(pickTarget, player);
+          await saveLineup();
         });
       });
 
@@ -926,7 +1094,7 @@ export async function renderMatchday(root, { go } = {}) {
       }
 
       clearRefresh();
-      if (selectedIsLive && !pickTarget) {
+      if (selectedIsLive && !pickTarget && !moveFrom) {
         refreshTimer = setInterval(() => {
           void paint();
         }, 30_000);

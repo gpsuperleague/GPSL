@@ -178,11 +178,18 @@ const PITCH_ICON = {
   wet: "images/conditions/pitch-wet.svg",
 };
 
+function conditionIconSrc(path) {
+  if (!path) return "";
+  const here = typeof location !== "undefined" ? String(location.pathname || "") : "";
+  if (here.includes("/app/pages/")) return `../../${path}`;
+  return path;
+}
+
 function conditionIconHtml(src, label) {
   if (!src) return escapeHtmlText(label);
   return (
     `<span class="cond-chip" title="${escapeHtmlText(label)}">` +
-    `<img class="cond-icon" src="${src}" alt="" width="16" height="16" loading="lazy">` +
+    `<img class="cond-icon" src="${conditionIconSrc(src)}" alt="" width="16" height="16" loading="lazy">` +
     `<span class="cond-label">${escapeHtmlText(label)}</span>` +
     `</span>`
   );
