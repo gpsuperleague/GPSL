@@ -15,7 +15,9 @@ import {
   loadCurrentSeason,
   formatFixtureCompetition,
   DIVISION_LABELS,
+  formatFormHtml,
 } from "./competition.js?v=20261229-checkin-waive";
+import { loadCalendarStatus } from "./competition_calendar.js";
 import {
   fetchFixturesHomeWeatherMeta,
   formatKitChipHtml,
@@ -54,6 +56,8 @@ let weatherById = new Map();
 let challengeById = new Map();
 let standingsRows = [];
 let seasonRuleset = "s1";
+let activeGpslMonth = "";
+let seasonJeopardyMonth = "";
 let refreshTimer = null;
 let tickTimer = null;
 
@@ -370,10 +374,11 @@ function challengeLineForClub(line, clubName) {
 
 function challengesHtml(fid, fx) {
   const lines = challengeById.get(String(fid));
-  if (!Array.isArray(lines) || !lines.length) return "";
   const clubShort = ownerClubShort(fx);
   const clubName = fullClubName(clubShort) || clubShort;
-  const own = lines.filter((line) => challengeLineForClub(line, clubName));
+  const own = Array.isArray(lines)
+    ? lines.filter((line) => challengeLineForClub(line, clubName))
+    : [];
   const jeopardy = jeopardyLine(fx);
   if (!own.length && !jeopardy) return "";
   return `
@@ -406,9 +411,39 @@ function pointsGap(rows, clubPts, position) {
   return standingPoints(other) - clubPts;
 }
 
+function lateSeasonMonth(value) {
+  const month = String(value || "").trim().toLowerCase();
+  return month === "april" || month === "may" ? month : "";
+}
+
+function seasonMonthForJeopardy(calendar) {
+  const active = lateSeasonMonth(calendar?.active_gpsl_month);
+  if (active) return active;
+  const phase = String(calendar?.calendar_phase || "").trim().toLowerCase();
+  if (phase === "between_months") {
+    return (
+      lateSeasonMonth(calendar?.next_gpsl_month) ||
+      lateSeasonMonth(calendar?.nav_month_label) ||
+      lateSeasonMonth(calendar?.break_play_month)
+    );
+  }
+  return lateSeasonMonth(calendar?.break_play_month);
+}
+
+function jeopardyMonth(fx) {
+  return lateSeasonMonth(fx?.gpsl_month) || seasonJeopardyMonth;
+}
+
+function formLast5Html(short) {
+  const row = standingForClub(short);
+  const chars = [...String(row?.form_last10 || "")].slice(-5);
+  if (!chars.length) return `<span class="xp-form" title="No league form yet"></span>`;
+  return `<span class="xp-form" title="Last 5 league matches">${formatFormHtml(chars.join(""))}</span>`;
+}
+
 function jeopardyLine(fx) {
-  const month = String(fx?.gpsl_month || "").trim().toLowerCase();
-  if (month !== "april" && month !== "may") return "";
+  const month = jeopardyMonth(fx);
+  if (!month) return "";
   const club = ownerClubShort(fx);
   const mine = standingForClub(club);
   if (!mine) return "";
@@ -783,9 +818,11 @@ function renderBoard(mount) {
       <div class="xp-hero-body">
         <p class="xp-kick">${escapeHtml(competitionLabel(fx))}</p>
         <div class="xp-badges">
+          ${formLast5Html(home)}
           <img class="xp-badge" src="${badgeSrc(home)}" alt="${escapeHtml(homeName)}" onerror="this.style.display='none'">
           <span class="xp-vs">vs</span>
           <img class="xp-badge" src="${badgeSrc(away)}" alt="${escapeHtml(awayName)}" onerror="this.style.display='none'">
+          ${formLast5Html(away)}
         </div>
         <h1>${escapeHtml(homeName)} vs ${escapeHtml(awayName)}</h1>
         <p class="xp-meta">
@@ -824,6 +861,9 @@ async function loadExtras(fixtures) {
     const season = await loadCurrentSeason(supabase);
     seasonRuleset = season?.ruleset === "s2_ch10" ? "s2_ch10" : "s1";
     standingsRows = await loadStandings(supabase);
+    const calendar = await loadCalendarStatus(supabase);
+    activeGpslMonth = String(calendar?.active_gpsl_month || "").trim().toLowerCase();
+    seasonJeopardyMonth = seasonMonthForJeopardy(calendar);
   } catch (err) {
     console.warn("xp standings:", err);
     standingsRows = [];
