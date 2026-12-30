@@ -42,7 +42,11 @@ import {
   readFluidBlock,
   syncFluidPlayers,
 } from "./matchday_fluid.js?v=20261119-fluid";
-import { playerCanPlay } from "./play_positions.js?v=20261230-play-pos";
+import {
+  extraPlayPositions,
+  normalizePlayPosition,
+  playerCanPlay,
+} from "./play_positions.js?v=20261230-fit-pos";
 
 export { buildPitchLayoutPayload } from "./matchday_formations.js?v=20260918-cards-narrow";
 
@@ -645,6 +649,12 @@ function playerSurname(player) {
   if (!name) return "";
   const parts = name.split(/\s+/);
   return parts[parts.length - 1];
+}
+
+function playableLine(player, extras) {
+  const main = normalizePlayPosition(player?.Position || player?.position || "");
+  const extra = extraPlayPositions(extras).filter((pos) => pos !== main);
+  return [main, ...extra].filter(Boolean).join(" · ") || "—";
 }
 
 function wirePitchLabelPicker(pitchEl, slotLabels, getOptionsForSlot, onBeforeChange, onChanged) {
@@ -1798,6 +1808,24 @@ export function initMatchdaySquadPanel({
       pitch.appendChild(wrap);
     }
 
+    const focusSlotId =
+      appPickTarget?.area === "pitch"
+        ? appPickTarget.slotId
+        : appMoveFrom?.area === "pitch"
+          ? appMoveFrom.slotId
+          : "";
+    const focusSlot = focusSlotId ? slotLabels[focusSlotId] || focusSlotId : "";
+    const extrasFor = (player) =>
+      playPositionsByPlayer instanceof Map
+        ? playPositionsByPlayer.get(playerKey(player)) || []
+        : [];
+    const benchTitle = root.querySelector(".md-app-bench-title");
+    if (benchTitle) {
+      benchTitle.textContent = focusSlot
+        ? `Substitutes · highlighted can play ${focusSlot}`
+        : "Substitutes";
+    }
+
     benchHost.innerHTML = state.bench
       .map((player, i) => {
         const picked = appMoveFrom?.area === "bench" && Number(appMoveFrom.index) === i;
@@ -1809,11 +1837,15 @@ export function initMatchdaySquadPanel({
         }
         const id = playerKey(player);
         const blocked = appStatusLabel(player);
+        const extras = extrasFor(player);
+        const fitForSlot = focusSlot && playerCanPlay(player, focusSlot, extras);
         return (
-          `<div class="md-app-bench-row${picked ? " is-picked" : ""}${blocked ? " is-out" : ""}">` +
+          `<div class="md-app-bench-row${picked ? " is-picked" : ""}${blocked ? " is-out" : ""}${
+            fitForSlot ? " is-fit" : ""
+          }">` +
           `<button type="button" class="md-app-bench-pick" data-app-pick="bench" data-bench-idx="${i}" data-player-id="${escapeText(id)}">` +
           `<span class="md-app-bench-no">${i + 1}</span>` +
-          `<span class="md-app-pos">${escapeText(player.Position || "—")}</span>` +
+          `<span class="md-app-pos">${escapeText(playableLine(player, extras))}</span>` +
           `<span class="md-app-bench-name">${escapeText(player.Name || "Player")}</span>` +
           `${showFitness ? renderFitnessChip(fitnessFor(player), { compact: true, status: statusFor(player) }) : ""}` +
           `<span class="md-app-rating">${escapeText(String(player.Rating ?? ""))}</span>` +
@@ -1829,9 +1861,13 @@ export function initMatchdaySquadPanel({
       .map((player) => {
         const id = playerKey(player);
         const blocked = appStatusLabel(player);
+        const extras = extrasFor(player);
+        const fitForSlot = focusSlot && playerCanPlay(player, focusSlot, extras);
         return (
-          `<div class="md-app-bench-row md-app-rest-row${blocked ? " is-out" : ""}">` +
-          `<span class="md-app-pos">${escapeText(player.Position || "—")}</span>` +
+          `<div class="md-app-bench-row md-app-rest-row${blocked ? " is-out" : ""}${
+            fitForSlot ? " is-fit" : ""
+          }">` +
+          `<span class="md-app-pos">${escapeText(playableLine(player, extras))}</span>` +
           `<span class="md-app-bench-name">${escapeText(player.Name || "Player")}</span>` +
           `${showFitness ? renderFitnessChip(fitnessFor(player), { compact: true, status: statusFor(player) }) : ""}` +
           `<span class="md-app-rating">${escapeText(String(player.Rating ?? ""))}</span>` +
@@ -1849,12 +1885,19 @@ export function initMatchdaySquadPanel({
       for (const p of state.pitch.values()) if (p) used.add(playerKey(p));
       for (const p of state.bench) if (p) used.add(playerKey(p));
       const current = appPlayerAt(appPickTarget);
-      const choices = allPlayers.filter((p) => {
-        const id = playerKey(p);
-        if (statusFor(p)) return false;
-        if (current && playerKey(current) === id) return true;
-        return !used.has(id);
-      });
+      const choices = allPlayers
+        .filter((p) => {
+          const id = playerKey(p);
+          if (statusFor(p)) return false;
+          if (current && playerKey(current) === id) return true;
+          return !used.has(id);
+        })
+        .sort((a, b) => {
+          if (!focusSlot) return 0;
+          const aFit = playerCanPlay(a, focusSlot, extrasFor(a)) ? 0 : 1;
+          const bFit = playerCanPlay(b, focusSlot, extrasFor(b)) ? 0 : 1;
+          return aFit - bFit;
+        });
       const sheet = document.createElement("div");
       sheet.className = "md-app-pick-sheet";
       sheet.innerHTML =
@@ -1863,13 +1906,16 @@ export function initMatchdaySquadPanel({
         }</b><button type="button" class="md-app-pick-close" data-app-pick-close>Close</button></div>` +
         (choices.length
           ? choices
-              .map(
-                (p) =>
-                  `<button type="button" class="md-app-pick-row" data-app-pick-player="${escapeText(playerKey(p))}">` +
-                  `<span>${escapeText(p.Position || "—")}</span>` +
+              .map((p) => {
+                const extras = extrasFor(p);
+                const fit = focusSlot && playerCanPlay(p, focusSlot, extras);
+                return (
+                  `<button type="button" class="md-app-pick-row${fit ? " is-fit" : ""}" data-app-pick-player="${escapeText(playerKey(p))}">` +
+                  `<span>${escapeText(playableLine(p, extras))}</span>` +
                   `<span>${escapeText(p.Name || "Player")}</span>` +
                   `<span>${escapeText(String(p.Rating ?? ""))}</span></button>`
-              )
+                );
+              })
               .join("")
           : `<p class="md-app-lineup-note">No available player left for this place.</p>`);
       root.appendChild(sheet);

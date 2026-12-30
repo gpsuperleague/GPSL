@@ -2061,9 +2061,25 @@ body.js-app .app-public-privacy {
   border-color: var(--accent-2);
 }
 
+.md-fit-note {
+  margin: 0 12px 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.md-bench-row.is-fit {
+  border-color: #3ecf8e;
+  background: #10241a;
+}
+
+.md-pick-row.is-fit {
+  border-color: #3ecf8e;
+  background: #10241a;
+}
+
 .md-bench-pick {
   display: grid;
-  grid-template-columns: 18px 32px minmax(0, 1fr) 28px auto 24px;
+  grid-template-columns: 18px minmax(32px, 72px) minmax(0, 1fr) 28px auto 24px;
   gap: 6px;
   align-items: center;
   width: 100%;
@@ -2078,8 +2094,15 @@ body.js-app .app-public-privacy {
 }
 
 .md-rest-row {
-  grid-template-columns: 32px minmax(0, 1fr) 28px auto 24px 28px;
+  grid-template-columns: minmax(32px, 72px) minmax(0, 1fr) 28px auto 24px 28px;
   padding: 5px 6px 5px 8px;
+}
+
+.md-bench-row .md-pos,
+.md-rest-row .md-pos {
+  font-size: 10px;
+  line-height: 1.2;
+  white-space: normal;
 }
 
 .md-rest-row.is-out {
@@ -2317,7 +2340,7 @@ body.js-app .app-public-privacy {
 
 .md-pick-row {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 28px 36px;
+  grid-template-columns: minmax(44px, 78px) minmax(0, 1fr) 28px 36px;
   gap: 6px;
   align-items: center;
   text-align: left;

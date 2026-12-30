@@ -43,7 +43,9 @@ import {
   syncFluidPlayers,
 } from "../../../matchday_fluid.js?v=20261230-play-pos";
 import {
+  extraPlayPositions,
   loadClubPlayPositions,
+  normalizePlayPosition,
   playerCanPlay,
 } from "../../../play_positions.js?v=20261230-play-pos";
 import { supabase } from "../supabase.js";
@@ -99,6 +101,12 @@ function playerSurname(player) {
   if (!name) return "";
   const parts = name.split(/\s+/);
   return parts[parts.length - 1];
+}
+
+function playableLine(player, extras) {
+  const main = normalizePlayPosition(player?.Position || player?.position || "");
+  const extra = extraPlayPositions(extras).filter((pos) => pos !== main);
+  return [main, ...extra].filter(Boolean).join(" · ") || "—";
 }
 
 function fitnessPipsHtml(fit, avail) {
@@ -736,22 +744,45 @@ export async function renderMatchday(root, { go } = {}) {
           )}</option>`
       ).join("");
 
+      const focusSlot =
+        (pickTarget?.kind === "pitch" &&
+          slots.find((slot) => String(slot.id) === String(pickTarget.slot))?.label) ||
+        (moveFrom?.kind === "pitch" &&
+          slots.find((slot) => String(slot.id) === String(moveFrom.slot))?.label) ||
+        "";
+      const rankedPicker = pickerPlayers.slice().sort((a, b) => {
+        if (!focusSlot) return 0;
+        const aFit = playerCanPlay(a, focusSlot, playPack.byPlayer.get(String(a.Konami_ID)) || [])
+          ? 0
+          : 1;
+        const bFit = playerCanPlay(b, focusSlot, playPack.byPlayer.get(String(b.Konami_ID)) || [])
+          ? 0
+          : 1;
+        return aFit - bFit;
+      });
+
       const picker = pickTarget
         ? `<div class="md-pick md-pick-sheet">
             <div class="md-pick-head">
-              <b>${pickTarget.kind === "bench" ? "Choose a substitute" : "Choose a starter"}</b>
+              <b>${
+                pickTarget.kind === "bench"
+                  ? "Choose a substitute"
+                  : `Choose a starter${focusSlot ? ` · ${focusSlot}` : ""}`
+              }</b>
               <button type="button" class="md-btn" data-pick-close>Close</button>
             </div>
             ${
-              pickerPlayers.length
-                ? pickerPlayers
+              rankedPicker.length
+                ? rankedPicker
                     .map((p) => {
                       const style = String(p.Playstyle || "").trim();
+                      const extras = playPack.byPlayer.get(String(p.Konami_ID)) || [];
+                      const fit = focusSlot && playerCanPlay(p, focusSlot, extras);
                       return (
-                        `<button type="button" class="md-pick-row" data-pick-player="${escapeHtml(
+                        `<button type="button" class="md-pick-row${fit ? " is-fit" : ""}" data-pick-player="${escapeHtml(
                           String(p.Konami_ID)
                         )}">` +
-                        `<span>${escapeHtml(p.Position || "—")}</span>` +
+                        `<span>${escapeHtml(playableLine(p, extras))}</span>` +
                         `<span>${escapeHtml(p.Name || "Player")}</span>` +
                         playstyleIconHtml(style || "None") +
                         `<span>${escapeHtml(String(p.Rating ?? ""))}</span>` +
@@ -775,8 +806,12 @@ export async function renderMatchday(root, { go } = {}) {
                 const fit = fitnessPack.byPlayer.get(id);
                 const style = String(p.Playstyle || "").trim();
                 const canAdd = avail === "Available";
-                return `<div class="md-bench-row md-rest-row${canAdd ? "" : " is-out"}">
-                  <span class="md-pos">${escapeHtml(p.Position || "—")}</span>
+                const extras = playPack.byPlayer.get(id) || [];
+                const fitForSlot = focusSlot && playerCanPlay(p, focusSlot, extras);
+                return `<div class="md-bench-row md-rest-row${canAdd ? "" : " is-out"}${
+                  fitForSlot ? " is-fit" : ""
+                }">
+                  <span class="md-pos">${escapeHtml(playableLine(p, extras))}</span>
                   <span class="md-bench-name">${escapeHtml(p.Name || "Player")}</span>
                   ${playstyleIconHtml(style || "None")}
                   ${fitnessBarHtml(fit, avail)}
@@ -942,6 +977,11 @@ export async function renderMatchday(root, { go } = {}) {
             </div>
           </div>
           <h2 class="md-group">Substitutes</h2>
+          ${
+            focusSlot
+              ? `<p class="md-fit-note">Highlighted players can play ${escapeHtml(focusSlot)}.</p>`
+              : `<p class="md-fit-note">Each player shows the positions they can play.</p>`
+          }
           <div class="md-bench-list">
             ${bench
               .map((p, i) => {
@@ -956,10 +996,14 @@ export async function renderMatchday(root, { go } = {}) {
                 const avail = availabilityLabel(unavailable.get(id), id, suspensions, injuries);
                 const fit = fitnessPack.byPlayer.get(id);
                 const style = String(p.Playstyle || "").trim();
-                return `<div class="md-bench-row${selected ? " is-picked" : ""}">
+                const extras = playPack.byPlayer.get(id) || [];
+                const fitForSlot = focusSlot && playerCanPlay(p, focusSlot, extras);
+                return `<div class="md-bench-row${selected ? " is-picked" : ""}${
+                  fitForSlot ? " is-fit" : ""
+                }">
                   <button type="button" class="md-bench-pick" data-pick-kind="bench" data-pick-slot="${i}">
                     <span class="md-bench-no">${i + 1}</span>
-                    <span class="md-pos">${escapeHtml(p.Position || "—")}</span>
+                    <span class="md-pos">${escapeHtml(playableLine(p, extras))}</span>
                     <span class="md-bench-name">${escapeHtml(p.Name || "Player")}</span>
                     ${playstyleIconHtml(style || "None")}
                     ${fitnessBarHtml(fit, avail)}

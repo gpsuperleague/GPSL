@@ -1141,10 +1141,15 @@ body[data-gpsl-app-copy] .pitch-stage { order: 1; }
 }
 .md-app-bench-row.is-picked { border-color: #ff9900; }
 .md-app-bench-row.is-out { opacity: 0.72; }
+.md-app-bench-row.is-fit,
+.md-app-pick-row.is-fit {
+  border-color: #3ecf8e;
+  background: #10241a;
+}
 .md-app-bench-pick,
 .md-app-rest-row {
   display: grid;
-  grid-template-columns: 18px 32px minmax(0, 1fr) auto 24px;
+  grid-template-columns: 18px minmax(32px, 72px) minmax(0, 1fr) auto 24px;
   gap: 6px;
   align-items: center;
   width: 100%;
@@ -1158,7 +1163,7 @@ body[data-gpsl-app-copy] .pitch-stage { order: 1; }
 }
 .md-app-bench-pick { cursor: pointer; }
 .md-app-rest-row {
-  grid-template-columns: 32px minmax(0, 1fr) auto 24px 28px;
+  grid-template-columns: minmax(32px, 72px) minmax(0, 1fr) auto 24px 28px;
   padding: 6px 8px;
 }
 .md-app-bench-name {
@@ -1170,9 +1175,11 @@ body[data-gpsl-app-copy] .pitch-stage { order: 1; }
   font-weight: 700;
 }
 .md-app-pos {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 800;
+  line-height: 1.2;
   color: #ffcc66;
+  white-space: normal;
 }
 .md-app-rating { font-size: 12px; font-weight: 700; }
 .md-app-move-add {
@@ -1217,7 +1224,7 @@ body[data-gpsl-app-copy] .pitch-stage { order: 1; }
 }
 .md-app-pick-row {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 28px;
+  grid-template-columns: minmax(36px, 78px) minmax(0, 1fr) 28px;
   gap: 8px;
   width: 100%;
   margin: 0 0 4px;
