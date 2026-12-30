@@ -41,7 +41,7 @@ import {
   slotRoleOptions,
   pitchRoleChangeBlockedReason,
   validateOwnerPitchLabels,
-} from "../../../gpsl_formations.js?v=20261230-role2";
+} from "../../../gpsl_formations.js?v=20261230-role3";
 import {
   captureFluidSide,
   cloneFluidSide,
@@ -1161,7 +1161,7 @@ export async function renderMatchday(root, { go } = {}) {
       }
 
       function closeRoleMenu() {
-        document.querySelectorAll(".md-role-menu").forEach((el) => el.remove());
+        document.querySelectorAll(".md-role-backdrop, .md-role-menu").forEach((el) => el.remove());
       }
 
       function openRoleMenu(slotId, anchor) {
@@ -1171,6 +1171,10 @@ export async function renderMatchday(root, { go } = {}) {
         const formation = getSelectableFormation(formationId);
         const options = slotRoleOptions(formation, slotId, slot.label);
         const locked = options.length <= 1;
+        const backdrop = document.createElement("button");
+        backdrop.type = "button";
+        backdrop.className = "md-role-backdrop";
+        backdrop.setAttribute("aria-label", "Close role menu");
         const menu = document.createElement("div");
         menu.className = "md-role-menu";
         menu.innerHTML =
@@ -1188,15 +1192,8 @@ export async function renderMatchday(root, { go } = {}) {
                 }" data-role-pick="${escapeHtml(label)}">${escapeHtml(label)}</button>`
             )
             .join("")}</div>`;
+        document.body.appendChild(backdrop);
         document.body.appendChild(menu);
-        window.setTimeout(() => {
-          const close = (ev) => {
-            if (menu.contains(ev.target)) return;
-            closeRoleMenu();
-            document.removeEventListener("click", close, true);
-          };
-          document.addEventListener("click", close, true);
-        }, 0);
         const box = anchor.getBoundingClientRect();
         const menuW = menu.offsetWidth || 220;
         const menuH = menu.offsetHeight || 160;
@@ -1206,18 +1203,29 @@ export async function renderMatchday(root, { go } = {}) {
         left = Math.max(8, Math.min(left, window.innerWidth - menuW - 8));
         menu.style.left = `${left}px`;
         menu.style.top = `${top}px`;
-        menu.addEventListener("click", async (e) => {
-          const pick = e.target.closest("[data-role-pick]");
-          if (!pick) return;
-          const next = String(pick.dataset.rolePick || "").toUpperCase();
+
+        const showMenuError = (text) => {
+          let note = menu.querySelector(".md-role-error");
+          if (!note) {
+            note = document.createElement("p");
+            note.className = "md-role-error";
+            menu.appendChild(note);
+          }
+          note.textContent = text;
+          setStatus(status, text, true);
+        };
+
+        let busy = false;
+        const applyPick = async (raw) => {
+          if (busy) return;
+          const next = String(raw || "").toUpperCase();
           if (locked || next === String(slot.label || "").toUpperCase()) {
             closeRoleMenu();
             return;
           }
           const blocked = pitchRoleChangeBlockedReason(currentSlotLabels(), slotId, next);
           if (blocked) {
-            setStatus(status, blocked, true);
-            closeRoleMenu();
+            showMenuError(blocked);
             return;
           }
           const previous = slot.label;
@@ -1225,10 +1233,10 @@ export async function renderMatchday(root, { go } = {}) {
           const rules = validateOwnerPitchLabels(formation, currentSlotLabels());
           if (!rules.ok) {
             slot.label = previous;
-            setStatus(status, rules.message, true);
-            closeRoleMenu();
+            showMenuError(rules.message);
             return;
           }
+          busy = true;
           closeRoleMenu();
           mdTab = "lineup";
           try {
@@ -1243,6 +1251,19 @@ export async function renderMatchday(root, { go } = {}) {
               true
             );
           }
+        };
+
+        backdrop.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          closeRoleMenu();
+        });
+        menu.querySelectorAll("[data-role-pick]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            void applyPick(btn.getAttribute("data-role-pick"));
+          });
         });
       }
 

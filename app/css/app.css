@@ -1868,16 +1868,27 @@ body.js-app .app-public-privacy {
   cursor: pointer;
 }
 
+.md-role-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 180;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
 .md-role-menu {
   position: fixed;
-  z-index: 90;
-  width: min(240px, calc(100vw - 16px));
+  z-index: 190;
+  width: min(260px, calc(100vw - 16px));
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: #141a22;
   color: var(--ink);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  touch-action: manipulation;
 }
 .md-role-title {
   margin: 0 0 8px;
@@ -1885,10 +1896,15 @@ body.js-app .app-public-privacy {
   font-weight: 800;
   color: var(--accent-2);
 }
-.md-role-note {
+.md-role-note,
+.md-role-error {
   margin: 0 0 8px;
   font-size: 12px;
   color: var(--muted);
+}
+.md-role-error {
+  margin: 8px 0 0;
+  color: #ff8d8d;
 }
 .md-role-grid {
   display: flex;
@@ -1896,14 +1912,18 @@ body.js-app .app-public-privacy {
   gap: 6px;
 }
 .md-role-option {
-  padding: 6px 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 12px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--bg-2);
   color: var(--ink);
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
+  touch-action: manipulation;
+  cursor: pointer;
 }
 .md-role-option.is-on {
   border-color: var(--accent-2);
