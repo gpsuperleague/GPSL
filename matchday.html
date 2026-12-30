@@ -373,7 +373,7 @@
       if (result) document.documentElement.classList.add("md-open-submit");
     })();
   </script>
-  <link rel="stylesheet" href="matchday_mobile.css?v=20261203-portrait6">
+  <link rel="stylesheet" href="matchday_mobile.css?v=20261230-make-default-hide">
 </head>
 <body class="page-matchday">
   <div id="nav"></div>
@@ -412,6 +412,7 @@
           <option value="">Default squad — every match without its own lineup</option>
         </select>
         <button type="button" class="button secondary" id="squadUseDefaultBtn" hidden>Use default for this match</button>
+        <button type="button" class="button secondary" id="squadMakeDefaultBtn" hidden>Make this the default squad</button>
         <p id="squadTargetHint">This lineup is used for every match that does not have its own saved lineup.</p>
       </div>
       <details class="md-rules-fold" id="matchdaySquadRules">
@@ -595,7 +596,7 @@
       <div id="submitStatus"></div>
     </div>
   </div>
-  <script type="module" src="matchday.js?v=20261230-bench-pos"></script>
+  <script type="module" src="matchday.js?v=20261230-make-default"></script>
   <script type="module" src="matchday_chat_float.js?v=20261211-mention-discard"></script>
 </body>
 </html>

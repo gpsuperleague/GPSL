@@ -54,7 +54,7 @@ import {
   getDefaultStarters,
   getDefaultBenchIds,
   getSquadPlayerIds,
-} from "./matchday_squad.js?v=20261230-bench-pos";
+} from "./matchday_squad.js?v=20261230-make-default";
 import { loadClubPlayPositions } from "./play_positions.js?v=20261230-play-pos";
 import { loadGpslFormations } from "./gpsl_formations.js?v=20261230-wide-roles2";
 import { renderMatchdaySquadRules } from "./matchday_rules.js?v=20261201-rules-fold";
@@ -1966,7 +1966,7 @@ function noteSquadSave(message) {
   if (squadStatus) squadStatus.textContent = message;
 }
 
-async function saveMatchdaySquad(slots, pitchLayout = null) {
+async function saveMatchdaySquad(slots, pitchLayout = null, savedNote = "") {
   if (adminPreview) {
     noteSquadSave("Preview only — this squad is not saved.");
     return null;
@@ -1982,11 +1982,44 @@ async function saveMatchdaySquad(slots, pitchLayout = null) {
   }
   renderPlayerStatsTable();
   noteSquadSave(
-    `${defaultSquadRows.length} players saved as the default squad. A match with its own lineup keeps that lineup.`
+    savedNote ||
+      `${defaultSquadRows.length} players saved as the default squad. A match with its own lineup keeps that lineup.`
   );
   populateSquadTargetSelect();
   void renderNextFixtureSquadCheck();
   return data;
+}
+
+async function makeMatchLineupDefault() {
+  const id = squadTargetFixtureId();
+  if (!id || !fixtureSquadOverrides.has(String(id))) return;
+  if (squadWalkthroughOn) {
+    noteSquadSave("Walkthrough — your real squad was not changed.");
+    return;
+  }
+  if (adminPreview) {
+    noteSquadSave("Preview only — the default squad is not changed.");
+    return;
+  }
+  if (
+    !confirm(
+      "Make this match lineup your default squad? Matches without their own saved lineup will use it. This match keeps its own lineup."
+    )
+  ) {
+    return;
+  }
+  const prepared = squadPanelApi?.prepareSave?.();
+  if (!prepared) return;
+  try {
+    await saveMatchdaySquad(
+      prepared.payload,
+      prepared.layout,
+      "This match lineup is now your default squad. Matches with their own saved lineup keep that lineup."
+    );
+  } catch (err) {
+    noteSquadSave(err?.message || "Could not save the default squad.");
+    alert(err?.message || "Could not save the default squad.");
+  }
 }
 
 async function saveFixtureMatchdaySquad(fixtureId, slots, pitchLayout = null) {
@@ -3062,10 +3095,12 @@ function updateSquadTargetChrome() {
   const id = squadTargetFixtureId();
   const saveBtn = document.querySelector("#matchdaySquadRoot #squadSaveBtn");
   const useBtn = document.getElementById("squadUseDefaultBtn");
+  const makeBtn = document.getElementById("squadMakeDefaultBtn");
   const hint = document.getElementById("squadTargetHint");
   const hasOverride = !!(id && fixtureSquadOverrides.has(String(id)));
   if (saveBtn) saveBtn.textContent = id ? "Save for this match" : "Save default squad";
   if (useBtn) useBtn.hidden = !hasOverride;
+  if (makeBtn) makeBtn.hidden = !hasOverride;
   if (!hint) return;
   if (!fixtureSquadReady) {
     hint.textContent =
@@ -3085,7 +3120,7 @@ function updateSquadTargetChrome() {
   }
   if (hasOverride) {
     hint.textContent =
-      "Check-in for this match uses this lineup. Injured and suspended players for this fixture are marked on the pitch.";
+      "Check-in for this match uses this lineup. Injured and suspended players for this fixture are marked on the pitch. Make this the default squad copies this lineup to every match that does not have its own lineup.";
     return;
   }
   hint.textContent =
@@ -3745,6 +3780,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   populateSquadTargetSelect();
   document.getElementById("squadTargetSelect")?.addEventListener("change", () => {
     void applySquadTarget();
+  });
+  document.getElementById("squadMakeDefaultBtn")?.addEventListener("click", () => {
+    void makeMatchLineupDefault();
   });
   document.getElementById("squadUseDefaultBtn")?.addEventListener("click", () => {
     const id = squadTargetFixtureId();

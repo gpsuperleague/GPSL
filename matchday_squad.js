@@ -2287,7 +2287,7 @@ export function initMatchdaySquadPanel({
     rerender();
   });
 
-  root.querySelector("#squadSaveBtn").addEventListener("click", async () => {
+  function prepareSquadSave() {
     const payload = buildSlotsPayload(state);
     const pitchN = payload.filter((s) => s.slot_kind === "pitch").length;
     if (pitchN < MAX_PITCH) {
@@ -2298,7 +2298,7 @@ export function initMatchdaySquadPanel({
             : `Only ${pitchN}/${MAX_PITCH} players on the pitch. Save anyway?`
         )
       ) {
-        return;
+        return null;
       }
     }
     const benchN = payload.filter((s) => s.slot_kind === "bench").length;
@@ -2309,10 +2309,10 @@ export function initMatchdaySquadPanel({
           `Only ${benchN}/${subsRequired} subs on the bench.\n\nYou can save this as a draft, but check-in will be refused until ${subsRequired} subs are saved. Save anyway?`
         )
       ) {
-        return;
+        return null;
       }
     }
-    if (!guardFormationRules()) return;
+    if (!guardFormationRules()) return null;
 
     const unavailErrors = unavailableSelectedErrors();
     if (unavailErrors.length) {
@@ -2320,7 +2320,7 @@ export function initMatchdaySquadPanel({
         `Cannot save — remove unavailable players:\n\n${unavailErrors.join("\n")}`
       );
       statusText.textContent = "Injured / suspended players selected";
-      return;
+      return null;
     }
 
     const compErrors = matchdayCompositionErrors();
@@ -2328,12 +2328,26 @@ export function initMatchdaySquadPanel({
       alert(`Cannot save matchday squad:\n\n${compErrors.join("\n")}`);
       statusText.textContent = "Composition rules not met";
       updateMatchdayCompositionStrip();
-      return;
+      return null;
     }
+
+    return {
+      payload,
+      layout: currentLayoutPayload(),
+      pitchN,
+      benchN,
+      subsRequired,
+    };
+  }
+
+  root.querySelector("#squadSaveBtn").addEventListener("click", async () => {
+    const prepared = prepareSquadSave();
+    if (!prepared) return;
+    const { payload, layout, pitchN, benchN, subsRequired } = prepared;
 
     statusText.textContent = "Saving…";
     try {
-      await onSave(payload, currentLayoutPayload());
+      await onSave(payload, layout);
       state = buildStateFromSaved(allPlayers, payload, benchLimit);
       state.maxBench = benchLimit;
       state.maxSquad = effectiveSquadLimit;
@@ -2352,6 +2366,7 @@ export function initMatchdaySquadPanel({
   rerender();
   return {
     getState: () => state,
+    prepareSave: () => prepareSquadSave(),
     getFormationMeta: () => ({
       formationId: currentFormationId,
       labels: { ...slotLabels },
