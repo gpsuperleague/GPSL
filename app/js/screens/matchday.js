@@ -36,6 +36,13 @@ import {
   buildPitchLayoutPayload,
 } from "../../../matchday_formations.js";
 import {
+  loadGpslFormations,
+  getSelectableFormation,
+  slotRoleOptions,
+  pitchRoleChangeBlockedReason,
+  validateOwnerPitchLabels,
+} from "../../../gpsl_formations.js?v=20261230-role2";
+import {
   captureFluidSide,
   cloneFluidSide,
   fluidBlockPayload,
@@ -458,6 +465,10 @@ export async function renderMatchday(root, { go } = {}) {
           return { seasonByPlayer: new Map(), formByPlayer: new Map(), ok: false };
         }),
         loadClubPlayPositions(supabase, club),
+        loadGpslFormations().catch((err) => {
+          console.warn("formations", err);
+          return null;
+        }),
       ]);
 
       const open = upcomingFixtures(fixtures);
@@ -916,7 +927,7 @@ export async function renderMatchday(root, { go } = {}) {
                 : "Turn Fluid on for a defensive shape and an attacking shape."
             }</p>
           </div>
-          <p class="md-lineup-hint">Tap a player, then another place, to swap. Minus drops a starter to the substitutes, and a substitute back to the squad.</p>
+          <p class="md-lineup-hint">Tap a player, then another place, to swap. Minus drops a starter to the substitutes, and a substitute back to the squad. Tap a position to change that role, within what this formation allows.</p>
           <div class="md-pitch-wrap">
             <div class="football-pitch" id="appPitch" aria-label="Matchday pitch">
               <div class="pitch-box pitch-box-top"></div>
@@ -934,7 +945,7 @@ export async function renderMatchday(root, { go } = {}) {
                       `<button type="button" class="md-slot is-empty" data-pick-kind="pitch" data-pick-slot="${escapeHtml(
                         String(s.id)
                       )}" style="left:${Number(s.x)}%;top:${Number(s.y)}%">` +
-                      `<span class="md-slot-label">${escapeHtml(s.label || "")}</span>` +
+                      `<span class="md-slot-label" data-role-slot="${escapeHtml(String(s.id))}">${escapeHtml(s.label || "")}</span>` +
                       `<span class="md-slot-empty">+</span>` +
                       `</button>`
                     );
@@ -961,7 +972,7 @@ export async function renderMatchday(root, { go } = {}) {
                           )}"`
                         : ""
                     }>` +
-                    `<span class="md-slot-label">${escapeHtml(s.label || "")}</span>` +
+                    `<span class="md-slot-label" data-role-slot="${escapeHtml(String(s.id))}">${escapeHtml(s.label || "")}</span>` +
                     `<span class="md-slot-name">${escapeHtml(playerSurname(p))}</span>` +
                     `<span class="md-slot-meta">${playstyleIconHtml(style || "None")}${fitnessPipsHtml(fit, avail)}${
                       outOfPos ? `<span class="md-oop">Out</span>` : ""
@@ -1122,7 +1133,116 @@ export async function renderMatchday(root, { go } = {}) {
         await saveAppMatchdaySquad({
           fixtureId: focusId,
           slots: payload,
-          pitchLayout: layoutWithFluid(base),
+          pitchLayout: layoutWithFluid(layoutWithCurrentLabels(base)),
+        });
+      }
+
+      function layoutWithCurrentLabels(baseLayout) {
+        const layout =
+          baseLayout && typeof baseLayout === "object" ? { ...baseLayout } : {};
+        for (const slot of slots) {
+          const id = String(slot.id);
+          const prev = layout[id] && typeof layout[id] === "object" ? layout[id] : {};
+          layout[id] = {
+            ...prev,
+            x: Number(slot.x) || 50,
+            y: Number(slot.y) || 50,
+            label: slot.label || id,
+          };
+        }
+        if (!layout.formation_id && !layout.formationId) layout.formation_id = formationId;
+        return layout;
+      }
+
+      function currentSlotLabels() {
+        const labels = {};
+        for (const slot of slots) labels[String(slot.id)] = slot.label || slot.id;
+        return labels;
+      }
+
+      function closeRoleMenu() {
+        document.querySelectorAll(".md-role-menu").forEach((el) => el.remove());
+      }
+
+      function openRoleMenu(slotId, anchor) {
+        closeRoleMenu();
+        const slot = slots.find((row) => String(row.id) === String(slotId));
+        if (!slot) return;
+        const formation = getSelectableFormation(formationId);
+        const options = slotRoleOptions(formation, slotId, slot.label);
+        const locked = options.length <= 1;
+        const menu = document.createElement("div");
+        menu.className = "md-role-menu";
+        menu.innerHTML =
+          `<div class="md-role-title">${
+            locked ? "Role locked" : "Change role"
+          } — ${escapeHtml(slot.label || slotId)}</div>` +
+          (locked
+            ? `<p class="md-role-note">This slot is locked for the selected formation.</p>`
+            : "") +
+          `<div class="md-role-grid">${options
+            .map(
+              (label) =>
+                `<button type="button" class="md-role-option${
+                  String(slot.label).toUpperCase() === String(label).toUpperCase() ? " is-on" : ""
+                }" data-role-pick="${escapeHtml(label)}">${escapeHtml(label)}</button>`
+            )
+            .join("")}</div>`;
+        document.body.appendChild(menu);
+        window.setTimeout(() => {
+          const close = (ev) => {
+            if (menu.contains(ev.target)) return;
+            closeRoleMenu();
+            document.removeEventListener("click", close, true);
+          };
+          document.addEventListener("click", close, true);
+        }, 0);
+        const box = anchor.getBoundingClientRect();
+        const menuW = menu.offsetWidth || 220;
+        const menuH = menu.offsetHeight || 160;
+        let left = box.left + box.width / 2 - menuW / 2;
+        let top = box.bottom + 6;
+        if (top + menuH > window.innerHeight - 8) top = Math.max(8, box.top - menuH - 6);
+        left = Math.max(8, Math.min(left, window.innerWidth - menuW - 8));
+        menu.style.left = `${left}px`;
+        menu.style.top = `${top}px`;
+        menu.addEventListener("click", async (e) => {
+          const pick = e.target.closest("[data-role-pick]");
+          if (!pick) return;
+          const next = String(pick.dataset.rolePick || "").toUpperCase();
+          if (locked || next === String(slot.label || "").toUpperCase()) {
+            closeRoleMenu();
+            return;
+          }
+          const blocked = pitchRoleChangeBlockedReason(currentSlotLabels(), slotId, next);
+          if (blocked) {
+            setStatus(status, blocked, true);
+            closeRoleMenu();
+            return;
+          }
+          const previous = slot.label;
+          slot.label = next;
+          const rules = validateOwnerPitchLabels(formation, currentSlotLabels());
+          if (!rules.ok) {
+            slot.label = previous;
+            setStatus(status, rules.message, true);
+            closeRoleMenu();
+            return;
+          }
+          closeRoleMenu();
+          mdTab = "lineup";
+          try {
+            await persistSelection();
+            await paint();
+          } catch (err) {
+            slot.label = previous;
+            await paint();
+            setStatus(
+              document.querySelector("#mdStatus"),
+              err?.message || "Could not save the lineup",
+              true
+            );
+          }
         });
       }
 
@@ -1309,6 +1429,14 @@ export async function renderMatchday(root, { go } = {}) {
           setStatus(status, err?.message || "Could not save the lineup", true);
         }
       }
+
+      body.querySelectorAll("[data-role-slot]").forEach((label) => {
+        label.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openRoleMenu(label.dataset.roleSlot, label);
+        });
+      });
 
       body.querySelectorAll("[data-pick-kind]").forEach((btn) => {
         btn.addEventListener("click", async () => {

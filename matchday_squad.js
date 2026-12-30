@@ -445,11 +445,15 @@ function renderPlayerCard(
     status = null,
     showGpdbLink = false,
     fitness = null,
+    playExtras = [],
   } = {}
 ) {
   const id = playerKey(player);
   const name = player.Name || player.player_name || id;
   const pos = player.Position || player.player_position || "";
+  const also = extraPlayPositions(playExtras).filter(
+    (item) => item !== normalizePlayPosition(pos)
+  );
   const card = document.createElement("div");
   let statusClass = "";
   if (status === "suspended") statusClass = " squad-player-card--suspended";
@@ -494,7 +498,17 @@ function renderPlayerCard(
           : playerNameLinkHtml(id, name)
       }</div>
       ${fitness ? renderFitnessChip(fitness, { pitch, compact, status }) : ""}
-      ${compact ? "" : `<div class="spc-pos">${pos}${showGpdbLink ? ` · <a href="${gpdbPlayerUrl(id)}" class="gpsl-player-link" draggable="false">GPDB</a>` : ""}</div>`}
+      ${
+        compact
+          ? ""
+          : `<div class="spc-pos">${escapeText(pos)}${
+              also.length ? ` <span class="spc-also">${also.map(escapeText).join(" · ")}</span>` : ""
+            }${
+              showGpdbLink
+                ? ` · <a href="${gpdbPlayerUrl(id)}" class="gpsl-player-link" draggable="false">GPDB</a>`
+                : ""
+            }</div>`
+      }
     </div>`;
   const removeBtn = card.querySelector(".spc-remove");
   if (removeBtn) {
@@ -1935,6 +1949,10 @@ export function initMatchdaySquadPanel({
           renderPlayerCard(p, {
             status: statusFor(p),
             showGpdbLink,
+            playExtras:
+              playPositionsByPlayer instanceof Map
+                ? playPositionsByPlayer.get(playerKey(p)) || []
+                : [],
             ...cardFitness(p),
           })
         );

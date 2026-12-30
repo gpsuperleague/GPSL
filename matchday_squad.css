@@ -312,6 +312,10 @@
   font-size: 10px;
   color: #888;
 }
+.squad-player-card .spc-also {
+  color: #7dcea0;
+  font-weight: 700;
+}
 
 .pitch-stage {
   display: flex;

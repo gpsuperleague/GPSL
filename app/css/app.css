@@ -1865,6 +1865,49 @@ body.js-app .app-public-privacy {
   background: var(--accent-2);
   padding: 1px 5px;
   border-radius: 3px;
+  cursor: pointer;
+}
+
+.md-role-menu {
+  position: fixed;
+  z-index: 90;
+  width: min(240px, calc(100vw - 16px));
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #141a22;
+  color: var(--ink);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.md-role-title {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--accent-2);
+}
+.md-role-note {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.md-role-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.md-role-option {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+.md-role-option.is-on {
+  border-color: var(--accent-2);
+  color: var(--accent-2);
 }
 
 .md-slot-name {
