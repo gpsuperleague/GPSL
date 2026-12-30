@@ -447,6 +447,7 @@ function renderPlayerCard(
     removable = false,
     status = null,
     showGpdbLink = false,
+    showPositions = !compact,
     fitness = null,
     playExtras = [],
   } = {}
@@ -502,15 +503,15 @@ function renderPlayerCard(
       }</div>
       ${fitness ? renderFitnessChip(fitness, { pitch, compact, status }) : ""}
       ${
-        compact
-          ? ""
-          : `<div class="spc-pos">${escapeText(pos)}${
+        showPositions
+          ? `<div class="spc-pos">${escapeText(pos)}${
               also.length ? ` <span class="spc-also">${also.map(escapeText).join(" · ")}</span>` : ""
             }${
-              showGpdbLink
+              showGpdbLink && !compact
                 ? ` · <a href="${gpdbPlayerUrl(id)}" class="gpsl-player-link" draggable="false">GPDB</a>`
                 : ""
             }</div>`
+          : ""
       }
     </div>`;
   const removeBtn = card.querySelector(".spc-remove");
@@ -2025,9 +2026,14 @@ export function initMatchdaySquadPanel({
         drop.appendChild(
           renderPlayerCard(p, {
             compact: true,
+            showPositions: true,
             removable: true,
             status: statusFor(p),
             showGpdbLink,
+            playExtras:
+              playPositionsByPlayer instanceof Map
+                ? playPositionsByPlayer.get(playerKey(p)) || []
+                : [],
             ...cardFitness(p),
           })
         );

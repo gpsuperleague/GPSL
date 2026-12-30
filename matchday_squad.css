@@ -744,6 +744,19 @@
   width: 50px;
   height: 66px;
 }
+.bench-slot-drop .squad-player-card .spc-meta {
+  width: 100%;
+}
+.bench-slot-drop .squad-player-card .spc-pos {
+  margin-top: 2px;
+  font-size: 9px;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.bench-slot-drop .md-fit {
+  justify-content: center;
+}
 
 .squad-reserves {
   margin-top: 12px;
