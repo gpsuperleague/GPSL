@@ -41,6 +41,7 @@ import {
   readFluidBlock,
   syncFluidPlayers,
 } from "./matchday_fluid.js?v=20261119-fluid";
+import { playerCanPlay } from "./play_positions.js?v=20261230-play-pos";
 
 export { buildPitchLayoutPayload } from "./matchday_formations.js?v=20260918-cards-narrow";
 
@@ -1075,6 +1076,8 @@ export function initMatchdaySquadPanel({
   showGpdbLink = false,
   /** When true, every pitch / sub / squad slot gets a ▾ button to pick a player from a list (drag-drop unchanged). */
   slotPicker = false,
+  /** Owner-only extra positions. Missing map means only the registered position counts. */
+  playPositionsByPlayer = null,
 }) {
   /** @type {Map<string, 'suspended'|'injured'|'recovery'>} */
   let statusById = playerStatusById instanceof Map ? playerStatusById : new Map();
@@ -1707,6 +1710,16 @@ export function initMatchdaySquadPanel({
           showGpdbLink,
           ...cardFitness(p),
         });
+        const extras =
+          playPositionsByPlayer instanceof Map
+            ? playPositionsByPlayer.get(String(p.Konami_ID ?? p.player_id ?? "")) || []
+            : [];
+        if (!playerCanPlay(p, slotLabels[slotId] || slotId, extras)) {
+          card.classList.add("squad-player-card--oop");
+          card.title = card.title
+            ? `${card.title} · Not marked for ${slotLabels[slotId] || slotId}`
+            : `Not marked for ${slotLabels[slotId] || slotId}`;
+        }
         card.draggable = !(isAppMatchdayCopy() && statusFor(p));
         drop.appendChild(card);
       } else {

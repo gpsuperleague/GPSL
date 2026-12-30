@@ -33,7 +33,20 @@ import {
   DEFAULT_FORMATION_ID,
   formationLayout,
   resolvePitchLayout,
+  buildPitchLayoutPayload,
 } from "../../../matchday_formations.js";
+import {
+  captureFluidSide,
+  cloneFluidSide,
+  fluidBlockPayload,
+  readFluidBlock,
+  syncFluidPlayers,
+} from "../../../matchday_fluid.js?v=20261230-play-pos";
+import {
+  loadClubPlayPositions,
+  playerCanPlay,
+} from "../../../play_positions.js?v=20261230-play-pos";
+import { supabase } from "../supabase.js";
 import { escapeHtml, formatWhen, setStatus } from "../util.js";
 import { playstyleIconHtml, playstyleKeyHtml } from "../playstyle_icons.js?v=20261229-ps-key";
 import {
@@ -382,6 +395,9 @@ export async function renderMatchday(root, { go } = {}) {
   let moveFrom = null;
   let chosenFormationId = null;
   let formPlayerId = null;
+  let fluidOn = false;
+  let activeFluidSide = "defensive";
+  let fluidOther = null;
 
   function applyMatchTab() {
     const titles = {
@@ -422,7 +438,7 @@ export async function renderMatchday(root, { go } = {}) {
         return;
       }
 
-      const [synopsis, players, fixtures, nameMap, fitnessPack, discipline, formPack] = await Promise.all([
+      const [synopsis, players, fixtures, nameMap, fitnessPack, discipline, formPack, playPack] = await Promise.all([
         loadMatchdaySynopsis(),
         loadClubSquadPlayers(club),
         loadMyFixtures({ limit: 80 }),
@@ -433,6 +449,7 @@ export async function renderMatchday(root, { go } = {}) {
           console.warn("squad form", err);
           return { seasonByPlayer: new Map(), formByPlayer: new Map(), ok: false };
         }),
+        loadClubPlayPositions(supabase, club),
       ]);
 
       const open = upcomingFixtures(fixtures);
@@ -462,6 +479,10 @@ export async function renderMatchday(root, { go } = {}) {
       ]);
 
       const byId = new Map(players.map((p) => [String(p.Konami_ID), p]));
+      const loadedFluid = readFluidBlock(pitchPack.pitchLayout);
+      fluidOn = !!loadedFluid;
+      activeFluidSide = loadedFluid?.side || "defensive";
+      fluidOther = loadedFluid?.other ? cloneFluidSide(loadedFluid.other) : null;
       const formationId =
         chosenFormationId ||
         pitchPack.pitchLayout?.formation_id ||
@@ -808,6 +829,11 @@ export async function renderMatchday(root, { go } = {}) {
                   formPack.ok ? seasonLine(p, season) : "Season figures unavailable"
                 )}</span>` +
                 (formPack.ok ? formMarksHtml(recent) : "") +
+                (playPack.ready && (playPack.byPlayer.get(id) || []).length
+                  ? `<span class="md-also">Also ${escapeHtml(
+                      (playPack.byPlayer.get(id) || []).join(", ")
+                    )}</span>`
+                  : "") +
                 `</span>` +
                 `<span class="md-rating"><small>Card</small>${escapeHtml(String(p.Rating ?? ""))}</span>` +
                 `</button>` +
@@ -833,6 +859,27 @@ export async function renderMatchday(root, { go } = {}) {
                 ? `#page/matchday.html?fixture=${encodeURIComponent(focusId)}&select_squad=1`
                 : "#page/matchday.html"
             )}">Match Day formation</a>
+          </div>
+          <div class="md-fluid-bar">
+            <label class="md-fluid-toggle">
+              <input type="checkbox" id="mdFluid" ${fluidOn ? "checked" : ""} />
+              Fluid
+            </label>
+            <div class="md-fluid-flip" ${fluidOn ? "" : "hidden"}>
+              <button type="button" class="md-btn${
+                fluidOn && activeFluidSide === "defensive" ? " is-on" : ""
+              }" data-fluid-side="defensive">Defensive</button>
+              <button type="button" class="md-btn${
+                fluidOn && activeFluidSide === "attacking" ? " is-on" : ""
+              }" data-fluid-side="attacking">Attacking</button>
+            </div>
+            <p class="md-fluid-note">${
+              fluidOn
+                ? activeFluidSide === "attacking"
+                  ? "Attacking shape. The same eleven. The bench stays one list."
+                  : "Defensive shape. The same eleven. The bench stays one list."
+                : "Turn Fluid on for a defensive shape and an attacking shape."
+            }</p>
           </div>
           <p class="md-lineup-hint">Tap a player, then another place, to swap. Minus drops a starter to the substitutes, and a substitute back to the squad.</p>
           <div class="md-pitch-wrap">
@@ -861,14 +908,29 @@ export async function renderMatchday(root, { go } = {}) {
                   const avail = availabilityLabel(unavailable.get(id), id, suspensions, injuries);
                   const fit = fitnessPack.byPlayer.get(id);
                   const style = String(p.Playstyle || "").trim();
+                  const outOfPos = !playerCanPlay(
+                    p,
+                    s.label,
+                    playPack.byPlayer.get(id) || []
+                  );
                   return (
-                    `<div class="md-slot${selected ? " is-picked" : ""}" style="left:${Number(s.x)}%;top:${Number(s.y)}%">` +
+                    `<div class="md-slot${selected ? " is-picked" : ""}${
+                      outOfPos ? " is-oop" : ""
+                    }" style="left:${Number(s.x)}%;top:${Number(s.y)}%">` +
                     `<button type="button" class="md-slot-pick" data-pick-kind="pitch" data-pick-slot="${escapeHtml(
                       String(s.id)
-                    )}">` +
+                    )}"${
+                      outOfPos
+                        ? ` title="${escapeHtml(
+                            `${p.Name || "Player"} is not marked to play ${s.label || "this place"}`
+                          )}"`
+                        : ""
+                    }>` +
                     `<span class="md-slot-label">${escapeHtml(s.label || "")}</span>` +
                     `<span class="md-slot-name">${escapeHtml(playerSurname(p))}</span>` +
-                    `<span class="md-slot-meta">${playstyleIconHtml(style || "None")}${fitnessPipsHtml(fit, avail)}</span>` +
+                    `<span class="md-slot-meta">${playstyleIconHtml(style || "None")}${fitnessPipsHtml(fit, avail)}${
+                      outOfPos ? `<span class="md-oop">Out</span>` : ""
+                    }</span>` +
                     `</button>` +
                     `<button type="button" class="md-move" data-drop-kind="pitch" data-drop-slot="${escapeHtml(
                       String(s.id)
@@ -958,6 +1020,38 @@ export async function renderMatchday(root, { go } = {}) {
         });
       });
 
+      function currentSideCapture() {
+        const positions = {};
+        const labels = {};
+        const pitch = new Map();
+        for (const slot of slots) {
+          positions[slot.id] = { x: Number(slot.x) || 50, y: Number(slot.y) || 50 };
+          labels[slot.id] = slot.label || slot.id;
+          pitch.set(String(slot.id), pitchPlayers.get(String(slot.id)) || null);
+        }
+        return captureFluidSide(formationId, positions, labels, pitch);
+      }
+
+      function layoutWithFluid(baseLayout) {
+        const layout =
+          baseLayout && typeof baseLayout === "object" ? { ...baseLayout } : {};
+        if (fluidOn && fluidOther) {
+          const onPitch = [...pitchPlayers.values()].filter(Boolean);
+          const hidden = cloneFluidSide(fluidOther);
+          hidden.players = syncFluidPlayers(hidden.players, onPitch, hidden.labels);
+          fluidOther = hidden;
+          layout.fluid = fluidBlockPayload(activeFluidSide, hidden);
+        } else {
+          delete layout.fluid;
+        }
+        return layout;
+      }
+
+      function templateLayout(id) {
+        const layout = formationLayout(id || DEFAULT_FORMATION_ID);
+        return buildPitchLayoutPayload(layout.positions, layout.labels, layout.formationId);
+      }
+
       async function persistSelection() {
         const payload = [];
         for (const slot of slots) {
@@ -978,12 +1072,13 @@ export async function renderMatchday(root, { go } = {}) {
             sort_order: i,
           });
         });
+        const base = chosenFormationId
+          ? templateLayout(chosenFormationId)
+          : pitchPack.pitchLayout;
         await saveAppMatchdaySquad({
           fixtureId: focusId,
           slots: payload,
-          pitchLayout: chosenFormationId
-            ? formationLayout(chosenFormationId)
-            : pitchPack.pitchLayout,
+          pitchLayout: layoutWithFluid(base),
         });
       }
 
@@ -1026,13 +1121,109 @@ export async function renderMatchday(root, { go } = {}) {
           });
         });
         try {
+          const base = templateLayout(nextId);
+          if (fluidOn && fluidOther) {
+            const onPitch = [...pitchPlayers.values()].filter(Boolean);
+            const hidden = cloneFluidSide(fluidOther);
+            hidden.players = syncFluidPlayers(hidden.players, onPitch, hidden.labels);
+            fluidOther = hidden;
+            base.fluid = fluidBlockPayload(activeFluidSide, hidden);
+          }
           await saveAppMatchdaySquad({
             fixtureId: focusId,
             slots: payload,
-            pitchLayout: formationLayout(nextId),
+            pitchLayout: base,
           });
+          chosenFormationId = null;
         } catch (err) {
           setStatus(status, err?.message || "Could not save the formation", true);
+        }
+        await paint();
+      });
+
+      body.querySelector("#mdFluid")?.addEventListener("change", async (e) => {
+        mdTab = "lineup";
+        if (e.target.checked) {
+          const snap = currentSideCapture();
+          fluidOn = true;
+          activeFluidSide = "defensive";
+          fluidOther = cloneFluidSide(snap);
+        } else {
+          fluidOn = false;
+          fluidOther = null;
+        }
+        try {
+          await persistSelection();
+        } catch (err) {
+          setStatus(status, err?.message || "Could not save Fluid", true);
+        }
+        await paint();
+      });
+
+      body.querySelector(".md-fluid-flip")?.addEventListener("click", async (e) => {
+        const btn = e.target.closest("[data-fluid-side]");
+        if (!btn || !fluidOn || !fluidOther) return;
+        const side = btn.dataset.fluidSide;
+        if (side !== "defensive" && side !== "attacking") return;
+        if (side === activeFluidSide) return;
+        const leaving = currentSideCapture();
+        const arriving = cloneFluidSide(fluidOther);
+        const onPitch = [...pitchPlayers.values()].filter(Boolean);
+        arriving.players = syncFluidPlayers(arriving.players, onPitch, arriving.labels);
+        const nextLayout = buildPitchLayoutPayload(
+          arriving.positions,
+          arriving.labels,
+          arriving.formationId
+        );
+        const nextSlots = slotsFromLayout(nextLayout);
+        const nextPitch = new Map();
+        for (const slot of nextSlots) {
+          const pid = arriving.players?.[slot.id] ? String(arriving.players[slot.id]) : "";
+          const player = pid ? byId.get(pid) : null;
+          if (player) nextPitch.set(String(slot.id), player);
+        }
+        const used = new Set(
+          [...nextPitch.values()].map((player) => String(player.Konami_ID))
+        );
+        const nextBench = bench.slice();
+        for (let i = 0; i < nextBench.length; i += 1) {
+          if (nextBench[i] && used.has(String(nextBench[i].Konami_ID))) nextBench[i] = null;
+        }
+        for (const player of onPitch) {
+          if (used.has(String(player.Konami_ID))) continue;
+          const empty = nextBench.findIndex((row) => !row);
+          if (empty >= 0) nextBench[empty] = player;
+        }
+        const payload = [];
+        nextSlots.forEach((slot, i) => {
+          const player = nextPitch.get(String(slot.id));
+          if (!player) return;
+          payload.push({
+            player_id: String(player.Konami_ID),
+            slot_kind: "pitch",
+            pitch_slot: String(slot.id),
+            sort_order: i,
+          });
+        });
+        nextBench.forEach((player, i) => {
+          if (!player) return;
+          payload.push({
+            player_id: String(player.Konami_ID),
+            slot_kind: "bench",
+            sort_order: i,
+          });
+        });
+        nextLayout.fluid = fluidBlockPayload(side, leaving);
+        mdTab = "lineup";
+        chosenFormationId = null;
+        try {
+          await saveAppMatchdaySquad({
+            fixtureId: focusId,
+            slots: payload,
+            pitchLayout: nextLayout,
+          });
+        } catch (err) {
+          setStatus(status, err?.message || "Could not switch Fluid shape", true);
         }
         await paint();
       });

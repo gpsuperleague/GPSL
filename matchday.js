@@ -54,7 +54,8 @@ import {
   getDefaultStarters,
   getDefaultBenchIds,
   getSquadPlayerIds,
-} from "./matchday_squad.js?v=20261222-app-list";
+} from "./matchday_squad.js?v=20261230-play-pos";
+import { loadClubPlayPositions } from "./play_positions.js?v=20261230-play-pos";
 import { loadGpslFormations } from "./gpsl_formations.js?v=20260926-catalogue-xy";
 import { renderMatchdaySquadRules } from "./matchday_rules.js?v=20261201-rules-fold";
 import { renderRulesPanel } from "./gpsl_rules_cards.js?v=20260806-squad-rules2";
@@ -115,6 +116,7 @@ let fixtureUnavailable = null;
 /** @type {Set<string>} */
 let myUnavailableIds = new Set();
 let allSquadPlayers = [];
+let matchdayPlayPositions = new Map();
 /** @type {Map<string, { level?: number, label?: string, consecutive?: number }>} */
 let matchFitnessByPlayer = new Map();
 let squadPlayers = [];
@@ -1731,6 +1733,8 @@ async function loadSquadPlayers() {
     return;
   }
   allSquadPlayers = sortPlayersByPosition(data || []);
+  const playPack = await loadClubPlayPositions(supabase, myClub.short);
+  matchdayPlayPositions = playPack.byPlayer;
   applyMatchdaySquadFilter();
 }
 
@@ -2142,6 +2146,7 @@ function initSquadPanel() {
     matchdayComposition: true,
     clubNation: squadWalkthroughOn ? "England" : myClub.nation,
     slotPicker: true,
+    playPositionsByPlayer: squadWalkthroughOn ? new Map() : matchdayPlayPositions,
     fitnessByPlayerId: squadWalkthroughOn ? demoSquadFitness() : matchFitnessByPlayer,
     playerStatusById: squadWalkthroughOn ? demoSquadStatuses() : null,
     onSave: (slots, layout) => {

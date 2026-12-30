@@ -2,6 +2,40 @@
    SQUAD PAGE DARK THEME
    ========================================================== */
 
+.play-pos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin-top: 6px;
+}
+.play-pos-label,
+.play-pos-main,
+.play-pos-none,
+.play-pos-wait {
+  font-size: 11px;
+  color: #9aa8b8;
+}
+.play-pos-main { font-weight: 700; color: #d7e2ee; }
+.play-pos-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.play-pos-chip {
+  border: 1px solid #3a4656;
+  background: #141a22;
+  color: #d7e2ee;
+  border-radius: 999px;
+  padding: 2px 7px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.play-pos-chip.is-on {
+  border-color: #ff9900;
+  background: #3a2a10;
+  color: #ffd089;
+}
+.play-pos-wait { margin: 0 0 10px; }
+
 body.squad-page {
   color: #ddd;
   background: linear-gradient(180deg, #0a0f1a 0%, #111827 100%);

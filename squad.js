@@ -154,6 +154,12 @@ import {
 import { mountStarDemotionPanel } from "./squad_star_demotion.js?v=20261003-big-star";
 import { mountLegacyCardsPanel } from "./squad_legacy_cards.js?v=20261106-owner-view";
 import {
+  loadClubPlayPositions,
+  playPositionEditorHtml,
+  savePlayerPlayPositions,
+  extraPlayPositions,
+} from "./play_positions.js?v=20261230-play-pos";
+import {
   loadActiveSeasonLoanPlayerIds,
   loadClubSquadMinimumStatus,
   seasonLoanBadgeHtml,
@@ -334,6 +340,9 @@ function isMissingEconomicsColumnError(error) {
 let userObj = null;
 let userId = null;
 let currentUserShort = null;
+let squadPlayPositions = new Map();
+let squadPlayPositionsReady = false;
+let squadPlayPositionsBound = false;
 /** True when Admin/Mod is viewing another club (or staff-only with ?club=). */
 let staffPreview = false;
 const STAFF_SQUAD_CLUB_KEY = "gpsl_admin_squad_club";
@@ -2124,6 +2133,10 @@ async function loadSquad() {
     supabase,
     currentUserShort
   );
+  const playPack = await loadClubPlayPositions(supabase, currentUserShort);
+  squadPlayPositions = playPack.byPlayer;
+  squadPlayPositionsReady = playPack.ready;
+  bindSquadPlayPositions();
   mountStarDemotionPanel(supabase, currentUserShort, loadSquad);
   mountLegacyCardsPanel(supabase, currentUserShort, loadSquad, {
     staffPreview,
@@ -2722,11 +2735,47 @@ async function loadSquadMatchFitness(clubShort) {
   }
 }
 
+function bindSquadPlayPositions() {
+  if (squadPlayPositionsBound) return;
+  squadPlayPositionsBound = true;
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest?.("[data-play-pos]");
+    if (!btn || staffPreview) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const pid = String(btn.dataset.playPlayer || "");
+    const pos = String(btn.dataset.playPos || "");
+    if (!pid || !pos) return;
+    const current = extraPlayPositions(squadPlayPositions.get(pid) || []);
+    const next = current.includes(pos)
+      ? current.filter((item) => item !== pos)
+      : [...current, pos];
+    btn.disabled = true;
+    try {
+      await savePlayerPlayPositions(supabase, pid, next);
+      squadPlayPositions.set(pid, next);
+      const wrap = btn.closest("[data-play-wrap]");
+      const player = { Konami_ID: pid, Position: wrap?.querySelector(".play-pos-main")?.textContent?.replace(/^Main\s+/, "") };
+      if (wrap) wrap.outerHTML = playPositionEditorHtml(player, next, { editable: true });
+    } catch (err) {
+      alert(err?.message || "Could not save positions");
+      btn.disabled = false;
+    }
+  });
+}
+
 function renderSquad(players, transferState, statsByPlayer = new Map(), designationsState = null, ghostPlayers = []) {
   const root = squadSectionsRoot();
   if (!root) return;
 
   root.innerHTML = "";
+  if (!squadPlayPositionsReady && !staffPreview) {
+    const note = document.createElement("p");
+    note.className = "play-pos-wait";
+    note.textContent =
+      "Extra positions need the database update before they can be marked. The main position stays the one shown on the database.";
+    root.appendChild(note);
+  }
 
   const groups = {
     "Goalkeepers": ["GK"],
@@ -2824,7 +2873,13 @@ function renderSquad(players, transferState, statsByPlayer = new Map(), designat
         <td class="squad-col-player">${withInfoTip(
           `${playerNameLinkHtml(p.Konami_ID, p.Name)}${nameExtras}${ycBadge}`,
           SQUAD_TIPS.name
-        )}</td>
+        )}${
+          squadPlayPositionsReady
+            ? playPositionEditorHtml(p, squadPlayPositions.get(pid) || [], {
+                editable: !staffPreview,
+              })
+            : ""
+        }</td>
         <td class="squad-col-nation gpsl-has-tip"${tipDataAttrs(SQUAD_TIPS.nation)}>${p.Nation || "-"}</td>
         <td class="squad-col-position gpsl-has-tip"${tipDataAttrs(SQUAD_TIPS.position)}>${p.Position}</td>
         <td class="num squad-col-age gpsl-has-tip"${tipDataAttrs(SQUAD_TIPS.age)}>${p.Age != null && p.Age !== "" ? p.Age : "—"}</td>

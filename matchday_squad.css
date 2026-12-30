@@ -480,6 +480,7 @@
 }
 /* Portrait hugs the dashed frame; name stacks beneath with little side gutter */
 .pitch-slot-drop .squad-player-card {
+  position: relative;
   width: auto;
   margin: 0;
   padding: 0;
@@ -808,6 +809,22 @@
 }
 .pitch-fluid-caption[hidden] {
   display: none;
+}
+.squad-player-card--oop {
+  outline: 2px solid #ff5d5d;
+  box-shadow: 0 0 0 2px rgba(255, 93, 93, 0.35);
+}
+.squad-player-card--oop::after {
+  content: "Out";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: #ff5d5d;
+  color: #1a0505;
+  font-size: 9px;
+  font-weight: 800;
 }
 .formation-action-group {
   display: flex;

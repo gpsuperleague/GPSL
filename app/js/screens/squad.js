@@ -7,6 +7,12 @@ import {
 } from "../api.js?v=20261214-app-tabs";
 import { supabase } from "../supabase.js";
 import {
+  loadClubPlayPositions,
+  playPositionEditorHtml,
+  savePlayerPlayPositions,
+  extraPlayPositions,
+} from "../../../play_positions.js?v=20261230-play-pos";
+import {
   analyseSquadComposition,
   isHomeGrownPlayer,
   isUnder21,
@@ -205,6 +211,8 @@ export async function renderSquad(root, { go } = {}) {
   let designationsState = null;
   let transferState = null;
   let fitnessByPlayer = new Map();
+  let playPositionsByPlayer = new Map();
+  let playPositionsReady = false;
   let seasonLabel = "";
   let walkOn = false;
   let walkKind = "";
@@ -863,6 +871,9 @@ export async function renderSquad(root, { go } = {}) {
         : "") +
       `</div>` +
       (statusLine ? `<div class="sq-status-line">${escapeHtml(statusLine)}</div>` : "") +
+      (playPositionsReady && !walkOn
+        ? playPositionEditorHtml(p, playPositionsByPlayer.get(id) || [])
+        : "") +
       `</div>` +
       `</div>` +
       `<div class="sq-meta-row">` +
@@ -955,7 +966,28 @@ export async function renderSquad(root, { go } = {}) {
     render();
   });
 
-  body.addEventListener("click", (e) => {
+  body.addEventListener("click", async (e) => {
+    const posBtn = e.target.closest("[data-play-pos]");
+    if (posBtn) {
+      e.stopPropagation();
+      if (walkOn) return;
+      const pid = posBtn.dataset.playPlayer;
+      const pos = posBtn.dataset.playPos;
+      const current = extraPlayPositions(playPositionsByPlayer.get(String(pid)) || []);
+      const next = current.includes(pos)
+        ? current.filter((item) => item !== pos)
+        : [...current, pos];
+      posBtn.disabled = true;
+      try {
+        await savePlayerPlayPositions(supabase, pid, next);
+        playPositionsByPlayer.set(String(pid), next);
+        render();
+      } catch (err) {
+        setStatus(status, err?.message || "Could not save positions", true);
+        posBtn.disabled = false;
+      }
+      return;
+    }
     const btn = e.target.closest(".sq-action-btn");
     if (!btn) return;
     e.stopPropagation();
@@ -1007,7 +1039,7 @@ export async function renderSquad(root, { go } = {}) {
       return;
     }
 
-    const [list, profile, discipline, fitnessPack, desig, xfer] = await Promise.all([
+    const [list, profile, discipline, fitnessPack, desig, xfer, playPack] = await Promise.all([
       loadClubSquadPlayers(club),
       loadClubProfile(club),
       loadSquadDiscipline(club),
@@ -1018,7 +1050,10 @@ export async function renderSquad(root, { go } = {}) {
         return null;
       }),
       loadContractPhase(supabase),
+      loadClubPlayPositions(supabase, club),
     ]);
+    playPositionsByPlayer = playPack.byPlayer;
+    playPositionsReady = playPack.ready;
     players = list;
     clubNation = profile?.Nation || "";
     injuriesById = byPlayerMap(discipline.injuries);
@@ -1038,7 +1073,12 @@ export async function renderSquad(root, { go } = {}) {
     sub.textContent = `${players.length} players${
       outN ? ` · ${outN} out / recovering` : ""
     }${ooo}${ff}`;
-    setStatus(status, "");
+    setStatus(
+      status,
+      playPositionsReady
+        ? ""
+        : "Extra positions need the database update before they can be marked."
+    );
     realPlayers = list;
     realDesignations = desig;
     realTransferState = xfer;
