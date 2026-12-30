@@ -8,6 +8,7 @@ import {
   getFormation,
   formationLayout,
   buildPitchLayoutPayload,
+  resolvePitchLayout,
 } from "./matchday_formations.js?v=20260926-catalogue-xy";
 import {
   loadGpslFormations,
@@ -639,7 +640,14 @@ function wireDragDrop(root, getState, rerender) {
  * @param {function} opts.onSave
  */
 
-function wirePitchLabelPicker(pitchEl, slotLabels, getOptionsForSlot, onBeforeChange) {
+function playerSurname(player) {
+  const name = String(player?.Name || player?.name || "").trim();
+  if (!name) return "";
+  const parts = name.split(/\s+/);
+  return parts[parts.length - 1];
+}
+
+function wirePitchLabelPicker(pitchEl, slotLabels, getOptionsForSlot, onBeforeChange, onChanged) {
   const pitchStage = pitchEl.closest(".pitch-stage") || pitchEl.parentElement;
   let menu = pitchStage?.querySelector("#pitchLabelMenu");
   if (!menu && pitchStage) {
@@ -649,7 +657,7 @@ function wirePitchLabelPicker(pitchEl, slotLabels, getOptionsForSlot, onBeforeCh
     menu.hidden = true;
     pitchStage.appendChild(menu);
   }
-  if (!menu) return;
+  if (!menu) return { openMenu() {} };
 
   function updateSlotLabelDom(slotId) {
     const wrap = pitchEl.querySelector(`.pitch-slot[data-slot-id="${slotId}"]`);
@@ -710,6 +718,7 @@ function wirePitchLabelPicker(pitchEl, slotLabels, getOptionsForSlot, onBeforeCh
         slotLabels[slotId] = label;
         updateSlotLabelDom(slotId);
         closeMenu();
+        if (typeof onChanged === "function") onChanged(slotId, label);
       });
       grid.appendChild(btn);
     }
@@ -789,6 +798,8 @@ function wirePitchLabelPicker(pitchEl, slotLabels, getOptionsForSlot, onBeforeCh
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeMenu();
   });
+
+  return { openMenu };
 }
 
 let slotPickerStylesInjected = false;
@@ -1212,6 +1223,35 @@ export function initMatchdaySquadPanel({
   const statusText = root.querySelector("#squadStatusText");
   const matchdayCompStrip = root.querySelector("#matchdayCompStrip");
   const formationSelect = root.querySelector("#squadFormationSelect");
+  const appLineup = isAppMatchdayCopy();
+  let appMoveFrom = null;
+  let appPickTarget = null;
+  let appLineupNote = "";
+  let appLayoutForDisplay = savedPitchLayout;
+
+  if (appLineup) {
+    root.classList.add("md-app-lineup-root");
+    const stage = root.querySelector(".pitch-stage");
+    stage?.insertAdjacentHTML(
+      "afterbegin",
+      `<p class="md-app-lineup-hint">Tap a player, then another place, to swap. Minus drops a starter to the substitutes, and a substitute back to the squad. The position button changes that role.</p>
+      <div class="md-app-pitch" id="mdAppPitch" aria-label="Matchday pitch">
+        <div class="md-app-pitch-box md-app-pitch-box-top"></div>
+        <div class="md-app-pitch-box md-app-pitch-box-bottom"></div>
+        <div class="md-app-pitch-goal md-app-pitch-goal-top"></div>
+        <div class="md-app-pitch-goal md-app-pitch-goal-bottom"></div>
+        <div class="md-app-pitch-circle"></div>
+      </div>
+      <p class="md-app-lineup-note" id="mdAppLineupNote" hidden></p>`
+    );
+    stage?.insertAdjacentHTML(
+      "beforeend",
+      `<h4 class="md-app-bench-title">Substitutes</h4>
+      <div class="md-app-bench" id="mdAppBench"></div>`
+    );
+    const poolTitle = root.querySelector(".squad-pool h4");
+    if (poolTitle) poolTitle.textContent = "Squad";
+  }
 
   function forEachBenchDrop(fn) {
     root.querySelectorAll(".bench-slot-drop").forEach(fn);
@@ -1304,8 +1344,10 @@ export function initMatchdaySquadPanel({
   formationSelect.addEventListener("change", () => {
     // Switching tactic in the dropdown immediately uses that template's spacing.
     // Fluid: this only restyles the shape on screen. The other shape is left as saved.
-    if (isAppMatchdayCopy()) applyFormation(formationSelect.value);
-    else applyCataloguePositions({ resetLabels: true });
+    if (isAppMatchdayCopy()) {
+      applyFormation(formationSelect.value);
+      appLayoutForDisplay = formationLayout(formationSelect.value);
+    } else applyCataloguePositions({ resetLabels: true });
     updateFormationRulesStatus();
   });
 
@@ -1440,6 +1482,11 @@ export function initMatchdaySquadPanel({
     );
     activeFluidSide = side;
     applyFluidSide(fluidSides[side]);
+    appLayoutForDisplay = buildPitchLayoutPayload(
+      slotPositions,
+      slotLabels,
+      chosenFormationId()
+    );
     updateFormationRulesStatus();
     rerender();
     if (typeof onChange === "function") onChange(buildSlotsPayload(state), state);
@@ -1684,16 +1731,168 @@ export function initMatchdaySquadPanel({
     return row ? { fitness: row } : {};
   }
 
+  function appStatusLabel(player) {
+    const st = statusFor(player);
+    if (st === "suspended") return "Suspended";
+    if (st === "injured") return "Injured";
+    if (st === "recovery") return "Recovering";
+    return "";
+  }
+
+  function appPlayerAt(target) {
+    if (!target) return null;
+    if (target.area === "pitch") return state.pitch.get(target.slotId) || null;
+    return state.bench[target.index] || null;
+  }
+
+  function renderAppLineup() {
+    if (!appLineup) return;
+    const pitch = root.querySelector("#mdAppPitch");
+    const benchHost = root.querySelector("#mdAppBench");
+    const note = root.querySelector("#mdAppLineupNote");
+    if (!pitch || !benchHost || !poolList) return;
+    if (appMoveFrom && !appPlayerAt(appMoveFrom)) appMoveFrom = null;
+    pitch.querySelectorAll(".md-app-slot").forEach((el) => el.remove());
+    const displayPositions = resolvePitchLayout(
+      appLayoutForDisplay ||
+        buildPitchLayoutPayload(slotPositions, slotLabels, chosenFormationId()),
+      chosenFormationId()
+    ).positions;
+    for (const slotId of SLOT_IDS) {
+      const pos = displayPositions[slotId] || slotPositions[slotId] || { x: 50, y: 50 };
+      const label = slotLabels[slotId] || slotId;
+      const player = state.pitch.get(slotId);
+      const picked =
+        appMoveFrom?.area === "pitch" && String(appMoveFrom.slotId) === String(slotId);
+      const wrap = document.createElement("div");
+      wrap.className = "md-app-slot" + (picked ? " is-picked" : "");
+      wrap.style.left = `${pos.x}%`;
+      wrap.style.top = `${pos.y}%`;
+      wrap.dataset.appKind = "pitch";
+      wrap.dataset.slotId = slotId;
+      if (!player) {
+        wrap.innerHTML =
+          `<button type="button" class="md-app-slot-pick" data-app-pick="pitch" data-slot-id="${escapeText(slotId)}">` +
+          `<span class="md-app-slot-role" data-role-slot="${escapeText(slotId)}">${escapeText(label)}</span>` +
+          `<span class="md-app-slot-empty">+</span></button>`;
+      } else {
+        const id = playerKey(player);
+        const extras =
+          playPositionsByPlayer instanceof Map ? playPositionsByPlayer.get(id) || [] : [];
+        const outOfPos = !playerCanPlay(player, label, extras);
+        const blocked = appStatusLabel(player);
+        if (outOfPos) wrap.classList.add("is-oop");
+        if (blocked) wrap.classList.add("is-out");
+        wrap.dataset.playerId = id;
+        wrap.innerHTML =
+          `<button type="button" class="md-app-slot-pick" data-app-pick="pitch" data-slot-id="${escapeText(slotId)}" data-player-id="${escapeText(id)}">` +
+          `<span class="md-app-slot-role" data-role-slot="${escapeText(slotId)}">${escapeText(label)}</span>` +
+          `<span class="md-app-slot-name">${escapeText(playerSurname(player) || player.Name || "Player")}</span>` +
+          `<span class="md-app-slot-meta">${
+            showFitness ? renderFitnessChip(fitnessFor(player), { pitch: true, status: statusFor(player) }) : ""
+          }${outOfPos ? `<span class="md-app-oop">Out</span>` : ""}${
+            blocked ? `<span class="md-app-oop">${escapeText(blocked)}</span>` : ""
+          }</span></button>` +
+          `<button type="button" class="md-app-move" data-app-drop="pitch" data-slot-id="${escapeText(slotId)}" data-player-id="${escapeText(id)}" aria-label="Move ${escapeText(player.Name || "player")} to the substitutes">−</button>`;
+      }
+      pitch.appendChild(wrap);
+    }
+
+    benchHost.innerHTML = state.bench
+      .map((player, i) => {
+        const picked = appMoveFrom?.area === "bench" && Number(appMoveFrom.index) === i;
+        if (!player) {
+          return (
+            `<button type="button" class="md-app-bench-row is-empty" data-app-pick="bench" data-bench-idx="${i}">` +
+            `<span class="md-app-bench-no">${i + 1}</span><span>Empty substitute</span></button>`
+          );
+        }
+        const id = playerKey(player);
+        const blocked = appStatusLabel(player);
+        return (
+          `<div class="md-app-bench-row${picked ? " is-picked" : ""}${blocked ? " is-out" : ""}">` +
+          `<button type="button" class="md-app-bench-pick" data-app-pick="bench" data-bench-idx="${i}" data-player-id="${escapeText(id)}">` +
+          `<span class="md-app-bench-no">${i + 1}</span>` +
+          `<span class="md-app-pos">${escapeText(player.Position || "—")}</span>` +
+          `<span class="md-app-bench-name">${escapeText(player.Name || "Player")}</span>` +
+          `${showFitness ? renderFitnessChip(fitnessFor(player), { compact: true, status: statusFor(player) }) : ""}` +
+          `<span class="md-app-rating">${escapeText(String(player.Rating ?? ""))}</span>` +
+          `${blocked ? `<span class="md-app-oop">${escapeText(blocked)}</span>` : ""}` +
+          `</button>` +
+          `<button type="button" class="md-app-move" data-app-drop="bench" data-bench-idx="${i}" data-player-id="${escapeText(id)}" aria-label="Move ${escapeText(player.Name || "player")} back to the squad">−</button>` +
+          `</div>`
+        );
+      })
+      .join("");
+
+    poolList.innerHTML = state.pool
+      .map((player) => {
+        const id = playerKey(player);
+        const blocked = appStatusLabel(player);
+        return (
+          `<div class="md-app-bench-row md-app-rest-row${blocked ? " is-out" : ""}">` +
+          `<span class="md-app-pos">${escapeText(player.Position || "—")}</span>` +
+          `<span class="md-app-bench-name">${escapeText(player.Name || "Player")}</span>` +
+          `${showFitness ? renderFitnessChip(fitnessFor(player), { compact: true, status: statusFor(player) }) : ""}` +
+          `<span class="md-app-rating">${escapeText(String(player.Rating ?? ""))}</span>` +
+          (blocked
+            ? `<span class="md-app-move is-off" title="${escapeText(blocked)}">+</span>`
+            : `<button type="button" class="md-app-move md-app-move-add" data-app-add="${escapeText(id)}" aria-label="Add ${escapeText(player.Name || "player")} to the substitutes">+</button>`) +
+          `</div>`
+        );
+      })
+      .join("");
+
+    root.querySelectorAll(".md-app-pick-sheet").forEach((el) => el.remove());
+    if (appPickTarget) {
+      const used = new Set();
+      for (const p of state.pitch.values()) if (p) used.add(playerKey(p));
+      for (const p of state.bench) if (p) used.add(playerKey(p));
+      const current = appPlayerAt(appPickTarget);
+      const choices = allPlayers.filter((p) => {
+        const id = playerKey(p);
+        if (statusFor(p)) return false;
+        if (current && playerKey(current) === id) return true;
+        return !used.has(id);
+      });
+      const sheet = document.createElement("div");
+      sheet.className = "md-app-pick-sheet";
+      sheet.innerHTML =
+        `<div class="md-app-pick-head"><b>${
+          appPickTarget.area === "bench" ? "Choose a substitute" : "Choose a starter"
+        }</b><button type="button" class="md-app-pick-close" data-app-pick-close>Close</button></div>` +
+        (choices.length
+          ? choices
+              .map(
+                (p) =>
+                  `<button type="button" class="md-app-pick-row" data-app-pick-player="${escapeText(playerKey(p))}">` +
+                  `<span>${escapeText(p.Position || "—")}</span>` +
+                  `<span>${escapeText(p.Name || "Player")}</span>` +
+                  `<span>${escapeText(String(p.Rating ?? ""))}</span></button>`
+              )
+              .join("")
+          : `<p class="md-app-lineup-note">No available player left for this place.</p>`);
+      root.appendChild(sheet);
+    }
+
+    if (note) {
+      note.hidden = !appLineupNote;
+      note.textContent = appLineupNote;
+    }
+  }
+
   function rerenderPlayerCards() {
-    poolList.innerHTML = "";
-    for (const p of state.pool) {
-      poolList.appendChild(
-        renderPlayerCard(p, {
-          status: statusFor(p),
-          showGpdbLink,
-          ...cardFitness(p),
-        })
-      );
+    if (!appLineup) {
+      poolList.innerHTML = "";
+      for (const p of state.pool) {
+        poolList.appendChild(
+          renderPlayerCard(p, {
+            status: statusFor(p),
+            showGpdbLink,
+            ...cardFitness(p),
+          })
+        );
+      }
     }
 
     for (const slotId of SLOT_IDS) {
@@ -1744,6 +1943,7 @@ export function initMatchdaySquadPanel({
       }
     });
 
+    if (appLineup) renderAppLineup();
     updateStatus();
   }
 
@@ -1754,9 +1954,146 @@ export function initMatchdaySquadPanel({
   }
 
   wireDragDrop(root, () => state, rerender);
-  wirePitchLabelPicker(pitchEl, slotLabels, roleOptionsForSlot, (slotId, label) =>
-    pitchRoleChangeBlockedReason(slotLabels, slotId, label)
+  const labelPicker = wirePitchLabelPicker(
+    pitchEl,
+    slotLabels,
+    roleOptionsForSlot,
+    (slotId, label) => pitchRoleChangeBlockedReason(slotLabels, slotId, label),
+    () => {
+      if (appLineup) rerender();
+    }
   );
+
+  if (appLineup) {
+    const noteFull = "The substitutes are full, so this player went back to the squad.";
+    root.addEventListener("click", (e) => {
+      const roleBtn = e.target.closest?.("[data-role-slot]");
+      if (roleBtn && root.contains(roleBtn)) {
+        e.preventDefault();
+        e.stopPropagation();
+        labelPicker?.openMenu(roleBtn.dataset.roleSlot, roleBtn);
+        return;
+      }
+      if (e.target.closest?.("[data-app-pick-close]")) {
+        appPickTarget = null;
+        rerender();
+        return;
+      }
+      const chosen = e.target.closest?.("[data-app-pick-player]");
+      if (chosen && appPickTarget) {
+        const player = allPlayers.find((p) => playerKey(p) === String(chosen.dataset.appPickPlayer));
+        if (!player || statusFor(player)) return;
+        const occupant = appPlayerAt(appPickTarget);
+        if (occupant && playerKey(occupant) !== playerKey(player)) {
+          removePlayerFromState(state, playerKey(occupant));
+          if (appPickTarget.area === "pitch") {
+            const empty = state.bench.findIndex((row) => !row);
+            if (empty >= 0) state.bench[empty] = clonePlayer(occupant);
+            else state.pool.unshift(clonePlayer(occupant));
+          } else {
+            state.pool.unshift(clonePlayer(occupant));
+          }
+        }
+        const err = placePlayer(state, appPickTarget, player);
+        if (err?.error) {
+          appLineupNote = err.error;
+        } else {
+          appLineupNote = "";
+        }
+        appPickTarget = null;
+        appMoveFrom = null;
+        rerender();
+        return;
+      }
+      const drop = e.target.closest?.("[data-app-drop]");
+      if (drop && root.contains(drop)) {
+        e.preventDefault();
+        e.stopPropagation();
+        const player =
+          drop.dataset.appDrop === "pitch"
+            ? state.pitch.get(drop.dataset.slotId)
+            : state.bench[Number(drop.dataset.benchIdx)];
+        if (!player) return;
+        if (drop.dataset.appDrop === "bench") {
+          removePlayerFromState(state, playerKey(player));
+          state.pool.unshift(clonePlayer(player));
+          appLineupNote = "";
+        } else {
+          const empty = state.bench.findIndex((row) => !row);
+          if (empty >= 0) {
+            placePlayer(state, { area: "bench", index: empty }, player);
+            appLineupNote = "";
+          } else {
+            removePlayerFromState(state, playerKey(player));
+            state.pool.unshift(clonePlayer(player));
+            appLineupNote = noteFull;
+          }
+        }
+        appMoveFrom = null;
+        appPickTarget = null;
+        rerender();
+        return;
+      }
+      const add = e.target.closest?.("[data-app-add]");
+      if (add && root.contains(add)) {
+        const player = allPlayers.find((p) => playerKey(p) === String(add.dataset.appAdd));
+        if (!player || statusFor(player)) return;
+        const empty = state.bench.findIndex((row) => !row);
+        if (empty < 0) {
+          appLineupNote = "The substitutes are full.";
+          rerender();
+          return;
+        }
+        placePlayer(state, { area: "bench", index: empty }, player);
+        appLineupNote = "";
+        appMoveFrom = null;
+        appPickTarget = null;
+        rerender();
+        return;
+      }
+      const pick = e.target.closest?.("[data-app-pick]");
+      if (!pick || !root.contains(pick)) return;
+      const target =
+        pick.dataset.appPick === "pitch"
+          ? { area: "pitch", slotId: pick.dataset.slotId }
+          : { area: "bench", index: Number(pick.dataset.benchIdx) };
+      const occupant = appPlayerAt(target);
+      if (appMoveFrom) {
+        const same =
+          appMoveFrom.area === target.area &&
+          (target.area === "pitch"
+            ? String(appMoveFrom.slotId) === String(target.slotId)
+            : Number(appMoveFrom.index) === Number(target.index));
+        if (same) {
+          appMoveFrom = null;
+          rerender();
+          return;
+        }
+        const moving = appPlayerAt(appMoveFrom);
+        if (!moving || statusFor(moving) || (occupant && statusFor(occupant))) {
+          appMoveFrom = null;
+          rerender();
+          return;
+        }
+        placePlayer(state, target, moving);
+        appMoveFrom = null;
+        appPickTarget = null;
+        appLineupNote = "";
+        rerender();
+        return;
+      }
+      if (occupant) {
+        if (statusFor(occupant)) return;
+        appMoveFrom = target;
+        appPickTarget = null;
+        rerender();
+        return;
+      }
+      appPickTarget = target;
+      appMoveFrom = null;
+      rerender();
+    });
+  }
 
   if (slotPicker) {
     wireSlotPlayerPicker({
@@ -1935,6 +2272,7 @@ export function initMatchdaySquadPanel({
       state.maxBench = benchLimit;
       state.maxSquad = effectiveSquadLimit;
       loadFluidFromLayout(layout);
+      appLayoutForDisplay = layout;
       if (layout != null) {
         applyLayoutFromResolved(resolveMatchdayPitchLayout(layout));
       }

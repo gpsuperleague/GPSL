@@ -120,9 +120,19 @@ function clickEl(selector) {
   el.click();
 }
 
+function markedSelector(id) {
+  return document.body?.hasAttribute("data-gpsl-app-copy")
+    ? `[data-player-id="${id}"]`
+    : `.squad-player-card[data-player-id="${id}"]`;
+}
+
 function removeMarked(id) {
   const cardEl = document.querySelector(`.squad-player-card[data-player-id="${id}"] .spc-remove`);
-  cardEl?.click();
+  if (cardEl) {
+    cardEl.click();
+    return;
+  }
+  document.querySelector(`[data-app-drop][data-player-id="${id}"]`)?.click();
 }
 
 const STEPS = [
@@ -139,10 +149,14 @@ const STEPS = [
   },
   {
     kicker: "3 of 8",
-    text: "Auto-fill XI places eleven players. Watch the pitch fill. You can still drag a card, or use the ▾ button on a slot, to swap someone.",
-    target: "#squadAutoFillBtn",
+    text: document.body?.hasAttribute("data-gpsl-app-copy")
+      ? "The pitch shows the eleven. Tap a player, then another place, to swap. Minus drops a starter to the substitutes."
+      : "Auto-fill XI places eleven players. Watch the pitch fill. You can still drag a card, or use the ▾ button on a slot, to swap someone.",
+    target: document.body?.hasAttribute("data-gpsl-app-copy") ? "#mdAppPitch" : "#squadAutoFillBtn",
     enter: () => {
-      pointAt("#squadAutoFillBtn");
+      const appCopy = document.body?.hasAttribute("data-gpsl-app-copy");
+      pointAt(appCopy ? "#mdAppPitch" : "#squadAutoFillBtn");
+      if (appCopy) return;
       window.setTimeout(() => {
         if (active && stepIndex === 2) clickEl("#squadAutoFillBtn");
       }, 700);
@@ -150,16 +164,16 @@ const STEPS = [
   },
   {
     kicker: "4 of 8",
-    text: "U. Injured is marked on the pitch. An injured player cannot be saved. Press ✕ on that card, or press Next and the walkthrough will remove them.",
-    target: `.squad-player-card[data-player-id="${DEMO_INJURED}"]`,
-    enter: () => pointAt(`.squad-player-card[data-player-id="${DEMO_INJURED}"]`),
+    text: "U. Injured is marked on the pitch. An injured player cannot be saved. Remove them, or press Next and the walkthrough will remove them.",
+    target: markedSelector(DEMO_INJURED),
+    enter: () => pointAt(markedSelector(DEMO_INJURED)),
     leaveForward: () => removeMarked(DEMO_INJURED),
   },
   {
     kicker: "5 of 8",
     text: "V. Suspended is marked the same way. Remove them before save, the same as an injured player.",
-    target: `.squad-player-card[data-player-id="${DEMO_SUSPENDED}"]`,
-    enter: () => pointAt(`.squad-player-card[data-player-id="${DEMO_SUSPENDED}"]`),
+    target: markedSelector(DEMO_SUSPENDED),
+    enter: () => pointAt(markedSelector(DEMO_SUSPENDED)),
     leaveForward: () => removeMarked(DEMO_SUSPENDED),
   },
   {

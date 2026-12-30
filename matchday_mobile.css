@@ -531,4 +531,9 @@
     height: 22px;
     transform: none;
   }
+
+  body.page-matchday[data-gpsl-app-copy] .pitch-stage::before {
+    content: none;
+    display: none;
+  }
 }

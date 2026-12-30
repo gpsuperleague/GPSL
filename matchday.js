@@ -54,7 +54,7 @@ import {
   getDefaultStarters,
   getDefaultBenchIds,
   getSquadPlayerIds,
-} from "./matchday_squad.js?v=20261230-play-pos";
+} from "./matchday_squad.js?v=20261230-app-lineup2";
 import { loadClubPlayPositions } from "./play_positions.js?v=20261230-play-pos";
 import { loadGpslFormations } from "./gpsl_formations.js?v=20260926-catalogue-xy";
 import { renderMatchdaySquadRules } from "./matchday_rules.js?v=20261201-rules-fold";
@@ -75,7 +75,7 @@ import {
   squadWalkthroughActive,
   startSquadWalkthrough,
   stopSquadWalkthrough,
-} from "./matchday_walkthrough.js?v=20261214-squad-walk";
+} from "./matchday_walkthrough.js?v=20261230-app-lineup";
 import {
   matchProcessWalkthroughActive,
   startMatchProcessWalkthrough,
