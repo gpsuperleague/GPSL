@@ -328,6 +328,92 @@ export function validateOwnerPitchLabels(formation, slotLabels) {
 }
 
 /**
+ * Keep a saved role only when this formation still allows it.
+ * A role the catalogue no longer permits falls back to the slot's starting role.
+ */
+export function conformPitchLabels(formation, labels) {
+  const out = { ...(labels || {}) };
+  if (!formation?.slots?.length) return out;
+  for (const slot of formation.slots) {
+    const id = String(slot.id || "").trim();
+    if (!id) continue;
+    const start = String(slot.label || id)
+      .trim()
+      .toUpperCase();
+    const current = String(out[id] || "")
+      .trim()
+      .toUpperCase();
+    if (!current) {
+      out[id] = start;
+      continue;
+    }
+    if (!slot.allowRelabel) {
+      out[id] = current === start ? current : start;
+      continue;
+    }
+    const allowed = new Set(
+      (slot.allowedPositions || [])
+        .map((p) => String(p || "").trim().toUpperCase())
+        .filter(Boolean)
+    );
+    if (start) allowed.add(start);
+    out[id] = allowed.has(current) ? current : start;
+  }
+  return out;
+}
+
+const ROLE_MIRROR = {
+  LB: "RB",
+  RB: "LB",
+  LMF: "RMF",
+  RMF: "LMF",
+  LWF: "RWF",
+  RWF: "LWF",
+};
+
+/**
+ * Wide roles stay mirrored. Changing LMF to CMF also moves the opposite
+ * wide slot to CMF, and changing back restores the opposite wide role.
+ */
+export function pairedRoleLabels(formation, labels, slotId, newLabel) {
+  const next = { ...(labels || {}) };
+  const want = String(newLabel || "")
+    .trim()
+    .toUpperCase();
+  const slot = formation?.slots?.find(
+    (s) => String(s.id).toUpperCase() === String(slotId || "").toUpperCase()
+  );
+  if (!slot || !want) return next;
+  next[slot.id] = want;
+  const pairRole = ROLE_MIRROR[String(slot.label || "").trim().toUpperCase()];
+  if (!pairRole) return next;
+  const opposite = (formation.slots || []).find(
+    (s) =>
+      String(s.id) !== String(slot.id) &&
+      String(s.label || "")
+        .trim()
+        .toUpperCase() === pairRole
+  );
+  if (!opposite) return next;
+  const replacement = ROLE_MIRROR[want] || want;
+  const allowed = slotRoleOptions(formation, opposite.id, opposite.label).map((p) =>
+    String(p).toUpperCase()
+  );
+  if (allowed.includes(replacement)) next[opposite.id] = replacement;
+  return next;
+}
+
+export function conformPitchLabelsForFormation(formationId, labels) {
+  const id = String(formationId || "").trim();
+  if (!id || id === "custom") return { ...(labels || {}) };
+  const formation = listSelectableFormations().find(
+    (f) => f.id === id || f.code === id
+  );
+  if (!formation) return { ...(labels || {}) };
+  return conformPitchLabels(formation, labels);
+}
+
+/**
  * Allowed role options for a slot (click-to-change UI).
  * Never expands to the full position list — unknown slots stay locked.
  */
@@ -399,7 +485,8 @@ export function finalizeTemplatePositions(positions) {
 
 /**
  * Resolve saved pitch for Match Day:
- * · Roles (labels) keep owner overrides from saved layout
+ * · Roles (labels) keep owner overrides only while this formation still allows them
+ * · A saved role the catalogue no longer permits returns to the starting role
  * · Marker x/y always refresh from the current formation template
  *   (owners cannot free-drag; Admin Formations catalogue owns spacing)
  */
@@ -437,10 +524,14 @@ export function resolveMatchdayPitchLayout(
     }
   }
 
+  const formation = getSelectableFormation(
+    template?.formationId || hardcoded.formationId || formationId
+  );
+
   return {
     formationId: template?.formationId || hardcoded.formationId || formationId,
     positions: finalizeTemplatePositions(positions),
-    labels,
+    labels: conformPitchLabels(formation, labels),
   };
 }
 

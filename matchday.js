@@ -54,9 +54,9 @@ import {
   getDefaultStarters,
   getDefaultBenchIds,
   getSquadPlayerIds,
-} from "./matchday_squad.js?v=20261230-desk-pos";
+} from "./matchday_squad.js?v=20261230-wide-roles2";
 import { loadClubPlayPositions } from "./play_positions.js?v=20261230-play-pos";
-import { loadGpslFormations } from "./gpsl_formations.js?v=20260926-catalogue-xy";
+import { loadGpslFormations } from "./gpsl_formations.js?v=20261230-wide-roles2";
 import { renderMatchdaySquadRules } from "./matchday_rules.js?v=20261201-rules-fold";
 import { renderRulesPanel } from "./gpsl_rules_cards.js?v=20260806-squad-rules2";
 import {

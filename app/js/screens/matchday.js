@@ -40,7 +40,9 @@ import {
   slotRoleOptions,
   pitchRoleChangeBlockedReason,
   validateOwnerPitchLabels,
-} from "../../../gpsl_formations.js?v=20261230-pitch";
+  conformPitchLabelsForFormation,
+  pairedRoleLabels,
+} from "../../../gpsl_formations.js?v=20261230-wide-roles2";
 import {
   captureFluidSide,
   cloneFluidSide,
@@ -507,6 +509,12 @@ export async function renderMatchday(root, { go } = {}) {
       fluidOn = !!loadedFluid;
       activeFluidSide = loadedFluid?.side || "defensive";
       fluidOther = loadedFluid?.other ? cloneFluidSide(loadedFluid.other) : null;
+      if (fluidOther) {
+        fluidOther.labels = conformPitchLabelsForFormation(
+          fluidOther.formationId,
+          fluidOther.labels
+        );
+      }
       const formationId =
         chosenFormationId ||
         pitchPack.pitchLayout?.formation_id ||
@@ -1235,11 +1243,18 @@ export async function renderMatchday(root, { go } = {}) {
             showMenuError(blocked);
             return;
           }
-          const previous = slot.label;
-          slot.label = next;
+          const previousLabels = currentSlotLabels();
+          const paired = pairedRoleLabels(formation, previousLabels, slotId, next);
+          for (const row of slots) {
+            const id = String(row.id);
+            if (paired[id]) row.label = paired[id];
+          }
           const rules = validateOwnerPitchLabels(formation, currentSlotLabels());
           if (!rules.ok) {
-            slot.label = previous;
+            for (const row of slots) {
+              const id = String(row.id);
+              if (previousLabels[id]) row.label = previousLabels[id];
+            }
             showMenuError(rules.message);
             return;
           }
@@ -1250,7 +1265,10 @@ export async function renderMatchday(root, { go } = {}) {
             await persistSelection();
             await paint();
           } catch (err) {
-            slot.label = previous;
+            for (const row of slots) {
+              const id = String(row.id);
+              if (previousLabels[id]) row.label = previousLabels[id];
+            }
             await paint();
             setStatus(
               document.querySelector("#mdStatus"),
@@ -1360,6 +1378,10 @@ export async function renderMatchday(root, { go } = {}) {
         if (side === activeFluidSide) return;
         const leaving = currentSideCapture();
         const arriving = cloneFluidSide(fluidOther);
+        arriving.labels = conformPitchLabelsForFormation(
+          arriving.formationId,
+          arriving.labels
+        );
         const onPitch = [...pitchPlayers.values()].filter(Boolean);
         arriving.players = syncFluidPlayers(arriving.players, onPitch, arriving.labels);
         const nextLayout = buildPitchLayoutPayload(

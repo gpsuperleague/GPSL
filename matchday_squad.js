@@ -24,7 +24,10 @@ import {
   resolveMatchdayPitchLayout,
   getFormationTemplateLayout,
   finalizeTemplatePositions,
-} from "./gpsl_formations.js?v=20260926-catalogue-xy";
+  conformPitchLabels,
+  conformPitchLabelsForFormation,
+  pairedRoleLabels,
+} from "./gpsl_formations.js?v=20261230-wide-roles2";
 import {
   pesdbPlayerCardUrl,
   pesdbPlayerUrl,
@@ -671,7 +674,7 @@ function playableLine(player, extras) {
   return [main, ...extra].filter(Boolean).join(" · ") || "—";
 }
 
-function wirePitchLabelPicker(pitchEl, slotLabels, getOptionsForSlot, onBeforeChange, onChanged) {
+function wirePitchLabelPicker(pitchEl, slotLabels, getOptionsForSlot, onBeforeChange, onChanged, getFormation) {
   const pitchStage = pitchEl.closest(".pitch-stage") || pitchEl.parentElement;
   let menu = pitchStage?.querySelector("#pitchLabelMenu");
   if (!menu && pitchStage) {
@@ -739,8 +742,13 @@ function wirePitchLabelPicker(pitchEl, slotLabels, getOptionsForSlot, onBeforeCh
             return;
           }
         }
-        slotLabels[slotId] = label;
-        updateSlotLabelDom(slotId);
+        const formation = typeof getFormation === "function" ? getFormation() : null;
+        const paired = pairedRoleLabels(formation, slotLabels, slotId, label);
+        for (const [id, nextLabel] of Object.entries(paired)) {
+          if (!nextLabel || slotLabels[id] === nextLabel) continue;
+          slotLabels[id] = nextLabel;
+          updateSlotLabelDom(id);
+        }
         closeMenu();
         if (typeof onChanged === "function") onChanged(slotId, label);
       });
@@ -1150,6 +1158,10 @@ export function initMatchdaySquadPanel({
   if (loadedFluid?.other) {
     const hidden = activeFluidSide === "attacking" ? "defensive" : "attacking";
     fluidSides[hidden] = cloneFluidSide(loadedFluid.other);
+    fluidSides[hidden].labels = conformPitchLabelsForFormation(
+      fluidSides[hidden].formationId,
+      fluidSides[hidden].labels
+    );
   }
   let state =
     savedRows?.length > 0
@@ -1326,6 +1338,15 @@ export function initMatchdaySquadPanel({
       for (const [id, label] of Object.entries(template.labels || {})) {
         if (!slotLabels[id]) slotLabels[id] = label;
       }
+      const formation = getSelectableFormation(fid);
+      replaceSlotMap(slotLabels, conformPitchLabels(formation, slotLabels));
+      if (fluidOn) {
+        for (const sideName of ["defensive", "attacking"]) {
+          const side = fluidSides[sideName];
+          if (!side?.labels) continue;
+          side.labels = conformPitchLabelsForFormation(side.formationId, side.labels);
+        }
+      }
     }
 
     currentFormationId = template.formationId || fid;
@@ -1400,6 +1421,10 @@ export function initMatchdaySquadPanel({
     activeFluidSide = loaded.side;
     const hidden = activeFluidSide === "attacking" ? "defensive" : "attacking";
     fluidSides[hidden] = cloneFluidSide(loaded.other);
+    fluidSides[hidden].labels = conformPitchLabelsForFormation(
+      fluidSides[hidden].formationId,
+      fluidSides[hidden].labels
+    );
   }
 
   function syncInactiveFluid() {
@@ -2025,7 +2050,8 @@ export function initMatchdaySquadPanel({
     (slotId, label) => pitchRoleChangeBlockedReason(slotLabels, slotId, label),
     () => {
       if (appLineup) rerender();
-    }
+    },
+    formationForRoleRules
   );
 
   if (appLineup) {
