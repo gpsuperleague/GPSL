@@ -12,7 +12,7 @@ import {
   setDraftMaxBid,
   submitDraftBid,
 } from "../draft_bid.js?v=20261222-app-gp-locks";
-import { escapeHtml, formatMoney, setStatus } from "../util.js";
+import { escapeHtml, formatMoney, setStatus, appPlayerNameLinkHtml } from "../util.js?v=20261231-player-link";
 import {
   DRAFT_WALK_OPTIONS,
   walkthroughBarHtml,
@@ -345,7 +345,7 @@ export async function renderGpdb(root, { go } = {}) {
             : `<button type="button" class="btn gp-bid-btn" id="gpWalkOpenBid" data-bid="${escapeHtml(String(p.Konami_ID))}">Bid</button>`;
         return `<li class="list-row card gp-row">
           <div class="list-main">
-            <div class="list-title">${escapeHtml(p.Name || "Player")}</div>
+            <div class="list-title">${appPlayerNameLinkHtml(p.Konami_ID, p.Name || "Player")}</div>
             <div class="list-snip">${escapeHtml(p.Position || "—")} · ${escapeHtml(String(p.Rating ?? "—"))} · ${escapeHtml(
               p.Nation || "—"
             )} · age ${escapeHtml(String(p.Age ?? "—"))}${p.Playstyle ? ` · ${escapeHtml(p.Playstyle)}` : ""}</div>
@@ -478,7 +478,7 @@ export async function renderGpdb(root, { go } = {}) {
             : `<button type="button" class="btn gp-bid-btn" data-bid="${escapeHtml(String(p.Konami_ID))}">Bid</button>`;
         return `<li class="list-row card gp-row">
           <div class="list-main">
-            <div class="list-title">${escapeHtml(p.Name || "Player")}</div>
+            <div class="list-title">${appPlayerNameLinkHtml(p.Konami_ID, p.Name || "Player")}</div>
             <div class="list-snip">${escapeHtml(p.Position || "—")} · ${escapeHtml(String(p.Rating ?? "—"))} · ${escapeHtml(
               p.Nation || "—"
             )} · age ${escapeHtml(String(p.Age ?? "—"))}${p.Playstyle ? ` · ${escapeHtml(p.Playstyle)}` : ""}</div>

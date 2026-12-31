@@ -26,9 +26,10 @@ import {
   loadClubSquadPlayers,
   loadFinanceLedgerRecent,
   loadSquadDiscipline,
+  loadSquadMatchFitness,
   loadQualifyingState,
   openFixtureDm,
-} from "../api.js?v=20261229-ground";
+} from "../api.js?v=20261231-home-squad";
 import { loadDraftSettings } from "../draft_bid.js";
 import {
   competitionLabel,
@@ -39,7 +40,7 @@ import {
   siteMatchdayHref,
 } from "../matchMode.js?v=20261214-app-pages";
 import { renderWirePanel } from "./wire.js?v=20261222-app-fixtures";
-import { escapeHtml, formatWhen, formatMoney, bindCountdown, setStatus, appPageHref } from "../util.js?v=20261229-timer-box";
+import { escapeHtml, formatWhen, formatMoney, bindCountdown, setStatus, appPageHref, appPlayerNameLinkHtml } from "../util.js?v=20261231-player-link";
 import { trainingGroundLevel } from "../../../training_ground_rules.js";
 
 function trainingGroundLabel(board) {
@@ -211,6 +212,56 @@ function line(text) {
   return `<em>${escapeHtml(t)}</em>`;
 }
 
+const YELLOW_BAN_EVERY = 5;
+
+function yellowBanWarn(count) {
+  const y = Math.max(0, Number(count) || 0);
+  if (y <= 0) return false;
+  const rem = y % YELLOW_BAN_EVERY;
+  const shown = rem === 0 ? YELLOW_BAN_EVERY : rem;
+  return shown === YELLOW_BAN_EVERY - 1;
+}
+
+function countLine(n, one, many) {
+  const count = Math.max(0, Number(n) || 0);
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+function squadPanelFacts(squadPlayers, discipline, fitnessPack) {
+  const players = Array.isArray(squadPlayers) ? squadPlayers : [];
+  const injured = injuredOutRows(discipline?.injuries, players);
+  const injuredIds = new Set(injured.map((row) => row.id));
+  const suspendedIds = new Set(
+    (discipline?.suspensions || []).map((row) => String(row.player_id || "")).filter(Boolean)
+  );
+  const cardsById = new Map(
+    (discipline?.cards || []).map((row) => [String(row.player_id || ""), row])
+  );
+  let finalSeason = 0;
+  let approachingFinal = 0;
+  let injuryRisk = 0;
+  let yellowWarn = 0;
+  for (const p of players) {
+    const id = String(p.Konami_ID || "");
+    const remaining = Number(p.contract_seasons_remaining);
+    if (Number.isFinite(remaining) && remaining <= 1) finalSeason += 1;
+    else if (remaining === 2) approachingFinal += 1;
+    if (id && !injuredIds.has(id)) {
+      const level = Math.max(1, Math.min(5, Number(fitnessPack?.byPlayer?.get(id)?.level) || 1));
+      if (level >= 4) injuryRisk += 1;
+    }
+    if (id && !suspendedIds.has(id) && yellowBanWarn(cardsById.get(id)?.yellows)) yellowWarn += 1;
+  }
+  return {
+    squadCount: players.length,
+    finalSeason,
+    approachingFinal,
+    injured: injured.length,
+    injuryRisk,
+    yellowWarn,
+  };
+}
+
 function injuredOutRows(injuries, squadPlayers) {
   const names = new Map(
     (squadPlayers || []).map((p) => [String(p.Konami_ID || ""), String(p.Name || "").trim()])
@@ -228,6 +279,7 @@ function injuredOutRows(injuries, squadPlayers) {
     const prev = byPlayer.get(id);
     if (prev && prev.outLeft >= outLeft) continue;
     byPlayer.set(id, {
+      id,
       name: names.get(id) || String(inj.player_name || "").trim() || "Player",
       label: String(inj.label || "Injury").trim(),
       outLeft,
@@ -251,7 +303,7 @@ function injuryListHtml(rows) {
             : `Out for ${row.outLeft} matches`;
       return (
         `<li>` +
-        `<b>${escapeHtml(row.name)}</b>` +
+        `<b>${appPlayerNameLinkHtml(row.id, row.name)}</b>` +
         `<span>${escapeHtml(row.label)}</span>` +
         `<em>${escapeHtml(miss)}</em>` +
         `</li>`
@@ -370,7 +422,7 @@ export async function renderHome(root, { go } = {}) {
     const inQualifying = Boolean(qualifying?.subject);
 
     const balanceRow = await loadClubBalance(club).catch(() => null);
-    const [profile, fixtures, nameMap, ticker, synopsis, pitchPack, nation, windowOpen, listings, draft, wallet, eos, directory, ownerTz, wages, squadPlayers, ledger, tablePlace, calendar, discipline, trainingBoard] =
+    const [profile, fixtures, nameMap, ticker, synopsis, pitchPack, nation, windowOpen, listings, draft, wallet, eos, directory, ownerTz, wages, squadPlayers, ledger, tablePlace, calendar, discipline, trainingBoard, fitnessPack] =
       await Promise.all([
         loadClubProfile(club),
         loadMyFixtures({ limit: 40 }).catch(() => []),
@@ -394,8 +446,9 @@ export async function renderHome(root, { go } = {}) {
         loadFinanceLedgerRecent(club, 8).catch(() => []),
         loadClubTablePlace(club).catch(() => null),
         loadCalendarStatus().catch(() => null),
-        loadSquadDiscipline(club).catch(() => ({ injuries: [] })),
+        loadSquadDiscipline(club).catch(() => ({ cards: [], injuries: [], suspensions: [] })),
         loadTrainingGroundBoard(club).catch(() => null),
+        loadSquadMatchFitness(club).catch(() => ({ byPlayer: new Map() })),
       ]);
 
     setStatus(status, "");
@@ -510,7 +563,7 @@ export async function renderHome(root, { go } = {}) {
       .filter(Boolean)
       .join(" · ");
     const ledgerRows = Array.isArray(ledger) ? ledger.slice(0, 8) : [];
-    const squadCount = Array.isArray(squadPlayers) ? squadPlayers.length : 0;
+    const squadFacts = squadPanelFacts(squadPlayers, discipline, fitnessPack);
     const injured = injuredOutRows(discipline?.injuries, squadPlayers);
     const tableLine =
       tablePlace?.actual_position != null
@@ -608,13 +661,12 @@ export async function renderHome(root, { go } = {}) {
         </div>
         <div class="home-panel home-squad-tile" data-go="squad" role="link" tabindex="0">
           <span>Squad</span>
-          <b id="homeSquadState">${escapeHtml(String(squadCount || "—"))}</b>
-          ${line(squadCount === 1 ? "1 player" : `${squadCount} players`)}
-          <em id="homeSquadNote">${
-            injured.length
-              ? `${injured.length} injured`
-              : "Checking availability"
-          }</em>
+          <b>${escapeHtml(countLine(squadFacts.squadCount, "player", "players"))}</b>
+          ${line(countLine(squadFacts.finalSeason, "in final season", "in final season"))}
+          ${line(countLine(squadFacts.approachingFinal, "approaching final", "approaching final"))}
+          ${line(countLine(squadFacts.injured, "injured", "injured"))}
+          ${line(countLine(squadFacts.injuryRisk, "higher injury risk", "higher injury risk"))}
+          ${line(countLine(squadFacts.yellowWarn, "one yellow away", "one yellow away"))}
           <em class="home-panel-go">Squad</em>
         </div>
       </div>
@@ -710,10 +762,8 @@ export async function renderHome(root, { go } = {}) {
         }
       });
     });
-    const squadState = body.querySelector("#homeSquadState");
-    const squadNote = body.querySelector("#homeSquadNote");
     const squadAction = body.querySelector("#homeSquadAction");
-    if (squadState && squadNote) {
+    if (squadAction && focusId) {
       const unavailable = await loadFixtureUnavailableList(focusId, club).catch(() => []);
       const lineupIds = new Set(
         (pitchPack.squadRows || [])
@@ -721,16 +771,7 @@ export async function renderHome(root, { go } = {}) {
           .filter(Boolean)
       );
       const inLineup = unavailable.filter((row) => lineupIds.has(String(row.player_id || "")));
-      if (injured.length) {
-        squadNote.textContent = injured.length === 1 ? "1 injured" : `${injured.length} injured`;
-      } else if (!focusId) {
-        squadNote.textContent = "No match";
-      } else if (!unavailable.length) {
-        squadNote.textContent = "All available";
-      } else {
-        squadNote.textContent = `${unavailable.length} unavailable`;
-      }
-      if (squadAction && inLineup.length) {
+      if (inLineup.length) {
         squadAction.innerHTML = `<a class="home-squad-fix" href="${escapeHtml(
           siteMatchdayHref(focusId, { selectSquad: true })
         )}">Change that player out</a>`;

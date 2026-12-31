@@ -1,6 +1,6 @@
 import { loadMe } from "../api.js";
 import { supabase } from "../supabase.js";
-import { escapeHtml, formatMoney, setStatus } from "../util.js";
+import { escapeHtml, formatMoney, setStatus, appPlayerNameLinkHtml } from "../util.js?v=20261231-player-link";
 
 function consults(state) {
   const list = [];
@@ -176,7 +176,7 @@ export async function renderMedical(root) {
             ? watch
                 .map((r) => {
                   const p = names.get(r.id);
-                  return `<p><b>${escapeHtml(p?.Name || r.id)}</b> · ${escapeHtml(p?.Position || "")} · ${escapeHtml(
+                  return `<p><b>${appPlayerNameLinkHtml(r.id, p?.Name || r.id)}</b> · ${escapeHtml(p?.Position || "")} · ${escapeHtml(
                     r.label
                   )}</p>`;
                 })
@@ -202,7 +202,7 @@ export async function renderMedical(root) {
                       ? `Out for ${out} match${out === 1 ? "" : "es"}`
                       : `Light training for ${rec} match${rec === 1 ? "" : "es"}`;
                   return `<div class="med-inj">
-                    <div><b>${escapeHtml(inj.player_name || inj.player_id)}</b><span class="muted">${escapeHtml(
+                    <div><b>${appPlayerNameLinkHtml(inj.player_id, inj.player_name || inj.player_id)}</b><span class="muted">${escapeHtml(
                       inj.label || "Injury"
                     )} · ${escapeHtml(phase)}</span></div>
                     ${

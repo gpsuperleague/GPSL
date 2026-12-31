@@ -40,6 +40,15 @@ export function appPageHref(href) {
   return `#page/${match[1]}${match[2] || ""}`;
 }
 
+/** Player name → GPSL career page, kept inside the app shell. */
+export function appPlayerNameLinkHtml(konamiId, name) {
+  const id = String(konamiId ?? "").trim();
+  const label = escapeHtml(name || id || "Player");
+  if (!id || /^9100/.test(id)) return label;
+  const href = appPageHref(`player_career.html?id=${encodeURIComponent(id)}`);
+  return `<a class="gpsl-player-link" href="${escapeHtml(href)}">${label}</a>`;
+}
+
 export function formatCountdown(iso) {
   if (!iso) return "";
   const ms = new Date(iso).getTime() - Date.now();

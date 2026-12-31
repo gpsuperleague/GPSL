@@ -57,7 +57,7 @@ import {
   playerCanPlay,
 } from "../../../play_positions.js?v=20261230-play-pos";
 import { supabase } from "../supabase.js";
-import { escapeHtml, formatWhen, setStatus } from "../util.js";
+import { escapeHtml, formatWhen, setStatus, appPlayerNameLinkHtml } from "../util.js?v=20261231-player-link";
 import { playstyleIconHtml, playstyleKeyHtml } from "../playstyle_icons.js?v=20261229-ps-key";
 import {
   MATCHDAY_WALK_OPTIONS,
@@ -206,7 +206,7 @@ function formSheetHtml(player, season, matches) {
   return (
     `<div class="md-form-sheet" role="dialog" aria-label="Last league matches">` +
     `<div class="md-form-sheet-head">` +
-    `<div><b>${escapeHtml(player.Name || "Player")}</b><em>${escapeHtml(seasonLine(player, season))}</em></div>` +
+    `<div><b>${appPlayerNameLinkHtml(player.Konami_ID, player.Name || "Player")}</b><em>${escapeHtml(seasonLine(player, season))}</em></div>` +
     `<button type="button" class="md-btn" data-form-close>Close</button>` +
     `</div>` +
     `<p class="md-form-note">Last league matches for this club, newest first. The marks on the squad list run oldest to newest.</p>` +
@@ -246,7 +246,7 @@ function watchListHtml(title, rows, emptyText) {
       ? `<ul class="md-watch-list">${rows
           .map(
             (row) =>
-              `<li><b>${escapeHtml(row.name)}</b><span>${escapeHtml(row.detail)}</span></li>`
+              `<li><b>${appPlayerNameLinkHtml(row.id, row.name)}</b><span>${escapeHtml(row.detail)}</span></li>`
           )
           .join("")}</ul>`
       : `<p class="md-watch-empty">${escapeHtml(emptyText)}</p>`) +
@@ -623,7 +623,7 @@ export async function renderMatchday(root, { go } = {}) {
         const name = player?.Name || row.player_name || "Player";
         const pos = player?.Position || row.position || "";
         const detail = [pos, row.detail || row.reason || "Unavailable"].filter(Boolean).join(" · ");
-        const item = { name, detail };
+        const item = { id, name, detail };
         const reason = String(row.reason || "").toLowerCase();
         if (reason === "suspended") suspendedRows.push(item);
         else if (reason === "recovery") recoveryRows.push(item);
@@ -642,6 +642,7 @@ export async function renderMatchday(root, { go } = {}) {
         const prog = yellowBanProgress(cards?.yellows);
         if (prog.warn) {
           yellowRows.push({
+            id,
             name: p.Name || "Player",
             detail: `${p.Position || "—"} · ${prog.shown}/${YELLOW_BAN_EVERY} yellows · 1 away from a ban`,
           });
@@ -650,6 +651,7 @@ export async function renderMatchday(root, { go } = {}) {
         const level = Math.max(1, Math.min(5, Number(fit?.level) || 1));
         if (level >= 4) {
           injuryRiskRows.push({
+            id,
             name: p.Name || "Player",
             detail: `${p.Position || "—"} · ${FITNESS_LABEL[level]}`,
           });
@@ -836,7 +838,7 @@ export async function renderMatchday(root, { go } = {}) {
                   fitForSlot ? " is-fit" : ""
                 }">
                   <span class="md-pos">${escapeHtml(playableLine(p, extras))}</span>
-                  <span class="md-bench-name">${escapeHtml(p.Name || "Player")}</span>
+                  <span class="md-bench-name">${appPlayerNameLinkHtml(id, p.Name || "Player")}</span>
                   ${playstyleIconHtml(style || "None")}
                   ${fitnessBarHtml(fit, avail)}
                   <span class="md-rating">${escapeHtml(String(p.Rating ?? ""))}</span>
@@ -875,11 +877,11 @@ export async function renderMatchday(root, { go } = {}) {
               const recent = formPack.formByPlayer.get(id) || [];
               return (
                 `<li>` +
-                `<button type="button" class="md-player${avail === "Available" ? "" : " is-out"}" data-form-player="${escapeHtml(
+                `<div class="md-player${avail === "Available" ? "" : " is-out"}" data-form-player="${escapeHtml(
                   id
-                )}">` +
+                )}" role="button" tabindex="0">` +
                 `<span class="md-pos">${escapeHtml(p.Position || "—")}</span>` +
-                `<span class="md-name">${escapeHtml(p.Name || "Player")}` +
+                `<span class="md-name">${appPlayerNameLinkHtml(id, p.Name || "Player")}` +
                 `<em class="md-mark">${escapeHtml(avail)}${role ? ` · ${escapeHtml(role)}` : ""}${
                   style ? ` · ${playstyleIconHtml(style)}${escapeHtml(style)}` : ""
                 }</em>` +
@@ -895,7 +897,7 @@ export async function renderMatchday(root, { go } = {}) {
                   : "") +
                 `</span>` +
                 `<span class="md-rating"><small>Card</small>${escapeHtml(String(p.Rating ?? ""))}</span>` +
-                `</button>` +
+                `</div>` +
                 `</li>`
               );
             })
@@ -976,9 +978,9 @@ export async function renderMatchday(root, { go } = {}) {
                     `<div class="md-slot${selected ? " is-picked" : ""}${
                       outOfPos ? " is-oop" : ""
                     }" style="left:${Number(s.x)}%;top:${Number(s.y)}%">` +
-                    `<button type="button" class="md-slot-pick" data-pick-kind="pitch" data-pick-slot="${escapeHtml(
+                    `<div class="md-slot-pick" data-pick-kind="pitch" data-pick-slot="${escapeHtml(
                       String(s.id)
-                    )}"${
+                    )}" role="button" tabindex="0"${
                       outOfPos
                         ? ` title="${escapeHtml(
                             `${p.Name || "Player"} is not marked to play ${s.label || "this place"}`
@@ -986,11 +988,11 @@ export async function renderMatchday(root, { go } = {}) {
                         : ""
                     }>` +
                     `<span class="md-slot-label" data-role-slot="${escapeHtml(String(s.id))}">${escapeHtml(s.label || "")}</span>` +
-                    `<span class="md-slot-name">${escapeHtml(playerSurname(p))}</span>` +
+                    `<span class="md-slot-name">${appPlayerNameLinkHtml(id, playerSurname(p))}</span>` +
                     `<span class="md-slot-meta">${playstyleIconHtml(style || "None")}${fitnessPipsHtml(fit, avail)}${
                       outOfPos ? `<span class="md-oop">Out</span>` : ""
                     }</span>` +
-                    `</button>` +
+                    `</div>` +
                     `<button type="button" class="md-move" data-drop-kind="pitch" data-drop-slot="${escapeHtml(
                       String(s.id)
                     )}" aria-label="Move ${escapeHtml(p.Name || "player")} to the substitutes">−</button>` +
@@ -1025,14 +1027,14 @@ export async function renderMatchday(root, { go } = {}) {
                 return `<div class="md-bench-row${selected ? " is-picked" : ""}${
                   fitForSlot ? " is-fit" : ""
                 }">
-                  <button type="button" class="md-bench-pick" data-pick-kind="bench" data-pick-slot="${i}">
+                  <div class="md-bench-pick" data-pick-kind="bench" data-pick-slot="${i}" role="button" tabindex="0">
                     <span class="md-bench-no">${i + 1}</span>
                     <span class="md-pos">${escapeHtml(playableLine(p, extras))}</span>
-                    <span class="md-bench-name">${escapeHtml(p.Name || "Player")}</span>
+                    <span class="md-bench-name">${appPlayerNameLinkHtml(id, p.Name || "Player")}</span>
                     ${playstyleIconHtml(style || "None")}
                     ${fitnessBarHtml(fit, avail)}
                     <span class="md-rating">${escapeHtml(String(p.Rating ?? ""))}</span>
-                  </button>
+                  </div>
                   <button type="button" class="md-move" data-drop-kind="bench" data-drop-slot="${i}" aria-label="Move ${escapeHtml(
                     p.Name || "player"
                   )} back to the squad">−</button>
@@ -1066,7 +1068,8 @@ export async function renderMatchday(root, { go } = {}) {
       applyMatchTab();
 
       body.querySelectorAll("[data-form-player]").forEach((btn) => {
-        btn.addEventListener("click", () => {
+        btn.addEventListener("click", (e) => {
+          if (e.target.closest("a.gpsl-player-link")) return;
           formPlayerId = btn.dataset.formPlayer;
           void paint();
         });
@@ -1489,7 +1492,7 @@ export async function renderMatchday(root, { go } = {}) {
       });
 
       body.querySelectorAll("[data-pick-kind]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
+        const runPick = async () => {
           const target = { kind: btn.dataset.pickKind, slot: btn.dataset.pickSlot };
           const occupant = playerAt(target);
           if (moveFrom) {
@@ -1520,6 +1523,16 @@ export async function renderMatchday(root, { go } = {}) {
           moveFrom = null;
           mdTab = "lineup";
           void paint();
+        };
+        btn.addEventListener("click", (e) => {
+          if (e.target.closest("a.gpsl-player-link")) return;
+          void runPick();
+        });
+        btn.addEventListener("keydown", (e) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          if (e.target.closest("a.gpsl-player-link")) return;
+          e.preventDefault();
+          void runPick();
         });
       });
       body.querySelector("[data-pick-close]")?.addEventListener("click", () => {

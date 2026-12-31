@@ -1,5 +1,5 @@
 import { loadMyNation, loadNationalSquad } from "../api.js";
-import { escapeHtml, setStatus } from "../util.js";
+import { escapeHtml, setStatus, appPlayerNameLinkHtml } from "../util.js?v=20261231-player-link";
 
 export async function renderNation(root) {
   root.innerHTML = `
@@ -46,13 +46,14 @@ export async function renderNation(root) {
           ? `<ul class="md-avail-list">${squad
               .map((p) => {
                 const pname = p.player_name || p.Name || p.player_id || "Player";
+                const pid = p.player_id || p.Konami_ID || p.konami_id || "";
                 const pos = p.position || p.Position || "—";
                 const rating = p.rating ?? p.Rating ?? "";
                 const club = p.club_short_name || p.contracted_team || "";
                 return (
                   `<li class="md-player">` +
                   `<span class="md-pos">${escapeHtml(pos)}</span>` +
-                  `<span class="md-name">${escapeHtml(pname)}` +
+                  `<span class="md-name">${appPlayerNameLinkHtml(pid, pname)}` +
                   (club ? `<em class="row-meta">${escapeHtml(club)}</em>` : "") +
                   `</span>` +
                   `<span class="md-rating">${escapeHtml(String(rating))}</span>` +

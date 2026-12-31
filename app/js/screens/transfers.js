@@ -8,7 +8,7 @@ import {
   nextTransferWindowLabel,
 } from "../api.js?v=20261214-gpsl-month";
 import { SUPABASE_URL } from "../supabase.js";
-import { escapeHtml, formatWhen, formatMoney, setStatus } from "../util.js";
+import { escapeHtml, formatWhen, formatMoney, setStatus, appPlayerNameLinkHtml } from "../util.js?v=20261231-player-link";
 import {
   readAppSquadWalk,
   resumeAppSquadWalkthrough,
@@ -184,7 +184,7 @@ export async function renderTransfers(root, { go } = {}) {
         : `<div class="tm-card-img is-empty"></div>`) +
       `<div class="tm-card-main">` +
       `<div class="tm-card-top">` +
-      `<strong>${escapeHtml(playerName(row))}</strong>` +
+      `<strong>${appPlayerNameLinkHtml(row.player_id, playerName(row))}</strong>` +
       `<span class="tm-type">${escapeHtml(typeLabel(row))}</span>` +
       `</div>` +
       `<div class="tm-card-who">${escapeHtml(row.position || "—")} · ${escapeHtml(
@@ -271,7 +271,7 @@ export async function renderTransfers(root, { go } = {}) {
         const fee = d.fee != null ? formatMoney(d.fee) : "—";
         return (
           `<li>` +
-          `<div><b>${escapeHtml(d.player_name)}</b>` +
+          `<div><b>${appPlayerNameLinkHtml(d.player_id, d.player_name)}</b>` +
           `<span>${escapeHtml(d.from_club)} → ${escapeHtml(d.to_club)}</span></div>` +
           `<em>${escapeHtml(fee)}</em>` +
           `</li>`

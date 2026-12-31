@@ -10,7 +10,7 @@ import {
   submitDraftBid,
   draftAuctionBidOpen,
 } from "../draft_bid.js?v=20261222-app-gp-locks";
-import { escapeHtml, formatMoney, setStatus } from "../util.js";
+import { escapeHtml, formatMoney, setStatus, appPlayerNameLinkHtml } from "../util.js?v=20261231-player-link";
 import {
   DRAFT_WALK_OPTIONS,
   walkthroughBarHtml,
@@ -130,7 +130,7 @@ export async function renderDraft(root, { go } = {}) {
         const rivalBtn = String(p.Konami_ID) === APP_DRAFT_WALK_RIVAL_ID;
         return `<li class="list-row card gp-row${thread.mine ? " is-mine-row" : ""}">
           <div class="list-main">
-            <div class="list-title">${escapeHtml(p.Name || "Player")}</div>
+            <div class="list-title">${appPlayerNameLinkHtml(p.Konami_ID, p.Name || "Player")}</div>
             <div class="list-snip">${escapeHtml(p.Position || "—")} · ${escapeHtml(String(p.Rating ?? "—"))} · ${escapeHtml(
               p.Nation || "—"
             )}</div>
@@ -298,7 +298,7 @@ export async function renderDraft(root, { go } = {}) {
         const mine = club && lead === club;
         return `<li class="list-row card gp-row${mine ? " is-mine-row" : ""}">
           <div class="list-main">
-            <div class="list-title">${escapeHtml(p.Name || "Player")}</div>
+            <div class="list-title">${appPlayerNameLinkHtml(p.Konami_ID, p.Name || "Player")}</div>
             <div class="list-snip">${escapeHtml(p.Position || "—")} · ${escapeHtml(String(p.Rating ?? "—"))} · ${escapeHtml(
               p.Nation || "—"
             )}</div>

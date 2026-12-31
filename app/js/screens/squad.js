@@ -50,7 +50,7 @@ import {
   listingRemovalNote,
   squadMarketSummary,
 } from "../squad_market.js?v=20261231-sq-market";
-import { escapeHtml, setStatus } from "../util.js";
+import { escapeHtml, setStatus, appPlayerNameLinkHtml } from "../util.js?v=20261231-player-link";
 import { playstyleIconHtml, playstyleKeyHtml } from "../playstyle_icons.js?v=20261229-ps-key";
 import {
   SQUAD_WALK_OPTIONS,
@@ -900,7 +900,7 @@ export async function renderSquad(root, { go } = {}) {
       `<span class="md-pos">${escapeHtml(p.Position || "—")}</span>` +
       `<div class="sq-row-text">` +
       `<div class="sq-name-line">` +
-      `<span class="md-name">${escapeHtml(p.Name || "Player")}${
+      `<span class="md-name">${appPlayerNameLinkHtml(id, p.Name || "Player")}${
         roles ? `<span class="sq-role-badges">${roles}</span>` : ""
       }</span>` +
       `</div>` +
