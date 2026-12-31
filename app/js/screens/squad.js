@@ -178,9 +178,9 @@ export async function renderSquad(root, { go } = {}) {
       </div>
       <div id="sqWalkBadges" class="sq-walk-badges" hidden></div>
       <p class="status" id="sqStatus">Loading…</p>
+      <p class="status" id="sqActionNote" hidden></p>
       <div id="sqWalkListPanel" class="sq-walk-list" hidden></div>
       <div id="sqBody"></div>
-      <p class="status" id="sqActionNote" hidden></p>
     </section>
   `;
 
@@ -549,6 +549,17 @@ export async function renderSquad(root, { go } = {}) {
     btn.classList.add("is-open");
     btn.setAttribute("aria-expanded", "true");
     placeActionMenu(menu, btn);
+    menu.addEventListener("click", (e) => {
+      const item = e.target.closest(".sq-action-item");
+      if (!item) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (item.disabled || item.classList.contains("is-disabled")) return;
+      const pid = menu.dataset.playerId;
+      const action = item.dataset.action;
+      closeActionMenu();
+      void runSquadAction(pid, action);
+    });
   }
 
   function paintWalkBadges() {
@@ -1052,8 +1063,13 @@ export async function renderSquad(root, { go } = {}) {
     host.addEventListener("scroll", closeActionMenu, { passive: true });
   }
   if (window._sqActionResize) window.removeEventListener("resize", window._sqActionResize);
-  window._sqActionResize = closeActionMenu;
-  window.addEventListener("resize", closeActionMenu);
+  let lastMenuWidth = window.innerWidth;
+  window._sqActionResize = () => {
+    if (window.innerWidth === lastMenuWidth) return;
+    lastMenuWidth = window.innerWidth;
+    closeActionMenu();
+  };
+  window.addEventListener("resize", window._sqActionResize);
 
   try {
     const me = await loadMe();

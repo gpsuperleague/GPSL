@@ -13,10 +13,20 @@ function nearestScroller(node) {
   return null;
 }
 
+function isTapControl(node) {
+  const el = node instanceof Element ? node : node?.parentElement;
+  return Boolean(
+    el?.closest?.(
+      "button, a, input, select, textarea, label, [role='button'], [role='menuitem'], [role='menu'], .sq-action-menu, .play-pitch-pop, .md-role-menu"
+    )
+  );
+}
+
 export function installScrollGuard(root = document) {
   let startX = 0;
   let startY = 0;
   let scroller = null;
+  let startTarget = null;
 
   root.addEventListener(
     "touchstart",
@@ -24,6 +34,7 @@ export function installScrollGuard(root = document) {
       if (e.touches.length !== 1) return;
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
+      startTarget = e.target;
       scroller = nearestScroller(e.target);
     },
     { passive: true }
@@ -41,6 +52,9 @@ export function installScrollGuard(root = document) {
       // you scroll back up. At the top, that pull is what the phone treats as
       // refresh, so hold it unless the list can move.
       if (dy < 12) return;
+      // Menus and popups sit on the body, outside the list scroller. Holding
+      // that pull here cancels the tap, so Action options appear to do nothing.
+      if (isTapControl(startTarget) || isTapControl(e.target)) return;
       if (scroller && scroller.scrollTop > 0) return;
       e.preventDefault();
     },

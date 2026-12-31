@@ -14,9 +14,21 @@
       : null;
   }
 
+  function isTapControl(node) {
+    const el = node instanceof Element ? node : node && node.parentElement;
+    return Boolean(
+      el &&
+        el.closest &&
+        el.closest(
+          "button, a, input, select, textarea, label, [role='button'], [role='menuitem'], [role='menu'], .sq-action-menu, .play-pitch-pop, .md-role-menu"
+        )
+    );
+  }
+
   let startX = 0;
   let startY = 0;
   let scroller = null;
+  let startTarget = null;
 
   document.addEventListener(
     "touchstart",
@@ -24,6 +36,7 @@
       if (e.touches.length !== 1) return;
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
+      startTarget = e.target;
       scroller = nearestScroller(e.target);
     },
     { passive: true }
@@ -38,6 +51,7 @@
       if (Math.abs(dx) > Math.abs(dy)) return;
       // Keep a small finger move as a tap so Check in and other buttons still fire.
       if (dy < 12) return;
+      if (isTapControl(startTarget) || isTapControl(e.target)) return;
       if (scroller && scroller.scrollTop > 0) return;
       e.preventDefault();
     },
