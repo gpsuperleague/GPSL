@@ -232,8 +232,10 @@ const POS_ORDER = {
   CF: 12,
 };
 
-const SQUAD_PLAYER_COLS =
+const SQUAD_PLAYER_COLS_BASE =
   "Konami_ID, Name, Position, Rating, Age, Nation, market_value, Playstyle, Contracted_Team, Season_Signed, contract_seasons_remaining, contract_wage, contract_end_window, contract_join_second_half";
+const SQUAD_PLAYER_COLS =
+  `${SQUAD_PLAYER_COLS_BASE}, Maximum_Reserve_Price, pesdb_unavailable`;
 
 export async function loadClubSquadPlayers(clubShort) {
   if (!clubShort) return [];
@@ -241,6 +243,12 @@ export async function loadClubSquadPlayers(clubShort) {
     .from("Players")
     .select(SQUAD_PLAYER_COLS)
     .eq("Contracted_Team", clubShort);
+  if (error && /Maximum_Reserve_Price|pesdb_unavailable/i.test(error.message || "")) {
+    ({ data, error } = await supabase
+      .from("Players")
+      .select(SQUAD_PLAYER_COLS_BASE)
+      .eq("Contracted_Team", clubShort));
+  }
   if (error && /contract_|Playstyle|market_value|Season_Signed/i.test(error.message || "")) {
     ({ data, error } = await supabase
       .from("Players")

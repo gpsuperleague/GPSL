@@ -4,7 +4,7 @@ import {
   loadClubProfile,
   loadSquadDiscipline,
   loadSquadMatchFitness,
-} from "../api.js?v=20261214-app-tabs";
+} from "../api.js?v=20261231-sq-market";
 import { supabase } from "../supabase.js";
 import {
   loadClubPlayPositions,
@@ -43,6 +43,13 @@ import {
   resolvePlayerTransferStatus,
   formatSquadStatusHtml,
 } from "../../../player_transfer_status.js";
+import {
+  loadSquadMarketState,
+  squadMarketActionItems,
+  runSquadMarketAction,
+  listingRemovalNote,
+  squadMarketSummary,
+} from "../squad_market.js?v=20261231-sq-market";
 import { escapeHtml, setStatus } from "../util.js";
 import { playstyleIconHtml, playstyleKeyHtml } from "../playstyle_icons.js?v=20261229-ps-key";
 import {
@@ -177,6 +184,7 @@ export async function renderSquad(root, { go } = {}) {
         <button type="button" class="mail-chip" data-pos="ATT">ATT</button>
       </div>
       <div id="sqWalkBadges" class="sq-walk-badges" hidden></div>
+      <p class="sq-market-line" id="sqMarketLine" hidden></p>
       <p class="status" id="sqStatus">Loading…</p>
       <p class="status" id="sqActionNote" hidden></p>
       <div id="sqWalkListPanel" class="sq-walk-list" hidden></div>
@@ -222,6 +230,9 @@ export async function renderSquad(root, { go } = {}) {
   let realDesignations = null;
   let realTransferState = null;
   let realSeasonLabel = "";
+  let marketState = null;
+  let realMarketState = null;
+  const marketLine = root.querySelector("#sqMarketLine");
   const badgesEl = root.querySelector("#sqWalkBadges");
   const listPanel = root.querySelector("#sqWalkListPanel");
 
@@ -333,7 +344,10 @@ export async function renderSquad(root, { go } = {}) {
       html += designationRoleBadge(DESIGNATION_STAR);
     }
     html += signingSellLockBadgeHtml(p, seasonLabel);
-    if (walkDemo?.saleMarks?.has(String(p.Konami_ID))) {
+    if (
+      walkDemo?.saleMarks?.has(String(p.Konami_ID)) ||
+      (!walkOn && marketState?.saleMarks?.has(String(p.Konami_ID)))
+    ) {
       html += `<span class="sq-badge sq-sell-badge">SELL</span>`;
     }
     return html;
@@ -387,7 +401,9 @@ export async function renderSquad(root, { go } = {}) {
       contractEndWindow: p.contract_end_window,
       contractJoinSecondHalf: p.contract_join_second_half === true,
     });
-    const note = walkOn ? listingRemovalNoteForWalk(p.Konami_ID, walkDemo) : "";
+    const note = walkOn
+      ? listingRemovalNoteForWalk(p.Konami_ID, walkDemo)
+      : listingRemovalNote(marketState, p.Konami_ID);
     return `<div class="sq-status-wrap">${formatSquadStatusHtml(row)}${
       note ? `<span class="squad-status-sub">${escapeHtml(note)}</span>` : ""
     }</div>`;
@@ -478,11 +494,19 @@ export async function renderSquad(root, { go } = {}) {
     return items;
   }
 
+  function paintMarketLine() {
+    if (!marketLine) return;
+    if (walkOn || !marketState) {
+      marketLine.hidden = true;
+      marketLine.textContent = "";
+      return;
+    }
+    marketLine.hidden = false;
+    marketLine.textContent = squadMarketSummary(marketState);
+  }
+
   function actionItems(p) {
     if (walkOn) return walkActionItems(p);
-    const lock = playerSellLockReason(p, seasonLabel);
-    const listBlocked =
-      lock === "signed_this_season" || lock === "final_half" || lock === "legacy";
     const items = [{ value: "details", label: "Details / unavailable", disabled: false }];
     items.push({
       value: "play-positions",
@@ -490,17 +514,7 @@ export async function renderSquad(root, { go } = {}) {
       disabled: false,
     });
     items.push(...roleMenuItems(p));
-    if (listBlocked) {
-      items.push({ value: "noop:locked", label: "🔒 Listing locked", disabled: true });
-    } else {
-      items.push(
-        { value: "list", label: "Transfer List", disabled: false },
-        { value: "list_preview", label: "List for preview", disabled: false },
-        { value: "mark_sale", label: "Mark for sale", disabled: false },
-        { value: "foreign", label: "Sell to foreign club", disabled: false }
-      );
-    }
-    items.push({ value: "release", label: "Voluntary release", disabled: false });
+    items.push(...squadMarketActionItems(p, marketState));
     return items;
   }
 
@@ -716,8 +730,10 @@ export async function renderSquad(root, { go } = {}) {
     designationsState = realDesignations;
     transferState = realTransferState;
     seasonLabel = realSeasonLabel;
+    marketState = realMarketState;
     closeWalkListPanel();
     paintWalkBadges();
+    paintMarketLine();
   }
 
   function beginWalk(choice, resume = false) {
@@ -752,6 +768,7 @@ export async function renderSquad(root, { go } = {}) {
     filter = "all";
     if (sub) sub.textContent = "Walkthrough squad — your players are hidden";
     paintWalkBadges();
+    paintMarketLine();
     renderCompliance();
     render();
     const walkHandlers = {
@@ -816,14 +833,21 @@ export async function renderSquad(root, { go } = {}) {
       return;
     }
 
-    const labels = {
-      list: "Transfer List",
-      list_preview: "List for preview",
-      mark_sale: "Mark for sale",
-      foreign: "Foreign sale",
-      release: "Voluntary release",
-    };
-    note(`${labels[action] || action} — use website Squad for now (app actions next).`);
+    const player = players.find((p) => String(p.Konami_ID) === String(pid));
+    if (!player) return;
+    try {
+      const handled = await runSquadMarketAction({
+        supabase,
+        player,
+        action,
+        state: { ...marketState, club, clubNation, seasonLabel, transferState },
+        go,
+        onDone: () => reloadLiveSquad(),
+      });
+      if (!handled) return;
+    } catch (err) {
+      note(err?.message || "Could not complete that action", true);
+    }
   }
 
   function note(msg, isErr = false) {
@@ -922,8 +946,46 @@ export async function renderSquad(root, { go } = {}) {
     });
   }
 
+  async function reloadLiveSquad() {
+    if (!club || walkOn) return;
+    const [list, desig, xfer] = await Promise.all([
+      loadClubSquadPlayers(club),
+      loadSquadDesignationsState(supabase, club),
+      loadTransferStatusState(supabase).catch((err) => {
+        console.warn("transfer status", err);
+        return transferState;
+      }),
+    ]);
+    players = list;
+    realPlayers = list;
+    designationsState = desig;
+    realDesignations = desig;
+    transferState = xfer;
+    realTransferState = xfer;
+    seasonLabel =
+      xfer?.currentSeasonLabel || getContractPhase().currentLabel || seasonLabel;
+    realSeasonLabel = seasonLabel;
+    marketState = await loadSquadMarketState(supabase, club, list, desig);
+    marketState.clubNation = clubNation;
+    marketState.seasonLabel = marketState.seasonLabel || seasonLabel;
+    marketState.transferState = xfer;
+    realMarketState = marketState;
+    const outN = players.filter((p) => playerStatus(p).out || playerStatus(p).inj).length;
+    const ooo = designationsState?.one_of_our_own_player_id ? " · OooO set" : "";
+    const ff = designationsState?.fan_favourite_player_id ? " · FF set" : "";
+    if (sub) {
+      sub.textContent = `${players.length} players${
+        outN ? ` · ${outN} out / recovering` : ""
+      }${ooo}${ff}`;
+    }
+    paintMarketLine();
+    renderCompliance();
+    render();
+  }
+
   function render() {
     applySquadTab();
+    paintMarketLine();
     if (squadTab !== "players") return;
     const rows = visible();
     if (!rows.length) {
@@ -1104,6 +1166,12 @@ export async function renderSquad(root, { go } = {}) {
     transferState = xfer;
     seasonLabel =
       xfer?.currentSeasonLabel || getContractPhase().currentLabel || "";
+    marketState = await loadSquadMarketState(supabase, club, list, desig);
+    marketState.clubNation = clubNation;
+    marketState.seasonLabel = marketState.seasonLabel || seasonLabel;
+    marketState.transferState = xfer;
+    realMarketState = marketState;
+    paintMarketLine();
 
     const clubName = profile?.Club || club;
     if (titleEl) titleEl.textContent = `${clubName} Squad`;
