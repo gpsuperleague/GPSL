@@ -17,6 +17,8 @@ import {
   rankVenueStandings,
   buildFormStandings,
   rankFormStandings,
+  buildOverallStandings,
+  countLaterMonthTableResults,
   compareStandingsRows,
   LEAGUE_DIVISIONS,
   statusForStanding,
@@ -29,7 +31,7 @@ import {
   formatMoney,
   divisionLabelWithBadgeHtml,
   normalizeClubKey,
-} from "./competition.js?v=20261207-form-table";
+} from "./competition.js?v=20270101-later-months2";
 import { loadCalendarStatus } from "./competition_calendar.js";
 
 function seasonFromUrl() {
@@ -64,6 +66,7 @@ function savePersistedProgressFilters() {
       JSON.stringify({
         divisions: divisionFilterState(),
         venue: venueFilterValue(),
+        includeLaterMonths: includeLaterMonthsChecked(),
       })
     );
   } catch {
@@ -88,6 +91,11 @@ function applyPersistedProgressFilters(stored) {
   if (venue === "" || venue === "home" || venue === "away" || venue === "form") {
     const radio = document.querySelector(`input[name="venueView"][value="${CSS.escape(venue)}"]`);
     if (radio) radio.checked = true;
+  }
+
+  const laterEl = document.getElementById("includeLaterMonths");
+  if (laterEl && typeof stored.includeLaterMonths === "boolean") {
+    laterEl.checked = stored.includeLaterMonths;
   }
 }
 
@@ -151,6 +159,8 @@ function setArchiveModeUi(seasonLabel) {
   document.getElementById("homeAwaySection")?.setAttribute("hidden", "");
   const venueFilter = document.getElementById("venueFilter");
   if (venueFilter) venueFilter.hidden = true;
+  const laterFilter = document.getElementById("laterMonthFilter");
+  if (laterFilter) laterFilter.hidden = true;
   document.querySelector(".home-away-note")?.remove();
 }
 
@@ -260,7 +270,7 @@ function renderStandingsTable(division, rows, myClub, opts = {}) {
   const tbody = sortedRows
     .map((row) => {
       const displayRank = row[rankField];
-      const leaguePos = row.table_position;
+      const leaguePos = row.official_table_position ?? row.table_position;
       const prestigeKey = prestigeBarKeyForStanding(
         division,
         leaguePos,
@@ -410,6 +420,10 @@ function venueFilterValue() {
   return v === "home" || v === "away" || v === "form" ? v : "";
 }
 
+function includeLaterMonthsChecked() {
+  return document.getElementById("includeLaterMonths")?.checked === true;
+}
+
 function formSlotsFromRow(row) {
   const raw = String(row?.form_last10 || "");
   const chars = [...raw].slice(-10);
@@ -451,7 +465,7 @@ function renderFormTable(division, rows, myClub, opts = {}) {
         .map((ch) => `<td class="form-slot">${formSlotHtml(ch)}</td>`)
         .join("");
       const leader = displayRank === 1 ? " row-leader" : "";
-      const leaguePos = row.table_position ?? displayRank;
+      const leaguePos = row.official_table_position ?? row.table_position ?? displayRank;
       const prestigeKey = prestigeBarKeyForStanding(
         division,
         leaguePos,
@@ -611,7 +625,10 @@ function renderVenueTables() {
 
   title.textContent = `${venueLabel} records`;
   if (note) {
-    note.innerHTML = `Ranked by home or away points only (best → worst). Form shows last 10
+    note.innerHTML = includeLaterMonthsChecked()
+      ? `Ranked by ${venueLabel.toLowerCase()} points only (best → worst). Form shows last 10
+        <b>${venueLabel.toLowerCase()}</b> results, including later GPSL months. Preview only — promotion, cups, playoffs and prizes still use the official table.`
+      : `Ranked by home or away points only (best → worst). Form shows last 10
         <b>home</b> or <b>away</b> results (same fixtures as the main table —
         early results wait for their GPSL month). Status column still reflects the overall league table.`;
   }
@@ -664,6 +681,43 @@ function wireDivisionFilter() {
       savePersistedProgressFilters();
       renderTables();
     });
+  }
+
+  document.getElementById("includeLaterMonths")?.addEventListener("change", () => {
+    applyLaterMonthView();
+    savePersistedProgressFilters();
+    renderTables();
+  });
+}
+
+let officialStandings = [];
+let leagueFixtures = [];
+let tableCalendarStatus = null;
+let laterMonthResultCount = 0;
+
+function applyLaterMonthView() {
+  const includeLater = includeLaterMonthsChecked();
+  const standings = includeLater
+    ? buildOverallStandings(officialStandings, leagueFixtures, tableCalendarStatus, {
+        includeLaterMonths: true,
+      })
+    : officialStandings;
+  standingsGroups = groupStandingsByDivision(standings);
+  buildVenueGroups(
+    standings,
+    leagueFixtures,
+    includeLater ? null : tableCalendarStatus
+  );
+  const note = document.getElementById("laterMonthNote");
+  if (note) {
+    note.hidden = !includeLater;
+    note.textContent = includeLater
+      ? laterMonthResultCount
+        ? `Preview only. Includes ${laterMonthResultCount} result${
+            laterMonthResultCount === 1 ? "" : "s"
+          } from later GPSL months. Promotion, cups, playoffs and prizes still use the official table.`
+        : "Preview only. No later-month results are waiting yet. Promotion, cups, playoffs and prizes still use the official table."
+      : "";
   }
 }
 
@@ -755,8 +809,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     row.pts_deducted =
       pointsDeducted.get(`${row.season_id}:${row.club_short_name}`) || 0;
   }
-  standingsGroups = groupStandingsByDivision(standings);
-  buildVenueGroups(standings, fixtures, calendarStatus);
+  officialStandings = standings;
+  leagueFixtures = fixtures;
+  tableCalendarStatus = calendarStatus;
+  laterMonthResultCount = countLaterMonthTableResults(fixtures, calendarStatus);
+  applyLaterMonthView();
 
   applyDivisionFilterFromUrl();
   wireDivisionFilter();

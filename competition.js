@@ -2000,6 +2000,7 @@ export function buildVenueStandings(
       club_short_name: row.club_short_name,
       club_name: row.club_name,
       table_position: row.table_position,
+      official_table_position: row.official_table_position ?? row.table_position,
       pts_deducted: row.pts_deducted,
       league_prize_amount: row.league_prize_amount,
       league_prize_paid: row.league_prize_paid,
@@ -2090,6 +2091,163 @@ export function buildVenueStandings(
   return rows;
 }
 
+function leagueFixtureScore(fixture) {
+  const provisional =
+    fixture.status !== "played" &&
+    fixture.submission_status === "pending" &&
+    fixture.proposed_home_goals != null &&
+    fixture.proposed_away_goals != null;
+  if (fixture.status !== "played" && !provisional) return null;
+  const homeGoals = provisional ? Number(fixture.proposed_home_goals) : fixture.home_goals;
+  const awayGoals = provisional ? Number(fixture.proposed_away_goals) : fixture.away_goals;
+  const isVoid = !provisional && isVoidFixture(fixture);
+  if (!isVoid && (homeGoals == null || awayGoals == null)) return null;
+  return { provisional, homeGoals, awayGoals, isVoid };
+}
+
+function leagueFixtureCountsNow(fixture, score, calendarStatus, includeLaterMonths) {
+  if (includeLaterMonths || !calendarStatus) return true;
+  if (score.isVoid) {
+    const active = calendarStatus.active_gpsl_month;
+    if (!active) return fixtureOpenDuringBreak(fixture, calendarStatus);
+    const fSort = gpslMonthSortIndex(fixture.gpsl_month);
+    const aSort = gpslMonthSortIndex(active);
+    if (fSort == null || aSort == null) return true;
+    return fSort <= aSort;
+  }
+  if (score.provisional) return fixtureMonthIsOpen(fixture, calendarStatus);
+  return fixtureCountsInTables(fixture, calendarStatus);
+}
+
+function tallyOverallStandings(baseRows, fixtures, calendarStatus, includeLaterMonths) {
+  const byKey = new Map();
+  for (const row of baseRows || []) {
+    byKey.set(`${row.division}:${row.club_short_name}`, {
+      ...row,
+      mp: 0,
+      w: 0,
+      d: 0,
+      l: 0,
+      gf: 0,
+      ga: 0,
+      gd: 0,
+      pts: 0,
+      formEntries: [],
+    });
+  }
+
+  for (const fixture of fixtures || []) {
+    if (fixture.competition_type !== "league") continue;
+    const score = leagueFixtureScore(fixture);
+    if (!score) continue;
+    if (!leagueFixtureCountsNow(fixture, score, calendarStatus, includeLaterMonths)) continue;
+
+    const sides = [
+      [fixture.home_club_short_name, score.homeGoals, score.awayGoals],
+      [fixture.away_club_short_name, score.awayGoals, score.homeGoals],
+    ];
+    for (const [club, gfRaw, gaRaw] of sides) {
+      const entry = byKey.get(`${fixture.division}:${club}`);
+      if (!entry) continue;
+      entry.mp += 1;
+      if (score.isVoid) {
+        entry.formEntries.push({ matchday: fixture.matchday, r: "-" });
+        continue;
+      }
+      const gf = Number(gfRaw);
+      const ga = Number(gaRaw);
+      let result = "L";
+      if (gf > ga) {
+        result = "W";
+        entry.w += 1;
+        entry.pts += 3;
+      } else if (gf === ga) {
+        result = "D";
+        entry.d += 1;
+        entry.pts += 1;
+      } else {
+        entry.l += 1;
+      }
+      entry.gf += gf;
+      entry.ga += ga;
+      entry.formEntries.push({ matchday: fixture.matchday, r: result });
+    }
+  }
+
+  const rows = [];
+  for (const entry of byKey.values()) {
+    entry.gd = entry.gf - entry.ga;
+    entry.form_last10 = entry.formEntries
+      .sort((a, b) => a.matchday - b.matchday)
+      .slice(-10)
+      .map((item) => item.r)
+      .join("");
+    delete entry.formEntries;
+    rows.push(entry);
+  }
+  return rows;
+}
+
+/**
+ * Preview table that can include played results from later GPSL months.
+ * Point adjustments stay the same as the official table. Prizes stay on the
+ * official row so season-end money is not recalculated from the preview.
+ */
+export function buildOverallStandings(
+  baseRows,
+  fixtures,
+  calendarStatus = null,
+  { includeLaterMonths = false } = {}
+) {
+  const official = tallyOverallStandings(baseRows, fixtures, calendarStatus, false);
+  const preview = includeLaterMonths
+    ? tallyOverallStandings(baseRows, fixtures, calendarStatus, true)
+    : official;
+  const officialByKey = new Map(
+    official.map((row) => [`${row.division}:${row.club_short_name}`, row])
+  );
+  const baseByKey = new Map(
+    (baseRows || []).map((row) => [`${row.division}:${row.club_short_name}`, row])
+  );
+
+  const adjusted = preview.map((row) => {
+    const key = `${row.division}:${row.club_short_name}`;
+    const base = baseByKey.get(key) || row;
+    const officialRow = officialByKey.get(key);
+    const adj = (Number(base.pts) || 0) - (Number(officialRow?.pts) || 0);
+    return {
+      ...row,
+      pts: (Number(row.pts) || 0) + adj,
+      league_prize_amount: base.league_prize_amount,
+      league_prize_paid: base.league_prize_paid,
+      pts_deducted: base.pts_deducted,
+      is_vacant: base.is_vacant,
+      official_table_position: base.table_position,
+    };
+  });
+
+  const groups = groupStandingsByDivision(adjusted);
+  const ranked = [];
+  for (const div of LEAGUE_DIVISIONS) {
+    const sorted = [...(groups[div] || [])].sort(compareStandingsRows);
+    sorted.forEach((row, idx) => {
+      ranked.push({ ...row, table_position: idx + 1 });
+    });
+  }
+  return ranked;
+}
+
+export function countLaterMonthTableResults(fixtures, calendarStatus = null) {
+  let count = 0;
+  for (const fixture of fixtures || []) {
+    if (fixture.competition_type !== "league") continue;
+    const score = leagueFixtureScore(fixture);
+    if (!score) continue;
+    if (!leagueFixtureCountsNow(fixture, score, calendarStatus, false)) count += 1;
+  }
+  return count;
+}
+
 /** Rank venue rows 1–20 per division (best home/away record first). */
 export function rankVenueStandings(rows) {
   const groups = groupStandingsByDivision(rows);
@@ -2116,6 +2274,7 @@ export function buildFormStandings(baseRows, fixtures, calendarStatus = null) {
       club_short_name: row.club_short_name,
       club_name: row.club_name,
       table_position: row.table_position,
+      official_table_position: row.official_table_position ?? row.table_position,
       pts_deducted: 0,
       league_prize_amount: 0,
       league_prize_paid: false,

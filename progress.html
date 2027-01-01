@@ -37,6 +37,13 @@
     .division-filter input[type="radio"] {
       width: 16px; height: 16px; accent-color: var(--gpsl-accent, #ff9900); cursor: pointer;
     }
+    .later-month-note {
+      flex: 1 1 100%;
+      margin: 0;
+      color: #c9c2b0;
+      font-size: 13px;
+      line-height: 1.35;
+    }
     .home-away-section {
       margin-top: 8px;
     }
@@ -410,6 +417,13 @@
         <input type="checkbox" class="filter-div" data-division="championship_b" checked> Championship B
       </label>
     </div>
+    <div class="division-filter" id="laterMonthFilter">
+      <span class="filter-label">Later months</span>
+      <label>
+        <input type="checkbox" id="includeLaterMonths"> Include results from later GPSL months
+      </label>
+      <p class="later-month-note" id="laterMonthNote" hidden></p>
+    </div>
     <div class="division-filter" id="venueFilter">
       <span class="filter-label">Table view</span>
       <label>
@@ -446,7 +460,7 @@
       · <a href="league_stats.html" style="color:var(--gpsl-accent, #ff9900);">League stats</a>
     </p>
   </div>
-  <script type="module" src="progress.js?v=20261207-form-mini"></script>
+  <script type="module" src="progress.js?v=20270101-later-months2"></script>
   <script type="module" src="matchday_chat_float.js?v=20261211-mention-discard"></script>
 </body>
 </html>

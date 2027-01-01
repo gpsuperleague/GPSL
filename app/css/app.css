@@ -3214,6 +3214,22 @@ body:has(.screen-page) #app-shell {
   border-bottom: 1px solid var(--line);
 }
 
+.tb-later-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.tb-later-note {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
 .tb-form-cell {
   white-space: nowrap;
 }

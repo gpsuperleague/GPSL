@@ -816,6 +816,15 @@ async function clearStagingTable() {
   return data;
 }
 
+async function waitForScrapeIdle() {
+  if (!scrapeRunning) return;
+  stopPesdbScrape();
+  setStatus("progressStatus", "Stopping scrape before clearing staging…", true);
+  while (scrapeRunning) {
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+}
+
 async function clearStagingAndProgress() {
   if (
     !window.confirm(
@@ -824,6 +833,7 @@ async function clearStagingAndProgress() {
   ) {
     return;
   }
+  await waitForScrapeIdle();
   setStatus("progressStatus", "Clearing staging…", true);
   await clearStagingTable();
   await clearScrapeJob();
@@ -3308,7 +3318,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   applyResumeFromStorage();
   await refreshProgressPanel(null);
   await refreshPlaystyleCheckpointLabel();
-  await maybeAutoResumeScrape();
   refreshCardCacheResumeLabel();
 
   document.getElementById("scrapeEndPage")?.addEventListener("input", (e) => {
@@ -3405,4 +3414,5 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   loadUnavailableList().catch(() => {});
   loadLegacyClubsReport().catch(() => {});
+  void maybeAutoResumeScrape();
 });

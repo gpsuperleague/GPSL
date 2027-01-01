@@ -1115,6 +1115,56 @@ export async function loadTablePlayoffQualifiers() {
   }
 }
 
+export async function loadLeagueTableFixtures() {
+  const pageSize = 1000;
+  const all = [];
+  let from = 0;
+  while (true) {
+    const { data, error } = await supabase
+      .from("competition_fixtures_public")
+      .select("*")
+      .eq("competition_type", "league")
+      .order("matchday", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, from + pageSize - 1);
+    if (error) throw error;
+    const batch = data || [];
+    all.push(...batch);
+    if (batch.length < pageSize) break;
+    from += pageSize;
+  }
+  return all;
+}
+
+export async function loadTableCalendarStatus() {
+  const { data, error } = await supabase
+    .from("competition_calendar_status_public")
+    .select("*")
+    .maybeSingle();
+  if (error) {
+    console.warn("table calendar status", error);
+    return null;
+  }
+  if (!data?.season_id) return data;
+  const nowIso = new Date().toISOString();
+  const { data: breakRow } = await supabase
+    .from("competition_calendar_breaks")
+    .select("starts_at, ends_at, play_gpsl_month")
+    .eq("season_id", data.season_id)
+    .lte("starts_at", nowIso)
+    .gt("ends_at", nowIso)
+    .order("starts_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (!breakRow) return data;
+  return {
+    ...data,
+    break_starts_at: breakRow.starts_at,
+    break_ends_at: breakRow.ends_at,
+    break_play_month: breakRow.play_gpsl_month,
+  };
+}
+
 export async function loadStandingsLive() {
   let { data, error } = await supabase
     .from("competition_standings_prizes_live")

@@ -21,7 +21,7 @@ import { renderSquad } from "./screens/squad.js?v=20261231-player-link2";
 import { renderFixtures } from "./screens/fixtures.js?v=20261222-app-fixtures";
 import { renderFinances } from "./screens/finances.js?v=20261222-app-accounts";
 import { renderTransfers } from "./screens/transfers.js?v=20261231-player-link2";
-import { renderTables } from "./screens/tables.js";
+import { renderTables } from "./screens/tables.js?v=20270101-later-months3";
 import { renderClubs } from "./screens/clubs.js?v=20261223-review-owner";
 import { renderClubDetails } from "./screens/club_details.js?v=20261229-expand";
 import { renderOwner } from "./screens/owner.js?v=20261223-privacy-delete";
