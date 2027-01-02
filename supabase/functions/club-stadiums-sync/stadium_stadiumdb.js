@@ -138,6 +138,8 @@ export const SLUG_OVERRIDES = {
   SLO: "svk/stadion_tehelne_pole",
   SLB: "svk/stadion_tehelne_pole",
   SBA: "svk/stadion_tehelne_pole",
+  // Consadole Sapporo — Daiwa House Premist Dome is still StadiumDB slug sapporo_dome
+  HCS: "jpn/sapporo_dome",
 };
 
 /** Direct image URL when page HTML has no parseable picture (ShortName → jpg URL) */
@@ -169,6 +171,8 @@ export const IMAGE_URL_OVERRIDES = {
   CAP: "https://commons.wikimedia.org/wiki/Special:FilePath/Estadio_de_platense_tribuna_y_campo.jpg",
   // Chiangrai United — no StadiumDB page for Singha Chiangrai Stadium
   CRI: "https://commons.wikimedia.org/wiki/Special:FilePath/Singha_Stadium.jpg",
+  // Consadole Sapporo — StadiumDB page fetch from the edge function misses the photo
+  HCS: "https://commons.wikimedia.org/wiki/Special:FilePath/Sapporo_Dome_001.jpeg?width=1600",
   // Morocco (Raja / Hassania) — force a clean gallery shot
   RCA: "https://stadiumdb.com/pictures/stadiums/mar/stade_mohammed_v/stade_mohammed_v34.jpg",
   HSA: "https://stadiumdb.com/pictures/stadiums/mar/grand_stade_agadir/grand_stade_agadir09.jpg",
@@ -205,6 +209,10 @@ function expandTokens(tokens) {
     marakana: ["mitic", "zvezda", "crvena"],
     belgrade: ["beograd"],
     beograd: ["belgrade"],
+    premist: ["sapporo", "dome"],
+    daiwa: ["sapporo", "premist"],
+    sapporo: ["premist", "consadole"],
+    consadole: ["sapporo", "premist"],
   };
   const out = new Set(tokens);
   for (const t of tokens) {
@@ -272,6 +280,15 @@ function slugCandidates(name) {
   // Current Slovan / national ground is stadion_tehelne_pole.
   if (base === "tehelne_pole" || stripped === "tehelne_pole") {
     out.unshift("stadion_tehelne_pole");
+  }
+  // Naming-rights rename: StadiumDB still uses the old Sapporo Dome slug.
+  if (
+    base === "daiwa_house_premist_dome" ||
+    base === "premist_dome" ||
+    stripped === "daiwa_house_premist" ||
+    stripped === "premist"
+  ) {
+    out.unshift("sapporo_dome");
   }
   return [...new Set(out)];
 }
